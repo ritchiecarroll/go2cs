@@ -44,68 +44,53 @@ partial struct mmapper {
     internal Func<uintptr, uintptr, error> munmap;
 }
 
-internal static (slice<byte> data, error err) Mmap⁔(/*this*/ ж<mmapper> Ꮡm, nint fd, int64 offset, nint length, nint prot, nint flags) {
-    slice<byte> data = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static (slice<byte> data, error err) Mmap⁔(/*this*/ ж<mmapper> Ꮡm, nint fd, int64 offset, nint length, nint prot, nint flags) { slice<byte> data = default; error err = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        if (length <= 0) {
-            (data, err) = (default, EINVAL); goto ᒐdone;
-        }
-
-        // Map the requested memory.
-        var (addr, errno) = m.mmap(0, (uintptr)length, prot, flags, fd, offset);
-        if (errno != nil) {
-            (data, err) = (default, errno); goto ᒐdone;
-        }
-
-        // Use unsafe to turn addr into a []byte.
-        var b = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr), length);
-
-        // Register mapping in m and return it.
-        var p = Ꮡ(b, cap(b) - 1);
-        Ꮡm.of(mmapper.ᏑMutex).Lock();
-        defer(Ꮡm.of(mmapper.ᏑMutex).Unlock, ref ᒐ);
-        m.active[p] = b;
-        (data, err) = (b, default);
+    if (length <= 0) {
+        (data, err) = (default, EINVAL); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (data, err);
-}
 
-internal static error /*err*/ Munmap⁔(/*this*/ ж<mmapper> Ꮡm, slice<byte> data) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-
-        if (len(data) == 0 || len(data) != cap(data)) {
-            err = EINVAL; goto ᒐdone;
-        }
-
-        // Find the base of the mapping.
-        var p = Ꮡ(data, cap(data) - 1);
-        Ꮡm.of(mmapper.ᏑMutex).Lock();
-        defer(Ꮡm.of(mmapper.ᏑMutex).Unlock, ref ᒐ);
-        var b = m.active[p];
-        if (b == nil || Ꮡelem(b, 0) != Ꮡelem(data, 0)) {
-            err = EINVAL; goto ᒐdone;
-        }
-
-        // Unmap the memory and update m.
-        var errno = m.munmap((uintptr)Ꮡ(b, 0), (uintptr)len(b)); if (errno != nil) {
-            err = errno; goto ᒐdone;
-        }
-        delete(m.active, p);
-        err = default;
+    // Map the requested memory.
+    var (addr, errno) = m.mmap(0, (uintptr)length, prot, flags, fd, offset);
+    if (errno != nil) {
+        (data, err) = (default, errno); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+
+    // Use unsafe to turn addr into a []byte.
+    var b = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr), length);
+
+    // Register mapping in m and return it.
+    var p = Ꮡ(b, cap(b) - 1);
+    Ꮡm.of(mmapper.ᏑMutex).Lock();
+    defer(Ꮡm.of(mmapper.ᏑMutex).Unlock, ref ᒐ);
+    m.active[p] = b;
+    (data, err) = (b, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (data, err); }
+
+internal static error /*err*/ Munmap⁔(/*this*/ ж<mmapper> Ꮡm, slice<byte> data) { error err = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    if (len(data) == 0 || len(data) != cap(data)) {
+        err = EINVAL; goto ᒐdone;
+    }
+
+    // Find the base of the mapping.
+    var p = Ꮡ(data, cap(data) - 1);
+    Ꮡm.of(mmapper.ᏑMutex).Lock();
+    defer(Ꮡm.of(mmapper.ᏑMutex).Unlock, ref ᒐ);
+    var b = m.active[p];
+    if (b == nil || Ꮡelem(b, 0) != Ꮡelem(data, 0)) {
+        err = EINVAL; goto ᒐdone;
+    }
+
+    // Unmap the memory and update m.
+    var errno = m.munmap((uintptr)Ꮡ(b, 0), (uintptr)len(b)); if (errno != nil) {
+        err = errno; goto ᒐdone;
+    }
+    delete(m.active, p);
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // An Errno is an unsigned number describing an error condition.
 // It implements the error interface. The zero Errno is by convention

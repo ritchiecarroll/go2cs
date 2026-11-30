@@ -139,32 +139,23 @@ internal static bool goodName(@string name) {
 }
 
 // findFunction looks for a function in the template, and global map.
-internal static (reflect.Value v, bool isBuiltin, bool ok) findFunction(@string name, ж<Template> Ꮡtmpl) {
-    reflect.Value v = new(nil);
-    bool isBuiltin = default;
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var tmpl = ref Ꮡtmpl.DerefOrNull();
+internal static (reflect.Value v, bool isBuiltin, bool ok) findFunction(@string name, ж<Template> Ꮡtmpl) { reflect.Value v = new(nil); bool isBuiltin = default; bool ok = default; GoFrame ᒐ = default; try {
+    ref var tmpl = ref Ꮡtmpl.DerefOrNull();
 
-        if (Ꮡtmpl != nil && tmpl.common != nil) {
-            Ꮡtmpl.of(Template.ᏑmuFuncs).RLock();
-            defer(Ꮡtmpl.of(Template.ᏑmuFuncs).RUnlock, ref ᒐ);
-            var fn = tmpl.execFuncs[name]; if (fn.IsValid()) {
-                (v, isBuiltin, ok) = (fn, false, true); goto ᒐdone;
-            }
+    if (Ꮡtmpl != nil && tmpl.common != nil) {
+        Ꮡtmpl.of(Template.ᏑmuFuncs).RLock();
+        defer(Ꮡtmpl.of(Template.ᏑmuFuncs).RUnlock, ref ᒐ);
+        var fn = tmpl.execFuncs[name]; if (fn.IsValid()) {
+            (v, isBuiltin, ok) = (fn, false, true); goto ᒐdone;
         }
-        {
-            var fn = builtinFuncs()[name]; if (fn.IsValid()) {
-                (v, isBuiltin, ok) = (fn, true, true); goto ᒐdone;
-            }
-        }
-        (v, isBuiltin, ok) = (new reflect.Value(), false, false);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (v, isBuiltin, ok);
-}
+    {
+        var fn = builtinFuncs()[name]; if (fn.IsValid()) {
+            (v, isBuiltin, ok) = (fn, true, true); goto ᒐdone;
+        }
+    }
+    (v, isBuiltin, ok) = (new reflect.Value(), false, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (v, isBuiltin, ok); }
 
 // prepareArg checks if value can be used as an argument of type argType, and
 // converts an invalid value to appropriate zero if possible.
@@ -408,31 +399,23 @@ internal static (reflect.Value, error) call(@string name, reflect.Value fn, para
 
 // safeCall runs fun.Call(args), and returns the resulting value and error, if
 // any. If the call panics, the panic value is returned as an error.
-internal static (reflect.Value val, error err) safeCall(reflect.Value fun, slice<reflect.Value> args) {
-    reflect.Value val = new(nil);
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("safeCall.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (e, ok) = r._<error>(ᐧ); if (ok) {
-                    err = e;
-                } else {
-                    err = fmt.Errorf("%v"u8, r);
-                }
+internal static (reflect.Value val, error err) safeCall(reflect.Value fun, slice<reflect.Value> args) { reflect.Value val = new(nil); error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeCall.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (e, ok) = r._<error>(ᐧ); if (ok) {
+                err = e;
+            } else {
+                err = fmt.Errorf("%v"u8, r);
             }
-        }, ref ᒐ);
-        var ret = fun.Call(args);
-        if (len(ret) == 2 && !ret[1].IsNil()) {
-            var evalᴛ1 = ret[1].Interface();
-            (val, err) = (ret[0], evalᴛ1._<error>()); goto ᒐdone;
         }
-        (val, err) = (ret[0], default);
+    }, ref ᒐ);
+    var ret = fun.Call(args);
+    if (len(ret) == 2 && !ret[1].IsNil()) {
+        var evalᴛ1 = ret[1].Interface();
+        (val, err) = (ret[0], evalᴛ1._<error>()); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (val, err);
-}
+    (val, err) = (ret[0], default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (val, err); }
 
 // Boolean logic.
 internal static bool truth(reflect.Value arg) {

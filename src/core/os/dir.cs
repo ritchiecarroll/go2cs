@@ -114,23 +114,18 @@ internal static (slice<DirEntry>, error) ReadDir⁔(/*this*/ ж<File> Ꮡf, nint
 // If an error occurs reading the directory,
 // ReadDir returns the entries it was able to read before the error,
 // along with the error.
-public static (slice<DirEntry>, error) ReadDir(@string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = openDir(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var dirs, err) = f.ReadDir(-1);
-        slices.SortFunc(dirs, [GoFunc("ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
-        return (dirs, err);
+public static (slice<DirEntry>, error) ReadDir(@string name) { GoFrame ᒐ = default; try {
+    var (f, err) = openDir(name);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var dirs, err) = f.ReadDir(-1);
+    slices.SortFunc(dirs, [GoFunc("ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
+    return (dirs, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // CopyFS copies the file system fsys into the directory dir,
 // creating dir if necessary.
@@ -150,59 +145,54 @@ public static (slice<DirEntry>, error) ReadDir(@string name) {
 //
 // Copying stops at and returns the first error encountered.
 public static error CopyFS(@string dir, fs.FS fsys) {
-    return fs.WalkDir(fsys, ".", [GoFunc("CopyFS.func1")] error (@string path, fs.DirEntry d, error err) => {
-        GoFrame ᒐ = default;
-        try {
-            if (err != nil) {
-                return err;
-            }
-
-            (var fpath, err) = filepathlite.Localize(path);
-            if (err != nil) {
-                return err;
-            }
-            ref var newPath = ref heap<@string>(joinPath(dir, fpath), out var ᏑnewPath);
-
-            switch (d.Type()) {
-            case var ᴛ when ᴛ == ModeDir: {
-                return MkdirAll(newPath, 511);
-            }
-            case var ᴛ when ᴛ == ModeSymlink: {
-                var (target, errΔ3) = fs.ReadLink(fsys, path);
-                if (errΔ3 != nil) {
-                    return errΔ3;
-                }
-                return Symlink(target, newPath);
-            }
-            case var ᴛ when ᴛ == (fs.FileMode)(0): {
-                var (r, errΔ4) = fsys.Open(path);
-                if (errΔ4 != nil) {
-                    return errΔ4;
-                }
-                var rʗ1 = r;
-                defer(() => rʗ1.Close(), ref ᒐ);
-                (var info, errΔ4) = r.Stat();
-                if (errΔ4 != nil) {
-                    return errΔ4;
-                }
-                (var w, errΔ4) = OpenFile(newPath, (nint)((nint)(nint)(O_CREATE | O_EXCL) | O_WRONLY), (fs.FileMode)(438 | (fs.FileMode)(info.Mode() & 511)));
-                if (errΔ4 != nil) {
-                    return errΔ4;
-                }
-
-                var (_, errΔ5) = Δio.Copy(new FileжWriter(w), new fs_FileᴠReader(r)); if (errΔ5 != nil) {
-                    w.Close();
-                    return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "Copy", Path: newPath, Err: errΔ5)));
-                }
-                return w.Close();
-            }
-            default: {
-                return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "CopyFS", Path: path, Err: ErrInvalid)));
-            }}
+    return fs.WalkDir(fsys, ".", [GoFunc("CopyFS.func1")] error (@string path, fs.DirEntry d, error err) => { GoFrame ᒐ = default; try {
+        if (err != nil) {
+            return err;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+
+        (var fpath, err) = filepathlite.Localize(path);
+        if (err != nil) {
+            return err;
+        }
+        ref var newPath = ref heap<@string>(joinPath(dir, fpath), out var ᏑnewPath);
+
+        switch (d.Type()) {
+        case var ᴛ when ᴛ == ModeDir: {
+            return MkdirAll(newPath, 511);
+        }
+        case var ᴛ when ᴛ == ModeSymlink: {
+            var (target, errΔ3) = fs.ReadLink(fsys, path);
+            if (errΔ3 != nil) {
+                return errΔ3;
+            }
+            return Symlink(target, newPath);
+        }
+        case var ᴛ when ᴛ == (fs.FileMode)(0): {
+            var (r, errΔ4) = fsys.Open(path);
+            if (errΔ4 != nil) {
+                return errΔ4;
+            }
+            var rʗ1 = r;
+            defer(() => rʗ1.Close(), ref ᒐ);
+            (var info, errΔ4) = r.Stat();
+            if (errΔ4 != nil) {
+                return errΔ4;
+            }
+            (var w, errΔ4) = OpenFile(newPath, (nint)((nint)(nint)(O_CREATE | O_EXCL) | O_WRONLY), (fs.FileMode)(438 | (fs.FileMode)(info.Mode() & 511)));
+            if (errΔ4 != nil) {
+                return errΔ4;
+            }
+
+            var (_, errΔ5) = Δio.Copy(new FileжWriter(w), new fs_FileᴠReader(r)); if (errΔ5 != nil) {
+                w.Close();
+                return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "Copy", Path: newPath, Err: errΔ5)));
+            }
+            return w.Close();
+        }
+        default: {
+            return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "CopyFS", Path: path, Err: ErrInvalid)));
+        }}
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 } // end os_package

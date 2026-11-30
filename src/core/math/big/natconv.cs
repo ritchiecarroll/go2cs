@@ -322,105 +322,100 @@ internal static slice<byte> utoa⁔(/*this*/ nat x, nint @base) {
 }
 
 // itoa is like utoa but it prepends a '-' if neg && x != 0.
-internal static slice<byte> itoa⁔(/*this*/ nat x, bool neg, nint @base) {
-    GoFrame ᒐ = default;
-    try {
-        if (@base < 2 || @base > MaxBase) {
-            throw panic("invalid base");
-        }
+internal static slice<byte> itoa⁔(/*this*/ nat x, bool neg, nint @base) { GoFrame ᒐ = default; try {
+    if (@base < 2 || @base > MaxBase) {
+        throw panic("invalid base");
+    }
 
-        // x == 0
-        if (len(x) == 0) {
-            return slice<byte>("0"u8);
-        }
-        // len(x) > 0
+    // x == 0
+    if (len(x) == 0) {
+        return slice<byte>("0"u8);
+    }
+    // len(x) > 0
 
-        // allocate buffer for conversion
-        nint i = (nint)((float64)x.bitLen() / math.Log2((float64)@base)) + 1; // off by 1 at most
-        if (neg) {
-            i++;
-        }
-        var s = new slice<byte>(i);
+    // allocate buffer for conversion
+    nint i = (nint)((float64)x.bitLen() / math.Log2((float64)@base)) + 1; // off by 1 at most
+    if (neg) {
+        i++;
+    }
+    var s = new slice<byte>(i);
 
-        // convert power of two and non power of two bases separately
-        {
-            Word b = (Word)(nuint)@base; if (b == (Word)(b & ((Word)0 - b))) {
-                // shift is base b digit size in bits
-                nuint shift = (nuint)bits.TrailingZeros((nuint)b); // shift > 0 because b >= 2
-                Word mask = (Word)((nuint)1 << (int)(shift)) - 1;
-                Word w = x[0];           // current word
-                nuint nbits = (nuint)_W; // number of unprocessed bits in w
+    // convert power of two and non power of two bases separately
+    {
+        Word b = (Word)(nuint)@base; if (b == (Word)(b & ((Word)0 - b))) {
+            // shift is base b digit size in bits
+            nuint shift = (nuint)bits.TrailingZeros((nuint)b); // shift > 0 because b >= 2
+            Word mask = (Word)((nuint)1 << (int)(shift)) - 1;
+            Word w = x[0];           // current word
+            nuint nbits = (nuint)_W; // number of unprocessed bits in w
 
-                // convert less-significant words (include leading zeros)
-                for (nint k = 1; k < len(x); k++) {
-                    // convert full digits
-                    while (nbits >= shift) {
-                        i--;
-                        s[i] = digits[(Word)(w & mask)];
-                        w >>= shift;
-                        nbits -= shift;
-                    }
-
-                    // convert any partial leading digit and advance to next word
-                    if (nbits == 0) {
-                        // no partial digit remaining, just advance
-                        w = x[k];
-                        nbits = _W;
-                    } else {
-                        // partial digit in current word w (== x[k-1]) and next word x[k]
-                        w |= (Word)((x[k] << nbits));
-                        i--;
-                        s[i] = digits[(Word)(w & mask)];
-
-                        // advance
-                        w = x[k] >> (shift - nbits);
-                        nbits = (nuint)_W - (shift - nbits);
-                    }
-                }
-
-                // convert digits of most-significant word w (omit leading zeros)
-                while (w != 0) {
+            // convert less-significant words (include leading zeros)
+            for (nint k = 1; k < len(x); k++) {
+                // convert full digits
+                while (nbits >= shift) {
                     i--;
                     s[i] = digits[(Word)(w & mask)];
                     w >>= shift;
+                    nbits -= shift;
                 }
-            } else {
-                var stk = getStack();
-                var stkʗ1 = stk;
-                defer(stkʗ1.free, ref ᒐ);
 
-                var (bb, ndigits) = maxPow(b);
+                // convert any partial leading digit and advance to next word
+                if (nbits == 0) {
+                    // no partial digit remaining, just advance
+                    w = x[k];
+                    nbits = _W;
+                } else {
+                    // partial digit in current word w (== x[k-1]) and next word x[k]
+                    w |= (Word)((x[k] << nbits));
+                    i--;
+                    s[i] = digits[(Word)(w & mask)];
 
-                // construct table of successive squares of bb*leafSize to use in subdivisions
-                // result (table != nil) <=> (len(x) > leafSize > 0)
-                var table = divisors(stk, len(x), b, ndigits, bb);
-
-                // preserve x, create local copy for use by convertWords
-                var q = ((nat)default).set(x);
-
-                // convert q to string s in base b
-                q.convertWords(stk, s, b, ndigits, bb, table);
-
-                // strip leading zeros
-                // (x != 0; thus s must contain at least one non-zero digit
-                // and the loop will terminate)
-                i = 0;
-                while (s[i] == '0') {
-                    i++;
+                    // advance
+                    w = x[k] >> (shift - nbits);
+                    nbits = (nuint)_W - (shift - nbits);
                 }
             }
-        }
 
-        if (neg) {
-            i--;
-            s[i] = (byte)'-';
-        }
+            // convert digits of most-significant word w (omit leading zeros)
+            while (w != 0) {
+                i--;
+                s[i] = digits[(Word)(w & mask)];
+                w >>= shift;
+            }
+        } else {
+            var stk = getStack();
+            var stkʗ1 = stk;
+            defer(stkʗ1.free, ref ᒐ);
 
-        return s.slice(i);
+            var (bb, ndigits) = maxPow(b);
+
+            // construct table of successive squares of bb*leafSize to use in subdivisions
+            // result (table != nil) <=> (len(x) > leafSize > 0)
+            var table = divisors(stk, len(x), b, ndigits, bb);
+
+            // preserve x, create local copy for use by convertWords
+            var q = ((nat)default).set(x);
+
+            // convert q to string s in base b
+            q.convertWords(stk, s, b, ndigits, bb, table);
+
+            // strip leading zeros
+            // (x != 0; thus s must contain at least one non-zero digit
+            // and the loop will terminate)
+            i = 0;
+            while (s[i] == '0') {
+                i++;
+            }
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (neg) {
+        i--;
+        s[i] = (byte)'-';
+    }
+
+    return s.slice(i);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Convert words of q to base b digits in s. If q is large, it is recursively "split in half"
 // by nat/nat division using tabulated divisors. Otherwise, it is converted iteratively using

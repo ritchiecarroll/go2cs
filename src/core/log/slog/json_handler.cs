@@ -199,34 +199,29 @@ partial struct jsonEncoder {
     }
 )); }
 
-internal static error appendJSONMarshal(ж<buffer.Buffer> Ꮡbuf, any v) {
-    GoFrame ᒐ = default;
-    try {
-        ref var buf = ref Ꮡbuf.DerefOrNull();
+internal static error appendJSONMarshal(ж<buffer.Buffer> Ꮡbuf, any v) { GoFrame ᒐ = default; try {
+    ref var buf = ref Ꮡbuf.DerefOrNull();
 
-        var j = jsonEncoderPool.Get()._<ж<jsonEncoder>>();
-        var jʗ1 = j;
-        defer([GoFunc("appendJSONMarshal.func1")] () => {
-            // To reduce peak allocation, return only smaller buffers to the pool.
-            const nint maxBufferSize = /* 16 << 10 */ 16384;
-            if (jʗ1.buf.Cap() > maxBufferSize) {
-                return;
-            }
-            jʗ1.buf.Reset();
-            jsonEncoderPool.Put(jʗ1.OrTypedNil());
-        }, ref ᒐ);
-
-        var err = j.json.Encode(v); if (err != nil) {
-            return err;
+    var j = jsonEncoderPool.Get()._<ж<jsonEncoder>>();
+    var jʗ1 = j;
+    defer([GoFunc("appendJSONMarshal.func1")] () => {
+        // To reduce peak allocation, return only smaller buffers to the pool.
+        const nint maxBufferSize = /* 16 << 10 */ 16384;
+        if (jʗ1.buf.Cap() > maxBufferSize) {
+            return;
         }
+        jʗ1.buf.Reset();
+        jsonEncoderPool.Put(jʗ1.OrTypedNil());
+    }, ref ᒐ);
 
-        var bs = j.buf.Bytes();
-        buf.Write(bs.slice(0, len(bs) - 1)); // remove final newline
-        return default;
+    var err = j.json.Encode(v); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var bs = j.buf.Bytes();
+    buf.Write(bs.slice(0, len(bs) - 1)); // remove final newline
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string u00ˢ => ref u00ˢᵇ;

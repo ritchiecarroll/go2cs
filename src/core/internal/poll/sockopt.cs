@@ -9,72 +9,48 @@ using Δsyscall = syscall_package;
 partial class poll_package {
 
 // SetsockoptInt wraps the setsockopt network call with an int argument.
-internal static error SetsockoptInt⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, nint arg) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetsockoptInt⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, nint arg) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.SetsockoptInt(fd.Sysfd, level, name, arg);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.SetsockoptInt(fd.Sysfd, level, name, arg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // SetsockoptInet4Addr wraps the setsockopt network call with an IPv4 address.
-internal static error SetsockoptInet4Addr⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, /*[4]*/ array<byte> arg) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        arg = arg.Clone();
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetsockoptInet4Addr⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, /*[4]*/ array<byte> arg) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    arg = arg.Clone();
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.SetsockoptInet4Addr(fd.Sysfd, level, name, arg);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.SetsockoptInet4Addr(fd.Sysfd, level, name, arg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // SetsockoptLinger wraps the setsockopt network call with a Linger argument.
-internal static error SetsockoptLinger⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, ж<Δsyscall.Linger> l) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetsockoptLinger⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, ж<Δsyscall.Linger> l) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.SetsockoptLinger(fd.Sysfd, level, name, l);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.SetsockoptLinger(fd.Sysfd, level, name, l);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // GetsockoptInt wraps the getsockopt network call with an int argument.
-internal static (nint, error) GetsockoptInt⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) GetsockoptInt⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return (-1, err);
-        }
-        ᒐd1 = true;
-        return Δsyscall.GetsockoptInt(fd.Sysfd, level, name);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return (-1, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.GetsockoptInt(fd.Sysfd, level, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

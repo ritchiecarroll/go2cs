@@ -109,23 +109,17 @@ internal static ж<conn> newConn(io.ReadWriteCloser rwc) {
 }
 
 // Close closes the conn if it is not already closed.
-internal static error Close⁔(/*this*/ ж<conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mutex.Lock();
-        ᒐd1 = true;
-        if (!c.closed) {
-            c.closeErr = c.rwc.Close();
-            c.closed = true;
-        }
-        return c.closeErr;
+    c.mutex.Lock();
+    /* defer c.mutex.Unlock() */ ᒐd1 = true;
+    if (!c.closed) {
+        c.closeErr = c.rwc.Close();
+        c.closed = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+    return c.closeErr;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 partial struct Δrecord {
     internal header h;
@@ -158,31 +152,25 @@ internal static slice<byte> content⁔(/*this*/ ref Δrecord r) {
 }
 
 // writeRecord writes and sends a single record.
-internal static error writeRecord⁔(/*this*/ ж<conn> Ꮡc, recType recType, uint16 reqId, slice<byte> b) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error writeRecord⁔(/*this*/ ж<conn> Ꮡc, recType recType, uint16 reqId, slice<byte> b) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mutex.Lock();
-        ᒐd1 = true;
-        c.buf.Reset();
-        c.h.init(recType, reqId, len(b));
-        var errΔ1 = binary.Write(new bytes_BufferжWriter(Ꮡc.Ꮡbuf), binary.BigEndian, c.h); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        var (_, errΔ2) = c.buf.Write(b); if (errΔ2 != nil) {
-            return errΔ2;
-        }
-        var (_, errΔ3) = c.buf.Write(pad.slice(0, c.h.PaddingLength)); if (errΔ3 != nil) {
-            return errΔ3;
-        }
-        var (_, err) = c.rwc.Write(c.buf.Bytes());
-        return err;
+    c.mutex.Lock();
+    /* defer c.mutex.Unlock() */ ᒐd1 = true;
+    c.buf.Reset();
+    c.h.init(recType, reqId, len(b));
+    var errΔ1 = binary.Write(new bytes_BufferжWriter(Ꮡc.Ꮡbuf), binary.BigEndian, c.h); if (errΔ1 != nil) {
+        return errΔ1;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+    var (_, errΔ2) = c.buf.Write(b); if (errΔ2 != nil) {
+        return errΔ2;
+    }
+    var (_, errΔ3) = c.buf.Write(pad.slice(0, c.h.PaddingLength)); if (errΔ3 != nil) {
+        return errΔ3;
+    }
+    var (_, err) = c.rwc.Write(c.buf.Bytes());
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 internal static error writeEndRequest⁔(/*this*/ ж<conn> Ꮡc, uint16 reqId, nint appStatus, uint8 protocolStatus) {
     var b = new slice<byte>(8);

@@ -85,72 +85,60 @@ private static readonly @string waitidˢᵇ = "waitid"u8;
 
 // pidfdWait waits for the process to complete,
 // and updates the process status to done.
-internal static (ж<ProcessState>, error) pidfdWait⁔(/*this*/ ж<Process> Ꮡp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        // When pidfd is used, there is no wait/kill race (described in CL 23967)
-        // because the PID recycle issue doesn't exist (IOW, pidfd, unlike PID,
-        // is guaranteed to refer to one particular process). Thus, there is no
-        // need for the workaround (blockUntilWaitable + sigMu) from pidWait.
-        //
-        // We _do_ need to be careful about reuse of the pidfd FD number when
-        // closing the pidfd. See handle for more details.
-        var (handle, status) = Ꮡp.handleTransientAcquire();
-        switch (status) {
-        case var ᴛ when ᴛ == statusDone: {
-            // Process already completed Wait, or was not found by
-            // pidfdFind. Return ECHILD for consistency with what the wait
-            // syscall would return.
-            return (default, NewSyscallError(waitˢ, syscall.ECHILD));
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            return (default, syscall.EINVAL);
-        }}
-        ᒐd1 = true;
-
-        ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
-        ref var rusage = ref heap(new syscall.Rusage(), out var Ꮡrusage);
-        var err = ignoringEINTR([GoFunc("(*Process).pidfdWait.func1")] () => unix.Waitid(unix.P_PIDFD, (nint)handle, Ꮡinfo, syscall.WEXITED, Ꮡrusage));
-        if (err != nil) {
-            return (default, NewSyscallError(waitidˢ, err));
-        }
-
-        // Update the Process status to statusDone.
-        // This also releases a reference to the handle.
-        Ꮡp.doRelease(statusDone);
-
-        var evalᴛ1 = info.WaitStatus();
-        return (Ꮡ(new ProcessState(
-            pid: (nint)info.Pid,
-            status: evalᴛ1,
-            rusage: Ꮡrusage
-        )), default);
+internal static (ж<ProcessState>, error) pidfdWait⁔(/*this*/ ж<Process> Ꮡp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    // When pidfd is used, there is no wait/kill race (described in CL 23967)
+    // because the PID recycle issue doesn't exist (IOW, pidfd, unlike PID,
+    // is guaranteed to refer to one particular process). Thus, there is no
+    // need for the workaround (blockUntilWaitable + sigMu) from pidWait.
+    //
+    // We _do_ need to be careful about reuse of the pidfd FD number when
+    // closing the pidfd. See handle for more details.
+    var (handle, status) = Ꮡp.handleTransientAcquire();
+    switch (status) {
+    case var ᴛ when ᴛ == statusDone: {
+        // Process already completed Wait, or was not found by
+        // pidfdFind. Return ECHILD for consistency with what the wait
+        // syscall would return.
+        return (default, NewSyscallError(waitˢ, syscall.ECHILD));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == statusReleased: {
+        return (default, syscall.EINVAL);
+    }}
+    /* defer p.handleTransientRelease() */ ᒐd1 = true;
+
+    ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
+    ref var rusage = ref heap(new syscall.Rusage(), out var Ꮡrusage);
+    var err = ignoringEINTR([GoFunc("(*Process).pidfdWait.func1")] () => unix.Waitid(unix.P_PIDFD, (nint)handle, Ꮡinfo, syscall.WEXITED, Ꮡrusage));
+    if (err != nil) {
+        return (default, NewSyscallError(waitidˢ, err));
+    }
+
+    // Update the Process status to statusDone.
+    // This also releases a reference to the handle.
+    Ꮡp.doRelease(statusDone);
+
+    var evalᴛ1 = info.WaitStatus();
+    return (Ꮡ(new ProcessState(
+        pid: (nint)info.Pid,
+        status: evalᴛ1,
+        rusage: Ꮡrusage
+    )), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); } }
 
 // pidfdSendSignal sends a signal to the process.
-internal static error pidfdSendSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var (handle, status) = Ꮡp.handleTransientAcquire();
-        switch (status) {
-        case var ᴛ when ᴛ == statusDone: {
-            return ErrProcessDone;
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            return errProcessReleased;
-        }}
-        ᒐd1 = true;
-
-        return convertESRCH(unix.PidFDSendSignal(handle, s));
+internal static error pidfdSendSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var (handle, status) = Ꮡp.handleTransientAcquire();
+    switch (status) {
+    case var ᴛ when ᴛ == statusDone: {
+        return ErrProcessDone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == statusReleased: {
+        return errProcessReleased;
+    }}
+    /* defer p.handleTransientRelease() */ ᒐd1 = true;
+
+    return convertESRCH(unix.PidFDSendSignal(handle, s));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); } }
 
 // pidfdWorks returns whether we can use pidfd on this system.
 internal static bool pidfdWorks() {
@@ -176,55 +164,50 @@ private static readonly @string pidfdSendSignalˢᵇ = "pidfd_send_signal"u8;
 // Reasons for non-working pidfd syscalls include an older kernel and an
 // execution environment in which the above system calls are restricted by
 // seccomp or a similar technology.
-internal static error checkPidfd() {
-    GoFrame ᒐ = default;
-    try {
-        // In Android version < 12, pidfd-related system calls are not allowed
-        // by seccomp and trigger the SIGSYS signal. See issue #69065.
-        if (runtime.GOOS == "android"u8) {
-            ignoreSIGSYS();
-            defer(restoreSIGSYS, ref ᒐ);
-        }
-
-        // Get a pidfd of the current process (opening of "/proc/self" won't
-        // work for waitid).
-        var (fd, err) = unix.PidFDOpen(syscall.Getpid(), 0);
-        if (err != nil) {
-            return NewSyscallError(pidfdOpenˢ, err);
-        }
-        defer(syscall.Close, (nint)fd, ref ᒐ);
-
-        // Check waitid(P_PIDFD) works.
-        err = ignoringEINTR([GoFunc("checkPidfd.func1")] () => {
-            ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
-            // We don't actually care about the info, but passing a nil pointer
-            // makes valgrind complain because 0x0 is unaddressable.
-            return unix.Waitid(unix.P_PIDFD, (nint)fd, Ꮡinfo, syscall.WEXITED, nil);
-        });
-        // Expect ECHILD from waitid since we're not our own parent.
-        if (!AreEqual(err, syscall.ECHILD)) {
-            return NewSyscallError(pidfdWaitˢ, err);
-        }
-
-        // Check pidfd_send_signal works (should be able to send 0 to itself).
-        var errΔ1 = unix.PidFDSendSignal(fd, 0); if (errΔ1 != nil) {
-            return NewSyscallError(pidfdSendSignalˢ, errΔ1);
-        }
-
-        // Verify that clone(CLONE_PIDFD) works.
-        //
-        // This shouldn't be necessary since pidfd_open was added in Linux 5.3,
-        // after CLONE_PIDFD in Linux 5.2, but some alternative Linux
-        // implementations may not adhere to this ordering.
-        var errΔ2 = checkClonePidfd(); if (errΔ2 != nil) {
-            return errΔ2;
-        }
-
-        return default;
+internal static error checkPidfd() { GoFrame ᒐ = default; try {
+    // In Android version < 12, pidfd-related system calls are not allowed
+    // by seccomp and trigger the SIGSYS signal. See issue #69065.
+    if (runtime.GOOS == "android"u8) {
+        ignoreSIGSYS();
+        defer(restoreSIGSYS, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Get a pidfd of the current process (opening of "/proc/self" won't
+    // work for waitid).
+    var (fd, err) = unix.PidFDOpen(syscall.Getpid(), 0);
+    if (err != nil) {
+        return NewSyscallError(pidfdOpenˢ, err);
+    }
+    defer(syscall.Close, (nint)fd, ref ᒐ);
+
+    // Check waitid(P_PIDFD) works.
+    err = ignoringEINTR([GoFunc("checkPidfd.func1")] () => {
+        ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
+        // We don't actually care about the info, but passing a nil pointer
+        // makes valgrind complain because 0x0 is unaddressable.
+        return unix.Waitid(unix.P_PIDFD, (nint)fd, Ꮡinfo, syscall.WEXITED, nil);
+    });
+    // Expect ECHILD from waitid since we're not our own parent.
+    if (!AreEqual(err, syscall.ECHILD)) {
+        return NewSyscallError(pidfdWaitˢ, err);
+    }
+
+    // Check pidfd_send_signal works (should be able to send 0 to itself).
+    var errΔ1 = unix.PidFDSendSignal(fd, 0); if (errΔ1 != nil) {
+        return NewSyscallError(pidfdSendSignalˢ, errΔ1);
+    }
+
+    // Verify that clone(CLONE_PIDFD) works.
+    //
+    // This shouldn't be necessary since pidfd_open was added in Linux 5.3,
+    // after CLONE_PIDFD in Linux 5.2, but some alternative Linux
+    // implementations may not adhere to this ordering.
+    var errΔ2 = checkClonePidfd(); if (errΔ2 != nil) {
+        return errΔ2;
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Provided by syscall.
 //

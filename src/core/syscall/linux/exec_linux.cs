@@ -853,69 +853,64 @@ internal partial struct os_checkClonePidfd_sigInfo /*dyn*/ {
 // clone.
 //
 //go:linkname os_checkClonePidfd os.checkClonePidfd
-internal static error os_checkClonePidfd() {
-    GoFrame ᒐ = default;
-    try {
-        ref var pidfd = ref heap<int32>((int32)(-1), out var Ꮡpidfd);
-        var (pid, errno) = doCheckClonePidfd(Ꮡpidfd);
-        if (errno != 0) {
-            return errno;
-        }
+internal static error os_checkClonePidfd() { GoFrame ᒐ = default; try {
+    ref var pidfd = ref heap<int32>((int32)(-1), out var Ꮡpidfd);
+    var (pid, errno) = doCheckClonePidfd(Ꮡpidfd);
+    if (errno != 0) {
+        return errno;
+    }
 
-        if (pidfd == -1) {
-            // Bad: CLONE_PIDFD failed to provide a pidfd. Reap the process
-            // before returning.
+    if (pidfd == -1) {
+        // Bad: CLONE_PIDFD failed to provide a pidfd. Reap the process
+        // before returning.
 
-            error err = default;
-            for (;;) {
-                ref var status = ref heap(new WaitStatus(), out var Ꮡstatus);
-                // WCLONE is an untyped constant that sets bit 31, so
-                // it cannot convert directly to int on 32-bit
-                // GOARCHes. We must convert through another type
-                // first.
-                nuint flags = (nuint)WCLONE;
-                (_, err) = Wait4((nint)pid, Ꮡstatus, (nint)flags, nil);
-                if (!AreEqual(err, EINTR)) {
-                    break;
-                }
-            }
-            if (err != nil) {
-                return err;
-            }
-
-            return errpkg.New(cloneClonePidfdFailedToˢ);
-        }
-
-        // Good: CLONE_PIDFD provided a pidfd. Reap the process and close the
-        // pidfd.
-        defer(Close, (nint)pidfd, ref ᒐ);
-
-        // TODO(roland): this is necessary to prevent valgrind from complaining
-        // about passing 0x0 to waitid, which is doesn't like. This is clearly not
-        // ideal. The structures are copied (mostly) verbatim from syscall/unix,
-        // which we obviously cannot import because of an import loop.
-
-        const nuint is64bit = /* ^uint(0) >> 63 */ 1; // 0 for 32-bit hosts, 1 for 64-bit ones.
-
+        error err = default;
         for (;;) {
-            uintptr _P_PIDFD = 3;
-            ref var info = ref heap(new os_checkClonePidfd_sigInfo(), out var Ꮡinfo);
-            var ᴋ23 = Ꮡinfo;
-                        (_, _, errno) = Syscall6(SYS_WAITID, _P_PIDFD, (uintptr)pidfd, (uintptr)ᴋ23, (uintptr)((uintptr)WEXITED | (uintptr)WCLONE), 0, 0);
-            System.GC.KeepAlive(ᴋ23);
-            if (errno != EINTR) {
+            ref var status = ref heap(new WaitStatus(), out var Ꮡstatus);
+            // WCLONE is an untyped constant that sets bit 31, so
+            // it cannot convert directly to int on 32-bit
+            // GOARCHes. We must convert through another type
+            // first.
+            nuint flags = (nuint)WCLONE;
+            (_, err) = Wait4((nint)pid, Ꮡstatus, (nint)flags, nil);
+            if (!AreEqual(err, EINTR)) {
                 break;
             }
         }
-        if (errno != 0) {
-            return errno;
+        if (err != nil) {
+            return err;
         }
 
-        return default;
+        return errpkg.New(cloneClonePidfdFailedToˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Good: CLONE_PIDFD provided a pidfd. Reap the process and close the
+    // pidfd.
+    defer(Close, (nint)pidfd, ref ᒐ);
+
+    // TODO(roland): this is necessary to prevent valgrind from complaining
+    // about passing 0x0 to waitid, which is doesn't like. This is clearly not
+    // ideal. The structures are copied (mostly) verbatim from syscall/unix,
+    // which we obviously cannot import because of an import loop.
+
+    const nuint is64bit = /* ^uint(0) >> 63 */ 1; // 0 for 32-bit hosts, 1 for 64-bit ones.
+
+    for (;;) {
+        uintptr _P_PIDFD = 3;
+        ref var info = ref heap(new os_checkClonePidfd_sigInfo(), out var Ꮡinfo);
+        var ᴋ23 = Ꮡinfo;
+                (_, _, errno) = Syscall6(SYS_WAITID, _P_PIDFD, (uintptr)pidfd, (uintptr)ᴋ23, (uintptr)((uintptr)WEXITED | (uintptr)WCLONE), 0, 0);
+        System.GC.KeepAlive(ᴋ23);
+        if (errno != EINTR) {
+            break;
+        }
+    }
+    if (errno != 0) {
+        return errno;
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // doCheckClonePidfd implements the actual clone call of os_checkClonePidfd and
 // child execution. This is a separate function so we can separate the child's

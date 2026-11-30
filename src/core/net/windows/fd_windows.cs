@@ -107,132 +107,127 @@ internal static ref readonly @string setsockoptˢ => ref setsockoptˢᵇ;
 private static readonly @string setsockoptˢᵇ = "setsockopt"u8;
 
 // Always returns nil for connected peer address result.
-internal static (syscall.Sockaddr, error) connect⁔(/*this*/ ж<netFD> Ꮡfd, context.Context ctx, syscall.Sockaddr la, syscall.Sockaddr ra) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (syscall.Sockaddr, error) connect⁔(/*this*/ ж<netFD> Ꮡfd, context.Context ctx, syscall.Sockaddr la, syscall.Sockaddr ra) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        // Do not need to call fd.writeLock here,
-        // because fd is not yet accessible to user,
-        // so no concurrent operations are possible.
-        {
-            var err = Ꮡfd.init(); if (err != nil) {
-                return (default, err);
-            }
+    // Do not need to call fd.writeLock here,
+    // because fd is not yet accessible to user,
+    // so no concurrent operations are possible.
+    {
+        var err = Ꮡfd.init(); if (err != nil) {
+            return (default, err);
         }
+    }
 
-        if (ctx.Done() != nil) {
-            // Propagate the Context's deadline and cancellation.
-            // If the context is already done, or if it has a nonzero deadline,
-            // ensure that that is applied before the call to ConnectEx begins
-            // so that we don't return spurious connections.
-            defer(Ꮡfd.Ꮡpfd.SetWriteDeadline, noDeadline, ref ᒐ);
+    if (ctx.Done() != nil) {
+        // Propagate the Context's deadline and cancellation.
+        // If the context is already done, or if it has a nonzero deadline,
+        // ensure that that is applied before the call to ConnectEx begins
+        // so that we don't return spurious connections.
+        defer(Ꮡfd.Ꮡpfd.SetWriteDeadline, noDeadline, ref ᒐ);
 
-            if (ctx.Err() != nil) {
+        if (ctx.Err() != nil) {
+            Ꮡfd.Ꮡpfd.SetWriteDeadline(aLongTimeAgo);
+        } else {
+            var (deadline, ok) = ctx.Deadline(); if (ok && !deadline.IsZero()) {
+                Ꮡfd.Ꮡpfd.SetWriteDeadline(deadline);
+            }
+
+            var done = new channel<EmptyStruct>(0);
+            var doneʗ1 = done;
+            var stop = context.AfterFunc(ctx, [GoFunc("(*netFD).connect.func1")] () => {
+                // Force the runtime's poller to immediately give
+                // up waiting for writability.
                 Ꮡfd.Ꮡpfd.SetWriteDeadline(aLongTimeAgo);
-            } else {
-                var (deadline, ok) = ctx.Deadline(); if (ok && !deadline.IsZero()) {
-                    Ꮡfd.Ꮡpfd.SetWriteDeadline(deadline);
+                close(doneʗ1);
+            });
+            var doneʗ2 = done;
+            var stopʗ1 = stop;
+            defer([GoFunc("(*netFD).connect.func2")] () => {
+                if (!stopʗ1()) {
+                    // Wait for the call to SetWriteDeadline to complete so that we can
+                    // reset the deadline if everything else succeeded.
+                    ᐸꟷ(doneʗ2);
                 }
-
-                var done = new channel<EmptyStruct>(0);
-                var doneʗ1 = done;
-                var stop = context.AfterFunc(ctx, [GoFunc("(*netFD).connect.func1")] () => {
-                    // Force the runtime's poller to immediately give
-                    // up waiting for writability.
-                    Ꮡfd.Ꮡpfd.SetWriteDeadline(aLongTimeAgo);
-                    close(doneʗ1);
-                });
-                var doneʗ2 = done;
-                var stopʗ1 = stop;
-                defer([GoFunc("(*netFD).connect.func2")] () => {
-                    if (!stopʗ1()) {
-                        // Wait for the call to SetWriteDeadline to complete so that we can
-                        // reset the deadline if everything else succeeded.
-                        ᐸꟷ(doneʗ2);
-                    }
-                }, ref ᒐ);
-            }
+            }, ref ᒐ);
         }
+    }
 
-        if (!canUseConnectEx(fd.net)) {
-            var err = connectFunc(fd.pfd.Sysfd, ra);
-            return (default, os.NewSyscallError(connectˢ, err));
-        }
-        // ConnectEx windows API requires an unconnected, previously bound socket.
-        if (la == nil) {
-            switch (ra.type()) {
-            case ж<syscall.SockaddrInet4>: {
-                la = new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4()));
-                break;
-            }
-            case ж<syscall.SockaddrInet6>: {
-                la = new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6()));
-                break;
-            }
-            default: {
-                throw panic("unexpected type in connect");
-                break;
-            }}
-            var err = syscall.Bind(fd.pfd.Sysfd, la); if (err != nil) {
-                return (default, os.NewSyscallError(bindˢ, err));
-            }
-        }
-
-        bool isloopback = default;
+    if (!canUseConnectEx(fd.net)) {
+        var err = connectFunc(fd.pfd.Sysfd, ra);
+        return (default, os.NewSyscallError(connectˢ, err));
+    }
+    // ConnectEx windows API requires an unconnected, previously bound socket.
+    if (la == nil) {
         switch (ra.type()) {
-        case ж<syscall.SockaddrInet4> raΔ1: {
-            isloopback = raΔ1.Addr[0] == 127;
+        case ж<syscall.SockaddrInet4>: {
+            la = new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4()));
             break;
         }
-        case ж<syscall.SockaddrInet6> raΔ1: {
-            isloopback = raΔ1.Addr == new array<byte>(IPv6loopback, 16);
+        case ж<syscall.SockaddrInet6>: {
+            la = new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6()));
             break;
         }
         default: {
-            var raΔ1 = ra;
             throw panic("unexpected type in connect");
             break;
         }}
-        if (isloopback) {
-            // This makes ConnectEx() fails faster if the target port on the localhost
-            // is not reachable, instead of waiting for 2s.
-            ref var @params = ref heap<windows.TCP_INITIAL_RTO_PARAMETERS>(new windows.TCP_INITIAL_RTO_PARAMETERS(
-                Rtt: windows.TCP_INITIAL_RTO_UNSPECIFIED_RTT, // use the default or overridden by the Administrator
-                MaxSynRetransmissions: 1                      // minimum possible value before Windows 10.0.16299
-            ), out var Ꮡparams);
-            if (windows.SupportTCPInitialRTONoSYNRetransmissions()) {
-                // In Windows 10.0.16299 TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS makes ConnectEx() fails instantly.
-                @params.MaxSynRetransmissions = windows.TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS;
-            }
-            ref var @out = ref heap(new uint32(), out var Ꮡout);
-            // Don't abort the connection if WSAIoctl fails, as it is only an optimization.
-            // If it fails reliably, we expect TestDialClosedPortFailFast to detect it.
-            _ = Ꮡfd.Ꮡpfd.WSAIoctl(windows.SIO_TCP_INITIAL_RTO, Ꮡparams.Reinterpret<windows.TCP_INITIAL_RTO_PARAMETERS, byte>(), (uint32)/* unsafe.Sizeof(params) */ (uintptr)4, nil, 0, Ꮡout, nil, 0);
+        var err = syscall.Bind(fd.pfd.Sysfd, la); if (err != nil) {
+            return (default, os.NewSyscallError(bindˢ, err));
         }
-
-        // Call ConnectEx API.
-        {
-            var err = Ꮡfd.Ꮡpfd.ConnectEx(ra); if (err != nil) {
-                var selᴛ9 = ctx.Done();
-                switch (builtin.trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
-                case 0 when selᴛ9.ꟷᐳ(out _): {
-                    return (default, mapErr(ctx.Err()));
-                }
-                default: {
-                    var (_, ok) = err._<syscall.Errno>(ᐧ); if (ok) {
-                        err = os.NewSyscallError(connectexˢ, err);
-                    }
-                    return (default, err);
-                }}
-            }
-        }
-        // Refresh socket properties.
-        return (default, os.NewSyscallError(setsockoptˢ, syscall.Setsockopt(fd.pfd.Sysfd, syscall.SOL_SOCKET, syscall.SO_UPDATE_CONNECT_CONTEXT, Ꮡfd.Ꮡpfd.ᏑSysfd.Reinterpret<syscall.Handle, byte>(), (int32)/* unsafe.Sizeof(fd.pfd.Sysfd) */ (uintptr)8)));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    bool isloopback = default;
+    switch (ra.type()) {
+    case ж<syscall.SockaddrInet4> raΔ1: {
+        isloopback = raΔ1.Addr[0] == 127;
+        break;
+    }
+    case ж<syscall.SockaddrInet6> raΔ1: {
+        isloopback = raΔ1.Addr == new array<byte>(IPv6loopback, 16);
+        break;
+    }
+    default: {
+        var raΔ1 = ra;
+        throw panic("unexpected type in connect");
+        break;
+    }}
+    if (isloopback) {
+        // This makes ConnectEx() fails faster if the target port on the localhost
+        // is not reachable, instead of waiting for 2s.
+        ref var @params = ref heap<windows.TCP_INITIAL_RTO_PARAMETERS>(new windows.TCP_INITIAL_RTO_PARAMETERS(
+            Rtt: windows.TCP_INITIAL_RTO_UNSPECIFIED_RTT, // use the default or overridden by the Administrator
+            MaxSynRetransmissions: 1                      // minimum possible value before Windows 10.0.16299
+        ), out var Ꮡparams);
+        if (windows.SupportTCPInitialRTONoSYNRetransmissions()) {
+            // In Windows 10.0.16299 TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS makes ConnectEx() fails instantly.
+            @params.MaxSynRetransmissions = windows.TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS;
+        }
+        ref var @out = ref heap(new uint32(), out var Ꮡout);
+        // Don't abort the connection if WSAIoctl fails, as it is only an optimization.
+        // If it fails reliably, we expect TestDialClosedPortFailFast to detect it.
+        _ = Ꮡfd.Ꮡpfd.WSAIoctl(windows.SIO_TCP_INITIAL_RTO, Ꮡparams.Reinterpret<windows.TCP_INITIAL_RTO_PARAMETERS, byte>(), (uint32)/* unsafe.Sizeof(params) */ (uintptr)4, nil, 0, Ꮡout, nil, 0);
+    }
+
+    // Call ConnectEx API.
+    {
+        var err = Ꮡfd.Ꮡpfd.ConnectEx(ra); if (err != nil) {
+            var selᴛ9 = ctx.Done();
+            switch (builtin.trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
+            case 0 when selᴛ9.ꟷᐳ(out _): {
+                return (default, mapErr(ctx.Err()));
+            }
+            default: {
+                var (_, ok) = err._<syscall.Errno>(ᐧ); if (ok) {
+                    err = os.NewSyscallError(connectexˢ, err);
+                }
+                return (default, err);
+            }}
+        }
+    }
+    // Refresh socket properties.
+    return (default, os.NewSyscallError(setsockoptˢ, syscall.Setsockopt(fd.pfd.Sysfd, syscall.SOL_SOCKET, syscall.SO_UPDATE_CONNECT_CONTEXT, Ꮡfd.Ꮡpfd.ᏑSysfd.Reinterpret<syscall.Handle, byte>(), (int32)/* unsafe.Sizeof(fd.pfd.Sysfd) */ (uintptr)8)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (int64, error) writeBuffers⁔(/*this*/ ж<conn> Ꮡc, ж<Buffers> v) {
     ref var c = ref Ꮡc.DerefOrNull();

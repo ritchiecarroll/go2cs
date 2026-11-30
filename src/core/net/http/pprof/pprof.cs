@@ -333,81 +333,76 @@ private static readonly @string failedToCollectProfileˢᵇ = "failed to collect
 internal static ref readonly @string failedToComputeDeltaˢ => ref failedToComputeDeltaˢᵇ;
 private static readonly @string failedToComputeDeltaˢᵇ = "failed to compute delta"u8;
 
-internal static void serveDeltaProfile⁔(/*this*/ handler name, http.ResponseWriter w, ж<http.Request> Ꮡr, ж<pprof.Profile> p, @string secStr) {
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static void serveDeltaProfile⁔(/*this*/ handler name, http.ResponseWriter w, ж<http.Request> Ꮡr, ж<pprof.Profile> p, @string secStr) { GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        var (sec, err) = strconv.ParseInt(secStr, 10, 64);
-        if (err != nil || sec <= 0) {
-            serveError(w, http.StatusBadRequest, invalidValueForSecondsˢ);
-            return;
-        }
-        // 'name' should be a key in profileSupportsDelta.
-        if (!profileSupportsDelta[name]) {
-            serveError(w, http.StatusBadRequest, secondsParameterIsNotˢ);
-            return;
-        }
-
-        configureWriteDeadline(w, Ꮡr, (float64)sec);
-
-        var (debug, _) = strconv.Atoi(Ꮡr.FormValue(debugˢ));
-        if (debug != 0) {
-            serveError(w, http.StatusBadRequest, secondsAndDebugParamsAreˢ);
-            return;
-        }
-        (var p0, err) = collectProfile(p);
-        if (err != nil) {
-            serveError(w, http.StatusInternalServerError, failedToCollectProfileˢ);
-            return;
-        }
-
-        var t = time.NewTimer(((time.Duration)sec) * time.Second);
-        var tʗ1 = t;
-        defer(() => tʗ1.Stop(), ref ᒐ);
-
-        var selᴛ3 = r.Context().Done();
-        var selᴛ4 = t.C;
-        switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-        case 0 when selᴛ3.ꟷᐳ(out _): {
-            var errΔ1 = r.Context().Err();
-            if (AreEqual(errΔ1, context.DeadlineExceeded)) {
-                serveError(w, http.StatusRequestTimeout, errΔ1.Error());
-            } else { // TODO: what's a good status code for canceled requests? 400?
-                serveError(w, http.StatusInternalServerError, errΔ1.Error());
-            }
-            return;
-        }
-        case 1 when selᴛ4.ꟷᐳ(out _): {
-            break;
-        }}
-
-        (var p1, err) = collectProfile(p);
-        if (err != nil) {
-            serveError(w, http.StatusInternalServerError, failedToCollectProfileˢ);
-            return;
-        }
-        var ts = p1.TimeNanos;
-        var dur = p1.TimeNanos - p0.TimeNanos;
-
-        p0.Scale(-1D);
-
-        (p1, err) = profile.Merge([p0, p1]);
-        if (err != nil) {
-            serveError(w, http.StatusInternalServerError, failedToComputeDeltaˢ);
-            return;
-        }
-
-        p1.TimeNanos = ts; // set since we don't know what profile.Merge set for TimeNanos.
-        p1.DurationNanos = dur;
-
-        w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
-        w.Header().Set(contentDispositionˢ, fmt.Sprintf(@"attachment; filename=""%s-delta"""u8, name));
-        p1.Write(new http_ResponseWriterᴠWriter(w));
+    var (sec, err) = strconv.ParseInt(secStr, 10, 64);
+    if (err != nil || sec <= 0) {
+        serveError(w, http.StatusBadRequest, invalidValueForSecondsˢ);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // 'name' should be a key in profileSupportsDelta.
+    if (!profileSupportsDelta[name]) {
+        serveError(w, http.StatusBadRequest, secondsParameterIsNotˢ);
+        return;
+    }
+
+    configureWriteDeadline(w, Ꮡr, (float64)sec);
+
+    var (debug, _) = strconv.Atoi(Ꮡr.FormValue(debugˢ));
+    if (debug != 0) {
+        serveError(w, http.StatusBadRequest, secondsAndDebugParamsAreˢ);
+        return;
+    }
+    (var p0, err) = collectProfile(p);
+    if (err != nil) {
+        serveError(w, http.StatusInternalServerError, failedToCollectProfileˢ);
+        return;
+    }
+
+    var t = time.NewTimer(((time.Duration)sec) * time.Second);
+    var tʗ1 = t;
+    defer(() => tʗ1.Stop(), ref ᒐ);
+
+    var selᴛ3 = r.Context().Done();
+    var selᴛ4 = t.C;
+    switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+    case 0 when selᴛ3.ꟷᐳ(out _): {
+        var errΔ1 = r.Context().Err();
+        if (AreEqual(errΔ1, context.DeadlineExceeded)) {
+            serveError(w, http.StatusRequestTimeout, errΔ1.Error());
+        } else { // TODO: what's a good status code for canceled requests? 400?
+            serveError(w, http.StatusInternalServerError, errΔ1.Error());
+        }
+        return;
+    }
+    case 1 when selᴛ4.ꟷᐳ(out _): {
+        break;
+    }}
+
+    (var p1, err) = collectProfile(p);
+    if (err != nil) {
+        serveError(w, http.StatusInternalServerError, failedToCollectProfileˢ);
+        return;
+    }
+    var ts = p1.TimeNanos;
+    var dur = p1.TimeNanos - p0.TimeNanos;
+
+    p0.Scale(-1D);
+
+    (p1, err) = profile.Merge([p0, p1]);
+    if (err != nil) {
+        serveError(w, http.StatusInternalServerError, failedToComputeDeltaˢ);
+        return;
+    }
+
+    p1.TimeNanos = ts; // set since we don't know what profile.Merge set for TimeNanos.
+    p1.DurationNanos = dur;
+
+    w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
+    w.Header().Set(contentDispositionˢ, fmt.Sprintf(@"attachment; filename=""%s-delta"""u8, name));
+    p1.Write(new http_ResponseWriterᴠWriter(w));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (ж<profile.Profile>, error) collectProfile(ж<pprof.Profile> p) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);

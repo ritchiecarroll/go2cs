@@ -79,25 +79,20 @@ internal static @string dumpTraceToText(ж<testing.T> t, slice<byte> b) {
     return sb.String();
 }
 
-internal static @string dumpTraceToFile(ж<testing.T> t, @string testName, slice<byte> b) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
+internal static @string dumpTraceToFile(ж<testing.T> t, @string testName, slice<byte> b) { GoFrame ᒐ = default; try {
+    t.Helper();
 
-        @string name = fmt.Sprintf("%s.trace."u8, testName);
-        var (f, err) = os.CreateTemp(t.ArtifactDir(), name);
-        if (err != nil) {
-            t.Fatalf("creating temp file: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var (_, errΔ1) = io.Copy(new os.FileжWriter(f), new bytes_ReaderжReader(bytes.NewReader(b))); if (errΔ1 != nil) {
-            t.Fatalf("writing trace dump to %q: %v", f.Name(), errΔ1);
-        }
-        return f.Name();
+    @string name = fmt.Sprintf("%s.trace."u8, testName);
+    var (f, err) = os.CreateTemp(t.ArtifactDir(), name);
+    if (err != nil) {
+        t.Fatalf("creating temp file: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var (_, errΔ1) = io.Copy(new os.FileжWriter(f), new bytes_ReaderжReader(bytes.NewReader(b))); if (errΔ1 != nil) {
+        t.Fatalf("writing trace dump to %q: %v", f.Name(), errΔ1);
+    }
+    return f.Name();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end testtrace_package

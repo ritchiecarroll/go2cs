@@ -242,72 +242,64 @@ internal static error coordinate⁔(/*this*/ ж<worker> Ꮡw, context.Context ct
 // either causes an error (if we started minimizing because we found an input
 // that causes an error) or preserves new coverage (if we started minimizing
 // because we found an input that expands coverage).
-internal static (fuzzResult min, error err) minimize⁔(/*this*/ ж<worker> Ꮡw, context.Context ctx, fuzzMinimizeInput input) {
-    fuzzResult min = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static (fuzzResult min, error err) minimize⁔(/*this*/ ж<worker> Ꮡw, context.Context ctx, fuzzMinimizeInput input) { fuzzResult min = default; error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        if (w.coordinator.opts.MinimizeTimeout != 0) {
-            Action cancel = default;
-            (ctx, var cancelᴛ1) = context.WithTimeout(ctx, w.coordinator.opts.MinimizeTimeout);
-            cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
-            var cancelʗ1 = cancel;
-            defer(cancelʗ1, ref ᒐ);
-        }
+    if (w.coordinator.opts.MinimizeTimeout != 0) {
+        Action cancel = default;
+        (ctx, var cancelᴛ1) = context.WithTimeout(ctx, w.coordinator.opts.MinimizeTimeout);
+        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        var cancelʗ1 = cancel;
+        defer(cancelʗ1, ref ᒐ);
+    }
 
-        var args = new minimizeArgs(
-            Limit: input.limit,
-            Timeout: input.timeout,
-            KeepCoverage: input.keepCoverage
-        );
-        (var entry, var resp, err) = w.client.minimize(ctx, input.entry, args);
-        if (err != nil) {
-            // Error communicating with worker.
-            Ꮡw.stop();
-            if (ctx.Err() != nil || w.interrupted || isInterruptError(w.waitErr)) {
-                // Worker was interrupted, possibly by the user pressing ^C.
-                // Normally, workers can handle interrupts and timeouts gracefully and
-                // will return without error. An error here indicates the worker
-                // may not have been in a good state, but the error won't be meaningful
-                // to the user. Just return the original crasher without logging anything.
-                (min, err) = (new fuzzResult(
-                    entry: input.entry,
-                    crasherMsg: input.crasherMsg,
-                    coverageData: input.keepCoverage,
-                    canMinimize: false,
-                    limit: input.limit
-                ), default); goto ᒐdone;
-            }
+    var args = new minimizeArgs(
+        Limit: input.limit,
+        Timeout: input.timeout,
+        KeepCoverage: input.keepCoverage
+    );
+    (var entry, var resp, err) = w.client.minimize(ctx, input.entry, args);
+    if (err != nil) {
+        // Error communicating with worker.
+        Ꮡw.stop();
+        if (ctx.Err() != nil || w.interrupted || isInterruptError(w.waitErr)) {
+            // Worker was interrupted, possibly by the user pressing ^C.
+            // Normally, workers can handle interrupts and timeouts gracefully and
+            // will return without error. An error here indicates the worker
+            // may not have been in a good state, but the error won't be meaningful
+            // to the user. Just return the original crasher without logging anything.
             (min, err) = (new fuzzResult(
-                entry: entry,
-                crasherMsg: fmt.Sprintf("fuzzing process hung or terminated unexpectedly while minimizing: %v"u8, err),
+                entry: input.entry,
+                crasherMsg: input.crasherMsg,
+                coverageData: input.keepCoverage,
                 canMinimize: false,
-                limit: input.limit,
-                count: resp.Count,
-                totalDuration: resp.Duration
+                limit: input.limit
             ), default); goto ᒐdone;
         }
-
-        if (input.crasherMsg != ""u8 && resp.Err == ""u8) {
-            (min, err) = (new fuzzResult(), fmt.Errorf("attempted to minimize a crash but could not reproduce"u8)); goto ᒐdone;
-        }
-
         (min, err) = (new fuzzResult(
             entry: entry,
-            crasherMsg: resp.Err,
-            coverageData: resp.CoverageData,
+            crasherMsg: fmt.Sprintf("fuzzing process hung or terminated unexpectedly while minimizing: %v"u8, err),
             canMinimize: false,
             limit: input.limit,
             count: resp.Count,
             totalDuration: resp.Duration
-        ), default);
+        ), default); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (min, err);
-}
+
+    if (input.crasherMsg != ""u8 && resp.Err == ""u8) {
+        (min, err) = (new fuzzResult(), fmt.Errorf("attempted to minimize a crash but could not reproduce"u8)); goto ᒐdone;
+    }
+
+    (min, err) = (new fuzzResult(
+        entry: entry,
+        crasherMsg: resp.Err,
+        coverageData: resp.CoverageData,
+        canMinimize: false,
+        limit: input.limit,
+        count: resp.Count,
+        totalDuration: resp.Duration
+    ), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (min, err); }
 
 internal static bool isRunning⁔(/*this*/ ref worker w) {
     return w.cmd != nil;
@@ -359,75 +351,68 @@ internal static error startAndPing⁔(/*this*/ ж<worker> Ꮡw, context.Context 
 //
 // When the process terminates, w.waitErr is set to the error (if any), and
 // w.termC is closed.
-internal static partial error /*err*/ start⁔(/*this*/ ж<worker> Ꮡw) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static partial error /*err*/ start⁔(/*this*/ ж<worker> Ꮡw) { error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        if (w.isRunning()) {
-            throw panic("worker already started");
-        }
-        w.waitErr = default;
-        w.interrupted = false;
-        w.termC = default;
-
-        var cmd = exec.Command(w.binPath, w.args.ꓸꓸꓸ);
-        cmd.Dir = w.dir;
-        cmd.Env = w.env.slice(0, len(w.env), len(w.env)); // copy on append to ensure workers don't overwrite each other.
-
-        // Create the "fuzz_in" and "fuzz_out" pipes so we can communicate with
-        // the worker. We don't use stdin and stdout, since the test binary may
-        // do something else with those.
-        //
-        // Each pipe has a reader and a writer. The coordinator writes to fuzzInW
-        // and reads from fuzzOutR. The worker inherits fuzzInR and fuzzOutW.
-        // The coordinator closes fuzzInR and fuzzOutW after starting the worker,
-        // since we have no further need of them.
-        (var fuzzInR, var fuzzInW, err) = os.Pipe();
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        var fuzzInRʗ1 = fuzzInR;
-        defer(() => fuzzInRʗ1.Close(), ref ᒐ);
-        (var fuzzOutR, var fuzzOutW, err) = os.Pipe();
-        if (err != nil) {
-            fuzzInW.Close();
-            goto ᒐdone;
-        }
-        var fuzzOutWʗ1 = fuzzOutW;
-        defer(() => fuzzOutWʗ1.Close(), ref ᒐ);
-        setWorkerComm(ref (cmd).DerefOrNull(), new workerComm(fuzzIn: fuzzInR, fuzzOut: fuzzOutW, memMu: w.memMu));
-
-        // Start the worker process.
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            fuzzInW.Close();
-            fuzzOutR.Close();
-            err = errΔ1; goto ᒐdone;
-        }
-
-        // Worker started successfully.
-        // After this, w.client owns fuzzInW and fuzzOutR, so w.client.Close must be
-        // called later by stop.
-        w.cmd = cmd;
-        w.termC = new channel<EmptyStruct>(0);
-        var comm = new workerComm(fuzzIn: fuzzInW, fuzzOut: fuzzOutR, memMu: w.memMu);
-        var m = newMutator();
-        var evalᴛ1 = newWorkerClient(comm, m);
-        w.client = evalᴛ1;
-
-        goǃ([GoFunc("(*worker).start.func1")] () => {
-            var evalᴛ2 = Ꮡw.Value.cmd.Wait();
-            Ꮡw.Value.waitErr = evalᴛ2;
-            close(Ꮡw.Value.termC);
-        });
-
-        err = default;
+    if (w.isRunning()) {
+        throw panic("worker already started");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    w.waitErr = default;
+    w.interrupted = false;
+    w.termC = default;
+
+    var cmd = exec.Command(w.binPath, w.args.ꓸꓸꓸ);
+    cmd.Dir = w.dir;
+    cmd.Env = w.env.slice(0, len(w.env), len(w.env)); // copy on append to ensure workers don't overwrite each other.
+
+    // Create the "fuzz_in" and "fuzz_out" pipes so we can communicate with
+    // the worker. We don't use stdin and stdout, since the test binary may
+    // do something else with those.
+    //
+    // Each pipe has a reader and a writer. The coordinator writes to fuzzInW
+    // and reads from fuzzOutR. The worker inherits fuzzInR and fuzzOutW.
+    // The coordinator closes fuzzInR and fuzzOutW after starting the worker,
+    // since we have no further need of them.
+    (var fuzzInR, var fuzzInW, err) = os.Pipe();
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    var fuzzInRʗ1 = fuzzInR;
+    defer(() => fuzzInRʗ1.Close(), ref ᒐ);
+    (var fuzzOutR, var fuzzOutW, err) = os.Pipe();
+    if (err != nil) {
+        fuzzInW.Close();
+        goto ᒐdone;
+    }
+    var fuzzOutWʗ1 = fuzzOutW;
+    defer(() => fuzzOutWʗ1.Close(), ref ᒐ);
+    setWorkerComm(ref (cmd).DerefOrNull(), new workerComm(fuzzIn: fuzzInR, fuzzOut: fuzzOutW, memMu: w.memMu));
+
+    // Start the worker process.
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        fuzzInW.Close();
+        fuzzOutR.Close();
+        err = errΔ1; goto ᒐdone;
+    }
+
+    // Worker started successfully.
+    // After this, w.client owns fuzzInW and fuzzOutR, so w.client.Close must be
+    // called later by stop.
+    w.cmd = cmd;
+    w.termC = new channel<EmptyStruct>(0);
+    var comm = new workerComm(fuzzIn: fuzzInW, fuzzOut: fuzzOutR, memMu: w.memMu);
+    var m = newMutator();
+    var evalᴛ1 = newWorkerClient(comm, m);
+    w.client = evalᴛ1;
+
+    goǃ([GoFunc("(*worker).start.func1")] () => {
+        var evalᴛ2 = Ꮡw.Value.cmd.Wait();
+        Ꮡw.Value.waitErr = evalᴛ2;
+        close(Ꮡw.Value.termC);
+    });
+
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // stop tells the worker process to exit by closing w.client, then blocks until
 // it terminates. If the worker doesn't terminate after a short time, stop
@@ -539,21 +524,16 @@ public static error RunFuzzWorker(context.Context ctx, Func<CorpusEntry, error> 
     }
     var srv = Ꮡ(new workerServer(
         workerComm: comm,
-        fuzzFn: [GoFunc("RunFuzzWorker.func1")] (CorpusEntry e) => {
-            GoFrame ᒐ = default;
-            try {
-                var timer = time.AfterFunc((time.Duration)(10000000000L), [GoFunc("RunFuzzWorker.func1.1")] () => {
-                    throw panic("deadlocked!"); // this error message won't be printed
-                });
-                var timerʗ1 = timer;
-                defer(() => timerʗ1.Stop(), ref ᒐ);
-                var start = time.Now();
-                var errΔ1 = fn(e);
-                return (time.Since(start), errΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        },
+        fuzzFn: [GoFunc("RunFuzzWorker.func1")] (CorpusEntry e) => { GoFrame ᒐ = default; try {
+            var timer = time.AfterFunc((time.Duration)(10000000000L), [GoFunc("RunFuzzWorker.func1.1")] () => {
+                throw panic("deadlocked!"); // this error message won't be printed
+            });
+            var timerʗ1 = timer;
+            defer(() => timerʗ1.Stop(), ref ᒐ);
+            var start = time.Now();
+            var errΔ1 = fn(e);
+            return (time.Since(start), errΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } },
         m: newMutator()
     ));
     return srv.serve(ctx);
@@ -766,186 +746,172 @@ private static readonly @string fuzzFunctionFailedWithNoˢᵇ = "fuzz function f
 // initial PRNG state in shared memory and increments a counter in shared
 // memory before each call to the test function. The caller may reconstruct
 // the crashing input with this information, since the PRNG is deterministic.
-internal static fuzzResponse /*resp*/ fuzz⁔(/*this*/ ж<workerServer> Ꮡws, context.Context ctx, fuzzArgs args) {
-    fuzzResponse resp = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var ws = ref Ꮡws.DerefOrNull();
+internal static fuzzResponse /*resp*/ fuzz⁔(/*this*/ ж<workerServer> Ꮡws, context.Context ctx, fuzzArgs args) { fuzzResponse resp = default; GoFrame ᒐ = default; try {
+    ref var ws = ref Ꮡws.DerefOrNull();
 
-        if (args.CoverageData != nil) {
-            if (ws.coverageMask != nil && len(args.CoverageData) != len(ws.coverageMask)) {
-                resp.InternalErr = fmt.Sprintf("unexpected size for CoverageData: got %d, expected %d"u8, len(args.CoverageData), len(ws.coverageMask));
-                goto ᒐdone;
-            }
-            ws.coverageMask = args.CoverageData;
-        }
-        ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
-        var startʗ1 = start;
-        defer([GoFunc("(*workerServer).fuzz.func1")] () => {
-            resp.TotalDuration = time.Since(startʗ1);
-        }, ref ᒐ);
-
-        if (args.Timeout != 0) {
-            Action cancel = default;
-            (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
-            cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
-            var cancelʗ1 = cancel;
-            defer(cancelʗ1, ref ᒐ);
-        }
-        var mem = ᐸꟷ(ws.memMu);
-        var evalᴛ1 = mem.header();
-        var evalᴛ2 = mem.header();
-        ws.m.r.save(evalᴛ1.ᏑrandState, evalᴛ2.ᏑrandInc);
-        var memʗ1 = mem;
-        defer([GoFunc("(*workerServer).fuzz.func2")] () => {
-            resp.Count = memʗ1.header().count;
-            Ꮡws.Value.memMu.ᐸꟷ(memʗ1);
-        }, ref ᒐ);
-        if (args.Limit > 0 && mem.header().count >= args.Limit) {
-            resp.InternalErr = fmt.Sprintf("mem.header().count %d already exceeds args.Limit %d"u8, mem.header().count, args.Limit);
+    if (args.CoverageData != nil) {
+        if (ws.coverageMask != nil && len(args.CoverageData) != len(ws.coverageMask)) {
+            resp.InternalErr = fmt.Sprintf("unexpected size for CoverageData: got %d, expected %d"u8, len(args.CoverageData), len(ws.coverageMask));
             goto ᒐdone;
         }
+        ws.coverageMask = args.CoverageData;
+    }
+    ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
+    var startʗ1 = start;
+    defer([GoFunc("(*workerServer).fuzz.func1")] () => {
+        resp.TotalDuration = time.Since(startʗ1);
+    }, ref ᒐ);
 
-        var (originalVals, err) = unmarshalCorpusFile(mem.valueCopy());
-        if (err != nil) {
-            resp.InternalErr = err.Error();
+    if (args.Timeout != 0) {
+        Action cancel = default;
+        (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
+        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        var cancelʗ1 = cancel;
+        defer(cancelʗ1, ref ᒐ);
+    }
+    var mem = ᐸꟷ(ws.memMu);
+    var evalᴛ1 = mem.header();
+    var evalᴛ2 = mem.header();
+    ws.m.r.save(evalᴛ1.ᏑrandState, evalᴛ2.ᏑrandInc);
+    var memʗ1 = mem;
+    defer([GoFunc("(*workerServer).fuzz.func2")] () => {
+        resp.Count = memʗ1.header().count;
+        Ꮡws.Value.memMu.ᐸꟷ(memʗ1);
+    }, ref ᒐ);
+    if (args.Limit > 0 && mem.header().count >= args.Limit) {
+        resp.InternalErr = fmt.Sprintf("mem.header().count %d already exceeds args.Limit %d"u8, mem.header().count, args.Limit);
+        goto ᒐdone;
+    }
+
+    var (originalVals, err) = unmarshalCorpusFile(mem.valueCopy());
+    if (err != nil) {
+        resp.InternalErr = err.Error();
+        goto ᒐdone;
+    }
+    var vals = new slice<any>(len(originalVals));
+    copy(vals, originalVals);
+
+    var argsʗ1 = args;
+    var memʗ2 = mem;
+    [GoFunc("(*workerServer).fuzz.func3")] bool shouldStop() => argsʗ1.Limit > 0 && memʗ2.header().count >= argsʗ1.Limit;
+    var memʗ3 = mem;
+    [GoFunc("(*workerServer).fuzz.func4")] (time.Duration dur, slice<byte> cov, @string errMsg) fuzzOnce(CorpusEntry entry) {
+        time.Duration dur = default;
+        @string errMsg = default;
+        memʗ3.header().count++;
+        error errΔ1 = default;
+        (dur, errΔ1) = Ꮡws.Value.fuzzFn(entry);
+        if (errΔ1 != nil) {
+            errMsg = errΔ1.Error();
+            if (errMsg == ""u8) {
+                errMsg = fuzzFunctionFailedWithNoˢ;
+            }
+            return (dur, default, errMsg);
+        }
+        if (Ꮡws.Value.coverageMask != nil && countNewCoverageBits(Ꮡws.Value.coverageMask, coverageSnapshot) > 0) {
+            return (dur, coverageSnapshot, "");
+        }
+        return (dur, default, "");
+    }
+
+    if (args.Warmup) {
+        var (dur, _, errMsg) = fuzzOnce(new CorpusEntry(Values: vals));
+        if (errMsg != ""u8) {
+            resp.Err = errMsg;
             goto ᒐdone;
         }
-        var vals = new slice<any>(len(originalVals));
-        copy(vals, originalVals);
-
-        var argsʗ1 = args;
-        var memʗ2 = mem;
-        [GoFunc("(*workerServer).fuzz.func3")] bool shouldStop() => argsʗ1.Limit > 0 && memʗ2.header().count >= argsʗ1.Limit;
-        var memʗ3 = mem;
-        [GoFunc("(*workerServer).fuzz.func4")] (time.Duration dur, slice<byte> cov, @string errMsg) fuzzOnce(CorpusEntry entry) {
-            time.Duration dur = default;
-            @string errMsg = default;
-            memʗ3.header().count++;
-            error errΔ1 = default;
-            (dur, errΔ1) = Ꮡws.Value.fuzzFn(entry);
-            if (errΔ1 != nil) {
-                errMsg = errΔ1.Error();
-                if (errMsg == ""u8) {
-                    errMsg = fuzzFunctionFailedWithNoˢ;
-                }
-                return (dur, default, errMsg);
-            }
-            if (Ꮡws.Value.coverageMask != nil && countNewCoverageBits(Ꮡws.Value.coverageMask, coverageSnapshot) > 0) {
-                return (dur, coverageSnapshot, "");
-            }
-            return (dur, default, "");
+        resp.InterestingDuration = dur;
+        if (coverageEnabled) {
+            resp.CoverageData = coverageSnapshot;
         }
+        goto ᒐdone;
+    }
 
-        if (args.Warmup) {
-            var (dur, _, errMsg) = fuzzOnce(new CorpusEntry(Values: vals));
+    for (;;) {
+        var selᴛ14 = ctx.Done();
+        switch (builtin.trySelect(ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
+        case 0 when selᴛ14.ꟷᐳ(out _): {
+            goto ᒐdone;
+        }
+        default: {
+            if (mem.header().count % (int64)chainedMutations == 0) {
+                copy(vals, originalVals);
+                var evalᴛ3 = mem.header();
+                var evalᴛ4 = mem.header();
+                ws.m.r.save(evalᴛ3.ᏑrandState, evalᴛ4.ᏑrandInc);
+            }
+            var evalᴛ5 = mem.valueRef();
+            ws.m.mutate(vals, cap(evalᴛ5));
+
+            var entry = new CorpusEntry(Values: vals);
+            var (dur, cov, errMsg) = fuzzOnce(entry);
             if (errMsg != ""u8) {
                 resp.Err = errMsg;
                 goto ᒐdone;
             }
-            resp.InterestingDuration = dur;
-            if (coverageEnabled) {
-                resp.CoverageData = coverageSnapshot;
-            }
-            goto ᒐdone;
-        }
-
-        for (;;) {
-            var selᴛ14 = ctx.Done();
-            switch (builtin.trySelect(ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
-            case 0 when selᴛ14.ꟷᐳ(out _): {
+            if (cov != nil) {
+                resp.CoverageData = cov;
+                resp.InterestingDuration = dur;
                 goto ᒐdone;
             }
-            default: {
-                if (mem.header().count % (int64)chainedMutations == 0) {
-                    copy(vals, originalVals);
-                    var evalᴛ3 = mem.header();
-                    var evalᴛ4 = mem.header();
-                    ws.m.r.save(evalᴛ3.ᏑrandState, evalᴛ4.ᏑrandInc);
-                }
-                var evalᴛ5 = mem.valueRef();
-                ws.m.mutate(vals, cap(evalᴛ5));
-
-                var entry = new CorpusEntry(Values: vals);
-                var (dur, cov, errMsg) = fuzzOnce(entry);
-                if (errMsg != ""u8) {
-                    resp.Err = errMsg;
-                    goto ᒐdone;
-                }
-                if (cov != nil) {
-                    resp.CoverageData = cov;
-                    resp.InterestingDuration = dur;
-                    goto ᒐdone;
-                }
-                if (shouldStop()) {
-                    goto ᒐdone;
-                }
-                break;
-            }}
-        }
+            if (shouldStop()) {
+                goto ᒐdone;
+            }
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return resp;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return resp; }
 
-internal static minimizeResponse /*resp*/ minimize⁔(/*this*/ ж<workerServer> Ꮡws, context.Context ctx, minimizeArgs args) {
-    minimizeResponse resp = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var ws = ref Ꮡws.DerefOrNull();
+internal static minimizeResponse /*resp*/ minimize⁔(/*this*/ ж<workerServer> Ꮡws, context.Context ctx, minimizeArgs args) { minimizeResponse resp = default; GoFrame ᒐ = default; try {
+    ref var ws = ref Ꮡws.DerefOrNull();
 
-        ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
-        var startʗ1 = start;
-        defer([GoFunc("(*workerServer).minimize.func1")] () => {
-            resp.Duration = time.Since(startʗ1);
-        }, ref ᒐ);
-        var mem = ᐸꟷ(ws.memMu);
-        var memʗ1 = mem;
-        defer([GoFunc("(*workerServer).minimize.func2")] () => {
-            Ꮡws.Value.memMu.ᐸꟷ(memʗ1);
-        }, ref ᒐ);
-        var (vals, err) = unmarshalCorpusFile(mem.valueCopy());
+    ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
+    var startʗ1 = start;
+    defer([GoFunc("(*workerServer).minimize.func1")] () => {
+        resp.Duration = time.Since(startʗ1);
+    }, ref ᒐ);
+    var mem = ᐸꟷ(ws.memMu);
+    var memʗ1 = mem;
+    defer([GoFunc("(*workerServer).minimize.func2")] () => {
+        Ꮡws.Value.memMu.ᐸꟷ(memʗ1);
+    }, ref ᒐ);
+    var (vals, err) = unmarshalCorpusFile(mem.valueCopy());
+    if (err != nil) {
+        throw panic(err);
+    }
+    var inpHash = sha256.Sum256(mem.valueCopy());
+    if (args.Timeout != 0) {
+        Action cancel = default;
+        (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
+        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        var cancelʗ1 = cancel;
+        defer(cancelʗ1, ref ᒐ);
+    }
+
+    // Minimize the values in vals, then write to shared memory. We only write
+    // to shared memory after completing minimization.
+    (var success, err) = Ꮡws.minimizeInput(ctx, vals, mem, args);
+    if (success) {
+        writeToMem(vals, mem);
+        var outHash = sha256.Sum256(mem.valueCopy());
+        mem.header().rawInMem = false;
+        resp.WroteToMem = true;
         if (err != nil) {
-            throw panic(err);
-        }
-        var inpHash = sha256.Sum256(mem.valueCopy());
-        if (args.Timeout != 0) {
-            Action cancel = default;
-            (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
-            cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
-            var cancelʗ1 = cancel;
-            defer(cancelʗ1, ref ᒐ);
-        }
-
-        // Minimize the values in vals, then write to shared memory. We only write
-        // to shared memory after completing minimization.
-        (var success, err) = Ꮡws.minimizeInput(ctx, vals, mem, args);
-        if (success) {
-            writeToMem(vals, mem);
-            var outHash = sha256.Sum256(mem.valueCopy());
-            mem.header().rawInMem = false;
-            resp.WroteToMem = true;
-            if (err != nil) {
-                resp.Err = err.Error();
+            resp.Err = err.Error();
+        } else {
+            // If the values didn't change during minimization then coverageSnapshot is likely
+            // a dirty snapshot which represents the very last step of minimization, not the
+            // coverage for the initial input. In that case just return the coverage we were
+            // given initially, since it more accurately represents the coverage map for the
+            // input we are returning.
+            if (outHash != inpHash) {
+                resp.CoverageData = coverageSnapshot;
             } else {
-                // If the values didn't change during minimization then coverageSnapshot is likely
-                // a dirty snapshot which represents the very last step of minimization, not the
-                // coverage for the initial input. In that case just return the coverage we were
-                // given initially, since it more accurately represents the coverage map for the
-                // input we are returning.
-                if (outHash != inpHash) {
-                    resp.CoverageData = coverageSnapshot;
-                } else {
-                    resp.CoverageData = args.KeepCoverage;
-                }
+                resp.CoverageData = args.KeepCoverage;
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return resp;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return resp; }
 
 // minimizeInput applies a series of minimizing transformations on the provided
 // vals, ensuring that each minimization still causes an error, or keeps
@@ -1078,37 +1044,31 @@ internal static ж<workerClient> newWorkerClient(workerComm comm, ж<mutator> m)
 // Close shuts down the connection to the RPC server (the worker process) by
 // closing fuzz_in. Close drains fuzz_out (avoiding a SIGPIPE in the worker),
 // and closes it after the worker process closes the other end.
-internal static error Close⁔(/*this*/ ж<workerClient> Ꮡwc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var wc = ref Ꮡwc.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<workerClient> Ꮡwc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var wc = ref Ꮡwc.DerefOrNull();
 
-        wc.mu.Lock();
-        ᒐd1 = true;
+    wc.mu.Lock();
+    /* defer wc.mu.Unlock() */ ᒐd1 = true;
 
-        // Close fuzzIn. This signals to the server that there are no more calls,
-        // and it should exit.
-        {
-            var err = wc.fuzzIn.Close(); if (err != nil) {
-                wc.fuzzOut.Close();
-                return err;
-            }
+    // Close fuzzIn. This signals to the server that there are no more calls,
+    // and it should exit.
+    {
+        var err = wc.fuzzIn.Close(); if (err != nil) {
+            wc.fuzzOut.Close();
+            return err;
         }
-
-        // Drain fuzzOut and close it. When the server exits, the kernel will close
-        // its end of fuzzOut, and we'll get EOF.
-        {
-            var (_, err) = io.Copy(io.Discard, new os_FileжReader(wc.fuzzOut)); if (err != nil) {
-                wc.fuzzOut.Close();
-                return err;
-            }
-        }
-        return wc.fuzzOut.Close();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡwc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    // Drain fuzzOut and close it. When the server exits, the kernel will close
+    // its end of fuzzOut, and we'll get EOF.
+    {
+        var (_, err) = io.Copy(io.Discard, new os_FileжReader(wc.fuzzOut)); if (err != nil) {
+            wc.fuzzOut.Close();
+            return err;
+        }
+    }
+    return wc.fuzzOut.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡwc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // errSharedMemClosed is returned by workerClient methods that cannot access
 // shared memory because it was closed and unmapped by another goroutine. That
@@ -1121,219 +1081,194 @@ internal static error errSharedMemClosed = errors.New("internal error: shared me
 
 // minimize tells the worker to call the minimize method. See
 // workerServer.minimize.
-internal static (CorpusEntry entryOut, minimizeResponse resp, error retErr) minimize⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx, CorpusEntry entryIn, minimizeArgs argsʗp) {
-    CorpusEntry entryOut = default;
-    heap<minimizeResponse>(out var Ꮡresp);
-    error retErr = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var wc = ref Ꮡwc.DerefOrNull();
-        ref var args = ref heap(argsʗp, out var Ꮡargs);
-        ref var resp = ref Ꮡresp.Value;
+internal static (CorpusEntry entryOut, minimizeResponse resp, error retErr) minimize⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx, CorpusEntry entryIn, minimizeArgs argsʗp) { CorpusEntry entryOut = default; heap<minimizeResponse>(out var Ꮡresp); error retErr = default; GoFrame ᒐ = default; try {
+    ref var wc = ref Ꮡwc.DerefOrNull();
+    ref var args = ref heap(argsʗp, out var Ꮡargs);
+    ref var resp = ref Ꮡresp.Value;
 
-        wc.mu.Lock();
-        defer(Ꮡwc.Ꮡmu.Unlock, ref ᒐ);
+    wc.mu.Lock();
+    defer(Ꮡwc.Ꮡmu.Unlock, ref ᒐ);
 
-        ref var mem = ref heap<ж<sharedMem>>(out var Ꮡmem);
-        (mem, var ok) = ᐸꟷ(wc.memMu, ꟷ);
+    ref var mem = ref heap<ж<sharedMem>>(out var Ꮡmem);
+    (mem, var ok) = ᐸꟷ(wc.memMu, ꟷ);
+    if (!ok) {
+        (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), errSharedMemClosed); goto ᒐdone;
+    }
+    defer([GoFunc("(*workerClient).minimize.func1")] () => {
+        Ꮡwc.Value.memMu.ᐸꟷ(Ꮡmem.ValueSlot);
+    }, ref ᒐ);
+    mem.header().count = 0;
+    var (inp, err) = corpusEntryData(entryIn);
+    if (err != nil) {
+        (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), err); goto ᒐdone;
+    }
+    mem.setValue(inp);
+    entryOut = entryIn;
+    (entryOut.Values, err) = unmarshalCorpusFile(inp);
+    if (err != nil) {
+        (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), fmt.Errorf("workerClient.minimize unmarshaling provided value: %v"u8, err)); goto ᒐdone;
+    }
+    foreach (var (i, v) in range(entryOut.Values)) {
+        if (!isMinimizable(reflect.TypeOf(v))) {
+            continue;
+        }
+
+        wc.memMu.ᐸꟷ(mem);
+        args.Index = i;
+        var c = new call(Minimize: Ꮡargs);
+        var callErr = wc.callLocked(ctx, c, Ꮡresp);
+        (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
         if (!ok) {
             (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), errSharedMemClosed); goto ᒐdone;
         }
-        defer([GoFunc("(*workerClient).minimize.func1")] () => {
-            Ꮡwc.Value.memMu.ᐸꟷ(Ꮡmem.ValueSlot);
-        }, ref ᒐ);
-        mem.header().count = 0;
-        var (inp, err) = corpusEntryData(entryIn);
-        if (err != nil) {
-            (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), err); goto ᒐdone;
-        }
-        mem.setValue(inp);
-        entryOut = entryIn;
-        (entryOut.Values, err) = unmarshalCorpusFile(inp);
-        if (err != nil) {
-            (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), fmt.Errorf("workerClient.minimize unmarshaling provided value: %v"u8, err)); goto ᒐdone;
-        }
-        foreach (var (i, v) in range(entryOut.Values)) {
-            if (!isMinimizable(reflect.TypeOf(v))) {
-                continue;
-            }
 
-            wc.memMu.ᐸꟷ(mem);
-            args.Index = i;
-            var c = new call(Minimize: Ꮡargs);
-            var callErr = wc.callLocked(ctx, c, Ꮡresp);
-            (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
-            if (!ok) {
-                (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), errSharedMemClosed); goto ᒐdone;
+        if (callErr != nil) {
+            retErr = callErr;
+            if (!mem.header().rawInMem) {
+                // An unrecoverable error occurred before minimization began.
+                (entryOut, resp, retErr) = (entryIn, new minimizeResponse(), retErr); goto ᒐdone;
             }
-
-            if (callErr != nil) {
-                retErr = callErr;
-                if (!mem.header().rawInMem) {
-                    // An unrecoverable error occurred before minimization began.
-                    (entryOut, resp, retErr) = (entryIn, new minimizeResponse(), retErr); goto ᒐdone;
-                }
-                // An unrecoverable error occurred during minimization. mem now
-                // holds the raw, unmarshaled bytes of entryIn.Values[i] that
-                // caused the error.
-                switch (entryOut.Values[i].type()) {
-                case @string: {
-                    entryOut.Values[i] = (@string)mem.valueCopy();
-                    break;
-                }
-                case slice<byte>: {
-                    entryOut.Values[i] = mem.valueCopy();
-                    break;
-                }
-                default: {
-                    throw panic("impossible");
-                    break;
-                }}
-                entryOut.Data = marshalCorpusFile(entryOut.Values.ꓸꓸꓸ);
-                // Stop minimizing; another unrecoverable error is likely to occur.
+            // An unrecoverable error occurred during minimization. mem now
+            // holds the raw, unmarshaled bytes of entryIn.Values[i] that
+            // caused the error.
+            switch (entryOut.Values[i].type()) {
+            case @string: {
+                entryOut.Values[i] = (@string)mem.valueCopy();
                 break;
             }
-
-            if (resp.WroteToMem) {
-                // Minimization succeeded, and mem holds the marshaled data.
-                entryOut.Data = mem.valueCopy();
-                (entryOut.Values, err) = unmarshalCorpusFile(entryOut.Data);
-                if (err != nil) {
-                    (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), fmt.Errorf("workerClient.minimize unmarshaling minimized value: %v"u8, err)); goto ᒐdone;
-                }
+            case slice<byte>: {
+                entryOut.Values[i] = mem.valueCopy();
+                break;
             }
+            default: {
+                throw panic("impossible");
+                break;
+            }}
+            entryOut.Data = marshalCorpusFile(entryOut.Values.ꓸꓸꓸ);
+            // Stop minimizing; another unrecoverable error is likely to occur.
+            break;
+        }
 
-            // Prepare for next iteration of the loop.
-            if (args.Timeout != 0) {
-                args.Timeout -= resp.Duration;
-                if (args.Timeout <= 0) {
-                    break;
-                }
-            }
-            if (args.Limit != 0) {
-                var evalᴛ1 = mem.header();
-                args.Limit -= evalᴛ1.count;
-                if (args.Limit <= 0) {
-                    break;
-                }
+        if (resp.WroteToMem) {
+            // Minimization succeeded, and mem holds the marshaled data.
+            entryOut.Data = mem.valueCopy();
+            (entryOut.Values, err) = unmarshalCorpusFile(entryOut.Data);
+            if (err != nil) {
+                (entryOut, resp, retErr) = (new CorpusEntry(), new minimizeResponse(), fmt.Errorf("workerClient.minimize unmarshaling minimized value: %v"u8, err)); goto ᒐdone;
             }
         }
-        resp.Count = mem.header().count;
-        var h = sha256.Sum256(entryOut.Data);
-        entryOut.Path = fmt.Sprintf("%x"u8, h[..4]);
+
+        // Prepare for next iteration of the loop.
+        if (args.Timeout != 0) {
+            args.Timeout -= resp.Duration;
+            if (args.Timeout <= 0) {
+                break;
+            }
+        }
+        if (args.Limit != 0) {
+            var evalᴛ1 = mem.header();
+            args.Limit -= evalᴛ1.count;
+            if (args.Limit <= 0) {
+                break;
+            }
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (entryOut, Ꮡresp.Value, retErr);
-}
+    resp.Count = mem.header().count;
+    var h = sha256.Sum256(entryOut.Data);
+    entryOut.Path = fmt.Sprintf("%x"u8, h[..4]);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (entryOut, Ꮡresp.Value, retErr); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string workerServerFuzzModifiedˢ => ref workerServerFuzzModifiedˢᵇ;
 private static readonly @string workerServerFuzzModifiedˢᵇ = "workerServer.fuzz modified input"u8;
 
 // fuzz tells the worker to call the fuzz method. See workerServer.fuzz.
-internal static (CorpusEntry entryOut, fuzzResponse resp, bool isInternalError, error err) fuzz⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx, CorpusEntry entryIn, fuzzArgs argsʗp) {
-    CorpusEntry entryOut = default;
-    heap<fuzzResponse>(out var Ꮡresp);
-    bool isInternalError = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var wc = ref Ꮡwc.DerefOrNull();
-        ref var args = ref heap(argsʗp, out var Ꮡargs);
-        ref var resp = ref Ꮡresp.Value;
+internal static (CorpusEntry entryOut, fuzzResponse resp, bool isInternalError, error err) fuzz⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx, CorpusEntry entryIn, fuzzArgs argsʗp) { CorpusEntry entryOut = default; heap<fuzzResponse>(out var Ꮡresp); bool isInternalError = default; error err = default; GoFrame ᒐ = default; try {
+    ref var wc = ref Ꮡwc.DerefOrNull();
+    ref var args = ref heap(argsʗp, out var Ꮡargs);
+    ref var resp = ref Ꮡresp.Value;
 
-        wc.mu.Lock();
-        defer(Ꮡwc.Ꮡmu.Unlock, ref ᒐ);
+    wc.mu.Lock();
+    defer(Ꮡwc.Ꮡmu.Unlock, ref ᒐ);
 
-        var (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
-        if (!ok) {
-            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errSharedMemClosed); goto ᒐdone;
-        }
-        mem.header().count = 0;
-        (var inp, err) = corpusEntryData(entryIn);
-        if (err != nil) {
-            wc.memMu.ᐸꟷ(mem);
-            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, err); goto ᒐdone;
-        }
-        mem.setValue(inp);
-        wc.memMu.ᐸꟷ(mem);
-
-        var c = new call(Fuzz: Ꮡargs);
-        var callErr = wc.callLocked(ctx, c, Ꮡresp);
-        if (resp.InternalErr != ""u8) {
-            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errors.New(resp.InternalErr)); goto ᒐdone;
-        }
-        (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
-        if (!ok) {
-            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errSharedMemClosed); goto ᒐdone;
-        }
-        var memʗ1 = mem;
-        defer([GoFunc("(*workerClient).fuzz.func1")] () => {
-            Ꮡwc.Value.memMu.ᐸꟷ(memʗ1);
-        }, ref ᒐ);
-        resp.Count = mem.header().count;
-
-        if (!bytes.Equal(inp, mem.valueRef())) {
-            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errors.New(workerServerFuzzModifiedˢ)); goto ᒐdone;
-        }
-        var needEntryOut = callErr != nil || resp.Err != ""u8 || (!args.Warmup && resp.CoverageData != nil);
-        if (needEntryOut) {
-            var (valuesOut, errΔ1) = unmarshalCorpusFile(inp);
-            if (errΔ1 != nil) {
-                (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, fmt.Errorf("unmarshaling fuzz input value after call: %v"u8, errΔ1)); goto ᒐdone;
-            }
-            var evalᴛ1 = mem.header();
-            var evalᴛ2 = mem.header();
-            wc.m.r.restore(evalᴛ1.randState, evalᴛ2.randInc);
-            if (!args.Warmup) {
-                // Only mutate the valuesOut if fuzzing actually occurred.
-                var numMutations = ((resp.Count - 1) % (int64)chainedMutations) + 1;
-                for (var i = (int64)0; i < numMutations; i++) {
-                    var evalᴛ3 = mem.valueRef();
-                    wc.m.mutate(valuesOut, cap(evalᴛ3));
-                }
-            }
-            var dataOut = marshalCorpusFile(valuesOut.ꓸꓸꓸ);
-
-            var h = sha256.Sum256(dataOut);
-            @string name = fmt.Sprintf("%x"u8, h[..4]);
-            entryOut = new CorpusEntry(
-                Parent: entryIn.Path,
-                Path: name,
-                Data: dataOut,
-                Generation: entryIn.Generation + 1
-            );
-            if (args.Warmup) {
-                // The bytes weren't mutated, so if entryIn was a seed corpus value,
-                // then entryOut is too.
-                entryOut.IsSeed = entryIn.IsSeed;
-            }
-        }
-
-        (entryOut, resp, isInternalError, err) = (entryOut, resp, false, callErr);
+    var (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
+    if (!ok) {
+        (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errSharedMemClosed); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (entryOut, Ꮡresp.Value, isInternalError, err);
-}
+    mem.header().count = 0;
+    (var inp, err) = corpusEntryData(entryIn);
+    if (err != nil) {
+        wc.memMu.ᐸꟷ(mem);
+        (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, err); goto ᒐdone;
+    }
+    mem.setValue(inp);
+    wc.memMu.ᐸꟷ(mem);
+
+    var c = new call(Fuzz: Ꮡargs);
+    var callErr = wc.callLocked(ctx, c, Ꮡresp);
+    if (resp.InternalErr != ""u8) {
+        (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errors.New(resp.InternalErr)); goto ᒐdone;
+    }
+    (mem, ok) = ᐸꟷ(wc.memMu, ꟷ);
+    if (!ok) {
+        (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errSharedMemClosed); goto ᒐdone;
+    }
+    var memʗ1 = mem;
+    defer([GoFunc("(*workerClient).fuzz.func1")] () => {
+        Ꮡwc.Value.memMu.ᐸꟷ(memʗ1);
+    }, ref ᒐ);
+    resp.Count = mem.header().count;
+
+    if (!bytes.Equal(inp, mem.valueRef())) {
+        (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, errors.New(workerServerFuzzModifiedˢ)); goto ᒐdone;
+    }
+    var needEntryOut = callErr != nil || resp.Err != ""u8 || (!args.Warmup && resp.CoverageData != nil);
+    if (needEntryOut) {
+        var (valuesOut, errΔ1) = unmarshalCorpusFile(inp);
+        if (errΔ1 != nil) {
+            (entryOut, resp, isInternalError, err) = (new CorpusEntry(), new fuzzResponse(), true, fmt.Errorf("unmarshaling fuzz input value after call: %v"u8, errΔ1)); goto ᒐdone;
+        }
+        var evalᴛ1 = mem.header();
+        var evalᴛ2 = mem.header();
+        wc.m.r.restore(evalᴛ1.randState, evalᴛ2.randInc);
+        if (!args.Warmup) {
+            // Only mutate the valuesOut if fuzzing actually occurred.
+            var numMutations = ((resp.Count - 1) % (int64)chainedMutations) + 1;
+            for (var i = (int64)0; i < numMutations; i++) {
+                var evalᴛ3 = mem.valueRef();
+                wc.m.mutate(valuesOut, cap(evalᴛ3));
+            }
+        }
+        var dataOut = marshalCorpusFile(valuesOut.ꓸꓸꓸ);
+
+        var h = sha256.Sum256(dataOut);
+        @string name = fmt.Sprintf("%x"u8, h[..4]);
+        entryOut = new CorpusEntry(
+            Parent: entryIn.Path,
+            Path: name,
+            Data: dataOut,
+            Generation: entryIn.Generation + 1
+        );
+        if (args.Warmup) {
+            // The bytes weren't mutated, so if entryIn was a seed corpus value,
+            // then entryOut is too.
+            entryOut.IsSeed = entryIn.IsSeed;
+        }
+    }
+
+    (entryOut, resp, isInternalError, err) = (entryOut, resp, false, callErr);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (entryOut, Ꮡresp.Value, isInternalError, err); }
 
 // ping tells the worker to call the ping method. See workerServer.ping.
-internal static error ping⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var wc = ref Ꮡwc.DerefOrNull();
+internal static error ping⁔(/*this*/ ж<workerClient> Ꮡwc, context.Context ctx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var wc = ref Ꮡwc.DerefOrNull();
 
-        wc.mu.Lock();
-        ᒐd1 = true;
-        var c = new call(Ping: Ꮡ(new pingArgs()));
-        ref var resp = ref heap(new pingResponse(), out var Ꮡresp);
-        return wc.callLocked(ctx, c, Ꮡresp);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡwc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    wc.mu.Lock();
+    /* defer wc.mu.Unlock() */ ᒐd1 = true;
+    var c = new call(Ping: Ꮡ(new pingArgs()));
+    ref var resp = ref heap(new pingResponse(), out var Ꮡresp);
+    return wc.callLocked(ctx, c, Ꮡresp);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡwc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // callLocked sends an RPC from the coordinator to the worker process and waits
 // for the response. The callLocked may be canceled with ctx.

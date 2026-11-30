@@ -491,132 +491,127 @@ internal static ж<structType> newStructType(@string name) {
 // of ut.
 // This is only called from the encoding side. The decoding side
 // works through typeIds and userTypeInfos alone.
-internal static (gobType, error) newTypeObject(@string name, ref userTypeInfo ut, reflect.Type rt) {
-    GoFrame ᒐ = default;
-    try {
-        // Does this type implement GobEncoder?
-        if (ut.externalEnc != 0) {
-            return (new gobEncoderTypeжgobType(newGobEncoderType(name)), default);
-        }
-        ref var err = ref heap<error>(out var Ꮡerr);
-        gobType type0 = default;
-        gobType type1 = default;
-        defer([GoFunc("newTypeObject.func1")] () => {
-            if (Ꮡerr.ValueSlot != nil) {
-                delete(types, rt);
-            }
-        }, ref ᒐ);
-        // Install the top-level type before the subtypes (e.g. struct before
-        // fields) so recursive types can be constructed safely.
-        var t = rt;
-        switch (t.Kind()) {
-        // All basic types are easy: they are predefined.
-        case var ᴛ when ᴛ == reflect.Bool: {
-            return (tBool.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
-            return (tInt.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Uintptr: {
-            return (tUint.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Float32 || ᴛ == reflect.Float64: {
-            return (tFloat.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Complex64 || ᴛ == reflect.Complex128: {
-            return (tComplex.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.String: {
-            return (tString.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Interface: {
-            return (tInterface.gobType(), default);
-        }
-        case var ᴛ when ᴛ == reflect.Array: {
-            var at = newArrayType(name);
-            types[rt] = new arrayTypeжgobType(at);
-            (type0, err) = getBaseType(""u8, t.Elem());
-            if (err != nil) {
-                return (default, err);
-            }
-            // Historical aside:
-            // For arrays, maps, and slices, we set the type id after the elements
-            // are constructed. This is to retain the order of type id allocation after
-            // a fix made to handle recursive types, which changed the order in
-            // which types are built. Delaying the setting in this way preserves
-            // type ids while allowing recursive types to be described. Structs,
-            // done below, were already handling recursion correctly so they
-            // assign the top-level id before those of the field.
-            at.init(type0, t.Len());
-            return (new arrayTypeжgobType(at), default);
-        }
-        case var ᴛ when ᴛ == reflect.Map: {
-            var mt = newMapType(name);
-            types[rt] = new mapTypeжgobType(mt);
-            (type0, err) = getBaseType(""u8, t.Key());
-            if (err != nil) {
-                return (default, err);
-            }
-            (type1, err) = getBaseType(""u8, t.Elem());
-            if (err != nil) {
-                return (default, err);
-            }
-            mt.init(type0, type1);
-            return (new mapTypeжgobType(mt), default);
-        }
-        case var ᴛ when ᴛ == reflect.Slice: {
-            // []byte == []uint8 is a special case
-            if (t.Elem().Kind() == reflect.Uint8) {
-                return (tBytes.gobType(), default);
-            }
-            var st = newSliceType(name);
-            types[rt] = new sliceTypeжgobType(st);
-            (type0, err) = getBaseType(t.Elem().Name(), t.Elem());
-            if (err != nil) {
-                return (default, err);
-            }
-            st.init(type0);
-            return (new sliceTypeжgobType(st), default);
-        }
-        case var ᴛ when ᴛ == reflect.Struct: {
-            var st = newStructType(name);
-            types[rt] = new structTypeжgobType(st);
-            var evalᴛ1 = st.of(structType.ᏑCommonType).id();
-            idToTypeSlice[evalᴛ1] = new structTypeжgobType(st);
-            for (nint i = 0; i < t.NumField(); i++) {
-                var f = t.Field(i);
-                if (!isSent(ref f)) {
-                    continue;
-                }
-                var typ = userType(f.Type).@base;
-                @string tname = typ.Name();
-                if (tname == ""u8) {
-                    var tΔ2 = userType(f.Type).@base;
-                    tname = tΔ2.String();
-                }
-                var (gt, errΔ2) = getBaseType(tname, f.Type);
-                if (errΔ2 != nil) {
-                    return (default, errΔ2);
-                }
-                // Some mutually recursive types can cause us to be here while
-                // still defining the element. Fix the element type id here.
-                // We could do this more neatly by setting the id at the start of
-                // building every type, but that would break binary compatibility.
-                if (gt.id() == 0) {
-                    setTypeId(gt);
-                }
-                var evalᴛ2 = gt.id();
-                st.Field = append(st.Field, new fieldType(f.Name, evalᴛ2));
-            }
-            return (new structTypeжgobType(st), default);
-        }
-        default: {
-            return (default, errors.New("gob NewTypeObject can't handle type: "u8 + rt.String()));
-        }}
+internal static (gobType, error) newTypeObject(@string name, ref userTypeInfo ut, reflect.Type rt) { GoFrame ᒐ = default; try {
+    // Does this type implement GobEncoder?
+    if (ut.externalEnc != 0) {
+        return (new gobEncoderTypeжgobType(newGobEncoderType(name)), default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var err = ref heap<error>(out var Ꮡerr);
+    gobType type0 = default;
+    gobType type1 = default;
+    defer([GoFunc("newTypeObject.func1")] () => {
+        if (Ꮡerr.ValueSlot != nil) {
+            delete(types, rt);
+        }
+    }, ref ᒐ);
+    // Install the top-level type before the subtypes (e.g. struct before
+    // fields) so recursive types can be constructed safely.
+    var t = rt;
+    switch (t.Kind()) {
+    // All basic types are easy: they are predefined.
+    case var ᴛ when ᴛ == reflect.Bool: {
+        return (tBool.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+        return (tInt.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Uintptr: {
+        return (tUint.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Float32 || ᴛ == reflect.Float64: {
+        return (tFloat.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Complex64 || ᴛ == reflect.Complex128: {
+        return (tComplex.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.String: {
+        return (tString.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Interface: {
+        return (tInterface.gobType(), default);
+    }
+    case var ᴛ when ᴛ == reflect.Array: {
+        var at = newArrayType(name);
+        types[rt] = new arrayTypeжgobType(at);
+        (type0, err) = getBaseType(""u8, t.Elem());
+        if (err != nil) {
+            return (default, err);
+        }
+        // Historical aside:
+        // For arrays, maps, and slices, we set the type id after the elements
+        // are constructed. This is to retain the order of type id allocation after
+        // a fix made to handle recursive types, which changed the order in
+        // which types are built. Delaying the setting in this way preserves
+        // type ids while allowing recursive types to be described. Structs,
+        // done below, were already handling recursion correctly so they
+        // assign the top-level id before those of the field.
+        at.init(type0, t.Len());
+        return (new arrayTypeжgobType(at), default);
+    }
+    case var ᴛ when ᴛ == reflect.Map: {
+        var mt = newMapType(name);
+        types[rt] = new mapTypeжgobType(mt);
+        (type0, err) = getBaseType(""u8, t.Key());
+        if (err != nil) {
+            return (default, err);
+        }
+        (type1, err) = getBaseType(""u8, t.Elem());
+        if (err != nil) {
+            return (default, err);
+        }
+        mt.init(type0, type1);
+        return (new mapTypeжgobType(mt), default);
+    }
+    case var ᴛ when ᴛ == reflect.Slice: {
+        // []byte == []uint8 is a special case
+        if (t.Elem().Kind() == reflect.Uint8) {
+            return (tBytes.gobType(), default);
+        }
+        var st = newSliceType(name);
+        types[rt] = new sliceTypeжgobType(st);
+        (type0, err) = getBaseType(t.Elem().Name(), t.Elem());
+        if (err != nil) {
+            return (default, err);
+        }
+        st.init(type0);
+        return (new sliceTypeжgobType(st), default);
+    }
+    case var ᴛ when ᴛ == reflect.Struct: {
+        var st = newStructType(name);
+        types[rt] = new structTypeжgobType(st);
+        var evalᴛ1 = st.of(structType.ᏑCommonType).id();
+        idToTypeSlice[evalᴛ1] = new structTypeжgobType(st);
+        for (nint i = 0; i < t.NumField(); i++) {
+            var f = t.Field(i);
+            if (!isSent(ref f)) {
+                continue;
+            }
+            var typ = userType(f.Type).@base;
+            @string tname = typ.Name();
+            if (tname == ""u8) {
+                var tΔ2 = userType(f.Type).@base;
+                tname = tΔ2.String();
+            }
+            var (gt, errΔ2) = getBaseType(tname, f.Type);
+            if (errΔ2 != nil) {
+                return (default, errΔ2);
+            }
+            // Some mutually recursive types can cause us to be here while
+            // still defining the element. Fix the element type id here.
+            // We could do this more neatly by setting the id at the start of
+            // building every type, but that would break binary compatibility.
+            if (gt.id() == 0) {
+                setTypeId(gt);
+            }
+            var evalᴛ2 = gt.id();
+            st.Field = append(st.Field, new fieldType(f.Name, evalᴛ2));
+        }
+        return (new structTypeжgobType(st), default);
+    }
+    default: {
+        return (default, errors.New("gob NewTypeObject can't handle type: "u8 + rt.String()));
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // isExported reports whether this is an exported - upper case - name.
 internal static bool isExported(@string name) {
@@ -790,82 +785,77 @@ internal static (ж<typeInfo>, error) getTypeInfo(ref userTypeInfo ut) {
 
 // buildTypeInfo constructs the type information for the type
 // and stores it in the type info map.
-internal static (ж<typeInfo>, error) buildTypeInfo(ref userTypeInfo ut, reflect.Type rt) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑtypeLock.Lock();
-        defer(ᏑtypeLock.Unlock, ref ᒐ);
+internal static (ж<typeInfo>, error) buildTypeInfo(ref userTypeInfo ut, reflect.Type rt) { GoFrame ᒐ = default; try {
+    ᏑtypeLock.Lock();
+    defer(ᏑtypeLock.Unlock, ref ᒐ);
 
-        var infoΔ1 = lookupTypeInfo(rt); if (infoΔ1 != nil) {
-            return (infoΔ1, default);
+    var infoΔ1 = lookupTypeInfo(rt); if (infoΔ1 != nil) {
+        return (infoΔ1, default);
+    }
+
+    var (gt, err) = getBaseType(rt.Name(), rt);
+    if (err != nil) {
+        return (default, err);
+    }
+    var info = Ꮡ(new typeInfo(id: gt.id()));
+
+    if (ut.externalEnc != 0) {
+        var (userType, errΔ1) = getType(rt.Name(), ref ut, rt);
+        if (errΔ1 != nil) {
+            return (default, errΔ1);
         }
-
-        var (gt, err) = getBaseType(rt.Name(), rt);
-        if (err != nil) {
-            return (default, err);
+        var gtΔ1 = userType.id().gobType()._<gobType, ж<gobEncoderType>>();
+        switch (ut.externalEnc) {
+        case var ᴛ when ᴛ == xGob: {
+            info.wire.GobEncoderT = gtΔ1;
+            break;
         }
-        var info = Ꮡ(new typeInfo(id: gt.id()));
-
-        if (ut.externalEnc != 0) {
-            var (userType, errΔ1) = getType(rt.Name(), ref ut, rt);
-            if (errΔ1 != nil) {
-                return (default, errΔ1);
-            }
-            var gtΔ1 = userType.id().gobType()._<gobType, ж<gobEncoderType>>();
-            switch (ut.externalEnc) {
-            case var ᴛ when ᴛ == xGob: {
-                info.wire.GobEncoderT = gtΔ1;
-                break;
-            }
-            case var ᴛ when ᴛ == xBinary: {
-                info.wire.BinaryMarshalerT = gtΔ1;
-                break;
-            }
-            case var ᴛ when ᴛ == xText: {
-                info.wire.TextMarshalerT = gtΔ1;
-                break;
-            }}
-            rt = ut.user;
-        } else {
-            var t = info.id.gobType();
-            var typ = rt;
-            switch (typ.Kind()) {
-            case var ᴛ when ᴛ == reflect.Array: {
-                info.wire.ArrayT = t._<gobType, ж<arrayType>>();
-                break;
-            }
-            case var ᴛ when ᴛ == reflect.Map: {
-                info.wire.MapT = t._<gobType, ж<mapType>>();
-                break;
-            }
-            case var ᴛ when ᴛ == reflect.Slice: {
-                // []byte == []uint8 is a special case handled separately
-                if (typ.Elem().Kind() != reflect.Uint8) {
-                    info.wire.SliceT = t._<gobType, ж<sliceType>>();
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == reflect.Struct: {
-                info.wire.StructT = t._<gobType, ж<structType>>();
-                break;
-            }}
+        case var ᴛ when ᴛ == xBinary: {
+            info.wire.BinaryMarshalerT = gtΔ1;
+            break;
         }
-
-        var mΔ1 = typeInfoMapInit; if (mΔ1 != nil) {
-            mΔ1[rt] = info;
-            return (info, default);
+        case var ᴛ when ᴛ == xText: {
+            info.wire.TextMarshalerT = gtΔ1;
+            break;
+        }}
+        rt = ut.user;
+    } else {
+        var t = info.id.gobType();
+        var typ = rt;
+        switch (typ.Kind()) {
+        case var ᴛ when ᴛ == reflect.Array: {
+            info.wire.ArrayT = t._<gobType, ж<arrayType>>();
+            break;
         }
+        case var ᴛ when ᴛ == reflect.Map: {
+            info.wire.MapT = t._<gobType, ж<mapType>>();
+            break;
+        }
+        case var ᴛ when ᴛ == reflect.Slice: {
+            // []byte == []uint8 is a special case handled separately
+            if (typ.Elem().Kind() != reflect.Uint8) {
+                info.wire.SliceT = t._<gobType, ж<sliceType>>();
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == reflect.Struct: {
+            info.wire.StructT = t._<gobType, ж<structType>>();
+            break;
+        }}
+    }
 
-        // Create new map with old contents plus new entry.
-        var (m, _) = ᏑtypeInfoMap.Load()._<map<reflect.Type, ж<typeInfo>>>(ᐧ);
-        var newm = maps.Clone<map<reflect.Type, ж<typeInfo>>, reflect.Type, ж<typeInfo>>(m);
-        newm[rt] = info;
-        ᏑtypeInfoMap.Store(newm);
+    var mΔ1 = typeInfoMapInit; if (mΔ1 != nil) {
+        mΔ1[rt] = info;
         return (info, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Create new map with old contents plus new entry.
+    var (m, _) = ᏑtypeInfoMap.Load()._<map<reflect.Type, ж<typeInfo>>>(ᐧ);
+    var newm = maps.Clone<map<reflect.Type, ж<typeInfo>>, reflect.Type, ж<typeInfo>>(m);
+    newm[rt] = info;
+    ᏑtypeInfoMap.Store(newm);
+    return (info, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Called only when a panic is acceptable and unexpected.
 internal static ж<typeInfo> mustGetTypeInfo(reflect.Type rt) {

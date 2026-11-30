@@ -133,260 +133,255 @@ private static readonly @string binUsrBinUsrUcbUsrBsdUsrˢᵇ = "/bin:/usr/bin:/
 internal static ref readonly @string locationˢ => ref locationˢᵇ;
 private static readonly @string locationˢᵇ = "Location"u8;
 
-internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
-    GoFrame ᒐ = default;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
-        ref var req = ref Ꮡreq.DerefOrNull();
+internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter rw, ж<http.Request> Ꮡreq) { GoFrame ᒐ = default; try {
+    ref var h = ref Ꮡh.DerefOrNull();
+    ref var req = ref Ꮡreq.DerefOrNull();
 
-        if (len(req.TransferEncoding) > 0 && req.TransferEncoding[0] == "chunked") {
-            rw.WriteHeader(http.StatusBadRequest);
-            rw.Write(slice<byte>("Chunked request bodies are not supported by CGI."u8));
-            return;
-        }
+    if (len(req.TransferEncoding) > 0 && req.TransferEncoding[0] == "chunked") {
+        rw.WriteHeader(http.StatusBadRequest);
+        rw.Write(slice<byte>("Chunked request bodies are not supported by CGI."u8));
+        return;
+    }
 
-        @string root = strings.TrimRight(h.Root, "/");
-        @string pathInfo = strings.TrimPrefix(req.URL.Path, root);
+    @string root = strings.TrimRight(h.Root, "/");
+    @string pathInfo = strings.TrimPrefix(req.URL.Path, root);
 
-        @string port = "80";
-        if (req.TLS != nil) {
-            port = "443";
-        }
-        var matches = trailingPort.FindStringSubmatch(req.Host); if (len(matches) != 0) {
-            port = matches[1];
-        }
+    @string port = "80";
+    if (req.TLS != nil) {
+        port = "443";
+    }
+    var matches = trailingPort.FindStringSubmatch(req.Host); if (len(matches) != 0) {
+        port = matches[1];
+    }
 
-        var evalᴛ1 = req.URL.RequestURI();
-        var env = slice<@string>([
-            "SERVER_SOFTWARE=go",
-            "SERVER_PROTOCOL=HTTP/1.1",
-            "HTTP_HOST="u8 + req.Host,
-            "GATEWAY_INTERFACE=CGI/1.1",
-            "REQUEST_METHOD="u8 + req.Method,
-            "QUERY_STRING="u8 + req.URL.RawQuery,
-            "REQUEST_URI="u8 + evalᴛ1,
-            "PATH_INFO="u8 + pathInfo,
-            "SCRIPT_NAME="u8 + root,
-            "SCRIPT_FILENAME="u8 + h.Path,
-            "SERVER_PORT="u8 + port
-        ]);
+    var evalᴛ1 = req.URL.RequestURI();
+    var env = slice<@string>([
+        "SERVER_SOFTWARE=go",
+        "SERVER_PROTOCOL=HTTP/1.1",
+        "HTTP_HOST="u8 + req.Host,
+        "GATEWAY_INTERFACE=CGI/1.1",
+        "REQUEST_METHOD="u8 + req.Method,
+        "QUERY_STRING="u8 + req.URL.RawQuery,
+        "REQUEST_URI="u8 + evalᴛ1,
+        "PATH_INFO="u8 + pathInfo,
+        "SCRIPT_NAME="u8 + root,
+        "SCRIPT_FILENAME="u8 + h.Path,
+        "SERVER_PORT="u8 + port
+    ]);
 
-        var (remoteIP, remotePort, errΔ1) = net.SplitHostPort(req.RemoteAddr); if (errΔ1 == nil) {
-            env = append(env, "REMOTE_ADDR="u8 + remoteIP, "REMOTE_HOST=" + remoteIP, "REMOTE_PORT=" + remotePort);
-        } else {
-            // could not parse ip:port, let's use whole RemoteAddr and leave REMOTE_PORT undefined
-            env = append(env, "REMOTE_ADDR="u8 + req.RemoteAddr, "REMOTE_HOST=" + req.RemoteAddr);
-        }
+    var (remoteIP, remotePort, errΔ1) = net.SplitHostPort(req.RemoteAddr); if (errΔ1 == nil) {
+        env = append(env, "REMOTE_ADDR="u8 + remoteIP, "REMOTE_HOST=" + remoteIP, "REMOTE_PORT=" + remotePort);
+    } else {
+        // could not parse ip:port, let's use whole RemoteAddr and leave REMOTE_PORT undefined
+        env = append(env, "REMOTE_ADDR="u8 + req.RemoteAddr, "REMOTE_HOST=" + req.RemoteAddr);
+    }
 
-        var (hostDomain, _, errΔ2) = net.SplitHostPort(req.Host); if (errΔ2 == nil) {
-            env = append(env, "SERVER_NAME="u8 + hostDomain);
-        } else {
-            env = append(env, "SERVER_NAME="u8 + req.Host);
-        }
+    var (hostDomain, _, errΔ2) = net.SplitHostPort(req.Host); if (errΔ2 == nil) {
+        env = append(env, "SERVER_NAME="u8 + hostDomain);
+    } else {
+        env = append(env, "SERVER_NAME="u8 + req.Host);
+    }
 
-        if (req.TLS != nil) {
-            env = append(env, (@string)"HTTPS=on");
-        }
+    if (req.TLS != nil) {
+        env = append(env, (@string)"HTTPS=on");
+    }
 
-        foreach (var (kᴛ1, v) in req.Header) {
-            var k = kᴛ1;
+    foreach (var (kᴛ1, v) in req.Header) {
+        var k = kᴛ1;
 
-            k = strings.Map(upperCaseAndUnderscore, k);
-            if (k == "PROXY"u8) {
-                // See Issue 16405
-                continue;
-            }
-            @string joinStr = ", ";
-            if (k == "COOKIE"u8) {
-                joinStr = "; ";
-            }
-            env = append(env, "HTTP_"u8 + k + "="u8 + strings.Join(v, joinStr));
+        k = strings.Map(upperCaseAndUnderscore, k);
+        if (k == "PROXY"u8) {
+            // See Issue 16405
+            continue;
         }
+        @string joinStr = ", ";
+        if (k == "COOKIE"u8) {
+            joinStr = "; ";
+        }
+        env = append(env, "HTTP_"u8 + k + "="u8 + strings.Join(v, joinStr));
+    }
 
-        if (req.ContentLength > 0) {
-            env = append(env, fmt.Sprintf("CONTENT_LENGTH=%d"u8, req.ContentLength));
-        }
-        @string ctype = req.Header.Get(contentTypeˢ2); if (ctype != ""u8) {
-            env = append(env, "CONTENT_TYPE="u8 + ctype);
-        }
+    if (req.ContentLength > 0) {
+        env = append(env, fmt.Sprintf("CONTENT_LENGTH=%d"u8, req.ContentLength));
+    }
+    @string ctype = req.Header.Get(contentTypeˢ2); if (ctype != ""u8) {
+        env = append(env, "CONTENT_TYPE="u8 + ctype);
+    }
 
-        @string envPath = os.Getenv(pathˢ);
-        if (envPath == ""u8) {
-            envPath = binUsrBinUsrUcbUsrBsdUsrˢ;
-        }
-        env = append(env, "PATH="u8 + envPath);
+    @string envPath = os.Getenv(pathˢ);
+    if (envPath == ""u8) {
+        envPath = binUsrBinUsrUcbUsrBsdUsrˢ;
+    }
+    env = append(env, "PATH="u8 + envPath);
 
-        foreach (var (_, e) in range(h.InheritEnv)) {
-            @string v = os.Getenv(e); if (v != ""u8) {
-                env = append(env, e + "="u8 + v);
-            }
-        }
-
-        foreach (var (_, e) in range(osDefaultInheritEnv)) {
-            @string v = os.Getenv(e); if (v != ""u8) {
-                env = append(env, e + "="u8 + v);
-            }
-        }
-
-        if (h.Env != nil) {
-            env = appendꓸꓸꓸ(env, h.Env);
-        }
-
-        env = removeLeadingDuplicates(env);
-
-        ref var cwd = ref heap(new @string(), out var Ꮡcwd);
-        ref var path = ref heap(new @string(), out var Ꮡpath);
-        if (h.Dir != ""u8) {
-            path = h.Path;
-            cwd = h.Dir;
-        } else {
-            (cwd, path) = filepath.Split(h.Path);
-        }
-        if (cwd == ""u8) {
-            cwd = ".";
-        }
-
-        [GoFunc("(*Handler).ServeHTTP.func1")] void internalError(error errΔ3) {
-            rw.WriteHeader(http.StatusInternalServerError);
-            Ꮡh.Value.printf("CGI error: %v", errΔ3);
-        }
-
-        var cmd = Ꮡ(new exec.Cmd(
-            Path: path,
-            Args: appendꓸꓸꓸ(slice<@string>([h.Path]), h.Args),
-            Dir: cwd,
-            Env: env,
-            Stderr: h.stderr()
-        ));
-        if (req.ContentLength != 0) {
-            cmd.Stdin = req.Body;
-        }
-        var (stdoutRead, err) = cmd.StdoutPipe();
-        if (err != nil) {
-            internalError(err);
-            return;
-        }
-
-        err = cmd.Start();
-        if (err != nil) {
-            internalError(err);
-            return;
-        }
-        var hook = testHookStartProcess; if (hook != nil) {
-            hook(cmd.Process);
-        }
-        var cmdʗ1 = cmd;
-        defer(() => cmdʗ1.Wait(), ref ᒐ);
-        var stdoutReadʗ1 = stdoutRead;
-        defer(() => stdoutReadʗ1.Close(), ref ᒐ);
-
-        var linebody = bufio.NewReaderSize(stdoutRead, 1024);
-        var headers = new http.Header(0);
-        nint statusCode = 0;
-        nint headerLines = 0;
-        var sawBlankLine = false;
-        for (;;) {
-            var (line, isPrefix, errΔ4) = linebody.ReadLine();
-            if (isPrefix) {
-                rw.WriteHeader(http.StatusInternalServerError);
-                h.printf("cgi: long header line from subprocess.");
-                return;
-            }
-            if (AreEqual(errΔ4, io.EOF)) {
-                break;
-            }
-            if (errΔ4 != nil) {
-                rw.WriteHeader(http.StatusInternalServerError);
-                h.printf("cgi: error reading headers: %v", errΔ4);
-                return;
-            }
-            if (len(line) == 0) {
-                sawBlankLine = true;
-                break;
-            }
-            headerLines++;
-            var (header, val, ok) = strings.Cut((@string)line, ":");
-            if (!ok) {
-                h.printf("cgi: bogus header line: %s", line);
-                continue;
-            }
-            if (!httpguts.ValidHeaderFieldName(header)) {
-                h.printf("cgi: invalid header name: %q", header);
-                continue;
-            }
-            val = textproto.TrimString(val);
-            switch (ᐧ) {
-            case {} when header == "Status"u8: {
-                if (len(val) < 3) {
-                    h.printf("cgi: bogus status (short): %q", val);
-                    return;
-                }
-                var (code, errΔ6) = strconv.Atoi(val[0..3]);
-                if (errΔ6 != nil) {
-                    h.printf("cgi: bogus status: %q", val);
-                    h.printf("cgi: line was %q", line);
-                    return;
-                }
-                statusCode = code;
-                break;
-            }
-            default: {
-                headers.Add(header, val);
-                break;
-            }}
-        }
-        if (headerLines == 0 || !sawBlankLine) {
-            rw.WriteHeader(http.StatusInternalServerError);
-            h.printf("cgi: no headers");
-            return;
-        }
-
-        @string loc = headers.Get(locationˢ); if (loc != ""u8) {
-            if (strings.HasPrefix(loc, "/") && h.PathLocationHandler != nil) {
-                h.handleInternalRedirect(rw, Ꮡreq, loc);
-                return;
-            }
-            if (statusCode == 0) {
-                statusCode = http.StatusFound;
-            }
-        }
-
-        if (statusCode == 0 && headers.Get(contentTypeˢ2) == ""u8) {
-            rw.WriteHeader(http.StatusInternalServerError);
-            h.printf("cgi: missing required Content-Type in headers");
-            return;
-        }
-
-        if (statusCode == 0) {
-            statusCode = http.StatusOK;
-        }
-
-        // Copy headers to rw's headers, after we've decided not to
-        // go into handleInternalRedirect, which won't want its rw
-        // headers to have been touched.
-        foreach (var (k, vv) in headers) {
-            foreach (var (_, v) in range(vv)) {
-                rw.Header().Add(k, v);
-            }
-        }
-
-        rw.WriteHeader(statusCode);
-
-        (_, err) = io.Copy(new http_ResponseWriterᴠWriter(rw), new bufio_ReaderжReader(linebody));
-        if (err != nil) {
-            h.printf("cgi: copy error: %v", err);
-            // And kill the child CGI process so we don't hang on
-            // the deferred cmd.Wait above if the error was just
-            // the client (rw) going away. If it was a read error
-            // (because the child died itself), then the extra
-            // kill of an already-dead process is harmless (the PID
-            // won't be reused until the Wait above).
-            cmd.Process.Kill();
+    foreach (var (_, e) in range(h.InheritEnv)) {
+        @string v = os.Getenv(e); if (v != ""u8) {
+            env = append(env, e + "="u8 + v);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    foreach (var (_, e) in range(osDefaultInheritEnv)) {
+        @string v = os.Getenv(e); if (v != ""u8) {
+            env = append(env, e + "="u8 + v);
+        }
+    }
+
+    if (h.Env != nil) {
+        env = appendꓸꓸꓸ(env, h.Env);
+    }
+
+    env = removeLeadingDuplicates(env);
+
+    ref var cwd = ref heap(new @string(), out var Ꮡcwd);
+    ref var path = ref heap(new @string(), out var Ꮡpath);
+    if (h.Dir != ""u8) {
+        path = h.Path;
+        cwd = h.Dir;
+    } else {
+        (cwd, path) = filepath.Split(h.Path);
+    }
+    if (cwd == ""u8) {
+        cwd = ".";
+    }
+
+    [GoFunc("(*Handler).ServeHTTP.func1")] void internalError(error errΔ3) {
+        rw.WriteHeader(http.StatusInternalServerError);
+        Ꮡh.Value.printf("CGI error: %v", errΔ3);
+    }
+
+    var cmd = Ꮡ(new exec.Cmd(
+        Path: path,
+        Args: appendꓸꓸꓸ(slice<@string>([h.Path]), h.Args),
+        Dir: cwd,
+        Env: env,
+        Stderr: h.stderr()
+    ));
+    if (req.ContentLength != 0) {
+        cmd.Stdin = req.Body;
+    }
+    var (stdoutRead, err) = cmd.StdoutPipe();
+    if (err != nil) {
+        internalError(err);
+        return;
+    }
+
+    err = cmd.Start();
+    if (err != nil) {
+        internalError(err);
+        return;
+    }
+    var hook = testHookStartProcess; if (hook != nil) {
+        hook(cmd.Process);
+    }
+    var cmdʗ1 = cmd;
+    defer(() => cmdʗ1.Wait(), ref ᒐ);
+    var stdoutReadʗ1 = stdoutRead;
+    defer(() => stdoutReadʗ1.Close(), ref ᒐ);
+
+    var linebody = bufio.NewReaderSize(stdoutRead, 1024);
+    var headers = new http.Header(0);
+    nint statusCode = 0;
+    nint headerLines = 0;
+    var sawBlankLine = false;
+    for (;;) {
+        var (line, isPrefix, errΔ4) = linebody.ReadLine();
+        if (isPrefix) {
+            rw.WriteHeader(http.StatusInternalServerError);
+            h.printf("cgi: long header line from subprocess.");
+            return;
+        }
+        if (AreEqual(errΔ4, io.EOF)) {
+            break;
+        }
+        if (errΔ4 != nil) {
+            rw.WriteHeader(http.StatusInternalServerError);
+            h.printf("cgi: error reading headers: %v", errΔ4);
+            return;
+        }
+        if (len(line) == 0) {
+            sawBlankLine = true;
+            break;
+        }
+        headerLines++;
+        var (header, val, ok) = strings.Cut((@string)line, ":");
+        if (!ok) {
+            h.printf("cgi: bogus header line: %s", line);
+            continue;
+        }
+        if (!httpguts.ValidHeaderFieldName(header)) {
+            h.printf("cgi: invalid header name: %q", header);
+            continue;
+        }
+        val = textproto.TrimString(val);
+        switch (ᐧ) {
+        case {} when header == "Status"u8: {
+            if (len(val) < 3) {
+                h.printf("cgi: bogus status (short): %q", val);
+                return;
+            }
+            var (code, errΔ6) = strconv.Atoi(val[0..3]);
+            if (errΔ6 != nil) {
+                h.printf("cgi: bogus status: %q", val);
+                h.printf("cgi: line was %q", line);
+                return;
+            }
+            statusCode = code;
+            break;
+        }
+        default: {
+            headers.Add(header, val);
+            break;
+        }}
+    }
+    if (headerLines == 0 || !sawBlankLine) {
+        rw.WriteHeader(http.StatusInternalServerError);
+        h.printf("cgi: no headers");
+        return;
+    }
+
+    @string loc = headers.Get(locationˢ); if (loc != ""u8) {
+        if (strings.HasPrefix(loc, "/") && h.PathLocationHandler != nil) {
+            h.handleInternalRedirect(rw, Ꮡreq, loc);
+            return;
+        }
+        if (statusCode == 0) {
+            statusCode = http.StatusFound;
+        }
+    }
+
+    if (statusCode == 0 && headers.Get(contentTypeˢ2) == ""u8) {
+        rw.WriteHeader(http.StatusInternalServerError);
+        h.printf("cgi: missing required Content-Type in headers");
+        return;
+    }
+
+    if (statusCode == 0) {
+        statusCode = http.StatusOK;
+    }
+
+    // Copy headers to rw's headers, after we've decided not to
+    // go into handleInternalRedirect, which won't want its rw
+    // headers to have been touched.
+    foreach (var (k, vv) in headers) {
+        foreach (var (_, v) in range(vv)) {
+            rw.Header().Add(k, v);
+        }
+    }
+
+    rw.WriteHeader(statusCode);
+
+    (_, err) = io.Copy(new http_ResponseWriterᴠWriter(rw), new bufio_ReaderжReader(linebody));
+    if (err != nil) {
+        h.printf("cgi: copy error: %v", err);
+        // And kill the child CGI process so we don't hang on
+        // the deferred cmd.Wait above if the error was just
+        // the client (rw) going away. If it was a read error
+        // (because the child died itself), then the extra
+        // kill of an already-dead process is harmless (the PID
+        // won't be reused until the Wait above).
+        cmd.Process.Kill();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void printf⁔(/*this*/ ref Handler h, @string format, params ꓸꓸꓸany vʗp) {
     var v = vʗp.slice();

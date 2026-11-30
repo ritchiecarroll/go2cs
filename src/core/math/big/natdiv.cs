@@ -503,64 +503,49 @@ partial class big_package {
 
 // rem returns r such that r = u%v.
 // It uses z as the storage for r.
-internal static nat /*r*/ rem⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat v) {
-    nat r = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static nat /*r*/ rem⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat v) { nat r = default; GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        if (alias(z, u)) {
-            z = default;
-        }
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
-        var q = stk.nat(max(1, len(u) - (len(v) - 1)));
-        (_, r) = q.div(Ꮡstk, z, u, v);
+    if (alias(z, u)) {
+        z = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    var q = stk.nat(max(1, len(u) - (len(v) - 1)));
+    (_, r) = q.div(Ꮡstk, z, u, v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 // div returns q, r such that q = ⌊u/v⌋ and r = u%v = u - q·v.
 // It uses z and z2 as the storage for q and r.
 // The caller may pass stk == nil to request that div obtain and release one itself.
-internal static (nat q, nat r) div⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat z2, nat u, nat v) {
-    nat q = default;
-    nat r = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static (nat q, nat r) div⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat z2, nat u, nat v) { nat q = default; nat r = default; GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        if (len(v) == 0) {
-            throw panic("division by zero");
-        }
-
-        if (len(v) == 1) {
-            // Short division: long optimized for a single-word divisor.
-            // In that case, the 2-by-1 guess is all we need at each step.
-            Word r2 = default;
-            (q, r2) = z.divW(u, v[0]);
-            r = z2.setWord(r2);
-            goto ᒐdone;
-        }
-
-        if (u.cmp(v) < 0) {
-            q = z[..0];
-            r = z2.set(u);
-            goto ᒐdone;
-        }
-
-        if (Ꮡstk == nil) {
-            Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
-            defer(Ꮡstk.free, ref ᒐ);
-        }
-
-        (q, r) = z.divLarge(Ꮡstk, z2, u, v);
+    if (len(v) == 0) {
+        throw panic("division by zero");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (q, r);
-}
+
+    if (len(v) == 1) {
+        // Short division: long optimized for a single-word divisor.
+        // In that case, the 2-by-1 guess is all we need at each step.
+        Word r2 = default;
+        (q, r2) = z.divW(u, v[0]);
+        r = z2.setWord(r2);
+        goto ᒐdone;
+    }
+
+    if (u.cmp(v) < 0) {
+        q = z[..0];
+        r = z2.set(u);
+        goto ᒐdone;
+    }
+
+    if (Ꮡstk == nil) {
+        Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
+        defer(Ꮡstk.free, ref ᒐ);
+    }
+
+    (q, r) = z.divLarge(Ꮡstk, z2, u, v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (q, r); }
 
 // divW returns q, r such that q = ⌊x/y⌋ and r = x%y = x - q·y.
 // It uses z as the storage for q.
@@ -620,147 +605,134 @@ internal static Word /*r*/ divWVW(slice<Word> z, Word xn, slice<Word> x, Word y)
 // It uses z and u as the storage for q and r.
 // The caller must ensure that len(vIn) ≥ 2 (use divW otherwise)
 // and that len(uIn) ≥ len(vIn) (the answer is 0, uIn otherwise).
-internal static (nat q, nat r) divLarge⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat uIn, nat vIn) {
-    nat q = default;
-    nat r = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static (nat q, nat r) divLarge⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat uIn, nat vIn) { nat q = default; nat r = default; GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        nint n = len(vIn);
-        nint m = len(uIn) - n;
+    nint n = len(vIn);
+    nint m = len(uIn) - n;
 
-        // Scale the inputs so vIn's top bit is 1 (see “Scaling Inputs” above).
-        // vIn is treated as a read-only input (it may be in use by another
-        // goroutine), so we must make a copy.
-        // uIn is copied to u.
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
-        nuint shift = nlz(vIn[n - 1]);
-        var v = stk.nat(n);
-        u = u.make(len(uIn) + 1);
-        if (shift == 0) {
-            copy(v, vIn);
-            copy(u.slice(0, len(uIn)), uIn);
-            u[len(uIn)] = 0;
-        } else {
-            lshVU(v, vIn, shift);
-            u[len(uIn)] = lshVU(u.slice(0, len(uIn)), uIn, shift);
-        }
-
-        // The caller should not pass aliased z and u, since those are
-        // the two different outputs, but correct just in case.
-        if (alias(z, u)) {
-            z = default;
-        }
-        q = z.make(m + 1);
-
-        // Use basic or recursive long division depending on size.
-        if (n < divRecursiveThreshold) {
-            q.divBasic(Ꮡstk, u, v);
-        } else {
-            q.divRecursive(Ꮡstk, u, v);
-        }
-
-        q = q.norm();
-
-        // Undo scaling of remainder.
-        if (shift != 0) {
-            rshVU(u, u, shift);
-        }
-        r = u.norm();
+    // Scale the inputs so vIn's top bit is 1 (see “Scaling Inputs” above).
+    // vIn is treated as a read-only input (it may be in use by another
+    // goroutine), so we must make a copy.
+    // uIn is copied to u.
+    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    nuint shift = nlz(vIn[n - 1]);
+    var v = stk.nat(n);
+    u = u.make(len(uIn) + 1);
+    if (shift == 0) {
+        copy(v, vIn);
+        copy(u.slice(0, len(uIn)), uIn);
+        u[len(uIn)] = 0;
+    } else {
+        lshVU(v, vIn, shift);
+        u[len(uIn)] = lshVU(u.slice(0, len(uIn)), uIn, shift);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (q, r);
-}
+
+    // The caller should not pass aliased z and u, since those are
+    // the two different outputs, but correct just in case.
+    if (alias(z, u)) {
+        z = default;
+    }
+    q = z.make(m + 1);
+
+    // Use basic or recursive long division depending on size.
+    if (n < divRecursiveThreshold) {
+        q.divBasic(Ꮡstk, u, v);
+    } else {
+        q.divRecursive(Ꮡstk, u, v);
+    }
+
+    q = q.norm();
+
+    // Undo scaling of remainder.
+    if (shift != 0) {
+        rshVU(u, u, shift);
+    }
+    r = u.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (q, r); }
 
 // divBasic implements long division as described above.
 // It overwrites q with ⌊u/v⌋ and overwrites u with the remainder r.
 // q must be large enough to hold ⌊u/v⌋.
-internal static void divBasic⁔(/*this*/ nat q, ж<stack> Ꮡstk, nat u, nat v) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static void divBasic⁔(/*this*/ nat q, ж<stack> Ꮡstk, nat u, nat v) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        nint n = len(v);
-        nint m = len(u) - n;
+    nint n = len(v);
+    nint m = len(u) - n;
 
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
-        var qhatv = stk.nat(n + 1);
+    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    var qhatv = stk.nat(n + 1);
 
-        // Set up for divWW below, precomputing reciprocal argument.
-        Word vn1 = v[n - 1];
-        Word rec = reciprocalWord(vn1);
+    // Set up for divWW below, precomputing reciprocal argument.
+    Word vn1 = v[n - 1];
+    Word rec = reciprocalWord(vn1);
 
-        // Invent a leading 0 for u, for the first iteration.
-        // Invariant: ujn == u[j+n] in each iteration.
-        Word ujn = (Word)0;
+    // Invent a leading 0 for u, for the first iteration.
+    // Invariant: ujn == u[j+n] in each iteration.
+    Word ujn = (Word)0;
 
-        // Compute each digit of quotient.
-        for (nint j = m; j >= 0; j--) {
-            // Compute the 2-by-1 guess q̂.
-            Word qhat = (Word)_M;
+    // Compute each digit of quotient.
+    for (nint j = m; j >= 0; j--) {
+        // Compute the 2-by-1 guess q̂.
+        Word qhat = (Word)_M;
 
-            // ujn ≤ vn1, or else q̂ would be more than one digit.
-            // For ujn == vn1, we set q̂ to the max digit M above.
-            // Otherwise, we compute the 2-by-1 guess.
-            if (ujn != vn1) {
-                Word rhat = default;
-                (qhat, rhat) = divWW(ujn, u[j + n - 1], vn1, rec);
+        // ujn ≤ vn1, or else q̂ would be more than one digit.
+        // For ujn == vn1, we set q̂ to the max digit M above.
+        // Otherwise, we compute the 2-by-1 guess.
+        if (ujn != vn1) {
+            Word rhat = default;
+            (qhat, rhat) = divWW(ujn, u[j + n - 1], vn1, rec);
 
-                // Refine q̂ to a 3-by-2 guess. See “Refining Guesses” above.
-                Word vn2 = v[n - 2];
-                var (x1, x2) = mulWW(qhat, vn2);
-                Word ujn2 = u[j + n - 2];
-                while (greaterThan(x1, x2, rhat, ujn2)) { // x1x2 > r̂ u[j+n-2]
-                    qhat--;
-                    Word prevRhat = rhat;
-                    rhat += vn1;
-                    // If r̂  overflows, then
-                    // r̂ u[j+n-2]v[n-1] is now definitely > x1 x2.
-                    if (rhat < prevRhat) {
-                        break;
-                    }
-                    // TODO(rsc): No need for a full mulWW.
-                    // x2 += vn2; if x2 overflows, x1++
-                    (x1, x2) = mulWW(qhat, vn2);
-                }
-            }
-
-            // Compute q̂·v.
-            qhatv[n] = mulAddVWW(qhatv.slice(0, n), v, qhat, 0);
-            nint qhl = len(qhatv);
-            if (j + qhl > len(u) && qhatv[n] == 0) {
-                qhl--;
-            }
-
-            // Subtract q̂·v from the current section of u.
-            // If it underflows, q̂·v > u, which we fix up
-            // by decrementing q̂ and adding v back.
-            Word c = subVV(u.slice(j, j + qhl), u.slice(j, j + qhl), qhatv.slice(0, qhl));
-            if (c != 0) {
-                Word cΔ1 = addVV(u.slice(j, j + n), u.slice(j, j + n), v);
-                // If n == qhl, the carry from subVV and the carry from addVV
-                // cancel out and don't affect u[j+n].
-                if (n < qhl) {
-                    u[j + n] += cΔ1;
-                }
+            // Refine q̂ to a 3-by-2 guess. See “Refining Guesses” above.
+            Word vn2 = v[n - 2];
+            var (x1, x2) = mulWW(qhat, vn2);
+            Word ujn2 = u[j + n - 2];
+            while (greaterThan(x1, x2, rhat, ujn2)) { // x1x2 > r̂ u[j+n-2]
                 qhat--;
+                Word prevRhat = rhat;
+                rhat += vn1;
+                // If r̂  overflows, then
+                // r̂ u[j+n-2]v[n-1] is now definitely > x1 x2.
+                if (rhat < prevRhat) {
+                    break;
+                }
+                // TODO(rsc): No need for a full mulWW.
+                // x2 += vn2; if x2 overflows, x1++
+                (x1, x2) = mulWW(qhat, vn2);
             }
-
-            ujn = u[j + n - 1];
-
-            // Save quotient digit.
-            // Caller may know the top digit is zero and not leave room for it.
-            if (j == m && m == len(q) && qhat == 0) {
-                continue;
-            }
-            q[j] = qhat;
         }
+
+        // Compute q̂·v.
+        qhatv[n] = mulAddVWW(qhatv.slice(0, n), v, qhat, 0);
+        nint qhl = len(qhatv);
+        if (j + qhl > len(u) && qhatv[n] == 0) {
+            qhl--;
+        }
+
+        // Subtract q̂·v from the current section of u.
+        // If it underflows, q̂·v > u, which we fix up
+        // by decrementing q̂ and adding v back.
+        Word c = subVV(u.slice(j, j + qhl), u.slice(j, j + qhl), qhatv.slice(0, qhl));
+        if (c != 0) {
+            Word cΔ1 = addVV(u.slice(j, j + n), u.slice(j, j + n), v);
+            // If n == qhl, the carry from subVV and the carry from addVV
+            // cancel out and don't affect u[j+n].
+            if (n < qhl) {
+                u[j + n] += cΔ1;
+            }
+            qhat--;
+        }
+
+        ujn = u[j + n - 1];
+
+        // Save quotient digit.
+        // Caller may know the top digit is zero and not leave room for it.
+        if (j == m && m == len(q) && qhat == 0) {
+            continue;
+        }
+        q[j] = qhat;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // greaterThan reports whether the two digit numbers x1 x2 > y1 y2.
 // TODO(rsc): In contradiction to most of this file, x1 is the high
@@ -788,155 +760,150 @@ internal static void divRecursive⁔(/*this*/ nat z, ж<stack> stk, nat u, nat v
 // z must be large enough to hold ⌊u/v⌋.
 // It uses temps[depth] (allocating if needed) as a temporary live across
 // the recursive call. It also uses tmp, but not live across the recursion.
-internal static void divRecursiveStep⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat v, nint depth) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static void divRecursiveStep⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat v, nint depth) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        // u is a subsection of the original and may have leading zeros.
-        // TODO(rsc): The v = v.norm() is useless and should be removed.
-        // We know (and require) that v's top digit is ≥ B/2.
-        u = u.norm();
-        v = v.norm();
-        if (len(u) == 0) {
-            clear(z);
-            return;
-        }
-
-        // Fall back to basic division if the problem is now small enough.
-        nint n = len(v);
-        if (n < divRecursiveThreshold) {
-            z.divBasic(Ꮡstk, u, v);
-            return;
-        }
-
-        // Nothing to do if u is shorter than v (implies u < v).
-        nint m = len(u) - n;
-        if (m < 0) {
-            return;
-        }
-
-        // We consider B digits in a row as a single wide digit.
-        // (See “Recursive Division” above.)
-        //
-        // TODO(rsc): rename B to Wide, to avoid confusion with _B,
-        // which is something entirely different.
-        // TODO(rsc): Look into whether using ⌈n/2⌉ is better than ⌊n/2⌋.
-        nint B = n / 2;
-
-        // Allocate a nat for qhat below.
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
-        var qhat0 = stk.nat(B + 1);
-
-        // Compute each wide digit of the quotient.
-        //
-        // TODO(rsc): Change the loop to be
-        //	for j := (m+B-1)/B*B; j > 0; j -= B {
-        // which will make the final step a regular step, letting us
-        // delete what amounts to an extra copy of the loop body below.
-        nint j = m;
-        while (j > B) {
-            // Divide u[j-B:j+n] (3 wide digits) by v (2 wide digits).
-            // First make the 2-by-1-wide-digit guess using a recursive call.
-            // Then extend the guess to the full 3-by-2 (see “Refining Guesses”).
-            //
-            // For the 2-by-1-wide-digit guess, instead of doing 2B-by-B-digit,
-            // we use a (2B+1)-by-(B+1) digit, which handles the possibility that
-            // the result has an extra leading 1 digit as well as guaranteeing
-            // that the computed q̂ will be off by at most 1 instead of 2.
-
-            // s is the number of digits to drop from the 3B- and 2B-digit chunks.
-            // We drop B-1 to be left with 2B+1 and B+1.
-            nint sΔ1 = (B - 1);
-
-            // uu is the up-to-3B-digit section of u we are working on.
-            var uu = u.slice(j - B);
-
-            // Compute the 2-by-1 guess q̂, leaving r̂ in uu[s:B+n].
-            var qhatΔ1 = qhat0;
-            clear(qhatΔ1);
-            qhatΔ1.divRecursiveStep(Ꮡstk, uu.slice(sΔ1, B + n), v.slice(sΔ1), depth + 1);
-            qhatΔ1 = qhatΔ1.norm();
-
-            // Extend to a 3-by-2 quotient and remainder.
-            // Because divRecursiveStep overwrote the top part of uu with
-            // the remainder r̂, the full uu already contains the equivalent
-            // of r̂·B + uₙ₋₂ from the “Refining Guesses” discussion.
-            // Subtracting q̂·vₙ₋₂ from it will compute the full-length remainder.
-            // If that subtraction underflows, q̂·v > u, which we fix up
-            // by decrementing q̂ and adding v back, same as in long division.
-
-            // TODO(rsc): Instead of subtract and fix-up, this code is computing
-            // q̂·vₙ₋₂ and decrementing q̂ until that product is ≤ u.
-            // But we can do the subtraction directly, as in the comment above
-            // and in long division, because we know that q̂ is wrong by at most one.
-            nint mark = stk.save();
-            var qhatvΔ1 = stk.nat(3 * n);
-            clear(qhatvΔ1);
-            qhatvΔ1 = qhatvΔ1.mul(Ꮡstk, qhatΔ1, v.slice(0, sΔ1));
-            for (nint i = 0; i < 2; i++) {
-                nint e = qhatvΔ1.cmp(uu.norm());
-                if (e <= 0) {
-                    break;
-                }
-                subVW(qhatΔ1, qhatΔ1, 1);
-                Word cΔ1 = subVV(qhatvΔ1.slice(0, sΔ1), qhatvΔ1.slice(0, sΔ1), v.slice(0, sΔ1));
-                if (len(qhatvΔ1) > sΔ1) {
-                    subVW(qhatvΔ1.slice(sΔ1), qhatvΔ1.slice(sΔ1), cΔ1);
-                }
-                addTo(uu.slice(sΔ1), v.slice(sΔ1));
-            }
-            if (qhatvΔ1.cmp(uu.norm()) > 0) {
-                throw panic("impossible");
-            }
-            Word cΔ2 = subVV(uu.slice(0, len(qhatvΔ1)), uu.slice(0, len(qhatvΔ1)), qhatvΔ1);
-            if (cΔ2 > 0) {
-                subVW(uu.slice(len(qhatvΔ1)), uu.slice(len(qhatvΔ1)), cΔ2);
-            }
-            addTo(z.slice(j - B), qhatΔ1);
-            j -= B;
-            stk.restore(mark);
-        }
-
-        // TODO(rsc): Rewrite loop as described above and delete all this code.
-
-        // Now u < (v<<B), compute lower bits in the same way.
-        // Choose shift = B-1 again.
-        nint s = B - 1;
-        var qhat = qhat0;
-        clear(qhat);
-        qhat.divRecursiveStep(Ꮡstk, u.slice(s).norm(), v.slice(s), depth + 1);
-        qhat = qhat.norm();
-        var qhatv = stk.nat(3 * n);
-        clear(qhatv);
-        qhatv = qhatv.mul(Ꮡstk, qhat, v.slice(0, s));
-        // Set the correct remainder as before.
-        for (nint i = 0; i < 2; i++) {
-            nint e = qhatv.cmp(u.norm()); if (e > 0) {
-                subVW(qhat, qhat, 1);
-                Word cΔ3 = subVV(qhatv.slice(0, s), qhatv.slice(0, s), v.slice(0, s));
-                if (len(qhatv) > s) {
-                    subVW(qhatv.slice(s), qhatv.slice(s), cΔ3);
-                }
-                addTo(u.slice(s), v.slice(s));
-            }
-        }
-        if (qhatv.cmp(u.norm()) > 0) {
-            throw panic("impossible");
-        }
-        Word c = subVV(u.slice(0, len(qhatv)), u.slice(0, len(qhatv)), qhatv);
-        if (c > 0) {
-            c = subVW(u.slice(len(qhatv)), u.slice(len(qhatv)), c);
-        }
-        if (c > 0) {
-            throw panic("impossible");
-        }
-
-        // Done!
-        addTo(z, qhat.norm());
+    // u is a subsection of the original and may have leading zeros.
+    // TODO(rsc): The v = v.norm() is useless and should be removed.
+    // We know (and require) that v's top digit is ≥ B/2.
+    u = u.norm();
+    v = v.norm();
+    if (len(u) == 0) {
+        clear(z);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Fall back to basic division if the problem is now small enough.
+    nint n = len(v);
+    if (n < divRecursiveThreshold) {
+        z.divBasic(Ꮡstk, u, v);
+        return;
+    }
+
+    // Nothing to do if u is shorter than v (implies u < v).
+    nint m = len(u) - n;
+    if (m < 0) {
+        return;
+    }
+
+    // We consider B digits in a row as a single wide digit.
+    // (See “Recursive Division” above.)
+    //
+    // TODO(rsc): rename B to Wide, to avoid confusion with _B,
+    // which is something entirely different.
+    // TODO(rsc): Look into whether using ⌈n/2⌉ is better than ⌊n/2⌋.
+    nint B = n / 2;
+
+    // Allocate a nat for qhat below.
+    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    var qhat0 = stk.nat(B + 1);
+
+    // Compute each wide digit of the quotient.
+    //
+    // TODO(rsc): Change the loop to be
+    //	for j := (m+B-1)/B*B; j > 0; j -= B {
+    // which will make the final step a regular step, letting us
+    // delete what amounts to an extra copy of the loop body below.
+    nint j = m;
+    while (j > B) {
+        // Divide u[j-B:j+n] (3 wide digits) by v (2 wide digits).
+        // First make the 2-by-1-wide-digit guess using a recursive call.
+        // Then extend the guess to the full 3-by-2 (see “Refining Guesses”).
+        //
+        // For the 2-by-1-wide-digit guess, instead of doing 2B-by-B-digit,
+        // we use a (2B+1)-by-(B+1) digit, which handles the possibility that
+        // the result has an extra leading 1 digit as well as guaranteeing
+        // that the computed q̂ will be off by at most 1 instead of 2.
+
+        // s is the number of digits to drop from the 3B- and 2B-digit chunks.
+        // We drop B-1 to be left with 2B+1 and B+1.
+        nint sΔ1 = (B - 1);
+
+        // uu is the up-to-3B-digit section of u we are working on.
+        var uu = u.slice(j - B);
+
+        // Compute the 2-by-1 guess q̂, leaving r̂ in uu[s:B+n].
+        var qhatΔ1 = qhat0;
+        clear(qhatΔ1);
+        qhatΔ1.divRecursiveStep(Ꮡstk, uu.slice(sΔ1, B + n), v.slice(sΔ1), depth + 1);
+        qhatΔ1 = qhatΔ1.norm();
+
+        // Extend to a 3-by-2 quotient and remainder.
+        // Because divRecursiveStep overwrote the top part of uu with
+        // the remainder r̂, the full uu already contains the equivalent
+        // of r̂·B + uₙ₋₂ from the “Refining Guesses” discussion.
+        // Subtracting q̂·vₙ₋₂ from it will compute the full-length remainder.
+        // If that subtraction underflows, q̂·v > u, which we fix up
+        // by decrementing q̂ and adding v back, same as in long division.
+
+        // TODO(rsc): Instead of subtract and fix-up, this code is computing
+        // q̂·vₙ₋₂ and decrementing q̂ until that product is ≤ u.
+        // But we can do the subtraction directly, as in the comment above
+        // and in long division, because we know that q̂ is wrong by at most one.
+        nint mark = stk.save();
+        var qhatvΔ1 = stk.nat(3 * n);
+        clear(qhatvΔ1);
+        qhatvΔ1 = qhatvΔ1.mul(Ꮡstk, qhatΔ1, v.slice(0, sΔ1));
+        for (nint i = 0; i < 2; i++) {
+            nint e = qhatvΔ1.cmp(uu.norm());
+            if (e <= 0) {
+                break;
+            }
+            subVW(qhatΔ1, qhatΔ1, 1);
+            Word cΔ1 = subVV(qhatvΔ1.slice(0, sΔ1), qhatvΔ1.slice(0, sΔ1), v.slice(0, sΔ1));
+            if (len(qhatvΔ1) > sΔ1) {
+                subVW(qhatvΔ1.slice(sΔ1), qhatvΔ1.slice(sΔ1), cΔ1);
+            }
+            addTo(uu.slice(sΔ1), v.slice(sΔ1));
+        }
+        if (qhatvΔ1.cmp(uu.norm()) > 0) {
+            throw panic("impossible");
+        }
+        Word cΔ2 = subVV(uu.slice(0, len(qhatvΔ1)), uu.slice(0, len(qhatvΔ1)), qhatvΔ1);
+        if (cΔ2 > 0) {
+            subVW(uu.slice(len(qhatvΔ1)), uu.slice(len(qhatvΔ1)), cΔ2);
+        }
+        addTo(z.slice(j - B), qhatΔ1);
+        j -= B;
+        stk.restore(mark);
+    }
+
+    // TODO(rsc): Rewrite loop as described above and delete all this code.
+
+    // Now u < (v<<B), compute lower bits in the same way.
+    // Choose shift = B-1 again.
+    nint s = B - 1;
+    var qhat = qhat0;
+    clear(qhat);
+    qhat.divRecursiveStep(Ꮡstk, u.slice(s).norm(), v.slice(s), depth + 1);
+    qhat = qhat.norm();
+    var qhatv = stk.nat(3 * n);
+    clear(qhatv);
+    qhatv = qhatv.mul(Ꮡstk, qhat, v.slice(0, s));
+    // Set the correct remainder as before.
+    for (nint i = 0; i < 2; i++) {
+        nint e = qhatv.cmp(u.norm()); if (e > 0) {
+            subVW(qhat, qhat, 1);
+            Word cΔ3 = subVV(qhatv.slice(0, s), qhatv.slice(0, s), v.slice(0, s));
+            if (len(qhatv) > s) {
+                subVW(qhatv.slice(s), qhatv.slice(s), cΔ3);
+            }
+            addTo(u.slice(s), v.slice(s));
+        }
+    }
+    if (qhatv.cmp(u.norm()) > 0) {
+        throw panic("impossible");
+    }
+    Word c = subVV(u.slice(0, len(qhatv)), u.slice(0, len(qhatv)), qhatv);
+    if (c > 0) {
+        c = subVW(u.slice(len(qhatv)), u.slice(len(qhatv)), c);
+    }
+    if (c > 0) {
+        throw panic("impossible");
+    }
+
+    // Done!
+    addTo(z, qhat.norm());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end big_package

@@ -65,30 +65,25 @@ internal static bool supportTCPKeepAliveInterval;
 internal static bool supportTCPKeepAliveCount;
 
 internal static Action initTCPKeepAlive;
-internal static void initᴛinitTCPKeepAlive() { initTCPKeepAlive = sync.OnceFunc([GoFunc("init.func4")] () => {
-    GoFrame ᒐ = default;
-    try {
-        var (s, err) = WSASocket(syscall.AF_INET, syscall.SOCK_STREAM, syscall.IPPROTO_TCP, nil, 0, WSA_FLAG_NO_HANDLE_INHERIT);
-        if (err != nil) {
-            // Fallback to checking the Windows version.
-            var (major, _, build) = Version();
-            supportTCPKeepAliveIdle = major >= 10 && build >= 16299;
-            supportTCPKeepAliveInterval = major >= 10 && build >= 16299;
-            supportTCPKeepAliveCount = major >= 10 && build >= 15063;
-            return;
-        }
-        defer(syscall.Closesocket, s, ref ᒐ);
-        Func<nint, bool> optSupported = [GoFunc("init.func4.1")] (nint opt) => {
-            var errΔ1 = syscall.SetsockoptInt(s, syscall.IPPROTO_TCP, opt, 1);
-            return !errors.Is(errΔ1, syscall.WSAENOPROTOOPT);
-        };
-        supportTCPKeepAliveIdle = optSupported(TCP_KEEPIDLE);
-        supportTCPKeepAliveInterval = optSupported(TCP_KEEPINTVL);
-        supportTCPKeepAliveCount = optSupported(TCP_KEEPCNT);
+internal static void initᴛinitTCPKeepAlive() { initTCPKeepAlive = sync.OnceFunc([GoFunc("init.func4")] () => { GoFrame ᒐ = default; try {
+    var (s, err) = WSASocket(syscall.AF_INET, syscall.SOCK_STREAM, syscall.IPPROTO_TCP, nil, 0, WSA_FLAG_NO_HANDLE_INHERIT);
+    if (err != nil) {
+        // Fallback to checking the Windows version.
+        var (major, _, build) = Version();
+        supportTCPKeepAliveIdle = major >= 10 && build >= 16299;
+        supportTCPKeepAliveInterval = major >= 10 && build >= 16299;
+        supportTCPKeepAliveCount = major >= 10 && build >= 15063;
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}); }
+    defer(syscall.Closesocket, s, ref ᒐ);
+    Func<nint, bool> optSupported = [GoFunc("init.func4.1")] (nint opt) => {
+        var errΔ1 = syscall.SetsockoptInt(s, syscall.IPPROTO_TCP, opt, 1);
+        return !errors.Is(errΔ1, syscall.WSAENOPROTOOPT);
+    };
+    supportTCPKeepAliveIdle = optSupported(TCP_KEEPIDLE);
+    supportTCPKeepAliveInterval = optSupported(TCP_KEEPINTVL);
+    supportTCPKeepAliveCount = optSupported(TCP_KEEPCNT);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }); }
 
 // SupportTCPKeepAliveIdle indicates whether TCP_KEEPIDLE is supported.
 // The minimal requirement is Windows 10.0.16299.

@@ -160,31 +160,25 @@ internal static void AddLine⁔(/*this*/ ж<File> Ꮡf, nint offset) {
 // the newline character at the end of the line with a space (to not change the
 // remaining offsets). To obtain the line number, consult e.g. [Position.Line].
 // MergeLine will panic if given an invalid line number.
-internal static void MergeLine⁔(/*this*/ ж<File> Ꮡf, nint line) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var f = ref Ꮡf.DerefOrNull();
+internal static void MergeLine⁔(/*this*/ ж<File> Ꮡf, nint line) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var f = ref Ꮡf.DerefOrNull();
 
-        if (line < 1) {
-            throw panic(fmt.Sprintf("invalid line number %d (should be >= 1)"u8, line));
-        }
-        f.mutex.Lock();
-        ᒐd1 = true;
-        if (line >= len(f.lines)) {
-            throw panic(fmt.Sprintf("invalid line number %d (should be < %d)"u8, line, len(f.lines)));
-        }
-        // To merge the line numbered <line> with the line numbered <line+1>,
-        // we need to remove the entry in lines corresponding to the line
-        // numbered <line+1>. The entry in lines corresponding to the line
-        // numbered <line+1> is located at index <line>, since indices in lines
-        // are 0-based and line numbers are 1-based.
-        copy(f.lines.slice(line), f.lines.slice(line + 1));
-        f.lines = f.lines.slice(0, len(f.lines) - 1);
+    if (line < 1) {
+        throw panic(fmt.Sprintf("invalid line number %d (should be >= 1)"u8, line));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡf.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+    f.mutex.Lock();
+    /* defer f.mutex.Unlock() */ ᒐd1 = true;
+    if (line >= len(f.lines)) {
+        throw panic(fmt.Sprintf("invalid line number %d (should be < %d)"u8, line, len(f.lines)));
+    }
+    // To merge the line numbered <line> with the line numbered <line+1>,
+    // we need to remove the entry in lines corresponding to the line
+    // numbered <line+1>. The entry in lines corresponding to the line
+    // numbered <line+1> is located at index <line>, since indices in lines
+    // are 0-based and line numbers are 1-based.
+    copy(f.lines.slice(line), f.lines.slice(line + 1));
+    f.lines = f.lines.slice(0, len(f.lines) - 1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡf.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 // Lines returns the effective line offset table of the form described by [File.SetLines].
 // Callers must not mutate the result.
@@ -251,25 +245,19 @@ internal static void SetLinesForContent⁔(/*this*/ ж<File> Ꮡf, slice<byte> c
 // LineStart returns the [Pos] value of the start of the specified line.
 // It ignores any alternative positions set using [File.AddLineColumnInfo].
 // LineStart panics if the 1-based line number is invalid.
-internal static Pos LineStart⁔(/*this*/ ж<File> Ꮡf, nint line) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var f = ref Ꮡf.DerefOrNull();
+internal static Pos LineStart⁔(/*this*/ ж<File> Ꮡf, nint line) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var f = ref Ꮡf.DerefOrNull();
 
-        if (line < 1) {
-            throw panic(fmt.Sprintf("invalid line number %d (should be >= 1)"u8, line));
-        }
-        f.mutex.Lock();
-        ᒐd1 = true;
-        if (line > len(f.lines)) {
-            throw panic(fmt.Sprintf("invalid line number %d (should be < %d)"u8, line, len(f.lines)));
-        }
-        return (Pos)(f.@base + f.lines[line - 1]);
+    if (line < 1) {
+        throw panic(fmt.Sprintf("invalid line number %d (should be >= 1)"u8, line));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡf.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+    f.mutex.Lock();
+    /* defer f.mutex.Unlock() */ ᒐd1 = true;
+    if (line > len(f.lines)) {
+        throw panic(fmt.Sprintf("invalid line number %d (should be < %d)"u8, line, len(f.lines)));
+    }
+    return (Pos)(f.@base + f.lines[line - 1]);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡf.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 // A lineInfo object describes alternative file, line, and column
 // number information (such as provided via a //line directive)
@@ -517,84 +505,72 @@ internal static nint Base⁔(/*this*/ ж<FileSet> Ꮡs) {
 // with offs in the range [0, size] and thus p in the range [base, base+size].
 // For convenience, [File.Pos] may be used to create file-specific position
 // values from a file offset.
-internal static ж<File> AddFile⁔(/*this*/ ж<FileSet> Ꮡs, @string filename, nint @base, nint size) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static ж<File> AddFile⁔(/*this*/ ж<FileSet> Ꮡs, @string filename, nint @base, nint size) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        // Allocate f outside the critical section.
-        var f = Ꮡ(new File(name: filename, size: size, lines: [0]));
+    // Allocate f outside the critical section.
+    var f = Ꮡ(new File(name: filename, size: size, lines: [0]));
 
-        Ꮡs.Ꮡmutex.Lock();
-        ᒐd1 = true;
-        if (@base < 0) {
-            @base = s.@base;
-        }
-        if (@base < s.@base) {
-            throw panic(fmt.Sprintf("invalid base %d (should be >= %d)"u8, @base, s.@base));
-        }
-        f.@base = @base;
-        if (size < 0) {
-            throw panic(fmt.Sprintf("invalid size %d (should be >= 0)"u8, size));
-        }
-        // base >= s.base && size >= 0
-        @base += size + 1; // +1 because EOF also has a position
-        if (@base < 0) {
-            throw panic("token.Pos offset overflow (> 2G of source code in file set)");
-        }
-        // add the file to the file set
-        s.@base = @base;
-        Ꮡs.Ꮡtree.add(f);
-        Ꮡs.Ꮡlast.Store(f);
-        return f;
+    Ꮡs.Ꮡmutex.Lock();
+    /* defer s.mutex.Unlock() */ ᒐd1 = true;
+    if (@base < 0) {
+        @base = s.@base;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); }
-}
+    if (@base < s.@base) {
+        throw panic(fmt.Sprintf("invalid base %d (should be >= %d)"u8, @base, s.@base));
+    }
+    f.@base = @base;
+    if (size < 0) {
+        throw panic(fmt.Sprintf("invalid size %d (should be >= 0)"u8, size));
+    }
+    // base >= s.base && size >= 0
+    @base += size + 1; // +1 because EOF also has a position
+    if (@base < 0) {
+        throw panic("token.Pos offset overflow (> 2G of source code in file set)");
+    }
+    // add the file to the file set
+    s.@base = @base;
+    Ꮡs.Ꮡtree.add(f);
+    Ꮡs.Ꮡlast.Store(f);
+    return f;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); } }
 
 // AddExistingFiles adds the specified files to the
 // FileSet if they are not already present.
 // The caller must ensure that no pair of Files that
 // would appear in the resulting FileSet overlap.
-internal static void AddExistingFiles⁔(/*this*/ ж<FileSet> Ꮡs, params ꓸꓸꓸжFile filesʗp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var files = filesʗp.sslice();
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void AddExistingFiles⁔(/*this*/ ж<FileSet> Ꮡs, params ꓸꓸꓸжFile filesʗp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var files = filesʗp.sslice();
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        // This function cannot be implemented as:
-        //
-        //	for _, file := range files {
-        //		if prev := fset.File(token.Pos(file.Base())); prev != nil {
-        //			if prev != file {
-        //				panic("FileSet contains a different file at the same base")
-        //			}
-        //			continue
-        //		}
-        //		file2 := fset.AddFile(file.Name(), file.Base(), file.Size())
-        //		file2.SetLines(file.Lines())
-        //	}
-        //
-        // because all calls to AddFile must be in increasing order.
-        // AddExistingFiles lets us augment an existing FileSet
-        // sequentially, so long as all sets of files have disjoint ranges.
-        // This approach also does not preserve line directives.
+    // This function cannot be implemented as:
+    //
+    //	for _, file := range files {
+    //		if prev := fset.File(token.Pos(file.Base())); prev != nil {
+    //			if prev != file {
+    //				panic("FileSet contains a different file at the same base")
+    //			}
+    //			continue
+    //		}
+    //		file2 := fset.AddFile(file.Name(), file.Base(), file.Size())
+    //		file2.SetLines(file.Lines())
+    //	}
+    //
+    // because all calls to AddFile must be in increasing order.
+    // AddExistingFiles lets us augment an existing FileSet
+    // sequentially, so long as all sets of files have disjoint ranges.
+    // This approach also does not preserve line directives.
 
-        Ꮡs.Ꮡmutex.Lock();
-        ᒐd1 = true;
+    Ꮡs.Ꮡmutex.Lock();
+    /* defer s.mutex.Unlock() */ ᒐd1 = true;
 
-        foreach (var (_, f) in range(files)) {
-            Ꮡs.Ꮡtree.add(f);
-            var evalᴛ1 = f.Base();
-            var evalᴛ2 = f.Size();
-            s.@base = max(s.@base, evalᴛ1 + evalᴛ2 + 1);
-        }
+    foreach (var (_, f) in range(files)) {
+        Ꮡs.Ꮡtree.add(f);
+        var evalᴛ1 = f.Base();
+        var evalᴛ2 = f.Size();
+        s.@base = max(s.@base, evalᴛ1 + evalᴛ2 + 1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); } }
 
 // RemoveFile removes a file from the [FileSet] so that subsequent
 // queries for its [Pos] interval yield a negative result.
@@ -602,77 +578,55 @@ internal static void AddExistingFiles⁔(/*this*/ ж<FileSet> Ꮡs, params ꓸ�
 // encounters an unbounded stream of files.
 //
 // Removing a file that does not belong to the set has no effect.
-internal static void RemoveFile⁔(/*this*/ ж<FileSet> Ꮡs, ж<File> Ꮡfile) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var @file = ref Ꮡfile.DerefOrNull();
+internal static void RemoveFile⁔(/*this*/ ж<FileSet> Ꮡs, ж<File> Ꮡfile) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var @file = ref Ꮡfile.DerefOrNull();
 
-        Ꮡs.Ꮡmutex.Lock();
-        ᒐd1 = true;
+    Ꮡs.Ꮡmutex.Lock();
+    /* defer s.mutex.Unlock() */ ᒐd1 = true;
 
-        Ꮡs.Ꮡlast.CompareAndSwap(Ꮡfile, nil); // clear last file cache
+    Ꮡs.Ꮡlast.CompareAndSwap(Ꮡfile, nil); // clear last file cache
 
-        var (pn, _) = Ꮡs.Ꮡtree.locate(@file.key());
-        if (pn.ValueSlot != nil && (pn.ValueSlot).@file == Ꮡfile) {
-            s.tree.delete(pn);
-        }
+    var (pn, _) = Ꮡs.Ꮡtree.locate(@file.key());
+    if (pn.ValueSlot != nil && (pn.ValueSlot).@file == Ꮡfile) {
+        s.tree.delete(pn);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡs.Ꮡmutex.Unlock(); ᒐ.Run(); } }
 
 // Iterate calls yield for the files in the file set in ascending Base
 // order until yield returns false.
-internal static void Iterate⁔(/*this*/ ж<FileSet> Ꮡs, Func<ж<File>, bool> yield) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡs.Ꮡmutex.RLock();
-        defer(Ꮡs.Ꮡmutex.RUnlock, ref ᒐ);
+internal static void Iterate⁔(/*this*/ ж<FileSet> Ꮡs, Func<ж<File>, bool> yield) { GoFrame ᒐ = default; try {
+    Ꮡs.Ꮡmutex.RLock();
+    defer(Ꮡs.Ꮡmutex.RUnlock, ref ᒐ);
 
-        // Unlock around user code.
-        // The iterator is robust to modification by yield.
-        // Avoid range here, so we can use defer.
-        Ꮡs.Ꮡtree.all()([GoFunc("(*FileSet).Iterate.func1")] (ж<File> f) => {
-            GoFrame ᒐ = default;
-            try {
-                Ꮡs.Ꮡmutex.RUnlock();
-                defer(Ꮡs.Ꮡmutex.RLock, ref ᒐ);
-                return yield(f);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        });
+    // Unlock around user code.
+    // The iterator is robust to modification by yield.
+    // Avoid range here, so we can use defer.
+    Ꮡs.Ꮡtree.all()([GoFunc("(*FileSet).Iterate.func1")] (ж<File> f) => { GoFrame ᒐ = default; try {
+        Ꮡs.Ꮡmutex.RUnlock();
+        defer(Ꮡs.Ꮡmutex.RLock, ref ᒐ);
+        return yield(f);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static ж<File> file⁔(/*this*/ ж<FileSet> Ꮡs, Pos p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    // common case: p is in last file.
+    var f = Ꮡs.Ꮡlast.Load(); if (f != nil && f.@base <= (nint)p && (nint)p <= f.@base + f.size) {
+        return f;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-internal static ж<File> file⁔(/*this*/ ж<FileSet> Ꮡs, Pos p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        // common case: p is in last file.
-        var f = Ꮡs.Ꮡlast.Load(); if (f != nil && f.@base <= (nint)p && (nint)p <= f.@base + f.size) {
-            return f;
-        }
+    Ꮡs.Ꮡmutex.RLock();
+    /* defer s.mutex.RUnlock() */ ᒐd1 = true;
 
-        Ꮡs.Ꮡmutex.RLock();
-        ᒐd1 = true;
-
-        var (pn, _) = Ꮡs.Ꮡtree.locate(new key((nint)p, (nint)p));
-        var n = pn.ValueSlot; if (n != nil) {
-            // Update cache of last file. A race is ok,
-            // but an exclusive lock causes heavy contention.
-            Ꮡs.Ꮡlast.Store(n.@file);
-            return n.@file;
-        }
-        return default;
+    var (pn, _) = Ꮡs.Ꮡtree.locate(new key((nint)p, (nint)p));
+    var n = pn.ValueSlot; if (n != nil) {
+        // Update cache of last file. A race is ok,
+        // but an exclusive lock causes heavy contention.
+        Ꮡs.Ꮡlast.Store(n.@file);
+        return n.@file;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.Ꮡmutex.RUnlock(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.Ꮡmutex.RUnlock(); ᒐ.Run(); } }
 
 // File returns the file that contains the position p.
 // If no such file is found (for instance for p == [NoPos]),

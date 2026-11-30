@@ -738,74 +738,60 @@ public static error /*err*/ Pipe(slice<Handle> p) {
     return default;
 }
 
-public static error /*err*/ Utimes(@string path, slice<Timeval> tv) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        if (len(tv) != 2) {
-            err = EINVAL; goto ᒐdone;
-        }
-        var (pathp, e) = UTF16PtrFromString(path);
-        if (e != nil) {
-            err = e; goto ᒐdone;
-        }
-        (var h, e) = CreateFile(pathp,
-            FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil,
-            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
-        if (e != nil) {
-            err = e; goto ᒐdone;
-        }
-        defer(Close, h, ref ᒐ);
-        ref var a = ref heap<Filetime>(new Filetime(), out var Ꮡa);
-        ref var w = ref heap<Filetime>(new Filetime(), out var Ꮡw);
-        if (tv[0].Nanoseconds() != 0) {
-            a = NsecToFiletime(tv[0].Nanoseconds());
-        }
-        if (tv[0].Nanoseconds() != 0) {
-            w = NsecToFiletime(tv[1].Nanoseconds());
-        }
-        err = SetFileTime(h, nil, Ꮡa, Ꮡw);
+public static error /*err*/ Utimes(@string path, slice<Timeval> tv) { error err = default; GoFrame ᒐ = default; try {
+    if (len(tv) != 2) {
+        err = EINVAL; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    var (pathp, e) = UTF16PtrFromString(path);
+    if (e != nil) {
+        err = e; goto ᒐdone;
+    }
+    (var h, e) = CreateFile(pathp,
+        FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil,
+        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
+    if (e != nil) {
+        err = e; goto ᒐdone;
+    }
+    defer(Close, h, ref ᒐ);
+    ref var a = ref heap<Filetime>(new Filetime(), out var Ꮡa);
+    ref var w = ref heap<Filetime>(new Filetime(), out var Ꮡw);
+    if (tv[0].Nanoseconds() != 0) {
+        a = NsecToFiletime(tv[0].Nanoseconds());
+    }
+    if (tv[0].Nanoseconds() != 0) {
+        w = NsecToFiletime(tv[1].Nanoseconds());
+    }
+    err = SetFileTime(h, nil, Ꮡa, Ꮡw);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // This matches the value in os/file_windows.go.
 internal static UntypedInt _UTIME_OMIT => -1;
 
-public static error /*err*/ UtimesNano(@string path, slice<Timespec> ts) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        if (len(ts) != 2) {
-            err = EINVAL; goto ᒐdone;
-        }
-        var (pathp, e) = UTF16PtrFromString(path);
-        if (e != nil) {
-            err = e; goto ᒐdone;
-        }
-        (var h, e) = CreateFile(pathp,
-            FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil,
-            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
-        if (e != nil) {
-            err = e; goto ᒐdone;
-        }
-        defer(Close, h, ref ᒐ);
-        ref var a = ref heap<Filetime>(new Filetime(), out var Ꮡa);
-        ref var w = ref heap<Filetime>(new Filetime(), out var Ꮡw);
-        if (ts[0].Nsec != _UTIME_OMIT) {
-            a = NsecToFiletime(TimespecToNsec(ts[0]));
-        }
-        if (ts[1].Nsec != _UTIME_OMIT) {
-            w = NsecToFiletime(TimespecToNsec(ts[1]));
-        }
-        err = SetFileTime(h, nil, Ꮡa, Ꮡw);
+public static error /*err*/ UtimesNano(@string path, slice<Timespec> ts) { error err = default; GoFrame ᒐ = default; try {
+    if (len(ts) != 2) {
+        err = EINVAL; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    var (pathp, e) = UTF16PtrFromString(path);
+    if (e != nil) {
+        err = e; goto ᒐdone;
+    }
+    (var h, e) = CreateFile(pathp,
+        FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil,
+        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
+    if (e != nil) {
+        err = e; goto ᒐdone;
+    }
+    defer(Close, h, ref ᒐ);
+    ref var a = ref heap<Filetime>(new Filetime(), out var Ꮡa);
+    ref var w = ref heap<Filetime>(new Filetime(), out var Ꮡw);
+    if (ts[0].Nsec != _UTIME_OMIT) {
+        a = NsecToFiletime(TimespecToNsec(ts[0]));
+    }
+    if (ts[1].Nsec != _UTIME_OMIT) {
+        w = NsecToFiletime(TimespecToNsec(ts[1]));
+    }
+    err = SetFileTime(h, nil, Ꮡa, Ꮡw);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 public static error /*err*/ Fsync(Handle fd) {
     return FlushFileBuffers(fd);
@@ -1230,32 +1216,27 @@ public static error /*err*/ FindNextFile(Handle handle, ж<Win32finddata> data) 
     return err;
 }
 
-internal static (ж<ProcessEntry32>, error) getProcessEntry(nint pid) {
-    GoFrame ᒐ = default;
-    try {
-        var (snapshot, err) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+internal static (ж<ProcessEntry32>, error) getProcessEntry(nint pid) { GoFrame ᒐ = default; try {
+    var (snapshot, err) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (err != nil) {
+        return (default, err);
+    }
+    defer(CloseHandle, snapshot, ref ᒐ);
+    ref var procEntry = ref heap(new ProcessEntry32(), out var ᏑprocEntry);
+    procEntry.Size = (uint32)/* unsafe.Sizeof(procEntry) */ (uintptr)568;
+    err = Process32First(snapshot, ᏑprocEntry); if (err != nil) {
+        return (default, err);
+    }
+    for (;;) {
+        if (procEntry.ProcessID == (uint32)pid) {
+            return (ᏑprocEntry, default);
+        }
+        err = Process32Next(snapshot, ᏑprocEntry);
         if (err != nil) {
             return (default, err);
         }
-        defer(CloseHandle, snapshot, ref ᒐ);
-        ref var procEntry = ref heap(new ProcessEntry32(), out var ᏑprocEntry);
-        procEntry.Size = (uint32)/* unsafe.Sizeof(procEntry) */ (uintptr)568;
-        err = Process32First(snapshot, ᏑprocEntry); if (err != nil) {
-            return (default, err);
-        }
-        for (;;) {
-            if (procEntry.ProcessID == (uint32)pid) {
-                return (ᏑprocEntry, default);
-            }
-            err = Process32Next(snapshot, ᏑprocEntry);
-            if (err != nil) {
-                return (default, err);
-            }
-        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 public static nint /*ppid*/ Getppid() {
     var (pe, err) = getProcessEntry(Getpid());
@@ -1339,82 +1320,74 @@ public static error LoadCreateSymbolicLink() {
 }
 
 // Readlink returns the destination of the named symbolic link.
-public static (nint n, error err) Readlink(@string path, slice<byte> buf) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        (var pathp, err) = UTF16PtrFromString(path);
-        if (err != nil) {
-            (n, err) = (-1, err); goto ᒐdone;
-        }
-        (var fd, err) = CreateFile(pathp, GENERIC_READ, 0, nil, OPEN_EXISTING,
-            (uint32)((uint32)FILE_FLAG_OPEN_REPARSE_POINT | (uint32)FILE_FLAG_BACKUP_SEMANTICS), 0);
-        if (err != nil) {
-            (n, err) = (-1, err); goto ᒐdone;
-        }
-        defer(CloseHandle, fd, ref ᒐ);
+public static (nint n, error err) Readlink(@string path, slice<byte> buf) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    (var pathp, err) = UTF16PtrFromString(path);
+    if (err != nil) {
+        (n, err) = (-1, err); goto ᒐdone;
+    }
+    (var fd, err) = CreateFile(pathp, GENERIC_READ, 0, nil, OPEN_EXISTING,
+        (uint32)((uint32)FILE_FLAG_OPEN_REPARSE_POINT | (uint32)FILE_FLAG_BACKUP_SEMANTICS), 0);
+    if (err != nil) {
+        (n, err) = (-1, err); goto ᒐdone;
+    }
+    defer(CloseHandle, fd, ref ᒐ);
 
-        var rdbbuf = new slice<byte>(MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
-        ref var bytesReturned = ref heap(new uint32(), out var ᏑbytesReturned);
-        err = DeviceIoControl(fd, FSCTL_GET_REPARSE_POINT, nil, 0, Ꮡ(rdbbuf, 0), (uint32)len(rdbbuf), ᏑbytesReturned, nil);
-        if (err != nil) {
-            (n, err) = (-1, err); goto ᒐdone;
-        }
+    var rdbbuf = new slice<byte>(MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
+    ref var bytesReturned = ref heap(new uint32(), out var ᏑbytesReturned);
+    err = DeviceIoControl(fd, FSCTL_GET_REPARSE_POINT, nil, 0, Ꮡ(rdbbuf, 0), (uint32)len(rdbbuf), ᏑbytesReturned, nil);
+    if (err != nil) {
+        (n, err) = (-1, err); goto ᒐdone;
+    }
 
-        var rdb = Ꮡ(rdbbuf, 0).Reinterpret<byte, reparseDataBuffer>();
-        @string s = default;
-        switch (rdb.ReparseTag) {
-        case var ᴛ when ᴛ == IO_REPARSE_TAG_SYMLINK: {
-            var data = rdb.ᏑreparseBuffer.Reinterpret<byte, symbolicLinkReparseBuffer>();
-            var p = array<uint16>.AliasPointer(data.at(symbolicLinkReparseBuffer.ᏑPathBuffer, 0), 65535);
-            s = UTF16ToString(p.slice(data.SubstituteNameOffset / 2, (uint16)(data.SubstituteNameOffset + data.SubstituteNameLength) / 2));
-            if ((data.Flags & (uint32)_SYMLINK_FLAG_RELATIVE) == 0) {
-                if (len(s) >= 4 && s[..4] == @"\??\") {
-                    s = s[4..];
-                    switch (ᐧ) {
-                    case {} when len(s) >= 2 && s[1] == (byte)':': { // \??\C:\foo\bar
-                        // do nothing
-                        break;
-                    }
-                    case {} when len(s) >= 4 && s[..4] == @"UNC\": { // \??\UNC\foo\bar
-                        s = @"\\" + s[4..];
-                        break;
-                    }
-                    default: {
-                        // unexpected; do nothing
-                        break;
-                    }}
-                } else {
-                    // unexpected; do nothing
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _IO_REPARSE_TAG_MOUNT_POINT: {
-            var data = rdb.ᏑreparseBuffer.Reinterpret<byte, mountPointReparseBuffer>();
-            var p = array<uint16>.AliasPointer(data.at(mountPointReparseBuffer.ᏑPathBuffer, 0), 65535);
-            s = UTF16ToString(p.slice(data.SubstituteNameOffset / 2, (uint16)(data.SubstituteNameOffset + data.SubstituteNameLength) / 2));
-            if (len(s) >= 4 && s[..4] == @"\??\") { // \??\C:\foo\bar
+    var rdb = Ꮡ(rdbbuf, 0).Reinterpret<byte, reparseDataBuffer>();
+    @string s = default;
+    switch (rdb.ReparseTag) {
+    case var ᴛ when ᴛ == IO_REPARSE_TAG_SYMLINK: {
+        var data = rdb.ᏑreparseBuffer.Reinterpret<byte, symbolicLinkReparseBuffer>();
+        var p = array<uint16>.AliasPointer(data.at(symbolicLinkReparseBuffer.ᏑPathBuffer, 0), 65535);
+        s = UTF16ToString(p.slice(data.SubstituteNameOffset / 2, (uint16)(data.SubstituteNameOffset + data.SubstituteNameLength) / 2));
+        if ((data.Flags & (uint32)_SYMLINK_FLAG_RELATIVE) == 0) {
+            if (len(s) >= 4 && s[..4] == @"\??\") {
                 s = s[4..];
+                switch (ᐧ) {
+                case {} when len(s) >= 2 && s[1] == (byte)':': { // \??\C:\foo\bar
+                    // do nothing
+                    break;
+                }
+                case {} when len(s) >= 4 && s[..4] == @"UNC\": { // \??\UNC\foo\bar
+                    s = @"\\" + s[4..];
+                    break;
+                }
+                default: {
+                    // unexpected; do nothing
+                    break;
+                }}
             } else {
                 // unexpected; do nothing
             }
-            break;
         }
-        default: {
-            // the path is not a symlink or junction but another type of reparse
-            // point
-            (n, err) = (-1, ENOENT); goto ᒐdone;
-        }}
-        n = copy(buf, slice<byte>(s));
-
-        (n, err) = (n, default);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    case var ᴛ when ᴛ == _IO_REPARSE_TAG_MOUNT_POINT: {
+        var data = rdb.ᏑreparseBuffer.Reinterpret<byte, mountPointReparseBuffer>();
+        var p = array<uint16>.AliasPointer(data.at(mountPointReparseBuffer.ᏑPathBuffer, 0), 65535);
+        s = UTF16ToString(p.slice(data.SubstituteNameOffset / 2, (uint16)(data.SubstituteNameOffset + data.SubstituteNameLength) / 2));
+        if (len(s) >= 4 && s[..4] == @"\??\") { // \??\C:\foo\bar
+            s = s[4..];
+        } else {
+            // unexpected; do nothing
+        }
+        break;
+    }
+    default: {
+        // the path is not a symlink or junction but another type of reparse
+        // point
+        (n, err) = (-1, ENOENT); goto ᒐdone;
+    }}
+    n = copy(buf, slice<byte>(s));
+
+    (n, err) = (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 // Deprecated: CreateIoCompletionPort has the wrong function signature. Use x/sys/windows.CreateIoCompletionPort.
 public static (Handle, error) CreateIoCompletionPort(Handle filehandle, Handle cphandle, uint32 key, uint32 threadcnt) {

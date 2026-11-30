@@ -124,24 +124,19 @@ internal static error Hello⁔(/*this*/ ж<Client> Ꮡc, @string localName) {
 }
 
 // cmd is a convenience function that sends a command and returns the response
-internal static (nint, @string, error) cmd⁔(/*this*/ ж<Client> Ꮡc, nint expectCode, @string format, params ꓸꓸꓸany argsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var args = argsʗp;
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint, @string, error) cmd⁔(/*this*/ ж<Client> Ꮡc, nint expectCode, @string format, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+    var args = argsʗp;
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var (id, err) = c.Text.Cmd(format, args.ꓸꓸꓸ);
-        if (err != nil) {
-            return (0, "", err);
-        }
-        c.Text.of(textproto.Conn.ᏑPipeline).StartResponse(id);
-        defer(Ꮡc.Value.Text.of(textproto.Conn.ᏑPipeline).EndResponse, id, ref ᒐ);
-        (var code, var msg, err) = c.Text.of(textproto.Conn.ᏑReader).ReadResponse(expectCode);
-        return (code, msg, err);
+    var (id, err) = c.Text.Cmd(format, args.ꓸꓸꓸ);
+    if (err != nil) {
+        return (0, "", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    c.Text.of(textproto.Conn.ᏑPipeline).StartResponse(id);
+    defer(Ꮡc.Value.Text.of(textproto.Conn.ᏑPipeline).EndResponse, id, ref ᒐ);
+    (var code, var msg, err) = c.Text.of(textproto.Conn.ᏑReader).ReadResponse(expectCode);
+    return (code, msg, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string heloSˢ => ref heloSˢᵇ;
@@ -405,70 +400,65 @@ private static readonly @string smtpServerDoesnTSupportˢᵇ = "smtp: server doe
 // attachments (see the mime/multipart package), or other mail
 // functionality. Higher-level packages exist outside of the standard
 // library.
-public static error SendMail(@string addr, Auth a, @string from, slice<@string> to, slice<byte> msg) {
-    GoFrame ᒐ = default;
-    try {
-        var errΔ1 = validateLine(from); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        foreach (var (_, recp) in range(to)) {
-            var errΔ2 = validateLine(recp); if (errΔ2 != nil) {
-                return errΔ2;
-            }
-        }
-        var (c, err) = Dial(addr);
-        if (err != nil) {
-            return err;
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        err = c.hello(); if (err != nil) {
-            return err;
-        }
-        {
-            var (ok, _) = c.Extension(starttlsˢ); if (ok) {
-                var config = Ꮡ(new tls.Config(ServerName: c.serverName));
-                if (testHookStartTLS != nil) {
-                    testHookStartTLS(config);
-                }
-                err = c.StartTLS(config); if (err != nil) {
-                    return err;
-                }
-            }
-        }
-        if (a != nil && c.ext != nil) {
-            var (_, ok) = c.ext[authˢ, ꟷ]; if (!ok) {
-                return errors.New(smtpServerDoesnTSupportˢ);
-            }
-            err = c.Auth(a); if (err != nil) {
-                return err;
-            }
-        }
-        err = c.Mail(from); if (err != nil) {
-            return err;
-        }
-        foreach (var (_, addrΔ1) in range(to)) {
-            err = c.Rcpt(addrΔ1); if (err != nil) {
-                return err;
-            }
-        }
-        (var w, err) = c.Data();
-        if (err != nil) {
-            return err;
-        }
-        (_, err) = w.Write(msg);
-        if (err != nil) {
-            return err;
-        }
-        err = w.Close();
-        if (err != nil) {
-            return err;
-        }
-        return c.Quit();
+public static error SendMail(@string addr, Auth a, @string from, slice<@string> to, slice<byte> msg) { GoFrame ᒐ = default; try {
+    var errΔ1 = validateLine(from); if (errΔ1 != nil) {
+        return errΔ1;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    foreach (var (_, recp) in range(to)) {
+        var errΔ2 = validateLine(recp); if (errΔ2 != nil) {
+            return errΔ2;
+        }
+    }
+    var (c, err) = Dial(addr);
+    if (err != nil) {
+        return err;
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    err = c.hello(); if (err != nil) {
+        return err;
+    }
+    {
+        var (ok, _) = c.Extension(starttlsˢ); if (ok) {
+            var config = Ꮡ(new tls.Config(ServerName: c.serverName));
+            if (testHookStartTLS != nil) {
+                testHookStartTLS(config);
+            }
+            err = c.StartTLS(config); if (err != nil) {
+                return err;
+            }
+        }
+    }
+    if (a != nil && c.ext != nil) {
+        var (_, ok) = c.ext[authˢ, ꟷ]; if (!ok) {
+            return errors.New(smtpServerDoesnTSupportˢ);
+        }
+        err = c.Auth(a); if (err != nil) {
+            return err;
+        }
+    }
+    err = c.Mail(from); if (err != nil) {
+        return err;
+    }
+    foreach (var (_, addrΔ1) in range(to)) {
+        err = c.Rcpt(addrΔ1); if (err != nil) {
+            return err;
+        }
+    }
+    (var w, err) = c.Data();
+    if (err != nil) {
+        return err;
+    }
+    (_, err) = w.Write(msg);
+    if (err != nil) {
+        return err;
+    }
+    err = w.Close();
+    if (err != nil) {
+        return err;
+    }
+    return c.Quit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Extension reports whether an extension is support by the server.
 // The extension name is case-insensitive. If the extension is supported,

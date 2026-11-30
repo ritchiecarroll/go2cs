@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("testing/cryptotest/rand.go", "rand.cs", "ABUuxgAEJgARAoKUgpSUgoKUgoKCkoIACBLigoI=", "61-64:1")]
+[assembly: GoPositionMap("testing/cryptotest/rand.go", "rand.cs", "ABUuxgAEJgARAoKUgpSUgoKUgoKCkoIACBKigoI=", "61-64:1")]
 // </GoSourcePositionMaps>
 
 namespace go.testing;

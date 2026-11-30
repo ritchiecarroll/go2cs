@@ -738,146 +738,138 @@ private static readonly @string expectedRacectx0ˢᵇ = "expected racectx == 0"u
 // system stack because it acquires trace.lock.
 //
 //go:systemstack
-internal static (slice<byte> buf, bool park) readTrace0() {
-    slice<byte> buf = default;
-    bool park = default;
-    GoFrame ᒐ = default;
-    try {
-        if (raceenabled) {
-            // g0 doesn't have a race context. Borrow the user G's.
-            if ((~getg()).racectx != 0) {
-                @throw(expectedRacectx0ˢ);
+internal static (slice<byte> buf, bool park) readTrace0() { slice<byte> buf = default; bool park = default; GoFrame ᒐ = default; try {
+    if (raceenabled) {
+        // g0 doesn't have a race context. Borrow the user G's.
+        if ((~getg()).racectx != 0) {
+            @throw(expectedRacectx0ˢ);
+        }
+        getg().Value.racectx = getg().Value.m.Value.curg.Value.racectx;
+        // (This defer should get open-coded, which is safe on
+        // the system stack.)
+        defer([GoFunc("readTrace0.func1")] () => {
+            getg().Value.racectx = 0;
+        }, ref ᒐ);
+    }
+
+    // This function must not allocate while holding trace.lock:
+    // allocation can call heap allocate, which will try to emit a trace
+    // event while holding heap lock.
+    @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+
+    if (Ꮡtrace.of(traceᴛ1.Ꮡreader).Load() != nil) {
+        // More than one goroutine reads trace. This is bad.
+        // But we rather do not crash the program because of tracing,
+        // because tracing can be enabled at runtime on prod servers.
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+        println((@string)"runtime: ReadTrace called from multiple goroutines simultaneously");
+        (buf, park) = (default, false); goto ᒐdone;
+    }
+    // Recycle the old buffer.
+    var bufΔ1 = trace.reading; if (bufΔ1 != nil) {
+        bufΔ1.link = trace.empty;
+        trace.empty = bufΔ1;
+        trace.reading = default;
+    }
+    // Write trace header.
+    if (!trace.headerWritten) {
+        trace.headerWritten = true;
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+        (buf, park) = (slice<byte>("go 1.26 trace\x00\x00\x00"u8), false); goto ᒐdone;
+    }
+
+    // Read the next buffer.
+
+    if (Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Load() == 0) {
+        Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Store(1);
+    }
+    uintptr gen = default;
+    for (;;) {
+        assertLockHeld(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+        gen = Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Load();
+
+        // Check to see if we need to block for more data in this generation
+        // or if we need to move our generation forward.
+        if (!trace.full[gen % 2].empty()) {
+            break;
+        }
+        // Most of the time readerGen is one generation ahead of flushedGen, as the
+        // current generation is being read from. Then, once the last buffer is flushed
+        // into readerGen, flushedGen will rise to meet it. At this point, the tracer
+        // is waiting on the reader to finish flushing the last generation so that it
+        // can continue to advance.
+        if (Ꮡtrace.of(traceᴛ1.ᏑflushedGen).Load() == gen) {
+            // Write out the internal in-band end-of-generation signal.
+            if (!trace.endOfGenerationWritten) {
+                trace.endOfGenerationWritten = true;
+                unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+                (buf, park) = (slice<byte>([(byte)tracev2.EvEndOfGeneration]), false); goto ᒐdone;
             }
-            getg().Value.racectx = getg().Value.m.Value.curg.Value.racectx;
-            // (This defer should get open-coded, which is safe on
-            // the system stack.)
-            defer([GoFunc("readTrace0.func1")] () => {
-                getg().Value.racectx = 0;
-            }, ref ᒐ);
-        }
 
-        // This function must not allocate while holding trace.lock:
-        // allocation can call heap allocate, which will try to emit a trace
-        // event while holding heap lock.
-        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+            // Reset the flag.
+            trace.endOfGenerationWritten = false;
 
-        if (Ꮡtrace.of(traceᴛ1.Ꮡreader).Load() != nil) {
-            // More than one goroutine reads trace. This is bad.
-            // But we rather do not crash the program because of tracing,
-            // because tracing can be enabled at runtime on prod servers.
-            unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-            println((@string)"runtime: ReadTrace called from multiple goroutines simultaneously");
-            (buf, park) = (default, false); goto ᒐdone;
-        }
-        // Recycle the old buffer.
-        var bufΔ1 = trace.reading; if (bufΔ1 != nil) {
-            bufΔ1.link = trace.empty;
-            trace.empty = bufΔ1;
-            trace.reading = default;
-        }
-        // Write trace header.
-        if (!trace.headerWritten) {
-            trace.headerWritten = true;
-            unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-            (buf, park) = (slice<byte>("go 1.26 trace\x00\x00\x00"u8), false); goto ᒐdone;
-        }
-
-        // Read the next buffer.
-
-        if (Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Load() == 0) {
-            Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Store(1);
-        }
-        uintptr gen = default;
-        for (;;) {
-            assertLockHeld(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-            gen = Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Load();
-
-            // Check to see if we need to block for more data in this generation
-            // or if we need to move our generation forward.
-            if (!trace.full[gen % 2].empty()) {
-                break;
-            }
-            // Most of the time readerGen is one generation ahead of flushedGen, as the
-            // current generation is being read from. Then, once the last buffer is flushed
-            // into readerGen, flushedGen will rise to meet it. At this point, the tracer
-            // is waiting on the reader to finish flushing the last generation so that it
-            // can continue to advance.
-            if (Ꮡtrace.of(traceᴛ1.ᏑflushedGen).Load() == gen) {
-                // Write out the internal in-band end-of-generation signal.
-                if (!trace.endOfGenerationWritten) {
-                    trace.endOfGenerationWritten = true;
-                    unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-                    (buf, park) = (slice<byte>([(byte)tracev2.EvEndOfGeneration]), false); goto ᒐdone;
-                }
-
-                // Reset the flag.
-                trace.endOfGenerationWritten = false;
-
-                // Handle shutdown.
-                if (Ꮡtrace.of(traceᴛ1.Ꮡshutdown).Load()) {
-                    unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-
-                    // Wake up anyone waiting for us to be done with this generation.
-                    //
-                    // Do this after reading trace.shutdown, because the thread we're
-                    // waking up is going to clear trace.shutdown.
-                    if (raceenabled) {
-                        // Model synchronization on trace.doneSema, which te race
-                        // detector does not see. This is required to avoid false
-                        // race reports on writer passed to trace.Start.
-                        racerelease(@unsafe.Pointer.FromPinnedBox(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2))));
-                    }
-                    semrelease(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2)));
-
-                    // We're shutting down, and the last generation is fully
-                    // read. We're done.
-                    (buf, park) = (default, false); goto ᒐdone;
-                }
-                // Handle advancing to the next generation.
-
-                // The previous gen has had all of its buffers flushed, and
-                // there's nothing else for us to read. Advance the generation
-                // we're reading from and try again.
-                Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Store(Ꮡtrace.of(traceᴛ1.Ꮡgen).Load());
+            // Handle shutdown.
+            if (Ꮡtrace.of(traceᴛ1.Ꮡshutdown).Load()) {
                 unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
 
                 // Wake up anyone waiting for us to be done with this generation.
                 //
-                // Do this after reading gen to make sure we can't have the trace
-                // advance until we've read it.
+                // Do this after reading trace.shutdown, because the thread we're
+                // waking up is going to clear trace.shutdown.
                 if (raceenabled) {
-                    // See comment above in the shutdown case.
+                    // Model synchronization on trace.doneSema, which te race
+                    // detector does not see. This is required to avoid false
+                    // race reports on writer passed to trace.Start.
                     racerelease(@unsafe.Pointer.FromPinnedBox(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2))));
                 }
                 semrelease(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2)));
 
-                // Reacquire the lock and go back to the top of the loop.
-                @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-                continue;
+                // We're shutting down, and the last generation is fully
+                // read. We're done.
+                (buf, park) = (default, false); goto ᒐdone;
             }
-            // Wait for new data.
-            //
-            // We don't simply use a note because the scheduler
-            // executes this goroutine directly when it wakes up
-            // (also a note would consume an M).
-            //
-            // Before we drop the lock, clear the workAvailable flag. Work can
-            // only be queued with trace.lock held, so this is at least true until
-            // we drop the lock.
-            Ꮡtrace.of(traceᴛ1.ᏑworkAvailable).Store(false);
+            // Handle advancing to the next generation.
+
+            // The previous gen has had all of its buffers flushed, and
+            // there's nothing else for us to read. Advance the generation
+            // we're reading from and try again.
+            Ꮡtrace.of(traceᴛ1.ᏑreaderGen).Store(Ꮡtrace.of(traceᴛ1.Ꮡgen).Load());
             unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-            (buf, park) = (default, true); goto ᒐdone;
+
+            // Wake up anyone waiting for us to be done with this generation.
+            //
+            // Do this after reading gen to make sure we can't have the trace
+            // advance until we've read it.
+            if (raceenabled) {
+                // See comment above in the shutdown case.
+                racerelease(@unsafe.Pointer.FromPinnedBox(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2))));
+            }
+            semrelease(Ꮡtrace.at(traceᴛ1.ᏑdoneSema, (ulong)(gen % 2)));
+
+            // Reacquire the lock and go back to the top of the loop.
+            @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+            continue;
         }
-        // Pull a buffer.
-        var tbuf = trace.full[gen % 2].pop();
-        trace.reading = tbuf;
+        // Wait for new data.
+        //
+        // We don't simply use a note because the scheduler
+        // executes this goroutine directly when it wakes up
+        // (also a note would consume an M).
+        //
+        // Before we drop the lock, clear the workAvailable flag. Work can
+        // only be queued with trace.lock held, so this is at least true until
+        // we drop the lock.
+        Ꮡtrace.of(traceᴛ1.ᏑworkAvailable).Store(false);
         unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
-        (buf, park) = (tbuf.arr.slice(0, tbuf.pos), false);
+        (buf, park) = (default, true); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (buf, park);
-}
+    // Pull a buffer.
+    var tbuf = trace.full[gen % 2].pop();
+    trace.reading = tbuf;
+    unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+    (buf, park) = (tbuf.arr.slice(0, tbuf.pos), false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (buf, park); }
 
 // traceReader returns the trace reader that should be woken up, if any.
 // Callers should first check (traceEnabled() || traceShuttingDown()).

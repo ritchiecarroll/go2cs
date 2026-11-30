@@ -57,7 +57,7 @@ using static go.@internal.sysinfo_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/sysinfo/cpuinfo_linux.go", "cpuinfo_linux.cs", "ABEeooKClKSCgqbWgoKmgoKCpoKCgoKUpLTIgqaC7oKCgrg=", "", "", "", "26:21")]
+[assembly: GoPositionMap("internal/sysinfo/cpuinfo_linux.go", "cpuinfo_linux.cs", "ABEegoKClKSCgqamgoKmgoKCpoKCgoKUpLTIgqaC7oKCgrg=", "", "", "", "24:17")]
 [assembly: GoPositionMap("internal/sysinfo/sysinfo.go", "sysinfo.cs", "ABEcgoCCtoCCtg==")]
 // </GoSourcePositionMaps>
 

@@ -18,16 +18,11 @@ using sync = sync_package;
 partial class json_package {
 
 // Valid reports whether data is a valid JSON encoding.
-public static bool Valid(slice<byte> data) {
-    GoFrame ᒐ = default;
-    try {
-        var scan = newScanner();
-        defer(freeScanner, scan, ref ᒐ);
-        return checkValid(data, scan) == nil;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+public static bool Valid(slice<byte> data) { GoFrame ᒐ = default; try {
+    var scan = newScanner();
+    defer(freeScanner, scan, ref ᒐ);
+    return checkValid(data, scan) == nil;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // checkValid verifies that data is valid JSON-encoded data.
 // scan is passed in for use by checkValid to avoid an allocation.

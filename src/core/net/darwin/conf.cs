@@ -87,96 +87,91 @@ private static readonly @string asrConfigˢᵇ = "ASR_CONFIG"u8;
 
 // initConfVal initializes confVal based on the environment
 // that will not change during program execution.
-internal static void initConfVal() {
-    GoFrame ᒐ = default;
-    try {
-        var (dnsMode, debugLevel) = goDebugNetDNS();
-        confVal.netGo = netGoBuildTag || dnsMode == "go"u8;
-        confVal.netCgo = netCgoBuildTag || dnsMode == "cgo"u8;
-        confVal.dnsDebugLevel = debugLevel;
+internal static void initConfVal() { GoFrame ᒐ = default; try {
+    var (dnsMode, debugLevel) = goDebugNetDNS();
+    confVal.netGo = netGoBuildTag || dnsMode == "go"u8;
+    confVal.netCgo = netCgoBuildTag || dnsMode == "cgo"u8;
+    confVal.dnsDebugLevel = debugLevel;
 
-        if (confVal.dnsDebugLevel > 0) {
-            defer([GoFunc("initConfVal.func1")] () => {
-                if (confVal.dnsDebugLevel > 1) {
-                    println((@string)"go package net: confVal.netCgo =", confVal.netCgo, (@string)" netGo =", confVal.netGo);
+    if (confVal.dnsDebugLevel > 0) {
+        defer([GoFunc("initConfVal.func1")] () => {
+            if (confVal.dnsDebugLevel > 1) {
+                println((@string)"go package net: confVal.netCgo =", confVal.netCgo, (@string)" netGo =", confVal.netGo);
+            }
+            if (dnsMode != "go"u8 && dnsMode != "cgo"u8 && dnsMode != ""u8) {
+                println((@string)"go package net: GODEBUG=netdns contains an invalid dns mode, ignoring it");
+            }
+            switch (ᐧ) {
+            case {} when netGoBuildTag || !cgoAvailable: {
+                if (dnsMode == "cgo"u8) {
+                    println((@string)"go package net: ignoring GODEBUG=netdns=cgo as the binary was compiled without support for the cgo resolver");
+                } else {
+                    println((@string)"go package net: using the Go DNS resolver");
                 }
-                if (dnsMode != "go"u8 && dnsMode != "cgo"u8 && dnsMode != ""u8) {
-                    println((@string)"go package net: GODEBUG=netdns contains an invalid dns mode, ignoring it");
+                break;
+            }
+            case {} when netCgoBuildTag: {
+                if (dnsMode == "go"u8) {
+                    println((@string)"go package net: GODEBUG setting forcing use of the Go resolver");
+                } else {
+                    println((@string)"go package net: using the cgo DNS resolver");
                 }
-                switch (ᐧ) {
-                case {} when netGoBuildTag || !cgoAvailable: {
-                    if (dnsMode == "cgo"u8) {
-                        println((@string)"go package net: ignoring GODEBUG=netdns=cgo as the binary was compiled without support for the cgo resolver");
-                    } else {
-                        println((@string)"go package net: using the Go DNS resolver");
-                    }
-                    break;
+                break;
+            }
+            default: {
+                if (dnsMode == "go"u8) {
+                    println((@string)"go package net: GODEBUG setting forcing use of the Go resolver");
+                } else if (dnsMode == "cgo"u8) {
+                    println((@string)"go package net: GODEBUG setting forcing use of the cgo resolver");
+                } else {
+                    println((@string)"go package net: dynamic selection of DNS resolver");
                 }
-                case {} when netCgoBuildTag: {
-                    if (dnsMode == "go"u8) {
-                        println((@string)"go package net: GODEBUG setting forcing use of the Go resolver");
-                    } else {
-                        println((@string)"go package net: using the cgo DNS resolver");
-                    }
-                    break;
-                }
-                default: {
-                    if (dnsMode == "go"u8) {
-                        println((@string)"go package net: GODEBUG setting forcing use of the Go resolver");
-                    } else if (dnsMode == "cgo"u8) {
-                        println((@string)"go package net: GODEBUG setting forcing use of the cgo resolver");
-                    } else {
-                        println((@string)"go package net: dynamic selection of DNS resolver");
-                    }
-                    break;
-                }}
-            }, ref ᒐ);
-        }
-
-        // The remainder of this function sets preferCgo based on
-        // conditions that will not change during program execution.
-
-        // By default, prefer the go resolver.
-        confVal.preferCgo = false;
-
-        // If the cgo resolver is not available, we can't prefer it.
-        if (!cgoAvailable) {
-            return;
-        }
-
-        // Some operating systems always prefer the cgo resolver.
-        if (goosPrefersCgo()) {
-            confVal.preferCgo = true;
-            return;
-        }
-
-        // The remaining checks are specific to Unix systems.
-        var exprᴛ1 = runtime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8 || exprᴛ1 == "windows"u8 || exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
-            return;
-        }}
-
-        // If any environment-specified resolver options are specified,
-        // prefer the cgo resolver.
-        // Note that LOCALDOMAIN can change behavior merely by being
-        // specified with the empty string.
-        var (_, localDomainDefined) = os.LookupEnv(localdomainˢ);
-        if (localDomainDefined || os.Getenv(resOptionsˢ) != ""u8 || os.Getenv(hostaliasesˢ) != ""u8) {
-            confVal.preferCgo = true;
-            return;
-        }
-
-        // OpenBSD apparently lets you override the location of resolv.conf
-        // with ASR_CONFIG. If we notice that, defer to libc.
-        if (runtime.GOOS == "openbsd"u8 && os.Getenv(asrConfigˢ) != ""u8) {
-            confVal.preferCgo = true;
-            return;
-        }
+                break;
+            }}
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // The remainder of this function sets preferCgo based on
+    // conditions that will not change during program execution.
+
+    // By default, prefer the go resolver.
+    confVal.preferCgo = false;
+
+    // If the cgo resolver is not available, we can't prefer it.
+    if (!cgoAvailable) {
+        return;
+    }
+
+    // Some operating systems always prefer the cgo resolver.
+    if (goosPrefersCgo()) {
+        confVal.preferCgo = true;
+        return;
+    }
+
+    // The remaining checks are specific to Unix systems.
+    var exprᴛ1 = runtime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8 || exprᴛ1 == "windows"u8 || exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
+        return;
+    }}
+
+    // If any environment-specified resolver options are specified,
+    // prefer the cgo resolver.
+    // Note that LOCALDOMAIN can change behavior merely by being
+    // specified with the empty string.
+    var (_, localDomainDefined) = os.LookupEnv(localdomainˢ);
+    if (localDomainDefined || os.Getenv(resOptionsˢ) != ""u8 || os.Getenv(hostaliasesˢ) != ""u8) {
+        confVal.preferCgo = true;
+        return;
+    }
+
+    // OpenBSD apparently lets you override the location of resolv.conf
+    // with ASR_CONFIG. If we notice that, defer to libc.
+    if (runtime.GOOS == "openbsd"u8 && os.Getenv(asrConfigˢ) != ""u8) {
+        confVal.preferCgo = true;
+        return;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // goosPrefersCgo reports whether the GOOS value passed in prefers
 // the cgo resolver.
@@ -236,48 +231,32 @@ internal static bool mustUseGoResolver⁔(/*this*/ ref conf c, ж<Resolver> Ꮡr
 // addrLookupOrder determines which strategy to use to resolve addresses.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string addr) {
-    hostLookupOrder ret = default;
-    ж<dnsConfig> dnsConf = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string addr) { hostLookupOrder ret = default; ж<dnsConfig> dnsConf = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.dnsDebugLevel > 1) {
-            defer([GoFunc("(*conf).addrLookupOrder.func1")] () => {
-                var evalᴛ1 = ret.String();
-                print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", evalᴛ1, (@string)"\n");
-            }, ref ᒐ);
-        }
-        (ret, dnsConf) = c.lookupOrder(r, ""u8);
+    if (c.dnsDebugLevel > 1) {
+        defer([GoFunc("(*conf).addrLookupOrder.func1")] () => {
+            var evalᴛ1 = ret.String();
+            print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", evalᴛ1, (@string)"\n");
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (ret, dnsConf);
-}
+    (ret, dnsConf) = c.lookupOrder(r, ""u8);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (ret, dnsConf); }
 
 // hostLookupOrder determines which strategy to use to resolve hostname.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) hostLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string hostname) {
-    hostLookupOrder ret = default;
-    ж<dnsConfig> dnsConf = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) hostLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string hostname) { hostLookupOrder ret = default; ж<dnsConfig> dnsConf = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.dnsDebugLevel > 1) {
-            defer([GoFunc("(*conf).hostLookupOrder.func1")] () => {
-                var evalᴛ1 = ret.String();
-                print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", evalᴛ1, (@string)"\n");
-            }, ref ᒐ);
-        }
-        (ret, dnsConf) = c.lookupOrder(r, hostname);
+    if (c.dnsDebugLevel > 1) {
+        defer([GoFunc("(*conf).hostLookupOrder.func1")] () => {
+            var evalᴛ1 = ret.String();
+            print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", evalᴛ1, (@string)"\n");
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (ret, dnsConf);
-}
+    (ret, dnsConf) = c.lookupOrder(r, hostname);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (ret, dnsConf); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string hostsˢ => ref hostsˢᵇ;

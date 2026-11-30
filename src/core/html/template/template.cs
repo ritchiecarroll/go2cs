@@ -49,25 +49,20 @@ partial struct nameSpace {
 
 // Templates returns a slice of the templates associated with t, including t
 // itself.
-internal static slice<ж<Template>> Templates⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static slice<ж<Template>> Templates⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        var ns = t.nameSpace;
-        ns.Ꮡmu.Lock();
-        var nsʗ1 = ns;
-        defer(nsʗ1.Ꮡmu.Unlock, ref ᒐ);
-        // Return a slice so we don't expose the map.
-        var m = new slice<ж<Template>>(0, len(ns.set));
-        foreach (var (_, v) in ns.set) {
-            m = append(m, v);
-        }
-        return m;
+    var ns = t.nameSpace;
+    ns.Ꮡmu.Lock();
+    var nsʗ1 = ns;
+    defer(nsʗ1.Ꮡmu.Unlock, ref ᒐ);
+    // Return a slice so we don't expose the map.
+    var m = new slice<ж<Template>>(0, len(ns.set));
+    foreach (var (_, v) in ns.set) {
+        m = append(m, v);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return m;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Option sets options for the template. Options are described by
 // strings, either a simple string or "key=value". There can be at
@@ -97,50 +92,40 @@ internal static ж<Template> Option⁔(/*this*/ ж<Template> Ꮡt, params ꓸꓸ
 
 // checkCanParse checks whether it is OK to parse templates.
 // If not, it returns an error.
-internal static error checkCanParse⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static error checkCanParse⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (Ꮡt == nil) {
-            return default;
-        }
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        if (t.nameSpace.escaped) {
-            return fmt.Errorf("html/template: cannot Parse after Execute"u8);
-        }
+    if (Ꮡt == nil) {
         return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    if (t.nameSpace.escaped) {
+        return fmt.Errorf("html/template: cannot Parse after Execute"u8);
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // escape escapes all associated templates.
-internal static error escape⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static error escape⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        t.nameSpace.escaped = true;
-        if (t.escapeErr == nil) {
-            if (t.Tree == nil) {
-                return fmt.Errorf("template: %q is an incomplete or empty template"u8, t.Name());
-            }
-            var evalᴛ1 = t.Name();
-            var err = escapeTemplate(Ꮡt, new parse.ListNodeжNode(t.text.Root), evalᴛ1); if (err != nil) {
-                return err;
-            }
-        } else if (!AreEqual(t.escapeErr, escapeOK)) {
-            return t.escapeErr;
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    t.nameSpace.escaped = true;
+    if (t.escapeErr == nil) {
+        if (t.Tree == nil) {
+            return fmt.Errorf("template: %q is an incomplete or empty template"u8, t.Name());
         }
-        return default;
+        var evalᴛ1 = t.Name();
+        var err = escapeTemplate(Ꮡt, new parse.ListNodeжNode(t.text.Root), evalᴛ1); if (err != nil) {
+            return err;
+        }
+    } else if (!AreEqual(t.escapeErr, escapeOK)) {
+        return t.escapeErr;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Execute applies a parsed template to the specified data object,
 // writing the output to wr.
@@ -176,37 +161,29 @@ internal static error ExecuteTemplate⁔(/*this*/ ж<Template> Ꮡt, io.Writer w
 // lookupAndEscapeTemplate guarantees that the template with the given name
 // is escaped, or returns an error if it cannot be. It returns the named
 // template.
-internal static (ж<Template> tmpl, error err) lookupAndEscapeTemplate⁔(/*this*/ ж<Template> Ꮡt, @string name) {
-    ж<Template> tmpl = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template> tmpl, error err) lookupAndEscapeTemplate⁔(/*this*/ ж<Template> Ꮡt, @string name) { ж<Template> tmpl = default; error err = default; GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        t.nameSpace.escaped = true;
-        tmpl = t.set[name];
-        if (tmpl == nil) {
-            (tmpl, err) = (default, fmt.Errorf("html/template: %q is undefined"u8, name)); goto ᒐdone;
-        }
-        if (tmpl.escapeErr != nil && !AreEqual(tmpl.escapeErr, escapeOK)) {
-            (tmpl, err) = (default, tmpl.escapeErr); goto ᒐdone;
-        }
-        if (tmpl.text.Tree == nil || tmpl.text.Root == nil) {
-            (tmpl, err) = (default, fmt.Errorf("html/template: %q is an incomplete template"u8, name)); goto ᒐdone;
-        }
-        if (t.text.Lookup(name) == nil) {
-            throw panic("html/template internal error: template escaping out of sync");
-        }
-        if (tmpl.escapeErr == nil) {
-            err = escapeTemplate(tmpl, new parse.ListNodeжNode(tmpl.text.Root), name);
-        }
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    t.nameSpace.escaped = true;
+    tmpl = t.set[name];
+    if (tmpl == nil) {
+        (tmpl, err) = (default, fmt.Errorf("html/template: %q is undefined"u8, name)); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (tmpl, err);
-}
+    if (tmpl.escapeErr != nil && !AreEqual(tmpl.escapeErr, escapeOK)) {
+        (tmpl, err) = (default, tmpl.escapeErr); goto ᒐdone;
+    }
+    if (tmpl.text.Tree == nil || tmpl.text.Root == nil) {
+        (tmpl, err) = (default, fmt.Errorf("html/template: %q is an incomplete template"u8, name)); goto ᒐdone;
+    }
+    if (t.text.Lookup(name) == nil) {
+        throw panic("html/template internal error: template escaping out of sync");
+    }
+    if (tmpl.escapeErr == nil) {
+        err = escapeTemplate(tmpl, new parse.ListNodeжNode(tmpl.text.Root), name);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (tmpl, err); }
 
 // DefinedTemplates returns a string listing the defined templates,
 // prefixed by the string "; defined templates are: ". If there are none,
@@ -226,71 +203,61 @@ internal static @string DefinedTemplates⁔(/*this*/ ref Template t) {
 // is considered empty and will not replace an existing template's body.
 // This allows using Parse to add new named template definitions without
 // overwriting the main template body.
-internal static (ж<Template>, error) Parse⁔(/*this*/ ж<Template> Ꮡt, @string text) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template>, error) Parse⁔(/*this*/ ж<Template> Ꮡt, @string text) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        var errΔ1 = Ꮡt.checkCanParse(); if (errΔ1 != nil) {
-            return (default, errΔ1);
-        }
-
-        var (ret, err) = t.text.Parse(text);
-        if (err != nil) {
-            return (default, err);
-        }
-
-        // In general, all the named templates might have changed underfoot.
-        // Regardless, some new ones may have been defined.
-        // The template.Template set has been updated; update ours.
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        foreach (var (_, v) in range(ret.Templates())) {
-            @string name = v.Name();
-            var tmpl = t.set[name];
-            if (tmpl == nil) {
-                tmpl = t.@new(name);
-            }
-            tmpl.text = v;
-            tmpl.Tree = v.Tree;
-        }
-        return (Ꮡt, default);
+    var errΔ1 = Ꮡt.checkCanParse(); if (errΔ1 != nil) {
+        return (default, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var (ret, err) = t.text.Parse(text);
+    if (err != nil) {
+        return (default, err);
+    }
+
+    // In general, all the named templates might have changed underfoot.
+    // Regardless, some new ones may have been defined.
+    // The template.Template set has been updated; update ours.
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    foreach (var (_, v) in range(ret.Templates())) {
+        @string name = v.Name();
+        var tmpl = t.set[name];
+        if (tmpl == nil) {
+            tmpl = t.@new(name);
+        }
+        tmpl.text = v;
+        tmpl.Tree = v.Tree;
+    }
+    return (Ꮡt, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // AddParseTree creates a new template with the name and parse tree
 // and associates it with t.
 //
 // It returns an error if t or any associated template has already been executed.
-internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        var errΔ1 = Ꮡt.checkCanParse(); if (errΔ1 != nil) {
-            return (default, errΔ1);
-        }
-
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        var (text, err) = t.text.AddParseTree(name, tree);
-        if (err != nil) {
-            return (default, err);
-        }
-        var ret = Ꮡ(new Template(
-            default,
-            text,
-            text.Tree,
-            t.nameSpace
-        ));
-        t.set[name] = ret;
-        return (ret, default);
+    var errΔ1 = Ꮡt.checkCanParse(); if (errΔ1 != nil) {
+        return (default, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    var (text, err) = t.text.AddParseTree(name, tree);
+    if (err != nil) {
+        return (default, err);
+    }
+    var ret = Ꮡ(new Template(
+        default,
+        text,
+        text.Tree,
+        t.nameSpace
+    ));
+    t.set[name] = ret;
+    return (ret, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Clone returns a duplicate of the template, including all associated
 // templates. The actual representation is not copied, but the name space of
@@ -300,51 +267,46 @@ internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt
 // by adding the variants after the clone is made.
 //
 // It returns an error if t has already been executed.
-internal static (ж<Template>, error) Clone⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template>, error) Clone⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        if (t.escapeErr != nil) {
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    if (t.escapeErr != nil) {
+        return (default, fmt.Errorf("html/template: cannot Clone %q after it has executed"u8, t.Name()));
+    }
+    var (textClone, err) = t.text.Clone();
+    if (err != nil) {
+        return (default, err);
+    }
+    var ns = Ꮡ(new nameSpace(set: new map<@string, ж<Template>>()));
+    ns.esc = makeEscaper(ns);
+    var ret = Ꮡ(new Template(
+        default,
+        textClone,
+        textClone.Tree,
+        ns
+    ));
+    var evalᴛ1 = ret.Name();
+    ret.set[evalᴛ1] = ret;
+    foreach (var (_, x) in range(textClone.Templates())) {
+        @string name = x.Name();
+        var src = t.set[name];
+        if (src == nil || src.escapeErr != nil) {
             return (default, fmt.Errorf("html/template: cannot Clone %q after it has executed"u8, t.Name()));
         }
-        var (textClone, err) = t.text.Clone();
-        if (err != nil) {
-            return (default, err);
-        }
-        var ns = Ꮡ(new nameSpace(set: new map<@string, ж<Template>>()));
-        ns.esc = makeEscaper(ns);
-        var ret = Ꮡ(new Template(
+        x.Tree = x.Tree.Copy();
+        ret.set[name] = Ꮡ(new Template(
             default,
-            textClone,
-            textClone.Tree,
-            ns
+            x,
+            x.Tree,
+            ret.nameSpace
         ));
-        var evalᴛ1 = ret.Name();
-        ret.set[evalᴛ1] = ret;
-        foreach (var (_, x) in range(textClone.Templates())) {
-            @string name = x.Name();
-            var src = t.set[name];
-            if (src == nil || src.escapeErr != nil) {
-                return (default, fmt.Errorf("html/template: cannot Clone %q after it has executed"u8, t.Name()));
-            }
-            x.Tree = x.Tree.Copy();
-            ret.set[name] = Ꮡ(new Template(
-                default,
-                x,
-                x.Tree,
-                ret.nameSpace
-            ));
-        }
-        // Return the template associated with the name of this template.
-        var evalᴛ2 = ret.Name();
-        return (ret.set[evalᴛ2], default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // Return the template associated with the name of this template.
+    var evalᴛ2 = ret.Name();
+    return (ret.set[evalᴛ2], default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // New allocates a new HTML template with the given name.
 public static ж<Template> New(@string name) {
@@ -367,18 +329,13 @@ public static ж<Template> New(@string name) {
 // If a template with the given name already exists, the new HTML template
 // will replace it. The existing template will be reset and disassociated with
 // t.
-internal static ж<Template> New⁔(/*this*/ ж<Template> Ꮡt, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static ж<Template> New⁔(/*this*/ ж<Template> Ꮡt, @string name) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        return t.@new(name);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    return t.@new(name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // new is the implementation of New, without the lock.
 internal static ж<Template> new⁔(/*this*/ ref Template t, @string name) {
@@ -427,18 +384,13 @@ internal static ж<Template> Delims⁔(/*this*/ ж<Template> Ꮡt, @string left,
 
 // Lookup returns the template with the given name that is associated with t,
 // or nil if there is no such template.
-internal static ж<Template> Lookup⁔(/*this*/ ж<Template> Ꮡt, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static ж<Template> Lookup⁔(/*this*/ ж<Template> Ꮡt, @string name) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.nameSpace.Ꮡmu.Lock();
-        defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
-        return t.set[name];
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    t.nameSpace.Ꮡmu.Lock();
+    defer(Ꮡt.Value.nameSpace.Ꮡmu.Unlock, ref ᒐ);
+    return t.set[name];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Must is a helper that wraps a call to a function returning ([*Template], error)
 // and panics if the error is non-nil. It is intended for use in variable initializations

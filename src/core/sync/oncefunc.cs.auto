@@ -28,25 +28,20 @@ public static Action OnceFunc(Action f) {
         f: f
     ), out var Ꮡd);
     return [GoFunc("OnceFunc.func1")] () => {
-        Ꮡd.of(OnceFunc_d.Ꮡonce).Do([GoFunc("OnceFunc.func1.1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("OnceFunc.func1.1.1")] () => {
-                    Ꮡd.Value.f = default; // Do not keep f alive after invoking it.
-                    Ꮡd.Value.p = recover();
-                    if (!Ꮡd.Value.valid) {
-                        // Re-panic immediately so on the first
-                        // call the user gets a complete stack
-                        // trace into f.
-                        throw panic(Ꮡd.Value.p);
-                    }
-                }, ref ᒐ);
-                Ꮡd.Value.f();
-                Ꮡd.Value.valid = true; // Set only if f does not panic.
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        Ꮡd.of(OnceFunc_d.Ꮡonce).Do([GoFunc("OnceFunc.func1.1")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("OnceFunc.func1.1.1")] () => {
+                Ꮡd.Value.f = default; // Do not keep f alive after invoking it.
+                Ꮡd.Value.p = recover();
+                if (!Ꮡd.Value.valid) {
+                    // Re-panic immediately so on the first
+                    // call the user gets a complete stack
+                    // trace into f.
+                    throw panic(Ꮡd.Value.p);
+                }
+            }, ref ᒐ);
+            Ꮡd.Value.f();
+            Ꮡd.Value.valid = true; // Set only if f does not panic.
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         if (!Ꮡd.Value.valid) {
             throw panic(Ꮡd.Value.p);
         }
@@ -71,22 +66,17 @@ public static Func<T> OnceValue<T>(Func<T> f) {
         f: f
     ), out var Ꮡd);
     return [GoFunc("OnceValue[...].func1")] () => {
-        Ꮡd.of(OnceValue_d<T>.Ꮡonce).Do([GoFunc("OnceValue[...].func1.1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("OnceValue[...].func1.1.1")] () => {
-                    Ꮡd.Value.f = default;
-                    Ꮡd.Value.p = recover();
-                    if (!Ꮡd.Value.valid) {
-                        throw panic(Ꮡd.Value.p);
-                    }
-                }, ref ᒐ);
-                Ꮡd.Value.result = Ꮡd.Value.f();
-                Ꮡd.Value.valid = true;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        Ꮡd.of(OnceValue_d<T>.Ꮡonce).Do([GoFunc("OnceValue[...].func1.1")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("OnceValue[...].func1.1.1")] () => {
+                Ꮡd.Value.f = default;
+                Ꮡd.Value.p = recover();
+                if (!Ꮡd.Value.valid) {
+                    throw panic(Ꮡd.Value.p);
+                }
+            }, ref ᒐ);
+            Ꮡd.Value.result = Ꮡd.Value.f();
+            Ꮡd.Value.valid = true;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         if (!Ꮡd.Value.valid) {
             throw panic(Ꮡd.Value.p);
         }
@@ -113,22 +103,17 @@ public static Func<(T1, T2)> OnceValues<T1, T2>(Func<(T1, T2)> f) {
         f: f
     ), out var Ꮡd);
     return [GoFunc("OnceValues[...].func1")] () => {
-        Ꮡd.of(OnceValues_d<T1, T2>.Ꮡonce).Do([GoFunc("OnceValues[...].func1.1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("OnceValues[...].func1.1.1")] () => {
-                    Ꮡd.Value.f = default;
-                    Ꮡd.Value.p = recover();
-                    if (!Ꮡd.Value.valid) {
-                        throw panic(Ꮡd.Value.p);
-                    }
-                }, ref ᒐ);
-                (Ꮡd.Value.r1, Ꮡd.Value.r2) = Ꮡd.Value.f();
-                Ꮡd.Value.valid = true;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        Ꮡd.of(OnceValues_d<T1, T2>.Ꮡonce).Do([GoFunc("OnceValues[...].func1.1")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("OnceValues[...].func1.1.1")] () => {
+                Ꮡd.Value.f = default;
+                Ꮡd.Value.p = recover();
+                if (!Ꮡd.Value.valid) {
+                    throw panic(Ꮡd.Value.p);
+                }
+            }, ref ᒐ);
+            (Ꮡd.Value.r1, Ꮡd.Value.r2) = Ꮡd.Value.f();
+            Ꮡd.Value.valid = true;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         if (!Ꮡd.Value.valid) {
             throw panic(Ꮡd.Value.p);
         }

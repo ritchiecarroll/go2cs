@@ -138,55 +138,48 @@ internal static error UnmarshalText⁔(/*this*/ ж<Level> Ꮡl, slice<byte> data
 internal static ref readonly @string unknownNameˢ => ref unknownNameˢᵇ;
 private static readonly @string unknownNameˢᵇ = "unknown name"u8;
 
-internal static error /*err*/ parse⁔(/*this*/ ж<Level> Ꮡl, @string s) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+internal static error /*err*/ parse⁔(/*this*/ ж<Level> Ꮡl, @string s) { error err = default; GoFrame ᒐ = default; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        defer([GoFunc("(*Level).parse.func1")] () => {
-            if (err != nil) {
-                err = fmt.Errorf("slog: level string %q: %w"u8, s, err);
-            }
-        }, ref ᒐ);
+    defer([GoFunc("(*Level).parse.func1")] () => {
+        if (err != nil) {
+            err = fmt.Errorf("slog: level string %q: %w"u8, s, err);
+        }
+    }, ref ᒐ);
 
-        @string name = s;
-        nint offset = 0;
-        nint i = strings.IndexAny(s, "+-"); if (i >= 0) {
-            name = s.slice(0, i);
-            (offset, err) = strconv.Atoi(s.slice(i));
-            if (err != nil) {
-                goto ᒐdone;
-            }
+    @string name = s;
+    nint offset = 0;
+    nint i = strings.IndexAny(s, "+-"); if (i >= 0) {
+        name = s.slice(0, i);
+        (offset, err) = strconv.Atoi(s.slice(i));
+        if (err != nil) {
+            goto ᒐdone;
         }
-        var exprᴛ1 = strings.ToUpper(name);
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "DEBUG"u8: {
-            l = LevelDebug;
-            break;
-        }
-        case {} when exprᴛ1 == "INFO"u8: {
-            l = LevelInfo;
-            break;
-        }
-        case {} when exprᴛ1 == "WARN"u8: {
-            l = LevelWarn;
-            break;
-        }
-        case {} when exprᴛ1 == "ERROR"u8: {
-            l = LevelError;
-            break;
-        }
-        default: {
-            err = errors.New(unknownNameˢ); goto ᒐdone;
-        }}
-        l += ((Level)offset);
-        err = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    var exprᴛ1 = strings.ToUpper(name);
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "DEBUG"u8: {
+        l = LevelDebug;
+        break;
+    }
+    case {} when exprᴛ1 == "INFO"u8: {
+        l = LevelInfo;
+        break;
+    }
+    case {} when exprᴛ1 == "WARN"u8: {
+        l = LevelWarn;
+        break;
+    }
+    case {} when exprᴛ1 == "ERROR"u8: {
+        l = LevelError;
+        break;
+    }
+    default: {
+        err = errors.New(unknownNameˢ); goto ᒐdone;
+    }}
+    l += ((Level)offset);
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // Level returns the receiver.
 // It implements [Leveler].

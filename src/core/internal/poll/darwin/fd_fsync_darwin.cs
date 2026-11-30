@@ -13,30 +13,24 @@ partial class poll_package {
 // Fsync invokes SYS_FCNTL with SYS_FULLFSYNC because
 // on OS X, SYS_FSYNC doesn't fully flush contents to disk.
 // See Issue #26650 as well as the man page for fsync on OS X.
-internal static error Fsync⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        {
-            var err = Ꮡfd.incref(); if (err != nil) {
-                return err;
-            }
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Fsync.func1")] () => {
-            var (_, err) = unix.Fcntl(Ꮡfd.Value.Sysfd, Δsyscall.F_FULLFSYNC, 0);
-
-            // There are scenarios such as SMB mounts where fcntl will fail
-            // with ENOTSUP. In those cases fallback to fsync.
-            // See #64215
-            if (err != nil && errors.Is(err, Δsyscall.ENOTSUP)) {
-                err = Δsyscall.Fsync(Ꮡfd.Value.Sysfd);
-            }
+internal static error Fsync⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    {
+        var err = Ꮡfd.incref(); if (err != nil) {
             return err;
-        });
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Fsync.func1")] () => {
+        var (_, err) = unix.Fcntl(Ꮡfd.Value.Sysfd, Δsyscall.F_FULLFSYNC, 0);
+
+        // There are scenarios such as SMB mounts where fcntl will fail
+        // with ENOTSUP. In those cases fallback to fsync.
+        // See #64215
+        if (err != nil && errors.Is(err, Δsyscall.ENOTSUP)) {
+            err = Δsyscall.Fsync(Ꮡfd.Value.Sysfd);
+        }
+        return err;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

@@ -734,47 +734,42 @@ internal static void fmtPointer⁔(/*this*/ ж<pp> Ꮡp, reflect.Value value, ru
 internal static ref readonly @string methodˢ => ref methodˢᵇ;
 private static readonly @string methodˢᵇ = " method: "u8;
 
-internal static void catchPanic⁔(/*this*/ ж<pp> Ꮡp, any arg, rune verb, @string method) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void catchPanic⁔(/*this*/ ж<pp> Ꮡp, any arg, rune verb, @string method) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        var err = recover(calledByDefer); if (err != nil) {
-            // If it's a nil pointer, just say "<nil>". The likeliest causes are a
-            // Stringer that fails to guard against nil or a nil pointer for a
-            // value receiver, and in either case, "<nil>" is a nice result.
-            var v = reflect.ValueOf(arg); if (v.Kind() == reflect.Pointer && v.IsNil()) {
-                p.buf.writeString(nilAngleString);
-                return;
-            }
-            // Otherwise print a concise panic message. Most of the time the panic
-            // value will print itself nicely.
-            if (p.panicking) {
-                // Nested panics; the recursion in printArg cannot succeed.
-                throw panic(err);
-            }
-
-            var oldFlags = p.fmt.fmtFlags;
-            // For this output we want default behavior.
-            p.fmt.clearflags();
-
-            p.buf.writeString(percentBangString);
-            p.buf.writeRune(verb);
-            p.buf.writeString(panicString);
-            p.buf.writeString(method);
-            p.buf.writeString(methodˢ);
-            p.panicking = true;
-            Ꮡp.printArg(err, 'v');
-            p.panicking = false;
-            p.buf.writeByte((byte)')');
-
-            p.fmt.fmtFlags = oldFlags;
+    var err = recover(calledByDefer); if (err != nil) {
+        // If it's a nil pointer, just say "<nil>". The likeliest causes are a
+        // Stringer that fails to guard against nil or a nil pointer for a
+        // value receiver, and in either case, "<nil>" is a nice result.
+        var v = reflect.ValueOf(arg); if (v.Kind() == reflect.Pointer && v.IsNil()) {
+            p.buf.writeString(nilAngleString);
+            return;
         }
+        // Otherwise print a concise panic message. Most of the time the panic
+        // value will print itself nicely.
+        if (p.panicking) {
+            // Nested panics; the recursion in printArg cannot succeed.
+            throw panic(err);
+        }
+
+        var oldFlags = p.fmt.fmtFlags;
+        // For this output we want default behavior.
+        p.fmt.clearflags();
+
+        p.buf.writeString(percentBangString);
+        p.buf.writeRune(verb);
+        p.buf.writeString(panicString);
+        p.buf.writeString(method);
+        p.buf.writeString(methodˢ);
+        p.panicking = true;
+        Ꮡp.printArg(err, 'v');
+        p.panicking = false;
+        p.buf.writeByte((byte)')');
+
+        p.fmt.fmtFlags = oldFlags;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string formatˢ => ref formatˢᵇ;
@@ -786,79 +781,72 @@ private static readonly @string errorˢᵇ = "Error"u8;
 internal static ref readonly @string stringˢ => ref stringˢᵇ;
 private static readonly @string stringˢᵇ = "String"u8;
 
-internal static bool /*handled*/ handleMethods⁔(/*this*/ ж<pp> Ꮡp, rune verb) {
-    bool handled = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static bool /*handled*/ handleMethods⁔(/*this*/ ж<pp> Ꮡp, rune verb) { bool handled = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.erroring) {
+    if (p.erroring) {
+        goto ᒐdone;
+    }
+    if (verb == 'w') {
+        // It is invalid to use %w other than with Errorf or with a non-error arg.
+        var (_, ok) = p.arg._<error>(ᐧ);
+        if (!ok || !p.wrapErrs) {
+            Ꮡp.badVerb(verb);
+            handled = true; goto ᒐdone;
+        }
+        // If the arg is a Formatter, pass 'v' as the verb to it.
+        verb = 'v';
+    }
+
+    // Is it a Formatter?
+    {
+        var (formatter, ok) = p.arg._<Formatter>(ᐧ); if (ok) {
+            handled = true;
+            defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, formatˢ, ref ᒐ, recovers: true);
+            formatter.Format(new ppжState(Ꮡp), verb);
             goto ᒐdone;
         }
-        if (verb == 'w') {
-            // It is invalid to use %w other than with Errorf or with a non-error arg.
-            var (_, ok) = p.arg._<error>(ᐧ);
-            if (!ok || !p.wrapErrs) {
-                Ꮡp.badVerb(verb);
-                handled = true; goto ᒐdone;
-            }
-            // If the arg is a Formatter, pass 'v' as the verb to it.
-            verb = 'v';
-        }
+    }
 
-        // Is it a Formatter?
+    // If we're doing Go syntax and the argument knows how to supply it, take care of it now.
+    if (p.fmt.sharpV) {
         {
-            var (formatter, ok) = p.arg._<Formatter>(ᐧ); if (ok) {
+            var (stringer, ok) = p.arg._<GoStringer>(ᐧ); if (ok) {
                 handled = true;
-                defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, formatˢ, ref ᒐ, recovers: true);
-                formatter.Format(new ppжState(Ꮡp), verb);
+                defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, goStringˢ, ref ᒐ, recovers: true);
+                // Print the result of GoString unadorned.
+                p.fmt.fmtS(stringer.GoString());
                 goto ᒐdone;
             }
         }
-
-        // If we're doing Go syntax and the argument knows how to supply it, take care of it now.
-        if (p.fmt.sharpV) {
-            {
-                var (stringer, ok) = p.arg._<GoStringer>(ᐧ); if (ok) {
-                    handled = true;
-                    defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, goStringˢ, ref ᒐ, recovers: true);
-                    // Print the result of GoString unadorned.
-                    p.fmt.fmtS(stringer.GoString());
-                    goto ᒐdone;
-                }
+    } else {
+        // If a string is acceptable according to the format, see if
+        // the value satisfies one of the string-valued interfaces.
+        // Println etc. set verb to %v, which is "stringable".
+        switch (verb) {
+        case 'v' or 's' or 'x' or 'X' or 'q': {
+            // Is it an error or Stringer?
+            // The duplication in the bodies is necessary:
+            // setting handled and deferring catchPanic
+            // must happen before calling the method.
+            switch (p.arg.type()) {
+            case {} Δv when Δv._<error>(out var v): {
+                handled = true;
+                defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, errorˢ, ref ᒐ, recovers: true);
+                Ꮡp.fmtString(v.Error(), verb);
+                goto ᒐdone;
             }
-        } else {
-            // If a string is acceptable according to the format, see if
-            // the value satisfies one of the string-valued interfaces.
-            // Println etc. set verb to %v, which is "stringable".
-            switch (verb) {
-            case 'v' or 's' or 'x' or 'X' or 'q': {
-                // Is it an error or Stringer?
-                // The duplication in the bodies is necessary:
-                // setting handled and deferring catchPanic
-                // must happen before calling the method.
-                switch (p.arg.type()) {
-                case {} Δv when Δv._<error>(out var v): {
-                    handled = true;
-                    defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, errorˢ, ref ᒐ, recovers: true);
-                    Ꮡp.fmtString(v.Error(), verb);
-                    goto ᒐdone;
-                }
-                case {} Δv when Δv._<Stringer>(out var v): {
-                    handled = true;
-                    defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, stringˢ, ref ᒐ, recovers: true);
-                    Ꮡp.fmtString(v.String(), verb);
-                    goto ᒐdone;
-                }}
-                break;
+            case {} Δv when Δv._<Stringer>(out var v): {
+                handled = true;
+                defer(Ꮡp.catchPanic, Ꮡp.Value.arg, verb, stringˢ, ref ᒐ, recovers: true);
+                Ꮡp.fmtString(v.String(), verb);
+                goto ᒐdone;
             }}
-        }
-        handled = false;
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return handled;
-}
+    handled = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return handled; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string byteˢ => ref byteˢᵇ;

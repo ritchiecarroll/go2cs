@@ -81,86 +81,81 @@ internal static UntypedInt waitGroupBubbleFlag => 0x8000_0000;
 // If a WaitGroup is reused to wait for several independent sets of events,
 // new Add calls must happen after all previous Wait calls have returned.
 // See the WaitGroup example.
-internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) {
-    GoFrame ᒐ = default;
-    try {
-        ref var wg = ref Ꮡwg.DerefOrNull();
+internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame ᒐ = default; try {
+    ref var wg = ref Ꮡwg.DerefOrNull();
 
-        if (race.Enabled) {
-            if (delta < 0) {
-                // Synchronize decrements with Wait.
-                race.ReleaseMerge((uintptr)@unsafe.Pointer.FromRef(ref wg));
-            }
-            race.Disable();
-            defer(race.Enable, ref ᒐ);
+    if (race.Enabled) {
+        if (delta < 0) {
+            // Synchronize decrements with Wait.
+            race.ReleaseMerge((uintptr)@unsafe.Pointer.FromRef(ref wg));
         }
-        var bubbled = false;
-        if (synctest.IsInBubble()) {
-            // If Add is called from within a bubble, then all Add calls must be made
-            // from the same bubble.
-            switch (synctest.Associate(Ꮡwg)) {
-            case var ᴛ when ᴛ == synctest.Unbubbled: {
-                break;
-            }
-            case var ᴛ when ᴛ == synctest.OtherBubble: {
-                // wg is already associated with a different bubble.
-                fatal("sync: WaitGroup.Add called from multiple synctest bubbles"u8);
-                break;
-            }
-            case var ᴛ when ᴛ == synctest.CurrentBubble: {
-                bubbled = true;
-                var stateΔ2 = Ꮡwg.of(WaitGroup.Ꮡstate).Or(waitGroupBubbleFlag);
-                if (stateΔ2 != 0 && (stateΔ2 & (uint64)waitGroupBubbleFlag) == 0) {
-                    // Add has been called from outside this bubble.
-                    fatal("sync: WaitGroup.Add called from inside and outside synctest bubble"u8);
-                }
-                break;
-            }}
-        }
-        var state = Ꮡwg.of(WaitGroup.Ꮡstate).Add((uint64)delta << 32);
-        if ((state & (uint64)waitGroupBubbleFlag) != 0 && !bubbled) {
-            // Add has been called from within a synctest bubble (and we aren't in one).
-            fatal("sync: WaitGroup.Add called from inside and outside synctest bubble"u8);
-        }
-        var v = (int32)(state >> 32);
-        var w = (uint32)(state & 0x7fffffff);
-        if (race.Enabled && delta > 0 && v == (int32)delta) {
-            // The first increment must be synchronized with Wait.
-            // Need to model this as a read, because there can be
-            // several concurrent wg.counter transitions from 0.
-            race.Read(@unsafe.Pointer.FromPinnedBox(Ꮡwg.of(WaitGroup.Ꮡsema)));
-        }
-        if (v < 0) {
-            throw panic("sync: negative WaitGroup counter");
-        }
-        if (w != 0 && delta > 0 && v == (int32)delta) {
-            throw panic("sync: WaitGroup misuse: Add called concurrently with Wait");
-        }
-        if (v > 0 || w == 0) {
-            return;
-        }
-        // This goroutine has set counter to 0 when waiters > 0.
-        // Now there can't be concurrent mutations of state:
-        // - Adds must not happen concurrently with Wait,
-        // - Wait does not increment waiters if it sees counter == 0.
-        // Still do a cheap sanity check to detect WaitGroup misuse.
-        if (Ꮡwg.of(WaitGroup.Ꮡstate).Load() != state) {
-            throw panic("sync: WaitGroup misuse: Add called concurrently with Wait");
-        }
-        // Reset waiters count to 0.
-        Ꮡwg.of(WaitGroup.Ꮡstate).Store(0);
-        if (bubbled) {
-            // Adds must not happen concurrently with wait when counter is 0,
-            // so we can safely disassociate wg from its current bubble.
-            synctest.Disassociate(Ꮡwg);
-        }
-        for (; w != 0; w--) {
-            runtime_Semrelease(Ꮡwg.of(WaitGroup.Ꮡsema), false, 0);
-        }
+        race.Disable();
+        defer(race.Enable, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var bubbled = false;
+    if (synctest.IsInBubble()) {
+        // If Add is called from within a bubble, then all Add calls must be made
+        // from the same bubble.
+        switch (synctest.Associate(Ꮡwg)) {
+        case var ᴛ when ᴛ == synctest.Unbubbled: {
+            break;
+        }
+        case var ᴛ when ᴛ == synctest.OtherBubble: {
+            // wg is already associated with a different bubble.
+            fatal("sync: WaitGroup.Add called from multiple synctest bubbles"u8);
+            break;
+        }
+        case var ᴛ when ᴛ == synctest.CurrentBubble: {
+            bubbled = true;
+            var stateΔ2 = Ꮡwg.of(WaitGroup.Ꮡstate).Or(waitGroupBubbleFlag);
+            if (stateΔ2 != 0 && (stateΔ2 & (uint64)waitGroupBubbleFlag) == 0) {
+                // Add has been called from outside this bubble.
+                fatal("sync: WaitGroup.Add called from inside and outside synctest bubble"u8);
+            }
+            break;
+        }}
+    }
+    var state = Ꮡwg.of(WaitGroup.Ꮡstate).Add((uint64)delta << 32);
+    if ((state & (uint64)waitGroupBubbleFlag) != 0 && !bubbled) {
+        // Add has been called from within a synctest bubble (and we aren't in one).
+        fatal("sync: WaitGroup.Add called from inside and outside synctest bubble"u8);
+    }
+    var v = (int32)(state >> 32);
+    var w = (uint32)(state & 0x7fffffff);
+    if (race.Enabled && delta > 0 && v == (int32)delta) {
+        // The first increment must be synchronized with Wait.
+        // Need to model this as a read, because there can be
+        // several concurrent wg.counter transitions from 0.
+        race.Read(@unsafe.Pointer.FromPinnedBox(Ꮡwg.of(WaitGroup.Ꮡsema)));
+    }
+    if (v < 0) {
+        throw panic("sync: negative WaitGroup counter");
+    }
+    if (w != 0 && delta > 0 && v == (int32)delta) {
+        throw panic("sync: WaitGroup misuse: Add called concurrently with Wait");
+    }
+    if (v > 0 || w == 0) {
+        return;
+    }
+    // This goroutine has set counter to 0 when waiters > 0.
+    // Now there can't be concurrent mutations of state:
+    // - Adds must not happen concurrently with Wait,
+    // - Wait does not increment waiters if it sees counter == 0.
+    // Still do a cheap sanity check to detect WaitGroup misuse.
+    if (Ꮡwg.of(WaitGroup.Ꮡstate).Load() != state) {
+        throw panic("sync: WaitGroup misuse: Add called concurrently with Wait");
+    }
+    // Reset waiters count to 0.
+    Ꮡwg.of(WaitGroup.Ꮡstate).Store(0);
+    if (bubbled) {
+        // Adds must not happen concurrently with wait when counter is 0,
+        // so we can safely disassociate wg from its current bubble.
+        synctest.Disassociate(Ꮡwg);
+    }
+    for (; w != 0; w--) {
+        runtime_Semrelease(Ꮡwg.of(WaitGroup.Ꮡsema), false, 0);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Done decrements the [WaitGroup] task counter by one.
 // It is equivalent to Add(-1).
@@ -256,33 +251,28 @@ internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
 // [the Go memory model]: https://go.dev/ref/mem
 internal static partial void Go⁔(/*this*/ ж<WaitGroup> Ꮡwg, Action f) {
     Ꮡwg.Add(1);
-    goǃ([GoFunc("(*WaitGroup).Go.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("(*WaitGroup).Go.func1.1")] () => {
-                var x = recover(); if (x != nil) {
-                    // f panicked, which will be fatal because
-                    // this is a new goroutine.
-                    //
-                    // Calling Done will unblock Wait in the main goroutine,
-                    // allowing it to race with the fatal panic and
-                    // possibly even exit the process (os.Exit(0))
-                    // before the panic completes.
-                    //
-                    // This is almost certainly undesirable,
-                    // so instead avoid calling Done and simply panic.
-                    throw panic(x);
-                }
+    goǃ([GoFunc("(*WaitGroup).Go.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("(*WaitGroup).Go.func1.1")] () => {
+            var x = recover(); if (x != nil) {
+                // f panicked, which will be fatal because
+                // this is a new goroutine.
+                //
+                // Calling Done will unblock Wait in the main goroutine,
+                // allowing it to race with the fatal panic and
+                // possibly even exit the process (os.Exit(0))
+                // before the panic completes.
+                //
+                // This is almost certainly undesirable,
+                // so instead avoid calling Done and simply panic.
+                throw panic(x);
+            }
 
-                // f completed normally, or abruptly using goexit.
-                // Either way, decrement the semaphore.
-                Ꮡwg.Done();
-            }, ref ᒐ);
-            f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+            // f completed normally, or abruptly using goexit.
+            // Either way, decrement the semaphore.
+            Ꮡwg.Done();
+        }, ref ᒐ);
+        f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 } // end sync_package

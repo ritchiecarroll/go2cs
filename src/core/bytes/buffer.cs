@@ -249,35 +249,30 @@ internal static (int64 n, error err) ReadFrom⁔(/*this*/ ref Buffer b, io.Reade
 
 // growSlice grows b by n, preserving the original content of b.
 // If the allocation fails, it panics with ErrTooLarge.
-internal static slice<byte> growSlice(slice<byte> b, nint n) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("growSlice.func1")] () => {
-            if (recover() != nil) {
-                throw panic(ErrTooLarge);
-            }
-        }, ref ᒐ);
-        // TODO(http://golang.org/issue/51462): We should rely on the append-make
-        // pattern so that the compiler can call runtime.growslice. For example:
-        //	return append(b, make([]byte, n)...)
-        // This avoids unnecessary zero-ing of the first len(b) bytes of the
-        // allocated slice, but this pattern causes b to escape onto the heap.
-        //
-        // Instead use the append-make pattern with a nil slice to ensure that
-        // we allocate buffers rounded up to the closest size class.
-        nint c = len(b) + n; // ensure enough space for n elements
-        if (c < 2 * cap(b)) {
-            // The growth rate has historically always been 2x. In the future,
-            // we could rely purely on append to determine the growth rate.
-            c = 2 * cap(b);
+internal static slice<byte> growSlice(slice<byte> b, nint n) { GoFrame ᒐ = default; try {
+    defer([GoFunc("growSlice.func1")] () => {
+        if (recover() != nil) {
+            throw panic(ErrTooLarge);
         }
-        var b2 = appendꓸꓸꓸ(slice<byte>(default), makeꓸꓸꓸ<byte>(c));
-        nint i = copy(b2, b);
-        return b2.slice(0, i);
+    }, ref ᒐ);
+    // TODO(http://golang.org/issue/51462): We should rely on the append-make
+    // pattern so that the compiler can call runtime.growslice. For example:
+    //	return append(b, make([]byte, n)...)
+    // This avoids unnecessary zero-ing of the first len(b) bytes of the
+    // allocated slice, but this pattern causes b to escape onto the heap.
+    //
+    // Instead use the append-make pattern with a nil slice to ensure that
+    // we allocate buffers rounded up to the closest size class.
+    nint c = len(b) + n; // ensure enough space for n elements
+    if (c < 2 * cap(b)) {
+        // The growth rate has historically always been 2x. In the future,
+        // we could rely purely on append to determine the growth rate.
+        c = 2 * cap(b);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var b2 = appendꓸꓸꓸ(slice<byte>(default), makeꓸꓸꓸ<byte>(c));
+    nint i = copy(b2, b);
+    return b2.slice(0, i);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // WriteTo writes data to w until the buffer is drained or an error occurs.
 // The return value n is the number of bytes written; it always fits into an

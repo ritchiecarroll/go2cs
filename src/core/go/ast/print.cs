@@ -40,38 +40,31 @@ public static error Fprint(io.Writer w, ж<token.FileSet> fset, any x, FieldFilt
     return fprint(w, fset, x, f);
 }
 
-internal static error /*err*/ fprint(io.Writer w, ж<token.FileSet> fset, any x, FieldFilter f) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        // setup printer
-        ref var p = ref heap<printer>(new printer(
-            output: w,
-            fset: fset,
-            filter: f,
-            ptrmap: new map<any, nint>(),
-            last: (byte)'\n' // force printing of line number on first line
-        ), out var Ꮡp);
+internal static error /*err*/ fprint(io.Writer w, ж<token.FileSet> fset, any x, FieldFilter f) { error err = default; GoFrame ᒐ = default; try {
+    // setup printer
+    ref var p = ref heap<printer>(new printer(
+        output: w,
+        fset: fset,
+        filter: f,
+        ptrmap: new map<any, nint>(),
+        last: (byte)'\n' // force printing of line number on first line
+    ), out var Ꮡp);
 
-        // install error handler
-        defer([GoFunc("fprint.func1")] () => {
-            var e = recover(); if (e != nil) {
-                err = e._<localError>().err; // re-panics if it's not a localError
-            }
-        }, ref ᒐ);
-
-        // print x
-        if (x == nil) {
-            Ꮡp.printf("nil\n");
-            goto ᒐdone;
+    // install error handler
+    defer([GoFunc("fprint.func1")] () => {
+        var e = recover(); if (e != nil) {
+            err = e._<localError>().err; // re-panics if it's not a localError
         }
-        Ꮡp.print(reflect.ValueOf(x));
-        Ꮡp.printf("\n");
+    }, ref ᒐ);
+
+    // print x
+    if (x == nil) {
+        Ꮡp.printf("nil\n");
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    Ꮡp.print(reflect.ValueOf(x));
+    Ꮡp.printf("\n");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // Print prints x to standard output, skipping nil fields.
 // Print(fset, x) is the same as Fprint(os.Stdout, fset, x, NotNilFilter).

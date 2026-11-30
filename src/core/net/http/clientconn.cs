@@ -116,117 +116,107 @@ private static readonly @string httpNewClientConnˢᵇ = "http: NewClientConn re
 // It does not count against the MaxIdleConns and MaxConnsPerHost limits.
 //
 // The caller is responsible for closing the new connection.
-internal static (ж<ClientConn>, error) NewClientConn⁔(/*this*/ ж<Transport> Ꮡt, context.Context ctx, @string scheme, @string address) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<ClientConn>, error) NewClientConn⁔(/*this*/ ж<Transport> Ꮡt, context.Context ctx, @string scheme, @string address) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        Ꮡt.ᏑnextProtoOnce.Do(Ꮡt.onceSetNextProtoDefaults);
+    Ꮡt.ᏑnextProtoOnce.Do(Ꮡt.onceSetNextProtoDefaults);
 
-        switch (ᐧ) {
-        case {} when scheme == "http"u8 || scheme == "https"u8: {
-            break;
-        }
-        default: {
-            return (default, fmt.Errorf("net/http: invalid scheme %q"u8, scheme));
-        }}
-
-        ref var host = ref heap<@string>(out var Ꮡhost);
-        (host, var port, var err) = net.SplitHostPort(address);
-        if (err != nil) {
-            return (default, err);
-        }
-        if (port == ""u8) {
-            port = schemePort(scheme);
-        }
-
-        ж<url.URL> proxyURL = default;
-        if (t.Proxy != nil) {
-            // Transport.Proxy takes a *Request, so create a fake one to pass it.
-            var req = Ꮡ(new Request(
-                ctx: ctx,
-                Method: "GET",
-                URL: Ꮡ(new url.URL(
-                    Scheme: scheme,
-                    Host: host,
-                    Path: "/"
-                )),
-                Proto: "HTTP/1.1",
-                ProtoMajor: 1,
-                ProtoMinor: 1,
-                Header: new Header(0),
-                Body: NoBody,
-                Host: host
-            ));
-            error errΔ1 = default;
-            (proxyURL, errΔ1) = t.Proxy(req);
-            if (errΔ1 != nil) {
-                return (default, errΔ1);
-            }
-        }
-
-        var cm = new connectMethod(
-            targetScheme: scheme,
-            targetAddr: net.JoinHostPort(host, port),
-            proxyURL: proxyURL
-        );
-
-        // The state hook is a bit tricky:
-        // The persistConn has a state hook which calls ClientConn.maybeRunStateHook,
-        // which in turn calls the user-provided state hook (if any).
-        //
-        // ClientConn.maybeRunStateHook handles debouncing hook calls for both
-        // HTTP/1 and HTTP/2.
-        //
-        // Since there's no need to change the persistConn's hook, we set it at creation time.
-        var cc = Ꮡ(new ClientConn());
-        const bool isClientConn = true;
-        (var pconn, err) = Ꮡt.dialConn(ctx, cm, isClientConn, cc.maybeRunStateHook);
-        if (err != nil) {
-            return (default, err);
-        }
-
-        // Note that cc.maybeRunStateHook may have been called
-        // in the short window between dialConn and now.
-        // This is fine.
-        cc.ᏑstateHookMu.Lock();
-        var ccʗ1 = cc;
-        defer(ccʗ1.ᏑstateHookMu.Unlock, ref ᒐ);
-        if (pconn.alt != nil) {
-            // If pconn.alt is set, this is a connection implemented in another package
-            // (probably x/net/http2) or the bundled copy in h2_bundle.go.
-            var (gc, ok) = pconn.alt._<genericClientConn>(ᐧ);
-            if (!ok) {
-                return (default, errors.New(httpNewClientConnˢ));
-            }
-            cc.cc = gc;
-            cc.lastAvailable = gc.Available();
-        } else {
-            // This is an HTTP/1 connection.
-            pconn.availch = new channel<EmptyStruct>(1);
-            pconn.availch.ᐸꟷ(new EmptyStruct());
-            cc.cc = new http1ClientConn(pconn);
-            cc.lastAvailable = 1;
-        }
-        return (cc, default);
+    switch (ᐧ) {
+    case {} when scheme == "http"u8 || scheme == "https"u8: {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    default: {
+        return (default, fmt.Errorf("net/http: invalid scheme %q"u8, scheme));
+    }}
+
+    ref var host = ref heap<@string>(out var Ꮡhost);
+    (host, var port, var err) = net.SplitHostPort(address);
+    if (err != nil) {
+        return (default, err);
+    }
+    if (port == ""u8) {
+        port = schemePort(scheme);
+    }
+
+    ж<url.URL> proxyURL = default;
+    if (t.Proxy != nil) {
+        // Transport.Proxy takes a *Request, so create a fake one to pass it.
+        var req = Ꮡ(new Request(
+            ctx: ctx,
+            Method: "GET",
+            URL: Ꮡ(new url.URL(
+                Scheme: scheme,
+                Host: host,
+                Path: "/"
+            )),
+            Proto: "HTTP/1.1",
+            ProtoMajor: 1,
+            ProtoMinor: 1,
+            Header: new Header(0),
+            Body: NoBody,
+            Host: host
+        ));
+        error errΔ1 = default;
+        (proxyURL, errΔ1) = t.Proxy(req);
+        if (errΔ1 != nil) {
+            return (default, errΔ1);
+        }
+    }
+
+    var cm = new connectMethod(
+        targetScheme: scheme,
+        targetAddr: net.JoinHostPort(host, port),
+        proxyURL: proxyURL
+    );
+
+    // The state hook is a bit tricky:
+    // The persistConn has a state hook which calls ClientConn.maybeRunStateHook,
+    // which in turn calls the user-provided state hook (if any).
+    //
+    // ClientConn.maybeRunStateHook handles debouncing hook calls for both
+    // HTTP/1 and HTTP/2.
+    //
+    // Since there's no need to change the persistConn's hook, we set it at creation time.
+    var cc = Ꮡ(new ClientConn());
+    const bool isClientConn = true;
+    (var pconn, err) = Ꮡt.dialConn(ctx, cm, isClientConn, cc.maybeRunStateHook);
+    if (err != nil) {
+        return (default, err);
+    }
+
+    // Note that cc.maybeRunStateHook may have been called
+    // in the short window between dialConn and now.
+    // This is fine.
+    cc.ᏑstateHookMu.Lock();
+    var ccʗ1 = cc;
+    defer(ccʗ1.ᏑstateHookMu.Unlock, ref ᒐ);
+    if (pconn.alt != nil) {
+        // If pconn.alt is set, this is a connection implemented in another package
+        // (probably x/net/http2) or the bundled copy in h2_bundle.go.
+        var (gc, ok) = pconn.alt._<genericClientConn>(ᐧ);
+        if (!ok) {
+            return (default, errors.New(httpNewClientConnˢ));
+        }
+        cc.cc = gc;
+        cc.lastAvailable = gc.Available();
+    } else {
+        // This is an HTTP/1 connection.
+        pconn.availch = new channel<EmptyStruct>(1);
+        pconn.availch.ᐸꟷ(new EmptyStruct());
+        cc.cc = new http1ClientConn(pconn);
+        cc.lastAvailable = 1;
+    }
+    return (cc, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Close closes the connection.
 // Outstanding RoundTrip calls are interrupted.
-internal static error Close⁔(/*this*/ ж<ClientConn> Ꮡcc) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<ClientConn> Ꮡcc) { GoFrame ᒐ = default; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-        defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
-        return cc.cc.Close();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
+    return cc.cc.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Err reports any fatal connection errors.
 // It returns nil if the connection is usable.
@@ -277,21 +267,16 @@ internal static error validateClientConnRequest(ref Request req) {
 // If the connection is at its concurrency limit,
 // RoundTrip waits for the connection to become available
 // before sending the request.
-internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<ClientConn> Ꮡcc, ж<Request> req) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<ClientConn> Ꮡcc, ж<Request> req) { GoFrame ᒐ = default; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-        defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
-        var err = validateClientConnRequest(ref (req).DerefOrNull()); if (err != nil) {
-            Ꮡcc.Release();
-            return (default, err);
-        }
-        return cc.cc.RoundTrip(req);
+    defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
+    var err = validateClientConnRequest(ref (req).DerefOrNull()); if (err != nil) {
+        Ꮡcc.Release();
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return cc.cc.RoundTrip(req);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Available reports the number of requests that may be sent
 // to the connection without blocking.
@@ -320,70 +305,54 @@ internal static nint InFlight⁔(/*this*/ ref ClientConn cc) {
 //
 // If the connection is closed or at its concurrency limit,
 // Reserve returns an error.
-internal static error Reserve⁔(/*this*/ ж<ClientConn> Ꮡcc) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+internal static error Reserve⁔(/*this*/ ж<ClientConn> Ꮡcc) { GoFrame ᒐ = default; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-        defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
-        return cc.cc.Reserve();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
+    return cc.cc.Reserve();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Release releases an unused concurrency slot reserved by Reserve.
 // If there are no reserved concurrency slots, it has no effect.
-internal static void Release⁔(/*this*/ ж<ClientConn> Ꮡcc) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+internal static void Release⁔(/*this*/ ж<ClientConn> Ꮡcc) { GoFrame ᒐ = default; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-        defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
-        cc.cc.Release();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡcc.maybeRunStateHook, ref ᒐ);
+    cc.cc.Release();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // shouldRunStateHook returns the user's state hook if we should call it,
 // or nil if we don't need to call it at this time.
-internal static Action<ж<ClientConn>> shouldRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc, bool stopRunning) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+internal static Action<ж<ClientConn>> shouldRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc, bool stopRunning) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-        cc.stateHookMu.Lock();
-        ᒐd1 = true;
-        if (cc.cc == nil) {
-            return default;
-        }
-        if (stopRunning) {
-            cc.stateHookRunning = false;
-        }
-        if (cc.userStateHook == nil) {
-            return default;
-        }
-        if (cc.stateHookRunning) {
-            return default;
-        }
-        nint available = cc.Available();
-        nint inFlight = cc.InFlight();
-        bool closed = cc.Err() != nil;
-        Action<ж<ClientConn>> hook = default;
-        if (available > cc.lastAvailable || inFlight < cc.lastInFlight || closed != cc.lastClosed) {
-            hook = cc.userStateHook;
-            cc.stateHookRunning = true;
-        }
-        cc.lastAvailable = available;
-        cc.lastInFlight = inFlight;
-        cc.lastClosed = closed;
-        return hook;
+    cc.stateHookMu.Lock();
+    /* defer cc.stateHookMu.Unlock() */ ᒐd1 = true;
+    if (cc.cc == nil) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡcc.DerefOrNull().stateHookMu.Unlock(); ᒐ.Run(); }
-}
+    if (stopRunning) {
+        cc.stateHookRunning = false;
+    }
+    if (cc.userStateHook == nil) {
+        return default;
+    }
+    if (cc.stateHookRunning) {
+        return default;
+    }
+    nint available = cc.Available();
+    nint inFlight = cc.InFlight();
+    bool closed = cc.Err() != nil;
+    Action<ж<ClientConn>> hook = default;
+    if (available > cc.lastAvailable || inFlight < cc.lastInFlight || closed != cc.lastClosed) {
+        hook = cc.userStateHook;
+        cc.stateHookRunning = true;
+    }
+    cc.lastAvailable = available;
+    cc.lastInFlight = inFlight;
+    cc.lastClosed = closed;
+    return hook;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡcc.DerefOrNull().stateHookMu.Unlock(); ᒐ.Run(); } }
 
 internal static partial void maybeRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc) {
     ref var hook = ref heap<Action<ж<ClientConn>>>(Ꮡcc.shouldRunStateHook(false), out var Ꮡhook);
@@ -480,85 +449,65 @@ internal static error Err⁔(/*this*/ http1ClientConn cc) {
     }}
 }
 
-internal static nint Available⁔(/*this*/ http1ClientConn cc) {
-    GoFrame ᒐ = default;
-    try {
-        cc.pconn.Ꮡmu.Lock();
-        var ccʗ1 = cc;
-        defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
-        if (cc.pconn.closed != nil || cc.pconn.reserved || cc.pconn.inFlight) {
-            return 0;
-        }
-        return 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
-
-internal static nint InFlight⁔(/*this*/ http1ClientConn cc) {
-    GoFrame ᒐ = default;
-    try {
-        cc.pconn.Ꮡmu.Lock();
-        var ccʗ1 = cc;
-        defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
-        if (cc.pconn.closed == nil && (cc.pconn.reserved || cc.pconn.inFlight)) {
-            return 1;
-        }
+internal static nint Available⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
+    cc.pconn.Ꮡmu.Lock();
+    var ccʗ1 = cc;
+    defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
+    if (cc.pconn.closed != nil || cc.pconn.reserved || cc.pconn.inFlight) {
         return 0;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static nint InFlight⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
+    cc.pconn.Ꮡmu.Lock();
+    var ccʗ1 = cc;
+    defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
+    if (cc.pconn.closed == nil && (cc.pconn.reserved || cc.pconn.inFlight)) {
+        return 1;
+    }
+    return 0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string connectionIsUnavailableˢ => ref connectionIsUnavailableˢᵇ;
 private static readonly @string connectionIsUnavailableˢᵇ = "connection is unavailable"u8;
 
-internal static error Reserve⁔(/*this*/ http1ClientConn cc) {
-    GoFrame ᒐ = default;
-    try {
-        cc.pconn.Ꮡmu.Lock();
-        var ccʗ1 = cc;
-        defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
-        if (cc.pconn.closed != nil) {
-            return cc.pconn.closed;
-        }
-        var selᴛ5 = cc.pconn.availch;
-        switch (builtin.trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
-        case 0 when selᴛ5.ꟷᐳ(out _): {
+internal static error Reserve⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
+    cc.pconn.Ꮡmu.Lock();
+    var ccʗ1 = cc;
+    defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
+    if (cc.pconn.closed != nil) {
+        return cc.pconn.closed;
+    }
+    var selᴛ5 = cc.pconn.availch;
+    switch (builtin.trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
+    case 0 when selᴛ5.ꟷᐳ(out _): {
+        break;
+    }
+    default: {
+        return errors.New(connectionIsUnavailableˢ);
+    }}
+    cc.pconn.reserved = true;
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static void Release⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
+    cc.pconn.Ꮡmu.Lock();
+    var ccʗ1 = cc;
+    defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
+    if (cc.pconn.reserved) {
+        var selᴛ6 = cc.pconn.availch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
+        switch (builtin.trySelect(selᴛ6)) {
+        case 0: {
             break;
         }
         default: {
-            return errors.New(connectionIsUnavailableˢ);
+            throw panic("cannot release reservation");
+            break;
         }}
-        cc.pconn.reserved = true;
-        return default;
+        cc.pconn.reserved = false;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
-
-internal static void Release⁔(/*this*/ http1ClientConn cc) {
-    GoFrame ᒐ = default;
-    try {
-        cc.pconn.Ꮡmu.Lock();
-        var ccʗ1 = cc;
-        defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
-        if (cc.pconn.reserved) {
-            var selᴛ6 = cc.pconn.availch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-            switch (builtin.trySelect(selᴛ6)) {
-            case 0: {
-                break;
-            }
-            default: {
-                throw panic("cannot release reservation");
-                break;
-            }}
-            cc.pconn.reserved = false;
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_package

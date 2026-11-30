@@ -54,97 +54,88 @@ public static (int64 n, error err, bool handled) SendFile(ж<FD> dstFD, uintptr 
 }
 
 // sendFile wraps the sendfile system call.
-internal static (int64 written, error err, bool handled) sendFile(ж<FD> ᏑdstFD, nint src, ж<int64> offset, int64 size) {
-    int64 written = default;
-    error err = default;
-    bool handled = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var dstFD = ref ᏑdstFD.DerefOrNull();
+internal static (int64 written, error err, bool handled) sendFile(ж<FD> ᏑdstFD, nint src, ж<int64> offset, int64 size) { int64 written = default; error err = default; bool handled = default; GoFrame ᒐ = default; try {
+    ref var dstFD = ref ᏑdstFD.DerefOrNull();
 
-        defer([GoFunc("sendFile.func1")] () => {
-            TestHookDidSendFile(ᏑdstFD, (uintptr)src, written, err, handled);
-        }, ref ᒐ);
-        var errΔ1 = ᏑdstFD.writeLock(); if (errΔ1 != nil) {
-            (written, err, handled) = (0, errΔ1, false); goto ᒐdone;
+    defer([GoFunc("sendFile.func1")] () => {
+        TestHookDidSendFile(ᏑdstFD, (uintptr)src, written, err, handled);
+    }, ref ᒐ);
+    var errΔ1 = ᏑdstFD.writeLock(); if (errΔ1 != nil) {
+        (written, err, handled) = (0, errΔ1, false); goto ᒐdone;
+    }
+    defer(ᏑdstFD.writeUnlock, ref ᒐ);
+
+    var errΔ2 = dstFD.pd.prepareWrite(dstFD.isFile); if (errΔ2 != nil) {
+        (written, err, handled) = (0, errΔ2, false); goto ᒐdone;
+    }
+
+    nint dst = dstFD.Sysfd;
+    for (;;) {
+        // Some platforms support passing 0 to read to the end of the source,
+        // but all platforms support just writing a large value.
+        //
+        // Limit the maximum size to fit in an int32, to avoid any possible overflow.
+        nint chunk = (nint)(2147483648L - 1);
+        if (size > 0) {
+            chunk = (nint)min(size - written, (int64)chunk);
         }
-        defer(ᏑdstFD.writeUnlock, ref ᒐ);
-
-        var errΔ2 = dstFD.pd.prepareWrite(dstFD.isFile); if (errΔ2 != nil) {
-            (written, err, handled) = (0, errΔ2, false); goto ᒐdone;
+        nint n = default;
+        (n, err) = sendFileChunk(dst, src, offset, chunk, written);
+        if (n > 0) {
+            written += (int64)n;
         }
-
-        nint dst = dstFD.Sysfd;
-        for (;;) {
-            // Some platforms support passing 0 to read to the end of the source,
-            // but all platforms support just writing a large value.
+        switch (err) {
+        case var ᴛ when AreEqual(ᴛ, default): {
+            // We're done if sendfile copied no bytes
+            // (we're at the end of the source)
+            // or if we have a size limit and have reached it.
             //
-            // Limit the maximum size to fit in an int32, to avoid any possible overflow.
-            nint chunk = (nint)(2147483648L - 1);
-            if (size > 0) {
-                chunk = (nint)min(size - written, (int64)chunk);
+            // If sendfile copied some bytes and we don't have a size limit,
+            // try again to see if there is more data to copy.
+            if (n == 0 || (size > 0 && written >= size)) {
+                (written, err, handled) = (written, default, true); goto ᒐdone;
             }
-            nint n = default;
-            (n, err) = sendFileChunk(dst, src, offset, chunk, written);
-            if (n > 0) {
-                written += (int64)n;
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.EAGAIN): {
+            // *BSD and Darwin can return EAGAIN with n > 0,
+            // so check to see if the write has completed.
+            // So far as we know all other platforms only
+            // return EAGAIN when n == 0, but checking is harmless.
+            if (size > 0 && written >= size) {
+                (written, err, handled) = (written, default, true); goto ᒐdone;
             }
-            switch (err) {
-            case var ᴛ when AreEqual(ᴛ, default): {
-                // We're done if sendfile copied no bytes
-                // (we're at the end of the source)
-                // or if we have a size limit and have reached it.
-                //
-                // If sendfile copied some bytes and we don't have a size limit,
-                // try again to see if there is more data to copy.
-                if (n == 0 || (size > 0 && written >= size)) {
-                    (written, err, handled) = (written, default, true); goto ᒐdone;
-                }
-                break;
+            err = dstFD.pd.waitWrite(dstFD.isFile); if (err != nil) {
+                (written, err, handled) = (written, err, true); goto ᒐdone;
             }
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.EAGAIN): {
-                // *BSD and Darwin can return EAGAIN with n > 0,
-                // so check to see if the write has completed.
-                // So far as we know all other platforms only
-                // return EAGAIN when n == 0, but checking is harmless.
-                if (size > 0 && written >= size) {
-                    (written, err, handled) = (written, default, true); goto ᒐdone;
-                }
-                err = dstFD.pd.waitWrite(dstFD.isFile); if (err != nil) {
-                    (written, err, handled) = (written, err, true); goto ᒐdone;
-                }
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.EINTR): {
-                // Retry.
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.ENOSYS) || AreEqual(ᴛ, Δsyscall.EOPNOTSUPP) || AreEqual(ᴛ, Δsyscall.EINVAL): {
-                // ENOSYS indicates no kernel support for sendfile.
-                // EINVAL indicates a FD type that does not support sendfile.
-                //
-                // On Linux, copy_file_range can return EOPNOTSUPP when copying
-                // to a NFS file (issue #40731); check for it here just in case.
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.EINTR): {
+            // Retry.
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.ENOSYS) || AreEqual(ᴛ, Δsyscall.EOPNOTSUPP) || AreEqual(ᴛ, Δsyscall.EINVAL): {
+            // ENOSYS indicates no kernel support for sendfile.
+            // EINVAL indicates a FD type that does not support sendfile.
+            //
+            // On Linux, copy_file_range can return EOPNOTSUPP when copying
+            // to a NFS file (issue #40731); check for it here just in case.
+            (written, err, handled) = (written, err, written > 0); goto ᒐdone;
+        }
+        default: {
+            // We want to handle ENOTSUP like EOPNOTSUPP.
+            // It's a pain to put it as a switch case
+            // because on Linux systems ENOTSUP == EOPNOTSUPP,
+            // so the compiler complains about a duplicate case.
+            if (AreEqual(err, Δsyscall.ENOTSUP)) {
                 (written, err, handled) = (written, err, written > 0); goto ᒐdone;
             }
-            default: {
-                // We want to handle ENOTSUP like EOPNOTSUPP.
-                // It's a pain to put it as a switch case
-                // because on Linux systems ENOTSUP == EOPNOTSUPP,
-                // so the compiler complains about a duplicate case.
-                if (AreEqual(err, Δsyscall.ENOTSUP)) {
-                    (written, err, handled) = (written, err, written > 0); goto ᒐdone;
-                }
 
-                // Not a retryable error.
-                (written, err, handled) = (written, err, true); goto ᒐdone;
-            }}
-        }
+            // Not a retryable error.
+            (written, err, handled) = (written, err, true); goto ᒐdone;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (written, err, handled);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (written, err, handled); }
 
 internal static (nint n, error err) sendFileChunk(nint dst, nint src, ж<int64> Ꮡoffset, nint size, int64 written) {
     nint n = default;

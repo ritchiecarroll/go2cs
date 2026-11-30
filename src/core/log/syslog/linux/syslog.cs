@@ -113,40 +113,35 @@ private static readonly @string logSyslogInvalidPriorityˢᵇ = "log/syslog: inv
 // If network is empty, Dial will connect to the local syslog server.
 // Otherwise, see the documentation for net.Dial for valid values
 // of network and raddr.
-public static (ж<Writer>, error) Dial(@string network, @string raddr, Priority priority, @string tag) {
-    GoFrame ᒐ = default;
-    try {
-        if (priority < 0 || priority > (Priority)(LOG_LOCAL7 | LOG_DEBUG)) {
-            return (default, errors.New(logSyslogInvalidPriorityˢ));
-        }
-
-        if (tag == ""u8) {
-            tag = os.Args[0];
-        }
-        ref var hostname = ref heap<@string>(out var Ꮡhostname);
-        (hostname, _) = os.Hostname();
-
-        var w = Ꮡ(new Writer(
-            priority: priority,
-            tag: tag,
-            hostname: hostname,
-            network: network,
-            raddr: raddr
-        ));
-
-        w.Ꮡmu.Lock();
-        var wʗ1 = w;
-        defer(wʗ1.Ꮡmu.Unlock, ref ᒐ);
-
-        var err = w.connect();
-        if (err != nil) {
-            return (default, err);
-        }
-        return (w, default);
+public static (ж<Writer>, error) Dial(@string network, @string raddr, Priority priority, @string tag) { GoFrame ᒐ = default; try {
+    if (priority < 0 || priority > (Priority)(LOG_LOCAL7 | LOG_DEBUG)) {
+        return (default, errors.New(logSyslogInvalidPriorityˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (tag == ""u8) {
+        tag = os.Args[0];
+    }
+    ref var hostname = ref heap<@string>(out var Ꮡhostname);
+    (hostname, _) = os.Hostname();
+
+    var w = Ꮡ(new Writer(
+        priority: priority,
+        tag: tag,
+        hostname: hostname,
+        network: network,
+        raddr: raddr
+    ));
+
+    w.Ꮡmu.Lock();
+    var wʗ1 = w;
+    defer(wʗ1.Ꮡmu.Unlock, ref ᒐ);
+
+    var err = w.connect();
+    if (err != nil) {
+        return (default, err);
+    }
+    return (w, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string localhostˢ => ref localhostˢᵇ;
@@ -192,25 +187,19 @@ internal static (nint, error) Write⁔(/*this*/ ж<Writer> Ꮡw, slice<byte> b) 
 }
 
 // Close closes a connection to the syslog daemon.
-internal static error Close⁔(/*this*/ ж<Writer> Ꮡw) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<Writer> Ꮡw) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        w.mu.Lock();
-        ᒐd1 = true;
+    w.mu.Lock();
+    /* defer w.mu.Unlock() */ ᒐd1 = true;
 
-        if (w.conn != nil) {
-            var err = w.conn.close();
-            w.conn = default;
-            return err;
-        }
-        return default;
+    if (w.conn != nil) {
+        var err = w.conn.close();
+        w.conn = default;
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // Emerg logs a message with severity [LOG_EMERG], ignoring the severity
 // passed to New.
@@ -268,32 +257,26 @@ internal static error Debug⁔(/*this*/ ж<Writer> Ꮡw, @string m) {
     return err;
 }
 
-internal static (nint, error) writeAndRetry⁔(/*this*/ ж<Writer> Ꮡw, Priority p, @string s) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static (nint, error) writeAndRetry⁔(/*this*/ ж<Writer> Ꮡw, Priority p, @string s) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        Priority pr = (Priority)(((Priority)(w.priority & (nint)facilityMask)) | ((Priority)(p & (nint)severityMask)));
+    Priority pr = (Priority)(((Priority)(w.priority & (nint)facilityMask)) | ((Priority)(p & (nint)severityMask)));
 
-        w.mu.Lock();
-        ᒐd1 = true;
+    w.mu.Lock();
+    /* defer w.mu.Unlock() */ ᒐd1 = true;
 
-        if (w.conn != nil) {
-            var (n, err) = w.write(pr, s); if (err == nil) {
-                return (n, default);
-            }
+    if (w.conn != nil) {
+        var (n, err) = w.write(pr, s); if (err == nil) {
+            return (n, default);
         }
-        {
-            var err = w.connect(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        return w.write(pr, s);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    {
+        var err = w.connect(); if (err != nil) {
+            return (0, err);
+        }
+    }
+    return w.write(pr, s);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // write generates and writes a syslog formatted string. The
 // format is as follows: <PRI>TIMESTAMP HOSTNAME TAG[PID]: MSG

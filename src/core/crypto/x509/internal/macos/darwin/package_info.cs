@@ -60,7 +60,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/x509/internal/macos/corefoundation.go", "corefoundation.cs", "AB0+koKCgqqigoKUgoKokoKCAAcUkoKigpSasoK0gpSYsqSClJT8koKkgpSUmJKClJiSgpSYkoKUmJKClJiSgpSYkpSYkpKUmJKUmJKClJiSgpSYkpTYkoKClJSWqrKCgpQ=")]
-[assembly: GoPositionMap("crypto/x509/internal/macos/security.go", "security.cs", "ACBKgqqSgqSClJSYsoKCpoKUxJiygoKClJKClMSYkoKClJSYkoKigpSUmJKCooKCgoKCgpSU2JKCgpSCgpSYkoKClJQ=")]
+[assembly: GoPositionMap("crypto/x509/internal/macos/security.go", "security.cs", "ACBKgqqSgqSClJSYkoKCpoKUlJiSgoKClJKClJSYkoKClJSYkoKigpSUmJKCooKCgoKCgpSU2JKCgpSCgpSYkoKClJQ=")]
 // </GoSourcePositionMaps>
 
 // Dynamically imported C entry points are recorded here, one `GoCgoImportDynamic` attribute

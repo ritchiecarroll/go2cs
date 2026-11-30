@@ -33,60 +33,55 @@ internal static void initᴛdrbgPool() { drbgPool = new sync.Pool(
 // Read fills b with cryptographically secure random bytes. In FIPS mode, it
 // uses an SP 800-90A Rev. 1 Deterministic Random Bit Generator (DRBG).
 // Otherwise, it uses the operating system's random number generator.
-public static void Read(slice<byte> b) {
-    GoFrame ᒐ = default;
-    try {
-        if (testingReader != nil) {
-            fips140.RecordNonApproved();
-            // Avoid letting b escape in the non-testing case.
-            var bb = new slice<byte>(len(b));
-            testingReader.Read(bb);
-            copy(b, bb);
-            return;
-        }
-
-        if (!fips140.Enabled) {
-            sysrand.Read(b);
-            return;
-        }
-
-        // At every read, 128 random bits from the operating system are mixed as
-        // additional input, to make the output as strong as non-FIPS randomness.
-        // This is not credited as entropy for FIPS purposes, as allowed by Section
-        // 8.7.2: "Note that a DRBG does not rely on additional input to provide
-        // entropy, even though entropy could be provided in the additional input".
-        var additionalInput = Ꮡ(new array<byte>(48));
-        sysrand.Read(additionalInput.slice(0, 16));
-
-        var drbg = ᏑdrbgInstance.Swap(nil);
-        if (drbg == nil) {
-            drbg = ᏑdrbgPool.Get()._<ж<Counter>>();
-        }
-        var drbgʗ1 = drbg;
-        defer([GoFunc("Read.func1")] () => {
-            if (!ᏑdrbgInstance.CompareAndSwap(nil, drbgʗ1)) {
-                ᏑdrbgPool.Put(drbgʗ1.OrTypedNil());
-            }
-        }, ref ᒐ);
-
-        while (len(b) > 0) {
-            nint size = min(len(b), (nint)(maxRequestSize));
-            var reseedRequired = drbg.Generate(b.slice(0, size), additionalInput); if (reseedRequired) {
-                // See SP 800-90A Rev. 1, Section 9.3.1, Steps 6-8, as explained in
-                // Section 9.3.2: if Generate reports a reseed is required, the
-                // additional input is passed to Reseed along with the entropy and
-                // then nulled before the next Generate call.
-                var evalᴛ1 = getEntropy();
-                drbg.Reseed(evalᴛ1, additionalInput);
-                additionalInput = ж<array<byte>>.NilBoxOfDims(48L);
-                continue;
-            }
-            b = b.slice(size);
-        }
+public static void Read(slice<byte> b) { GoFrame ᒐ = default; try {
+    if (testingReader != nil) {
+        fips140.RecordNonApproved();
+        // Avoid letting b escape in the non-testing case.
+        var bb = new slice<byte>(len(b));
+        testingReader.Read(bb);
+        copy(b, bb);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (!fips140.Enabled) {
+        sysrand.Read(b);
+        return;
+    }
+
+    // At every read, 128 random bits from the operating system are mixed as
+    // additional input, to make the output as strong as non-FIPS randomness.
+    // This is not credited as entropy for FIPS purposes, as allowed by Section
+    // 8.7.2: "Note that a DRBG does not rely on additional input to provide
+    // entropy, even though entropy could be provided in the additional input".
+    var additionalInput = Ꮡ(new array<byte>(48));
+    sysrand.Read(additionalInput.slice(0, 16));
+
+    var drbg = ᏑdrbgInstance.Swap(nil);
+    if (drbg == nil) {
+        drbg = ᏑdrbgPool.Get()._<ж<Counter>>();
+    }
+    var drbgʗ1 = drbg;
+    defer([GoFunc("Read.func1")] () => {
+        if (!ᏑdrbgInstance.CompareAndSwap(nil, drbgʗ1)) {
+            ᏑdrbgPool.Put(drbgʗ1.OrTypedNil());
+        }
+    }, ref ᒐ);
+
+    while (len(b) > 0) {
+        nint size = min(len(b), (nint)(maxRequestSize));
+        var reseedRequired = drbg.Generate(b.slice(0, size), additionalInput); if (reseedRequired) {
+            // See SP 800-90A Rev. 1, Section 9.3.1, Steps 6-8, as explained in
+            // Section 9.3.2: if Generate reports a reseed is required, the
+            // additional input is passed to Reseed along with the entropy and
+            // then nulled before the next Generate call.
+            var evalᴛ1 = getEntropy();
+            drbg.Reseed(evalᴛ1, additionalInput);
+            additionalInput = ж<array<byte>>.NilBoxOfDims(48L);
+            continue;
+        }
+        b = b.slice(size);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static io.Reader testingReader;
 

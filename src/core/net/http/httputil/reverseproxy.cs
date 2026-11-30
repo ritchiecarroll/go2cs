@@ -438,286 +438,276 @@ private static readonly @string userAgentˢᵇ = "User-Agent"u8;
 internal static ref readonly @string trailerˢ => ref trailerˢᵇ;
 private static readonly @string trailerˢᵇ = "Trailer"u8;
 
-internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var req = ref Ꮡreq.DerefOrNull();
-        var trailerKeysᴷ = new stackAppend<@string>();
+internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var req = ref Ꮡreq.DerefOrNull();
+    var trailerKeysᴷ = new stackAppend<@string>();
 
-        var transport = p.Transport;
-        if (transport == nil) {
-            transport = http.DefaultTransport;
-        }
+    var transport = p.Transport;
+    if (transport == nil) {
+        transport = http.DefaultTransport;
+    }
 
-        var ctx = req.Context();
-        if (ctx.Done() != nil) {
-            // CloseNotifier predates context.Context, and has been
-            // entirely superseded by it. If the request contains
-            // a Context that carries a cancellation signal, don't
-            // bother spinning up a goroutine to watch the CloseNotify
-            // channel (if any).
-            //
-            // If the request Context has a nil Done channel (which
-            // means it is either context.Background, or a custom
-            // Context implementation with no cancellation signal),
-            // then consult the CloseNotifier if available.
-        } else if (rw._<http.CloseNotifier>(out var cn)) {
-            context.CancelFunc cancel = default;
-            (ctx, cancel) = context.WithCancel(ctx);
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
-            var notifyChan = cn.CloseNotify();
-            var cancelʗ2 = cancel;
-            var ctxʗ1 = ctx;
-            var notifyChanʗ1 = notifyChan;
-            goǃ([GoFunc("(*ReverseProxy).ServeHTTP.func1")] () => {
-                var notifyChanᴛ1 = notifyChanʗ1;
-                var selᴛ4 = ctxʗ1.Done();
-                switch (select(ᐸꟷ(notifyChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-                case 0 when notifyChanᴛ1.ꟷᐳ(out _): {
-                    cancelʗ2();
-                    break;
-                }
-                case 1 when selᴛ4.ꟷᐳ(out _): {
-                    break;
-                }}
-            });
-        }
-
-        var outreq = req.Clone(ctx);
-        if (req.ContentLength == 0) {
-            outreq.Body = default; // Issue 16036: nil Body for http.Transport retries
-        }
-        if (outreq.Body != nil) {
-            // Wrap the body in a reader where Close does nothing. This is done
-            // because p.Transport.RoundTrip would close the reverse proxy's
-            // outbound request body if it fails to connect to upstream. If we do
-            // not wrap the body, when we close the reverse proxy's outbound
-            // request, it will also close the reverse proxy's inbound request body
-            // (i.e. the client's outbound request body). This is because
-            // http.(*Request).Clone creates a shallow copy of the body. This can
-            // cause an infinite hang in cases where the body is not yet received
-            // from the client (e.g. 100-continue requests): Close, which
-            // internally tries to consume the body content, would be called too
-            // early and would hang.
-            outreq.Body = new noopCloseReaderжReadCloser(Ꮡ(new noopCloseReader(readCloser: outreq.Body)));
-            // Reading from the request body after returning from a handler is not
-            // allowed, and the RoundTrip goroutine that reads the Body can outlive
-            // this handler. This can lead to a crash if the handler panics (see
-            // Issue 46866). Although calling Close doesn't guarantee there isn't
-            // any Read in flight after the handle returns, in practice it's safe to
-            // read after closing it.
-            var outreqʗ1 = outreq;
-            defer(ᴛ0 => ᴛ0.Close(), outreqʗ1.Body, ref ᒐ);
-        }
-        if (outreq.Header == nil) {
-            outreq.Header = new http.Header(0); // Issue 33142: historical behavior was to always allocate
-        }
-
-        if ((p.Director != nil) == (p.Rewrite != nil)) {
-            var evalᴛ1 = Ꮡp.getErrorHandler();
-            var evalᴛ2 = errors.New(reverseProxyMustHaveˢ);
-            evalᴛ1(rw, Ꮡreq, evalᴛ2);
-            return;
-        }
-
-        if (p.Director != nil) {
-            p.Director(outreq);
-            if (outreq.Form != nil) {
-                var evalᴛ3 = cleanQueryParams(outreq.URL.RawQuery);
-                outreq.URL.RawQuery = evalᴛ3;
+    var ctx = req.Context();
+    if (ctx.Done() != nil) {
+        // CloseNotifier predates context.Context, and has been
+        // entirely superseded by it. If the request contains
+        // a Context that carries a cancellation signal, don't
+        // bother spinning up a goroutine to watch the CloseNotify
+        // channel (if any).
+        //
+        // If the request Context has a nil Done channel (which
+        // means it is either context.Background, or a custom
+        // Context implementation with no cancellation signal),
+        // then consult the CloseNotifier if available.
+    } else if (rw._<http.CloseNotifier>(out var cn)) {
+        context.CancelFunc cancel = default;
+        (ctx, cancel) = context.WithCancel(ctx);
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
+        var notifyChan = cn.CloseNotify();
+        var cancelʗ2 = cancel;
+        var ctxʗ1 = ctx;
+        var notifyChanʗ1 = notifyChan;
+        goǃ([GoFunc("(*ReverseProxy).ServeHTTP.func1")] () => {
+            var notifyChanᴛ1 = notifyChanʗ1;
+            var selᴛ4 = ctxʗ1.Done();
+            switch (select(ᐸꟷ(notifyChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+            case 0 when notifyChanᴛ1.ꟷᐳ(out _): {
+                cancelʗ2();
+                break;
             }
+            case 1 when selᴛ4.ꟷᐳ(out _): {
+                break;
+            }}
+        });
+    }
+
+    var outreq = req.Clone(ctx);
+    if (req.ContentLength == 0) {
+        outreq.Body = default; // Issue 16036: nil Body for http.Transport retries
+    }
+    if (outreq.Body != nil) {
+        // Wrap the body in a reader where Close does nothing. This is done
+        // because p.Transport.RoundTrip would close the reverse proxy's
+        // outbound request body if it fails to connect to upstream. If we do
+        // not wrap the body, when we close the reverse proxy's outbound
+        // request, it will also close the reverse proxy's inbound request body
+        // (i.e. the client's outbound request body). This is because
+        // http.(*Request).Clone creates a shallow copy of the body. This can
+        // cause an infinite hang in cases where the body is not yet received
+        // from the client (e.g. 100-continue requests): Close, which
+        // internally tries to consume the body content, would be called too
+        // early and would hang.
+        outreq.Body = new noopCloseReaderжReadCloser(Ꮡ(new noopCloseReader(readCloser: outreq.Body)));
+        // Reading from the request body after returning from a handler is not
+        // allowed, and the RoundTrip goroutine that reads the Body can outlive
+        // this handler. This can lead to a crash if the handler panics (see
+        // Issue 46866). Although calling Close doesn't guarantee there isn't
+        // any Read in flight after the handle returns, in practice it's safe to
+        // read after closing it.
+        var outreqʗ1 = outreq;
+        defer(ᴛ0 => ᴛ0.Close(), outreqʗ1.Body, ref ᒐ);
+    }
+    if (outreq.Header == nil) {
+        outreq.Header = new http.Header(0); // Issue 33142: historical behavior was to always allocate
+    }
+
+    if ((p.Director != nil) == (p.Rewrite != nil)) {
+        var evalᴛ1 = Ꮡp.getErrorHandler();
+        var evalᴛ2 = errors.New(reverseProxyMustHaveˢ);
+        evalᴛ1(rw, Ꮡreq, evalᴛ2);
+        return;
+    }
+
+    if (p.Director != nil) {
+        p.Director(outreq);
+        if (outreq.Form != nil) {
+            var evalᴛ3 = cleanQueryParams(outreq.URL.RawQuery);
+            outreq.URL.RawQuery = evalᴛ3;
         }
-        outreq.Close = false;
+    }
+    outreq.Close = false;
 
-        @string reqUpType = upgradeType(outreq.Header);
-        if (!ascii.IsPrint(reqUpType)) {
-            var evalᴛ4 = Ꮡp.getErrorHandler();
-            var evalᴛ5 = fmt.Errorf("client tried to switch to invalid protocol %q"u8, reqUpType);
-            evalᴛ4(rw, Ꮡreq, evalᴛ5);
-            return;
-        }
-        removeHopByHopHeaders(outreq.Header);
+    @string reqUpType = upgradeType(outreq.Header);
+    if (!ascii.IsPrint(reqUpType)) {
+        var evalᴛ4 = Ꮡp.getErrorHandler();
+        var evalᴛ5 = fmt.Errorf("client tried to switch to invalid protocol %q"u8, reqUpType);
+        evalᴛ4(rw, Ꮡreq, evalᴛ5);
+        return;
+    }
+    removeHopByHopHeaders(outreq.Header);
 
-        // Issue 21096: tell backend applications that care about trailer support
-        // that we support trailers. (We do, but we don't go out of our way to
-        // advertise that unless the incoming client request thought it was worth
-        // mentioning.) Note that we look at req.Header, not outreq.Header, since
-        // the latter has passed through removeHopByHopHeaders.
-        if (httpguts.HeaderValuesContainsToken(req.Header["Te"], trailersˢ)) {
-            outreq.Header.Set("Te", trailersˢ);
-        }
+    // Issue 21096: tell backend applications that care about trailer support
+    // that we support trailers. (We do, but we don't go out of our way to
+    // advertise that unless the incoming client request thought it was worth
+    // mentioning.) Note that we look at req.Header, not outreq.Header, since
+    // the latter has passed through removeHopByHopHeaders.
+    if (httpguts.HeaderValuesContainsToken(req.Header["Te"], trailersˢ)) {
+        outreq.Header.Set("Te", trailersˢ);
+    }
 
-        // After stripping all the hop-by-hop connection headers above, add back any
-        // necessary for protocol upgrades, such as for websockets.
-        if (reqUpType != ""u8) {
-            outreq.Header.Set(connectionˢ, upgradeˢ);
-            outreq.Header.Set(upgradeˢ, reqUpType);
-        }
+    // After stripping all the hop-by-hop connection headers above, add back any
+    // necessary for protocol upgrades, such as for websockets.
+    if (reqUpType != ""u8) {
+        outreq.Header.Set(connectionˢ, upgradeˢ);
+        outreq.Header.Set(upgradeˢ, reqUpType);
+    }
 
-        if (p.Rewrite != nil) {
-            // Strip client-provided forwarding headers.
-            // The Rewrite func may use SetXForwarded to set new values
-            // for these or copy the previous values from the inbound request.
-            outreq.Header.Del(forwardedˢ);
-            outreq.Header.Del(xForwardedForˢ);
-            outreq.Header.Del(xForwardedHostˢ);
-            outreq.Header.Del(xForwardedProtoˢ);
+    if (p.Rewrite != nil) {
+        // Strip client-provided forwarding headers.
+        // The Rewrite func may use SetXForwarded to set new values
+        // for these or copy the previous values from the inbound request.
+        outreq.Header.Del(forwardedˢ);
+        outreq.Header.Del(xForwardedForˢ);
+        outreq.Header.Del(xForwardedHostˢ);
+        outreq.Header.Del(xForwardedProtoˢ);
 
-            // Remove unparsable query parameters from the outbound request.
-            var evalᴛ6 = cleanQueryParams(outreq.URL.RawQuery);
-            outreq.URL.RawQuery = evalᴛ6;
+        // Remove unparsable query parameters from the outbound request.
+        var evalᴛ6 = cleanQueryParams(outreq.URL.RawQuery);
+        outreq.URL.RawQuery = evalᴛ6;
 
-            var pr = Ꮡ(new ProxyRequest(
-                In: Ꮡreq,
-                Out: outreq
-            ));
-            p.Rewrite(pr);
-            outreq = pr.Out;
-        } else {
-            var (clientIP, _, errΔ1) = net.SplitHostPort(req.RemoteAddr); if (errΔ1 == nil) {
-                // If we aren't the first proxy retain prior
-                // X-Forwarded-For information as a comma+space
-                // separated list and fold multiple headers into one.
-                var (prior, ok) = outreq.Header[xForwardedForˢ, ꟷ];
-                var omit = ok && prior == nil; // Issue 38079: nil now means don't populate the header
-                if (len(prior) > 0) {
-                    clientIP = strings.Join(prior, ", ") + ", "u8 + clientIP;
-                }
-                if (!omit) {
-                    outreq.Header.Set(xForwardedForˢ, clientIP);
-                }
-            }
-        }
-
-        if (outreq.Method == "CONNECT"u8) {
-            // We cannot handle CONNECT requests.
-            // (Perhaps we should just send a 405 and never call ErrorHandler?
-            // More consistent to always call ErrorHandler or ModifyResponse,
-            // so we do that for now.)
-            var errΔ2 = errors.New(clientSentUnsupportedˢ);
-            if (p.ErrorHandler != nil) {
-                p.ErrorHandler(rw, outreq, errΔ2);
-            } else {
-                p.logf("http: proxy error: %v", errΔ2);
-                rw.WriteHeader(http.StatusMethodNotAllowed);
-            }
-            return;
-        }
-
-        if (outreq.Header[userAgentˢ, ꟷ] is not (_, true)) {
-            // If the outbound request doesn't have a User-Agent header set,
-            // don't send the default Go HTTP client User-Agent.
-            outreq.Header.Set(userAgentˢ, ""u8);
-        }
-
-        ref var roundTripMutex = ref heap(new sync.Mutex(), out var ᏑroundTripMutex);
-        bool roundTripDone = default;
-        var trace = Ꮡ(new httptrace.ClientTrace(
-            Got1xxResponse: [GoFunc("(*ReverseProxy).ServeHTTP.func2")] (nint code, textproto.MIMEHeader header) => {
-                GoFrame ᒐ = default;
-                try {
-                    ᏑroundTripMutex.Lock();
-                    defer(ᏑroundTripMutex.Unlock, ref ᒐ);
-                    if (roundTripDone) {
-                        // If RoundTrip has returned, don't try to further modify
-                        // the ResponseWriter's header map.
-                        return default;
-                    }
-                    var h = rw.Header();
-                    copyHeader(h, (http.Header)(map<@string, slice<@string>>)header);
-                    rw.WriteHeader(code);
-
-                    // Clear headers, it's not automatically done by ResponseWriter.WriteHeader() for 1xx responses
-                    clear(h);
-                    return default;
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-                finally { ᒐ.Run(); }
-            }
+        var pr = Ꮡ(new ProxyRequest(
+            In: Ꮡreq,
+            Out: outreq
         ));
-        outreq = outreq.WithContext(httptrace.WithClientTrace(outreq.Context(), trace));
-
-        var (res, err) = transport.RoundTrip(outreq);
-        ᏑroundTripMutex.Lock();
-        roundTripDone = true;
-        ᏑroundTripMutex.Unlock();
-        if (err != nil) {
-            Ꮡp.getErrorHandler()(rw, outreq, err);
-            return;
-        }
-
-        // Deal with 101 Switching Protocols responses: (WebSocket, h2c, etc)
-        if (res.StatusCode == http.StatusSwitchingProtocols) {
-            if (!Ꮡp.modifyResponse(rw, res, outreq)) {
-                return;
+        p.Rewrite(pr);
+        outreq = pr.Out;
+    } else {
+        var (clientIP, _, errΔ1) = net.SplitHostPort(req.RemoteAddr); if (errΔ1 == nil) {
+            // If we aren't the first proxy retain prior
+            // X-Forwarded-For information as a comma+space
+            // separated list and fold multiple headers into one.
+            var (prior, ok) = outreq.Header[xForwardedForˢ, ꟷ];
+            var omit = ok && prior == nil; // Issue 38079: nil now means don't populate the header
+            if (len(prior) > 0) {
+                clientIP = strings.Join(prior, ", ") + ", "u8 + clientIP;
             }
-            Ꮡp.handleUpgradeResponse(rw, outreq, res);
-            return;
-        }
-
-        removeHopByHopHeaders(res.Header);
-
-        if (!Ꮡp.modifyResponse(rw, res, outreq)) {
-            return;
-        }
-
-        copyHeader(rw.Header(), res.Header);
-
-        // The "Trailer" header isn't included in the Transport's response,
-        // at least for *http.Transport. Build it up from Trailer.
-        nint announcedTrailers = len(res.Trailer);
-        if (announcedTrailers > 0) {
-            var trailerKeys = new slice<@string>(0, len(res.Trailer));
-            foreach (var (k, _) in res.Trailer) {
-                trailerKeys = append(trailerKeysᴷ, trailerKeys, k);
-            }
-            rw.Header().Add(trailerˢ, strings.Join(trailerKeys, ", "));
-        }
-
-        rw.WriteHeader(res.StatusCode);
-
-        var evalᴛ7 = p.flushInterval(res);
-        err = Ꮡp.copyResponse(rw, res.Body, evalᴛ7);
-        if (err != nil) {
-            var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-            // Since we're streaming the response, if we run into an error all we can do
-            // is abort the request. Issue 23643: ReverseProxy should use ErrAbortHandler
-            // on read error while copying body.
-            if (!shouldPanicOnCopyError(Ꮡreq)) {
-                p.logf("suppressing panic for copyResponse error in test; copy error: %v", err);
-                return;
-            }
-            throw panic(http.ErrAbortHandler);
-        }
-        res.Body.Close(); // close now, instead of defer, to populate res.Trailer
-
-        if (len(res.Trailer) > 0) {
-            // Force chunking if we saw a response trailer.
-            // This prevents net/http from calculating the length for short
-            // bodies and adding a Content-Length.
-            http.NewResponseController(rw).Flush();
-        }
-
-        if (len(res.Trailer) == announcedTrailers) {
-            copyHeader(rw.Header(), res.Trailer);
-            return;
-        }
-
-        foreach (var (kᴛ1, vv) in res.Trailer) {
-            var k = kᴛ1;
-
-            k = http.TrailerPrefix + k;
-            foreach (var (_, v) in range(vv)) {
-                rw.Header().Add(k, v);
+            if (!omit) {
+                outreq.Header.Set(xForwardedForˢ, clientIP);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (outreq.Method == "CONNECT"u8) {
+        // We cannot handle CONNECT requests.
+        // (Perhaps we should just send a 405 and never call ErrorHandler?
+        // More consistent to always call ErrorHandler or ModifyResponse,
+        // so we do that for now.)
+        var errΔ2 = errors.New(clientSentUnsupportedˢ);
+        if (p.ErrorHandler != nil) {
+            p.ErrorHandler(rw, outreq, errΔ2);
+        } else {
+            p.logf("http: proxy error: %v", errΔ2);
+            rw.WriteHeader(http.StatusMethodNotAllowed);
+        }
+        return;
+    }
+
+    if (outreq.Header[userAgentˢ, ꟷ] is not (_, true)) {
+        // If the outbound request doesn't have a User-Agent header set,
+        // don't send the default Go HTTP client User-Agent.
+        outreq.Header.Set(userAgentˢ, ""u8);
+    }
+
+    ref var roundTripMutex = ref heap(new sync.Mutex(), out var ᏑroundTripMutex);
+    bool roundTripDone = default;
+    var trace = Ꮡ(new httptrace.ClientTrace(
+        Got1xxResponse: [GoFunc("(*ReverseProxy).ServeHTTP.func2")] (nint code, textproto.MIMEHeader header) => { GoFrame ᒐ = default; try {
+            ᏑroundTripMutex.Lock();
+            defer(ᏑroundTripMutex.Unlock, ref ᒐ);
+            if (roundTripDone) {
+                // If RoundTrip has returned, don't try to further modify
+                // the ResponseWriter's header map.
+                return default;
+            }
+            var h = rw.Header();
+            copyHeader(h, (http.Header)(map<@string, slice<@string>>)header);
+            rw.WriteHeader(code);
+
+            // Clear headers, it's not automatically done by ResponseWriter.WriteHeader() for 1xx responses
+            clear(h);
+            return default;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+    ));
+    outreq = outreq.WithContext(httptrace.WithClientTrace(outreq.Context(), trace));
+
+    var (res, err) = transport.RoundTrip(outreq);
+    ᏑroundTripMutex.Lock();
+    roundTripDone = true;
+    ᏑroundTripMutex.Unlock();
+    if (err != nil) {
+        Ꮡp.getErrorHandler()(rw, outreq, err);
+        return;
+    }
+
+    // Deal with 101 Switching Protocols responses: (WebSocket, h2c, etc)
+    if (res.StatusCode == http.StatusSwitchingProtocols) {
+        if (!Ꮡp.modifyResponse(rw, res, outreq)) {
+            return;
+        }
+        Ꮡp.handleUpgradeResponse(rw, outreq, res);
+        return;
+    }
+
+    removeHopByHopHeaders(res.Header);
+
+    if (!Ꮡp.modifyResponse(rw, res, outreq)) {
+        return;
+    }
+
+    copyHeader(rw.Header(), res.Header);
+
+    // The "Trailer" header isn't included in the Transport's response,
+    // at least for *http.Transport. Build it up from Trailer.
+    nint announcedTrailers = len(res.Trailer);
+    if (announcedTrailers > 0) {
+        var trailerKeys = new slice<@string>(0, len(res.Trailer));
+        foreach (var (k, _) in res.Trailer) {
+            trailerKeys = append(trailerKeysᴷ, trailerKeys, k);
+        }
+        rw.Header().Add(trailerˢ, strings.Join(trailerKeys, ", "));
+    }
+
+    rw.WriteHeader(res.StatusCode);
+
+    var evalᴛ7 = p.flushInterval(res);
+    err = Ꮡp.copyResponse(rw, res.Body, evalᴛ7);
+    if (err != nil) {
+        var resʗ1 = res;
+        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        // Since we're streaming the response, if we run into an error all we can do
+        // is abort the request. Issue 23643: ReverseProxy should use ErrAbortHandler
+        // on read error while copying body.
+        if (!shouldPanicOnCopyError(Ꮡreq)) {
+            p.logf("suppressing panic for copyResponse error in test; copy error: %v", err);
+            return;
+        }
+        throw panic(http.ErrAbortHandler);
+    }
+    res.Body.Close(); // close now, instead of defer, to populate res.Trailer
+
+    if (len(res.Trailer) > 0) {
+        // Force chunking if we saw a response trailer.
+        // This prevents net/http from calculating the length for short
+        // bodies and adding a Content-Length.
+        http.NewResponseController(rw).Flush();
+    }
+
+    if (len(res.Trailer) == announcedTrailers) {
+        copyHeader(rw.Header(), res.Trailer);
+        return;
+    }
+
+    foreach (var (kᴛ1, vv) in res.Trailer) {
+        var k = kᴛ1;
+
+        k = http.TrailerPrefix + k;
+        foreach (var (_, v) in range(vv)) {
+            rw.Header().Add(k, v);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool inOurTests; // whether we're in our own tests
 
@@ -793,40 +783,35 @@ internal static time.Duration flushInterval⁔(/*this*/ ref ReverseProxy p, ж<h
     return p.FlushInterval;
 }
 
-internal static error copyResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter dst, io.Reader src, time.Duration flushInterval) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static error copyResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter dst, io.Reader src, time.Duration flushInterval) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        io.Writer w = new http_ResponseWriterᴠWriter(dst);
+    io.Writer w = new http_ResponseWriterᴠWriter(dst);
 
-        if (flushInterval != 0) {
-            var mlw = Ꮡ(new maxLatencyWriter(
-                dst: new http_ResponseWriterᴠWriter(dst),
-                flush: http.NewResponseController(dst).Flush,
-                latency: flushInterval
-            ));
-            var mlwʗ1 = mlw;
-            defer(mlwʗ1.stop, ref ᒐ);
+    if (flushInterval != 0) {
+        var mlw = Ꮡ(new maxLatencyWriter(
+            dst: new http_ResponseWriterᴠWriter(dst),
+            flush: http.NewResponseController(dst).Flush,
+            latency: flushInterval
+        ));
+        var mlwʗ1 = mlw;
+        defer(mlwʗ1.stop, ref ᒐ);
 
-            // set up initial timer so headers get flushed even if body writes are delayed
-            mlw.flushPending = true;
-            mlw.t = time.AfterFunc(flushInterval, mlw.delayedFlush);
+        // set up initial timer so headers get flushed even if body writes are delayed
+        mlw.flushPending = true;
+        mlw.t = time.AfterFunc(flushInterval, mlw.delayedFlush);
 
-            w = new maxLatencyWriterжWriter(mlw);
-        }
-
-        slice<byte> buf = default;
-        if (p.BufferPool != nil) {
-            buf = p.BufferPool.Get();
-            defer(Ꮡp.Value.BufferPool.Put, buf, ref ᒐ);
-        }
-        var (_, err) = p.copyBuffer(w, src, buf);
-        return err;
+        w = new maxLatencyWriterжWriter(mlw);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    slice<byte> buf = default;
+    if (p.BufferPool != nil) {
+        buf = p.BufferPool.Get();
+        defer(Ꮡp.Value.BufferPool.Put, buf, ref ᒐ);
+    }
+    var (_, err) = p.copyBuffer(w, src, buf);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // copyBuffer returns any write errors or non-EOF read errors, and the amount
 // of bytes written.
@@ -880,69 +865,49 @@ partial struct maxLatencyWriter {
     internal bool flushPending;
 }
 
-internal static (nint n, error err) Write⁔(/*this*/ ж<maxLatencyWriter> Ꮡm, slice<byte> p) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static (nint n, error err) Write⁔(/*this*/ ж<maxLatencyWriter> Ꮡm, slice<byte> p) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        m.mu.Lock();
-        defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
-        (n, err) = m.dst.Write(p);
-        if (m.latency < 0) {
-            m.flush();
-            goto ᒐdone;
-        }
-        if (m.flushPending) {
-            goto ᒐdone;
-        }
-        if (m.t == nil) {
-            m.t = time.AfterFunc(m.latency, Ꮡm.delayedFlush);
-        } else {
-            m.t.Reset(m.latency);
-        }
-        m.flushPending = true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
-
-internal static void delayedFlush⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-
-        m.mu.Lock();
-        ᒐd1 = true;
-        if (!m.flushPending) { // if stop was called but AfterFunc already started this goroutine
-            return;
-        }
+    m.mu.Lock();
+    defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
+    (n, err) = m.dst.Write(p);
+    if (m.latency < 0) {
         m.flush();
-        m.flushPending = false;
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-internal static void stop⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-
-        m.mu.Lock();
-        ᒐd1 = true;
-        m.flushPending = false;
-        if (m.t != nil) {
-            m.t.Stop();
-        }
+    if (m.flushPending) {
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (m.t == nil) {
+        m.t = time.AfterFunc(m.latency, Ꮡm.delayedFlush);
+    } else {
+        m.t.Reset(m.latency);
+    }
+    m.flushPending = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
+
+internal static void delayedFlush⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    m.mu.Lock();
+    /* defer m.mu.Unlock() */ ᒐd1 = true;
+    if (!m.flushPending) { // if stop was called but AfterFunc already started this goroutine
+        return;
+    }
+    m.flush();
+    m.flushPending = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static void stop⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    m.mu.Lock();
+    /* defer m.mu.Unlock() */ ᒐd1 = true;
+    m.flushPending = false;
+    if (m.t != nil) {
+        m.t.Stop();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static @string upgradeType(http.Header h) {
     if (!httpguts.HeaderValuesContainsToken(h[connectionˢ], upgradeˢ)) {
@@ -951,105 +916,100 @@ internal static @string upgradeType(http.Header h) {
     return h.Get(upgradeˢ);
 }
 
-internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq, ж<http.Response> Ꮡres) {
-    GoFrame ᒐ = default;
-    try {
-        ref var req = ref Ꮡreq.DerefOrNull();
-        ref var res = ref Ꮡres.DerefOrNull();
+internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq, ж<http.Response> Ꮡres) { GoFrame ᒐ = default; try {
+    ref var req = ref Ꮡreq.DerefOrNull();
+    ref var res = ref Ꮡres.DerefOrNull();
 
-        @string reqUpType = upgradeType(req.Header);
-        @string resUpType = upgradeType(res.Header);
-        if (!ascii.IsPrint(resUpType)) { // We know reqUpType is ASCII, it's checked by the caller.
-            var evalᴛ1 = Ꮡp.getErrorHandler();
-            var evalᴛ2 = fmt.Errorf("backend tried to switch to invalid protocol %q"u8, resUpType);
-            evalᴛ1(rw, Ꮡreq, evalᴛ2);
-            return;
-        }
-        if (!ascii.EqualFold(reqUpType, resUpType)) {
-            var evalᴛ3 = Ꮡp.getErrorHandler();
-            var evalᴛ4 = fmt.Errorf("backend tried to switch protocol %q when %q was requested"u8, resUpType, reqUpType);
-            evalᴛ3(rw, Ꮡreq, evalᴛ4);
-            return;
-        }
-
-        var (backConn, ok) = res.Body._<io.ReadWriteCloser>(ᐧ);
-        if (!ok) {
-            var evalᴛ5 = Ꮡp.getErrorHandler();
-            var evalᴛ6 = fmt.Errorf("internal error: 101 switching protocols response with non-writable body"u8);
-            evalᴛ5(rw, Ꮡreq, evalᴛ6);
-            return;
-        }
-
-        var rc = http.NewResponseController(rw);
-        var (conn, brw, hijackErr) = rc.Hijack();
-        if (errors.Is(hijackErr, new http.ProtocolErrorжerror(http.ErrNotSupported))) {
-            var evalᴛ7 = Ꮡp.getErrorHandler();
-            var evalᴛ8 = fmt.Errorf("can't switch protocols using non-Hijacker ResponseWriter type %T"u8, rw);
-            evalᴛ7(rw, Ꮡreq, evalᴛ8);
-            return;
-        }
-
-        var backConnCloseCh = new channel<bool>(0);
-        var backConnʗ1 = backConn;
-        var backConnCloseChʗ1 = backConnCloseCh;
-        goǃ([GoFunc("(*ReverseProxy).handleUpgradeResponse.func1")] () => {
-            // Ensure that the cancellation of a request closes the backend.
-            // See issue https://golang.org/issue/35559.
-            var selᴛ5 = Ꮡreq.Value.Context().Done();
-            var backConnCloseChᴛ1 = backConnCloseChʗ1;
-            switch (select(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(backConnCloseChᴛ1, ꓸꓸꓸ))) {
-            case 0 when selᴛ5.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when backConnCloseChᴛ1.ꟷᐳ(out _): {
-                break;
-            }}
-            backConnʗ1.Close();
-        });
-        defer(ᴛ1 => close(ᴛ1), backConnCloseCh, ref ᒐ);
-
-        if (hijackErr != nil) {
-            var evalᴛ9 = Ꮡp.getErrorHandler();
-            var evalᴛ10 = fmt.Errorf("Hijack failed on protocol switch: %v"u8, hijackErr);
-            evalᴛ9(rw, Ꮡreq, evalᴛ10);
-            return;
-        }
-        var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
-
-        copyHeader(rw.Header(), res.Header);
-
-        res.Header = rw.Header();
-        res.Body = default; // so res.Write only writes the headers; we have res.Body in backConn above
-        var errΔ1 = res.Write(new bufio_ReadWriterжWriter(brw)); if (errΔ1 != nil) {
-            var evalᴛ11 = Ꮡp.getErrorHandler();
-            var evalᴛ12 = fmt.Errorf("response write: %v"u8, errΔ1);
-            evalᴛ11(rw, Ꮡreq, evalᴛ12);
-            return;
-        }
-        var errΔ2 = brw.Value.Writer.Value.Flush(); if (errΔ2 != nil) {
-            var evalᴛ13 = Ꮡp.getErrorHandler();
-            var evalᴛ14 = fmt.Errorf("response flush: %v"u8, errΔ2);
-            evalᴛ13(rw, Ꮡreq, evalᴛ14);
-            return;
-        }
-        var errc = new channel<error>(1);
-        ref var spc = ref heap<switchProtocolCopier>(new switchProtocolCopier(user: new net_ConnᴠReadWriter(conn), backend: new io_ReadWriteCloserᴠReadWriter(backConn)), out var Ꮡspc);
-        var spcʗ1 = spc;
-        goǃ(ᴛ1 => spcʗ1.copyToBackend(ᴛ1), errc.AsSendOnly());
-        var spcʗ2 = spc;
-        goǃ(ᴛ1 => spcʗ2.copyFromBackend(ᴛ1), errc.AsSendOnly());
-
-        // Wait until both copy functions have sent on the error channel,
-        // or until one fails.
-        var err = ᐸꟷ(errc);
-        if (err == nil) {
-            err = ᐸꟷ(errc);
-        }
+    @string reqUpType = upgradeType(req.Header);
+    @string resUpType = upgradeType(res.Header);
+    if (!ascii.IsPrint(resUpType)) { // We know reqUpType is ASCII, it's checked by the caller.
+        var evalᴛ1 = Ꮡp.getErrorHandler();
+        var evalᴛ2 = fmt.Errorf("backend tried to switch to invalid protocol %q"u8, resUpType);
+        evalᴛ1(rw, Ꮡreq, evalᴛ2);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!ascii.EqualFold(reqUpType, resUpType)) {
+        var evalᴛ3 = Ꮡp.getErrorHandler();
+        var evalᴛ4 = fmt.Errorf("backend tried to switch protocol %q when %q was requested"u8, resUpType, reqUpType);
+        evalᴛ3(rw, Ꮡreq, evalᴛ4);
+        return;
+    }
+
+    var (backConn, ok) = res.Body._<io.ReadWriteCloser>(ᐧ);
+    if (!ok) {
+        var evalᴛ5 = Ꮡp.getErrorHandler();
+        var evalᴛ6 = fmt.Errorf("internal error: 101 switching protocols response with non-writable body"u8);
+        evalᴛ5(rw, Ꮡreq, evalᴛ6);
+        return;
+    }
+
+    var rc = http.NewResponseController(rw);
+    var (conn, brw, hijackErr) = rc.Hijack();
+    if (errors.Is(hijackErr, new http.ProtocolErrorжerror(http.ErrNotSupported))) {
+        var evalᴛ7 = Ꮡp.getErrorHandler();
+        var evalᴛ8 = fmt.Errorf("can't switch protocols using non-Hijacker ResponseWriter type %T"u8, rw);
+        evalᴛ7(rw, Ꮡreq, evalᴛ8);
+        return;
+    }
+
+    var backConnCloseCh = new channel<bool>(0);
+    var backConnʗ1 = backConn;
+    var backConnCloseChʗ1 = backConnCloseCh;
+    goǃ([GoFunc("(*ReverseProxy).handleUpgradeResponse.func1")] () => {
+        // Ensure that the cancellation of a request closes the backend.
+        // See issue https://golang.org/issue/35559.
+        var selᴛ5 = Ꮡreq.Value.Context().Done();
+        var backConnCloseChᴛ1 = backConnCloseChʗ1;
+        switch (select(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(backConnCloseChᴛ1, ꓸꓸꓸ))) {
+        case 0 when selᴛ5.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when backConnCloseChᴛ1.ꟷᐳ(out _): {
+            break;
+        }}
+        backConnʗ1.Close();
+    });
+    defer(ᴛ1 => close(ᴛ1), backConnCloseCh, ref ᒐ);
+
+    if (hijackErr != nil) {
+        var evalᴛ9 = Ꮡp.getErrorHandler();
+        var evalᴛ10 = fmt.Errorf("Hijack failed on protocol switch: %v"u8, hijackErr);
+        evalᴛ9(rw, Ꮡreq, evalᴛ10);
+        return;
+    }
+    var connʗ1 = conn;
+    defer(() => connʗ1.Close(), ref ᒐ);
+
+    copyHeader(rw.Header(), res.Header);
+
+    res.Header = rw.Header();
+    res.Body = default; // so res.Write only writes the headers; we have res.Body in backConn above
+    var errΔ1 = res.Write(new bufio_ReadWriterжWriter(brw)); if (errΔ1 != nil) {
+        var evalᴛ11 = Ꮡp.getErrorHandler();
+        var evalᴛ12 = fmt.Errorf("response write: %v"u8, errΔ1);
+        evalᴛ11(rw, Ꮡreq, evalᴛ12);
+        return;
+    }
+    var errΔ2 = brw.Value.Writer.Value.Flush(); if (errΔ2 != nil) {
+        var evalᴛ13 = Ꮡp.getErrorHandler();
+        var evalᴛ14 = fmt.Errorf("response flush: %v"u8, errΔ2);
+        evalᴛ13(rw, Ꮡreq, evalᴛ14);
+        return;
+    }
+    var errc = new channel<error>(1);
+    ref var spc = ref heap<switchProtocolCopier>(new switchProtocolCopier(user: new net_ConnᴠReadWriter(conn), backend: new io_ReadWriteCloserᴠReadWriter(backConn)), out var Ꮡspc);
+    var spcʗ1 = spc;
+    goǃ(ᴛ1 => spcʗ1.copyToBackend(ᴛ1), errc.AsSendOnly());
+    var spcʗ2 = spc;
+    goǃ(ᴛ1 => spcʗ2.copyFromBackend(ᴛ1), errc.AsSendOnly());
+
+    // Wait until both copy functions have sent on the error channel,
+    // or until one fails.
+    var err = ᐸꟷ(errc);
+    if (err == nil) {
+        err = ᐸꟷ(errc);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error errCopyDone = errors.New("hijacked connection copy complete");
 

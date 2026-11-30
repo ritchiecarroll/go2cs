@@ -275,46 +275,41 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
     Action stop = default;
 
     ref var pull = ref heap(new Pull_pull<V>(), out var Ꮡpull);
-    var c = newcoro([GoFunc("Pull[...].func1")] (ж<coro> cΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
-            if (Ꮡpull.Value.done) {
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
-                return;
-            }
-            var yield = [GoFunc("Pull[...].func1.1")] (V v1) => {
-                if (Ꮡpull.Value.done) {
-                    return false;
-                }
-                if (!Ꮡpull.Value.yieldNext) {
-                    throw panic("iter.Pull: yield called again before next");
-                }
-                Ꮡpull.Value.yieldNext = false;
-                (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v1, true);
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
-                coroswitch(cΔ1);
-                race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
-                return !Ꮡpull.Value.done;
-            };
-            // Recover and propagate panics from seq.
-            defer([GoFunc("Pull[...].func1.2")] () => {
-                var p = recover(); if (p != nil) {
-                    Ꮡpull.Value.panicValue = p;
-                } else if (!Ꮡpull.Value.seqDone) {
-                    Ꮡpull.Value.panicValue = goexitPanicValue;
-                }
-                Ꮡpull.Value.done = true; // Invalidate iterator
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
-            }, ref ᒐ);
-            seq(yield);
-            V v0 = builtin.GoZero<V>();
-            (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v0, false);
-            Ꮡpull.Value.seqDone = true;
+    var c = newcoro([GoFunc("Pull[...].func1")] (ж<coro> cΔ1) => { GoFrame ᒐ = default; try {
+        race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
+        if (Ꮡpull.Value.done) {
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var yield = [GoFunc("Pull[...].func1.1")] (V v1) => {
+            if (Ꮡpull.Value.done) {
+                return false;
+            }
+            if (!Ꮡpull.Value.yieldNext) {
+                throw panic("iter.Pull: yield called again before next");
+            }
+            Ꮡpull.Value.yieldNext = false;
+            (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v1, true);
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
+            coroswitch(cΔ1);
+            race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
+            return !Ꮡpull.Value.done;
+        };
+        // Recover and propagate panics from seq.
+        defer([GoFunc("Pull[...].func1.2")] () => {
+            var p = recover(); if (p != nil) {
+                Ꮡpull.Value.panicValue = p;
+            } else if (!Ꮡpull.Value.seqDone) {
+                Ꮡpull.Value.panicValue = goexitPanicValue;
+            }
+            Ꮡpull.Value.done = true; // Invalidate iterator
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
+        }, ref ᒐ);
+        seq(yield);
+        V v0 = builtin.GoZero<V>();
+        (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v0, false);
+        Ꮡpull.Value.seqDone = true;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var cʗ1 = c;
     next = [GoFunc("Pull[...].func2")] () => {
         V v1 = builtin.GoZero<V>();
@@ -405,47 +400,42 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
     Action stop = default;
 
     ref var pull = ref heap(new Pull2_pull<K, V>(), out var Ꮡpull);
-    var c = newcoro([GoFunc("Pull2[...].func1")] (ж<coro> cΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
-            if (Ꮡpull.Value.done) {
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
-                return;
-            }
-            var yield = [GoFunc("Pull2[...].func1.1")] (K k1, V v1) => {
-                if (Ꮡpull.Value.done) {
-                    return false;
-                }
-                if (!Ꮡpull.Value.yieldNext) {
-                    throw panic("iter.Pull2: yield called again before next");
-                }
-                Ꮡpull.Value.yieldNext = false;
-                (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k1, v1, true);
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
-                coroswitch(cΔ1);
-                race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
-                return !Ꮡpull.Value.done;
-            };
-            // Recover and propagate panics from seq.
-            defer([GoFunc("Pull2[...].func1.2")] () => {
-                var p = recover(); if (p != nil) {
-                    Ꮡpull.Value.panicValue = p;
-                } else if (!Ꮡpull.Value.seqDone) {
-                    Ꮡpull.Value.panicValue = goexitPanicValue;
-                }
-                Ꮡpull.Value.done = true; // Invalidate iterator.
-                race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
-            }, ref ᒐ);
-            seq(yield);
-            K k0 = builtin.GoZero<K>();
-            V v0 = builtin.GoZero<V>();
-            (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k0, v0, false);
-            Ꮡpull.Value.seqDone = true;
+    var c = newcoro([GoFunc("Pull2[...].func1")] (ж<coro> cΔ1) => { GoFrame ᒐ = default; try {
+        race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
+        if (Ꮡpull.Value.done) {
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var yield = [GoFunc("Pull2[...].func1.1")] (K k1, V v1) => {
+            if (Ꮡpull.Value.done) {
+                return false;
+            }
+            if (!Ꮡpull.Value.yieldNext) {
+                throw panic("iter.Pull2: yield called again before next");
+            }
+            Ꮡpull.Value.yieldNext = false;
+            (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k1, v1, true);
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
+            coroswitch(cΔ1);
+            race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
+            return !Ꮡpull.Value.done;
+        };
+        // Recover and propagate panics from seq.
+        defer([GoFunc("Pull2[...].func1.2")] () => {
+            var p = recover(); if (p != nil) {
+                Ꮡpull.Value.panicValue = p;
+            } else if (!Ꮡpull.Value.seqDone) {
+                Ꮡpull.Value.panicValue = goexitPanicValue;
+            }
+            Ꮡpull.Value.done = true; // Invalidate iterator.
+            race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
+        }, ref ᒐ);
+        seq(yield);
+        K k0 = builtin.GoZero<K>();
+        V v0 = builtin.GoZero<V>();
+        (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k0, v0, false);
+        Ꮡpull.Value.seqDone = true;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var cʗ1 = c;
     next = [GoFunc("Pull2[...].func2")] () => {
         K k1 = builtin.GoZero<K>();

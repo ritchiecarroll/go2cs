@@ -116,26 +116,20 @@ internal static void doCall⁔(/*this*/ ж<Group> Ꮡg, ж<call> Ꮡc, @string k
 // will call the function rather than waiting for an earlier call to complete.
 // Returns whether the key was forgotten or unknown--that is, whether no
 // other goroutines are waiting for the result.
-internal static bool ForgetUnshared⁔(/*this*/ ж<Group> Ꮡg, @string key) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var g = ref Ꮡg.DerefOrNull();
+internal static bool ForgetUnshared⁔(/*this*/ ж<Group> Ꮡg, @string key) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var g = ref Ꮡg.DerefOrNull();
 
-        g.mu.Lock();
-        ᒐd1 = true;
-        var (c, ok) = g.m[key, ꟷ];
-        if (!ok) {
-            return true;
-        }
-        if (c.dups == 0) {
-            delete(g.m, key);
-            return true;
-        }
-        return false;
+    g.mu.Lock();
+    /* defer g.mu.Unlock() */ ᒐd1 = true;
+    var (c, ok) = g.m[key, ꟷ];
+    if (!ok) {
+        return true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡg.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (c.dups == 0) {
+        delete(g.m, key);
+        return true;
+    }
+    return false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡg.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 } // end singleflight_package

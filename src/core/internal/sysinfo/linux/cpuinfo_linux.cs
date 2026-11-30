@@ -15,26 +15,21 @@ partial class sysinfo_package {
 internal static ref readonly @string procCpuinfoˢ => ref procCpuinfoˢᵇ;
 private static readonly @string procCpuinfoˢᵇ = "/proc/cpuinfo"u8;
 
-internal static error readLinuxProcCPUInfo(slice<byte> buf) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(procCpuinfoˢ);
-        if (err != nil) {
-            return err;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (_, err) = io.ReadFull(new os_FileжReader(f), buf);
-        if (err != nil && !AreEqual(err, io.ErrUnexpectedEOF)) {
-            return err;
-        }
-
-        return default;
+internal static error readLinuxProcCPUInfo(slice<byte> buf) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(procCpuinfoˢ);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (_, err) = io.ReadFull(new os_FileжReader(f), buf);
+    if (err != nil && !AreEqual(err, io.ErrUnexpectedEOF)) {
+        return err;
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static @string osCPUInfoName() {
     @string modelName = ""u8;

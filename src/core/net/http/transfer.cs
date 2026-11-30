@@ -376,108 +376,93 @@ internal static error writeHeader⁔(/*this*/ ref transferWriter t, io.Writer w,
 }
 
 // always closes t.BodyCloser
-internal static error /*err*/ writeBody⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer w) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static error /*err*/ writeBody⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer w) { error err = default; GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        int64 ncopy = default;
-        var closed = false;
-        defer([GoFunc("(*transferWriter).writeBody.func1")] () => {
-            if (closed || Ꮡt.Value.BodyCloser == nil) {
-                return;
-            }
-            var closeErr = Ꮡt.Value.BodyCloser.Close(); if (closeErr != nil && err == nil) {
-                err = closeErr;
-            }
-        }, ref ᒐ);
+    int64 ncopy = default;
+    var closed = false;
+    defer([GoFunc("(*transferWriter).writeBody.func1")] () => {
+        if (closed || Ꮡt.Value.BodyCloser == nil) {
+            return;
+        }
+        var closeErr = Ꮡt.Value.BodyCloser.Close(); if (closeErr != nil && err == nil) {
+            err = closeErr;
+        }
+    }, ref ᒐ);
 
-        // Write body. We "unwrap" the body first if it was wrapped in a
-        // nopCloser or readTrackingBody. This is to ensure that we can take advantage of
-        // OS-level optimizations in the event that the body is an
-        // *os.File.
-        if (!t.ResponseToHEAD && t.Body != nil) {
-            io.Reader body = t.unwrapBody();
-            if (chunked(t.TransferEncoding)) {
-                var (bw, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok && !t.IsResponse) {
-                    w = new internal_FlushAfterChunkWriterжWriter(Ꮡ(new @internal.FlushAfterChunkWriter(Writer: bw)));
-                }
-                var cw = @internal.NewChunkedWriter(w);
-                (_, err) = Ꮡt.doBodyCopy(cw, body);
-                if (err == nil) {
-                    err = cw.Close();
-                }
-            } else if (t.ContentLength == -1) {
-                var dst = w;
-                if (t.Method == "CONNECT"u8) {
-                    dst = new bufioFlushWriter(dst);
-                }
-                (ncopy, err) = Ꮡt.doBodyCopy(dst, body);
-            } else {
-                (ncopy, err) = Ꮡt.doBodyCopy(w, io.LimitReader(body, t.ContentLength));
-                if (err != nil) {
-                    goto ᒐdone;
-                }
-                int64 nextra = default;
-                (nextra, err) = Ꮡt.doBodyCopy(io.Discard, body);
-                ncopy += nextra;
+    // Write body. We "unwrap" the body first if it was wrapped in a
+    // nopCloser or readTrackingBody. This is to ensure that we can take advantage of
+    // OS-level optimizations in the event that the body is an
+    // *os.File.
+    if (!t.ResponseToHEAD && t.Body != nil) {
+        io.Reader body = t.unwrapBody();
+        if (chunked(t.TransferEncoding)) {
+            var (bw, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok && !t.IsResponse) {
+                w = new internal_FlushAfterChunkWriterжWriter(Ꮡ(new @internal.FlushAfterChunkWriter(Writer: bw)));
             }
+            var cw = @internal.NewChunkedWriter(w);
+            (_, err) = Ꮡt.doBodyCopy(cw, body);
+            if (err == nil) {
+                err = cw.Close();
+            }
+        } else if (t.ContentLength == -1) {
+            var dst = w;
+            if (t.Method == "CONNECT"u8) {
+                dst = new bufioFlushWriter(dst);
+            }
+            (ncopy, err) = Ꮡt.doBodyCopy(dst, body);
+        } else {
+            (ncopy, err) = Ꮡt.doBodyCopy(w, io.LimitReader(body, t.ContentLength));
             if (err != nil) {
                 goto ᒐdone;
             }
+            int64 nextra = default;
+            (nextra, err) = Ꮡt.doBodyCopy(io.Discard, body);
+            ncopy += nextra;
         }
-        if (t.BodyCloser != nil) {
-            closed = true;
-            var errΔ1 = t.BodyCloser.Close(); if (errΔ1 != nil) {
-                err = errΔ1; goto ᒐdone;
-            }
-        }
-
-        if (!t.ResponseToHEAD && t.ContentLength != -1 && t.ContentLength != ncopy) {
-            err = fmt.Errorf("http: ContentLength=%d with Body length %d"u8,
-                t.ContentLength, ncopy); goto ᒐdone;
-        }
-
-        if (!t.ResponseToHEAD && chunked(t.TransferEncoding)) {
-            // Write Trailer header
-            if (t.Trailer != nil) {
-                var errΔ2 = t.Trailer.Write(w); if (errΔ2 != nil) {
-                    err = errΔ2; goto ᒐdone;
-                }
-            }
-            // Last chunk, empty trailer
-            (_, err) = io.WriteString(w, "\r\n");
+        if (err != nil) {
+            goto ᒐdone;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    if (t.BodyCloser != nil) {
+        closed = true;
+        var errΔ1 = t.BodyCloser.Close(); if (errΔ1 != nil) {
+            err = errΔ1; goto ᒐdone;
+        }
+    }
+
+    if (!t.ResponseToHEAD && t.ContentLength != -1 && t.ContentLength != ncopy) {
+        err = fmt.Errorf("http: ContentLength=%d with Body length %d"u8,
+            t.ContentLength, ncopy); goto ᒐdone;
+    }
+
+    if (!t.ResponseToHEAD && chunked(t.TransferEncoding)) {
+        // Write Trailer header
+        if (t.Trailer != nil) {
+            var errΔ2 = t.Trailer.Write(w); if (errΔ2 != nil) {
+                err = errΔ2; goto ᒐdone;
+            }
+        }
+        // Last chunk, empty trailer
+        (_, err) = io.WriteString(w, "\r\n");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // doBodyCopy wraps a copy operation, with any resulting error also
 // being saved in bodyReadError.
 //
 // This function is only intended for use in writeBody.
-internal static (int64 n, error err) doBodyCopy⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer dst, io.Reader src) {
-    int64 n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (int64 n, error err) doBodyCopy⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer dst, io.Reader src) { int64 n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        var buf = getCopyBuf();
-        defer(putCopyBuf, buf, ref ᒐ);
+    var buf = getCopyBuf();
+    defer(putCopyBuf, buf, ref ᒐ);
 
-        (n, err) = io.CopyBuffer(dst, src, buf);
-        if (err != nil && !AreEqual(err, io.EOF)) {
-            t.bodyReadError = err;
-        }
+    (n, err) = io.CopyBuffer(dst, src, buf);
+    if (err != nil && !AreEqual(err, io.EOF)) {
+        t.bodyReadError = err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (n, err);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, err); }
 
 // unwrapBody unwraps the body's inner reader if it's a
 // nopCloser. This is to ensure that body writes sourced from local
@@ -918,27 +903,19 @@ partial struct body {
 // [ResponseWriter].
 public static error ErrBodyReadAfterClose = errors.New("http: invalid Read on closed Body");
 
-internal static (nint n, error err) Read⁔(/*this*/ ж<body> Ꮡb, slice<byte> p) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static (nint n, error err) Read⁔(/*this*/ ж<body> Ꮡb, slice<byte> p) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (Ꮡb == nil) {
-            (n, err) = (0, io.EOF); goto ᒐdone;
-        }
-        b.mu.Lock();
-        defer(Ꮡb.Ꮡmu.Unlock, ref ᒐ);
-        if (b.closed) {
-            (n, err) = (0, ErrBodyReadAfterClose); goto ᒐdone;
-        }
-        (n, err) = b.readLocked(p);
+    if (Ꮡb == nil) {
+        (n, err) = (0, io.EOF); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    b.mu.Lock();
+    defer(Ꮡb.Ꮡmu.Unlock, ref ᒐ);
+    if (b.closed) {
+        (n, err) = (0, ErrBodyReadAfterClose); goto ᒐdone;
+    }
+    (n, err) = b.readLocked(p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 // Must hold b.mu.
 internal static (nint n, error err) readLocked⁔(/*this*/ ref body b, slice<byte> p) {
@@ -1081,116 +1058,92 @@ internal static int64 unreadDataSizeLocked⁔(/*this*/ ref body b) {
     return -1;
 }
 
-internal static error Close⁔(/*this*/ ж<body> Ꮡb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<body> Ꮡb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (Ꮡb == nil) {
-            return default;
-        }
-        b.mu.Lock();
-        ᒐd1 = true;
-        if (b.closed) {
-            return default;
-        }
-        error err = default;
-        switch (ᐧ) {
-        case {} when b.sawEOF: {
-            // Already saw EOF, so no need going to look for it.
-            break;
-        }
-        case {} when b.hdr == nil && b.closing: {
-            // no trailer and closing the connection next.
-            // no point in reading to EOF.
-            break;
-        }
-        case {} when b.doEarlyClose: {
-            // Read up to maxPostHandlerReadBytes bytes of the body, looking
-            // for EOF (and trailers), so we can re-use this connection.
-            var (lr, ok) = b.src._<ж<io.LimitedReader>>(ᐧ); if (ok && lr.N > maxPostHandlerReadBytes) {
-                // There was a declared Content-Length, and we have more bytes remaining
-                // than our maxPostHandlerReadBytes tolerance. So, give up.
-                b.earlyClose = true;
-            } else {
-                int64 n = default;
-                // Consume the body, or, which will also lead to us reading
-                // the trailer headers after the body, if present.
-                (n, err) = io.CopyN(io.Discard, new bodyLocked(Ꮡb), maxPostHandlerReadBytes + 1);
-                b.earlyClose = true;
-                if (AreEqual(err, io.EOF) && n <= maxPostHandlerReadBytes) {
-                    b.earlyClose = false;
-                    b.sawEOF = true;
-                    // Reaching the end of the body is the expected
-                    // outcome here, not an error to report to the caller.
-                    err = default;
-                }
-            }
-            break;
-        }
-        default: {
-            // Fully consume the body, which will also lead to us reading
+    if (Ꮡb == nil) {
+        return default;
+    }
+    b.mu.Lock();
+    /* defer b.mu.Unlock() */ ᒐd1 = true;
+    if (b.closed) {
+        return default;
+    }
+    error err = default;
+    switch (ᐧ) {
+    case {} when b.sawEOF: {
+        // Already saw EOF, so no need going to look for it.
+        break;
+    }
+    case {} when b.hdr == nil && b.closing: {
+        // no trailer and closing the connection next.
+        // no point in reading to EOF.
+        break;
+    }
+    case {} when b.doEarlyClose: {
+        // Read up to maxPostHandlerReadBytes bytes of the body, looking
+        // for EOF (and trailers), so we can re-use this connection.
+        var (lr, ok) = b.src._<ж<io.LimitedReader>>(ᐧ); if (ok && lr.N > maxPostHandlerReadBytes) {
+            // There was a declared Content-Length, and we have more bytes remaining
+            // than our maxPostHandlerReadBytes tolerance. So, give up.
+            b.earlyClose = true;
+        } else {
+            int64 n = default;
+            // Consume the body, or, which will also lead to us reading
             // the trailer headers after the body, if present.
-            (_, err) = io.Copy(io.Discard, new bodyLocked(Ꮡb));
-            break;
-        }}
-        b.closed = true;
-        return err;
+            (n, err) = io.CopyN(io.Discard, new bodyLocked(Ꮡb), maxPostHandlerReadBytes + 1);
+            b.earlyClose = true;
+            if (AreEqual(err, io.EOF) && n <= maxPostHandlerReadBytes) {
+                b.earlyClose = false;
+                b.sawEOF = true;
+                // Reaching the end of the body is the expected
+                // outcome here, not an error to report to the caller.
+                err = default;
+            }
+        }
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    default: {
+        // Fully consume the body, which will also lead to us reading
+        // the trailer headers after the body, if present.
+        (_, err) = io.Copy(io.Discard, new bodyLocked(Ꮡb));
+        break;
+    }}
+    b.closed = true;
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static bool didEarlyClose⁔(/*this*/ ж<body> Ꮡb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static bool didEarlyClose⁔(/*this*/ ж<body> Ꮡb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        b.mu.Lock();
-        ᒐd1 = true;
-        return b.earlyClose;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    b.mu.Lock();
+    /* defer b.mu.Unlock() */ ᒐd1 = true;
+    return b.earlyClose;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // bodyRemains reports whether future Read calls might
 // yield data.
-internal static bool bodyRemains⁔(/*this*/ ж<body> Ꮡb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static bool bodyRemains⁔(/*this*/ ж<body> Ꮡb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (Ꮡb == nil) {
-            return false;
-        }
-        b.mu.Lock();
-        ᒐd1 = true;
-        return !b.sawEOF;
+    if (Ꮡb == nil) {
+        return false;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    b.mu.Lock();
+    /* defer b.mu.Unlock() */ ᒐd1 = true;
+    return !b.sawEOF;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static void registerOnHitEOF⁔(/*this*/ ж<body> Ꮡb, Action fn) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static void registerOnHitEOF⁔(/*this*/ ж<body> Ꮡb, Action fn) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (Ꮡb == nil) {
-            return;
-        }
-        b.mu.Lock();
-        ᒐd1 = true;
-        b.onHitEOF = fn;
+    if (Ꮡb == nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    b.mu.Lock();
+    /* defer b.mu.Unlock() */ ᒐd1 = true;
+    b.onHitEOF = fn;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // bodyLocked is an io.Reader reading from a *body when its mutex is
 // already held.

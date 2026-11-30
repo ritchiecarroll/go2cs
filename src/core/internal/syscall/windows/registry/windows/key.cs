@@ -84,47 +84,42 @@ public static (Key, error) OpenKey(Key k, @string path, uint32 access) {
 }
 
 // ReadSubKeyNames returns the names of subkeys of key k.
-internal static (slice<@string>, error) ReadSubKeyNames⁔(/*this*/ Key k) {
-    GoFrame ᒐ = default;
-    try {
-        // RegEnumKeyEx must be called repeatedly and to completion.
-        // During this time, this goroutine cannot migrate away from
-        // its current thread. See #49320.
-        runtime.LockOSThread();
-        defer(runtime.UnlockOSThread, ref ᒐ);
+internal static (slice<@string>, error) ReadSubKeyNames⁔(/*this*/ Key k) { GoFrame ᒐ = default; try {
+    // RegEnumKeyEx must be called repeatedly and to completion.
+    // During this time, this goroutine cannot migrate away from
+    // its current thread. See #49320.
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
 
-        var names = new slice<@string>(0);
-        // Registry key size limit is 255 bytes and described there:
-        // https://learn.microsoft.com/en-us/windows/win32/sysinfo/registry-element-size-limits
-        var buf = new slice<uint16>(256); //plus extra room for terminating zero byte
+    var names = new slice<@string>(0);
+    // Registry key size limit is 255 bytes and described there:
+    // https://learn.microsoft.com/en-us/windows/win32/sysinfo/registry-element-size-limits
+    var buf = new slice<uint16>(256); //plus extra room for terminating zero byte
 loopItems:
-        for (var i = (uint32)0; ; i++) {
-            ref var l = ref heap<uint32>((uint32)len(buf), out var Ꮡl);
-            for (;;) {
-                var err = syscall.RegEnumKeyEx((syscall.Handle)k, i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
-                if (err == nil) {
-                    break;
-                }
-                if (AreEqual(err, syscall.ERROR_MORE_DATA)) {
-                    // Double buffer size and try again.
-                    l = (uint32)(2 * len(buf));
-                    buf = new slice<uint16>((nint)(l));
-                    continue;
-                }
-                if (AreEqual(err, _ERROR_NO_MORE_ITEMS)) {
-                    goto break_loopItems;
-                }
-                return (names, err);
+    for (var i = (uint32)0; ; i++) {
+        ref var l = ref heap<uint32>((uint32)len(buf), out var Ꮡl);
+        for (;;) {
+            var err = syscall.RegEnumKeyEx((syscall.Handle)k, i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
+            if (err == nil) {
+                break;
             }
-            names = append(names, syscall.UTF16ToString(buf.slice(0, (nint)(l))));
-continue_loopItems:;
+            if (AreEqual(err, syscall.ERROR_MORE_DATA)) {
+                // Double buffer size and try again.
+                l = (uint32)(2 * len(buf));
+                buf = new slice<uint16>((nint)(l));
+                continue;
+            }
+            if (AreEqual(err, _ERROR_NO_MORE_ITEMS)) {
+                goto break_loopItems;
+            }
+            return (names, err);
         }
-break_loopItems:;
-        return (names, default);
+        names = append(names, syscall.UTF16ToString(buf.slice(0, (nint)(l))));
+continue_loopItems:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+break_loopItems:;
+    return (names, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // CreateKey creates a key named path under open key k.
 // CreateKey returns the new key and a boolean flag that reports

@@ -8,20 +8,14 @@ using Δsyscall = syscall_package;
 partial class poll_package {
 
 // SetsockoptIPMreqn wraps the setsockopt network call with an IPMreqn argument.
-internal static error SetsockoptIPMreqn⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, ж<Δsyscall.IPMreqn> mreq) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetsockoptIPMreqn⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, ж<Δsyscall.IPMreqn> mreq) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.SetsockoptIPMreqn(fd.Sysfd, level, name, mreq);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.SetsockoptIPMreqn(fd.Sysfd, level, name, mreq);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

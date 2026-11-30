@@ -149,174 +149,169 @@ private static readonly @string firstOpenReadDir1VsFsˢᵇ = "first Open+ReadDir
 
 // checkDir checks the directory dir, which is expected to exist
 // (it is either the root or was found in a directory listing with IsDir true).
-internal static void checkDir⁔(/*this*/ ж<fsTester> Ꮡt, @string dir) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static void checkDir⁔(/*this*/ ж<fsTester> Ꮡt, @string dir) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        // Read entire directory.
-        t.dirs = append(t.dirs, dir);
-        var d = t.openDir(dir);
-        if (d == nil) {
-            return;
-        }
-        var (list, err) = d.ReadDir(-1);
-        if (err != nil) {
-            d.Close();
-            t.errorf("%s: ReadDir(-1): %w", dir, err);
-            return;
-        }
-
-        // Check all children.
-        @string prefix = default;
-        if (dir == "."u8) {
-            prefix = ""u8;
-        } else {
-            prefix = dir + "/"u8;
-        }
-        foreach (var (_, info) in range(list)) {
-            @string name = info.Name();
-            switch (ᐧ) {
-            case {} when (name == "."u8) || (name == ".."u8) || (name == ""u8): {
-                t.errorf("%s: ReadDir: child has invalid name: %#q", dir, name);
-                continue;
-                break;
-            }
-            case {} when strings.Contains(name, "/"): {
-                t.errorf("%s: ReadDir: child name contains slash: %#q", dir, name);
-                continue;
-                break;
-            }
-            case {} when strings.Contains(name, @"\"): {
-                t.errorf("%s: ReadDir: child name contains backslash: %#q", dir, name);
-                continue;
-                break;
-            }}
-            @string path = prefix + name;
-            t.checkStat(path, info);
-            Ꮡt.checkOpen(path);
-            switch (info.Type()) {
-            case var ᴛ when ᴛ == fs.ModeDir: {
-                Ꮡt.checkDir(path);
-                break;
-            }
-            case var ᴛ when ᴛ == fs.ModeSymlink: {
-                // No further processing.
-                // Avoid following symlinks to avoid potentially unbounded recursion.
-                t.files = append(t.files, path);
-                break;
-            }
-            default: {
-                Ꮡt.checkFile(path);
-                break;
-            }}
-        }
-
-        // Check ReadDir(-1) at EOF.
-        (var list2, err) = d.ReadDir(-1);
-        if (len(list2) > 0 || err != nil) {
-            d.Close();
-            t.errorf("%s: ReadDir(-1) at EOF = %d entries, %w, wanted 0 entries, nil", dir, len(list2), err);
-            return;
-        }
-
-        // Check ReadDir(1) at EOF (different results).
-        (list2, err) = d.ReadDir(1);
-        if (len(list2) > 0 || !AreEqual(err, io.EOF)) {
-            d.Close();
-            t.errorf("%s: ReadDir(1) at EOF = %d entries, %w, wanted 0 entries, EOF", dir, len(list2), err);
-            return;
-        }
-
-        // Check that close does not report an error.
-        var errΔ1 = d.Close(); if (errΔ1 != nil) {
-            t.errorf("%s: Close: %w", dir, errΔ1);
-        }
-
-        // Check that closing twice doesn't crash.
-        // The return value doesn't matter.
-        d.Close();
-
-        // Reopen directory, read a second time, make sure contents match.
-        d = t.openDir(dir); if (d == nil) {
-            return;
-        }
-        var dʗ1 = d;
-        defer(() => dʗ1.Close(), ref ᒐ);
-        (list2, err) = d.ReadDir(-1);
-        if (err != nil) {
-            t.errorf("%s: second Open+ReadDir(-1): %w", dir, err);
-            return;
-        }
-        Ꮡt.checkDirList(dir, firstOpenReadDir1Vsˢ, list, list2);
-
-        // Reopen directory, read a third time in pieces, make sure contents match.
-        d = t.openDir(dir); if (d == nil) {
-            return;
-        }
-        var dʗ2 = d;
-        defer(() => dʗ2.Close(), ref ᒐ);
-        list2 = default;
-        for (;;) {
-            nint n = 1;
-            if (len(list2) > 0) {
-                n = 2;
-            }
-            var (frag, errΔ2) = d.ReadDir(n);
-            if (len(frag) > n) {
-                t.errorf("%s: third Open: ReadDir(%d) after %d: %d entries (too many)", dir, n, len(list2), len(frag));
-                return;
-            }
-            list2 = appendꓸꓸꓸ(list2, frag);
-            if (AreEqual(errΔ2, io.EOF)) {
-                break;
-            }
-            if (errΔ2 != nil) {
-                t.errorf("%s: third Open: ReadDir(%d) after %d: %w", dir, n, len(list2), errΔ2);
-                return;
-            }
-            if (n == 0) {
-                t.errorf("%s: third Open: ReadDir(%d) after %d: 0 entries but nil error", dir, n, len(list2));
-                return;
-            }
-        }
-        Ꮡt.checkDirList(dir, firstOpenReadDir1VsThirdˢ, list, list2);
-
-        // If fsys has ReadDir, check that it matches and is sorted.
-        var (fsys, ok) = t.fsys._<fs.ReadDirFS>(ᐧ); if (ok) {
-            var (list2Δ1, errΔ3) = fsys.ReadDir(dir);
-            if (errΔ3 != nil) {
-                t.errorf("%s: fsys.ReadDir: %w", dir, errΔ3);
-                return;
-            }
-            Ꮡt.checkDirList(dir, firstOpenReadDir1VsFsysˢ, list, list2Δ1);
-
-            for (nint i = 0; i + 1 < len(list2Δ1); i++) {
-                if (list2Δ1[i].Name() >= list2Δ1[i + 1].Name()) {
-                    t.errorf("%s: fsys.ReadDir: list not sorted: %s before %s", dir, list2Δ1[i].Name(), list2Δ1[i + 1].Name());
-                }
-            }
-        }
-
-        // Check fs.ReadDir as well.
-        (list2, err) = fs.ReadDir(t.fsys, dir);
-        if (err != nil) {
-            t.errorf("%s: fs.ReadDir: %w", dir, err);
-            return;
-        }
-        Ꮡt.checkDirList(dir, firstOpenReadDir1VsFsˢ, list, list2);
-
-        for (nint i = 0; i + 1 < len(list2); i++) {
-            if (list2[i].Name() >= list2[i + 1].Name()) {
-                t.errorf("%s: fs.ReadDir: list not sorted: %s before %s", dir, list2[i].Name(), list2[i + 1].Name());
-            }
-        }
-
-        t.checkGlob(dir, list2);
+    // Read entire directory.
+    t.dirs = append(t.dirs, dir);
+    var d = t.openDir(dir);
+    if (d == nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (list, err) = d.ReadDir(-1);
+    if (err != nil) {
+        d.Close();
+        t.errorf("%s: ReadDir(-1): %w", dir, err);
+        return;
+    }
+
+    // Check all children.
+    @string prefix = default;
+    if (dir == "."u8) {
+        prefix = ""u8;
+    } else {
+        prefix = dir + "/"u8;
+    }
+    foreach (var (_, info) in range(list)) {
+        @string name = info.Name();
+        switch (ᐧ) {
+        case {} when (name == "."u8) || (name == ".."u8) || (name == ""u8): {
+            t.errorf("%s: ReadDir: child has invalid name: %#q", dir, name);
+            continue;
+            break;
+        }
+        case {} when strings.Contains(name, "/"): {
+            t.errorf("%s: ReadDir: child name contains slash: %#q", dir, name);
+            continue;
+            break;
+        }
+        case {} when strings.Contains(name, @"\"): {
+            t.errorf("%s: ReadDir: child name contains backslash: %#q", dir, name);
+            continue;
+            break;
+        }}
+        @string path = prefix + name;
+        t.checkStat(path, info);
+        Ꮡt.checkOpen(path);
+        switch (info.Type()) {
+        case var ᴛ when ᴛ == fs.ModeDir: {
+            Ꮡt.checkDir(path);
+            break;
+        }
+        case var ᴛ when ᴛ == fs.ModeSymlink: {
+            // No further processing.
+            // Avoid following symlinks to avoid potentially unbounded recursion.
+            t.files = append(t.files, path);
+            break;
+        }
+        default: {
+            Ꮡt.checkFile(path);
+            break;
+        }}
+    }
+
+    // Check ReadDir(-1) at EOF.
+    (var list2, err) = d.ReadDir(-1);
+    if (len(list2) > 0 || err != nil) {
+        d.Close();
+        t.errorf("%s: ReadDir(-1) at EOF = %d entries, %w, wanted 0 entries, nil", dir, len(list2), err);
+        return;
+    }
+
+    // Check ReadDir(1) at EOF (different results).
+    (list2, err) = d.ReadDir(1);
+    if (len(list2) > 0 || !AreEqual(err, io.EOF)) {
+        d.Close();
+        t.errorf("%s: ReadDir(1) at EOF = %d entries, %w, wanted 0 entries, EOF", dir, len(list2), err);
+        return;
+    }
+
+    // Check that close does not report an error.
+    var errΔ1 = d.Close(); if (errΔ1 != nil) {
+        t.errorf("%s: Close: %w", dir, errΔ1);
+    }
+
+    // Check that closing twice doesn't crash.
+    // The return value doesn't matter.
+    d.Close();
+
+    // Reopen directory, read a second time, make sure contents match.
+    d = t.openDir(dir); if (d == nil) {
+        return;
+    }
+    var dʗ1 = d;
+    defer(() => dʗ1.Close(), ref ᒐ);
+    (list2, err) = d.ReadDir(-1);
+    if (err != nil) {
+        t.errorf("%s: second Open+ReadDir(-1): %w", dir, err);
+        return;
+    }
+    Ꮡt.checkDirList(dir, firstOpenReadDir1Vsˢ, list, list2);
+
+    // Reopen directory, read a third time in pieces, make sure contents match.
+    d = t.openDir(dir); if (d == nil) {
+        return;
+    }
+    var dʗ2 = d;
+    defer(() => dʗ2.Close(), ref ᒐ);
+    list2 = default;
+    for (;;) {
+        nint n = 1;
+        if (len(list2) > 0) {
+            n = 2;
+        }
+        var (frag, errΔ2) = d.ReadDir(n);
+        if (len(frag) > n) {
+            t.errorf("%s: third Open: ReadDir(%d) after %d: %d entries (too many)", dir, n, len(list2), len(frag));
+            return;
+        }
+        list2 = appendꓸꓸꓸ(list2, frag);
+        if (AreEqual(errΔ2, io.EOF)) {
+            break;
+        }
+        if (errΔ2 != nil) {
+            t.errorf("%s: third Open: ReadDir(%d) after %d: %w", dir, n, len(list2), errΔ2);
+            return;
+        }
+        if (n == 0) {
+            t.errorf("%s: third Open: ReadDir(%d) after %d: 0 entries but nil error", dir, n, len(list2));
+            return;
+        }
+    }
+    Ꮡt.checkDirList(dir, firstOpenReadDir1VsThirdˢ, list, list2);
+
+    // If fsys has ReadDir, check that it matches and is sorted.
+    var (fsys, ok) = t.fsys._<fs.ReadDirFS>(ᐧ); if (ok) {
+        var (list2Δ1, errΔ3) = fsys.ReadDir(dir);
+        if (errΔ3 != nil) {
+            t.errorf("%s: fsys.ReadDir: %w", dir, errΔ3);
+            return;
+        }
+        Ꮡt.checkDirList(dir, firstOpenReadDir1VsFsysˢ, list, list2Δ1);
+
+        for (nint i = 0; i + 1 < len(list2Δ1); i++) {
+            if (list2Δ1[i].Name() >= list2Δ1[i + 1].Name()) {
+                t.errorf("%s: fsys.ReadDir: list not sorted: %s before %s", dir, list2Δ1[i].Name(), list2Δ1[i + 1].Name());
+            }
+        }
+    }
+
+    // Check fs.ReadDir as well.
+    (list2, err) = fs.ReadDir(t.fsys, dir);
+    if (err != nil) {
+        t.errorf("%s: fs.ReadDir: %w", dir, err);
+        return;
+    }
+    Ꮡt.checkDirList(dir, firstOpenReadDir1VsFsˢ, list, list2);
+
+    for (nint i = 0; i + 1 < len(list2); i++) {
+        if (list2[i].Name() >= list2[i + 1].Name()) {
+            t.errorf("%s: fs.ReadDir: list not sorted: %s before %s", dir, list2[i].Name(), list2[i + 1].Name());
+        }
+    }
+
+    t.checkGlob(dir, list2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // formatEntry formats an fs.DirEntry into a string for error messages and comparison.
 internal static @string formatEntry(fs.DirEntry entry) {
@@ -602,89 +597,84 @@ internal static ref readonly @string readAllVsFsReadFileˢ => ref readAllVsFsRea
 private static readonly @string readAllVsFsReadFileˢᵇ = "ReadAll vs fs.ReadFile"u8;
 
 // checkFile checks that basic file reading works correctly.
-internal static void checkFile⁔(/*this*/ ж<fsTester> Ꮡt, @string @file) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static void checkFile⁔(/*this*/ ж<fsTester> Ꮡt, @string @file) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.files = append(t.files, @file);
+    t.files = append(t.files, @file);
 
-        // Read entire file.
-        var (f, err) = t.fsys.Open(@file);
-        if (err != nil) {
-            t.errorf("%s: Open: %w", @file, err);
-            return;
-        }
+    // Read entire file.
+    var (f, err) = t.fsys.Open(@file);
+    if (err != nil) {
+        t.errorf("%s: Open: %w", @file, err);
+        return;
+    }
 
-        (var data, err) = io.ReadAll(new fs_FileᴠReader(f));
-        if (err != nil) {
-            f.Close();
-            t.errorf("%s: Open+ReadAll: %w", @file, err);
-            return;
-        }
-
-        var errΔ1 = f.Close(); if (errΔ1 != nil) {
-            t.errorf("%s: Close: %w", @file, errΔ1);
-        }
-
-        // Check that closing twice doesn't crash.
-        // The return value doesn't matter.
+    (var data, err) = io.ReadAll(new fs_FileᴠReader(f));
+    if (err != nil) {
         f.Close();
+        t.errorf("%s: Open+ReadAll: %w", @file, err);
+        return;
+    }
 
-        // Check that ReadFile works if present.
-        {
-            var (fsys, ok) = t.fsys._<fs.ReadFileFS>(ᐧ); if (ok) {
-                var (data2Δ1, errΔ2) = fsys.ReadFile(@file);
-                if (errΔ2 != nil) {
-                    t.errorf("%s: fsys.ReadFile: %w", @file, errΔ2);
-                    return;
-                }
-                t.checkFileRead(@file, readAllVsFsysReadFileˢ, data, data2Δ1);
+    var errΔ1 = f.Close(); if (errΔ1 != nil) {
+        t.errorf("%s: Close: %w", @file, errΔ1);
+    }
 
-                // Modify the data and check it again. Modifying the
-                // returned byte slice should not affect the next call.
-                foreach (var i in range(len(data2Δ1))) {
-                    data2Δ1[i]++;
-                }
-                (data2Δ1, errΔ2) = fsys.ReadFile(@file);
-                if (errΔ2 != nil) {
-                    t.errorf("%s: second call to fsys.ReadFile: %w", @file, errΔ2);
-                    return;
-                }
-                t.checkFileRead(@file, readallVsSecondFsysˢ, data, data2Δ1);
+    // Check that closing twice doesn't crash.
+    // The return value doesn't matter.
+    f.Close();
 
-                    var fsysʗ1 = fsys;
-                t.checkBadPath(@file, readFileˢ,
-                    [GoFunc("(*fsTester).checkFile.func1")] (@string name) => {
-                        var (_, errΔ3) = fsysʗ1.ReadFile(name);
-                        return errΔ3;
-                    });
+    // Check that ReadFile works if present.
+    {
+        var (fsys, ok) = t.fsys._<fs.ReadFileFS>(ᐧ); if (ok) {
+            var (data2Δ1, errΔ2) = fsys.ReadFile(@file);
+            if (errΔ2 != nil) {
+                t.errorf("%s: fsys.ReadFile: %w", @file, errΔ2);
+                return;
             }
-        }
+            t.checkFileRead(@file, readAllVsFsysReadFileˢ, data, data2Δ1);
 
-        // Check that fs.ReadFile works with t.fsys.
-        (var data2, err) = fs.ReadFile(t.fsys, @file);
-        if (err != nil) {
-            t.errorf("%s: fs.ReadFile: %w", @file, err);
-            return;
-        }
-        t.checkFileRead(@file, readAllVsFsReadFileˢ, data, data2);
+            // Modify the data and check it again. Modifying the
+            // returned byte slice should not affect the next call.
+            foreach (var i in range(len(data2Δ1))) {
+                data2Δ1[i]++;
+            }
+            (data2Δ1, errΔ2) = fsys.ReadFile(@file);
+            if (errΔ2 != nil) {
+                t.errorf("%s: second call to fsys.ReadFile: %w", @file, errΔ2);
+                return;
+            }
+            t.checkFileRead(@file, readallVsSecondFsysˢ, data, data2Δ1);
 
-        // Use iotest.TestReader to check small reads, Seek, ReadAt.
-        (f, err) = t.fsys.Open(@file);
-        if (err != nil) {
-            t.errorf("%s: second Open: %w", @file, err);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var errΔ4 = iotest.TestReader(new fs_FileᴠReader(f), data); if (errΔ4 != nil) {
-            t.errorf("%s: failed TestReader:\n\t%s", @file, strings.ReplaceAll(errΔ4.Error(), "\n", "\n\t"));
+                var fsysʗ1 = fsys;
+            t.checkBadPath(@file, readFileˢ,
+                [GoFunc("(*fsTester).checkFile.func1")] (@string name) => {
+                    var (_, errΔ3) = fsysʗ1.ReadFile(name);
+                    return errΔ3;
+                });
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Check that fs.ReadFile works with t.fsys.
+    (var data2, err) = fs.ReadFile(t.fsys, @file);
+    if (err != nil) {
+        t.errorf("%s: fs.ReadFile: %w", @file, err);
+        return;
+    }
+    t.checkFileRead(@file, readAllVsFsReadFileˢ, data, data2);
+
+    // Use iotest.TestReader to check small reads, Seek, ReadAt.
+    (f, err) = t.fsys.Open(@file);
+    if (err != nil) {
+        t.errorf("%s: second Open: %w", @file, err);
+        return;
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var errΔ4 = iotest.TestReader(new fs_FileᴠReader(f), data); if (errΔ4 != nil) {
+        t.errorf("%s: failed TestReader:\n\t%s", @file, strings.ReplaceAll(errΔ4.Error(), "\n", "\n\t"));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void checkFileRead⁔(/*this*/ ref fsTester t, @string @file, @string desc, slice<byte> data1, slice<byte> data2) {
     if (((sstring)data1) != ((sstring)data2)) {

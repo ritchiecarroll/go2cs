@@ -84,31 +84,25 @@ internal static error kill⁔(/*this*/ ж<Process> Ꮡp) {
     return Ꮡp.Signal(Kill);
 }
 
-internal static error withHandle⁔(/*this*/ ж<Process> Ꮡp, Action<uintptr> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static error withHandle⁔(/*this*/ ж<Process> Ꮡp, Action<uintptr> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.handle == nil) {
-            return ErrNoHandle;
-        }
-        var (handle, status) = Ꮡp.handleTransientAcquire();
-        switch (status) {
-        case var ᴛ when ᴛ == statusDone: {
-            return ErrProcessDone;
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            return errProcessReleased;
-        }}
-        ᒐd1 = true;
-        f(handle);
-
-        return default;
+    if (p.handle == nil) {
+        return ErrNoHandle;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); }
-}
+    var (handle, status) = Ꮡp.handleTransientAcquire();
+    switch (status) {
+    case var ᴛ when ᴛ == statusDone: {
+        return ErrProcessDone;
+    }
+    case var ᴛ when ᴛ == statusReleased: {
+        return errProcessReleased;
+    }}
+    /* defer p.handleTransientRelease() */ ᒐd1 = true;
+    f(handle);
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().handleTransientRelease(); ᒐ.Run(); } }
 
 // ProcessState stores information about a process, as reported by Wait.
 partial struct ProcessState {

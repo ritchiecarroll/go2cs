@@ -575,77 +575,69 @@ internal static ref readonly @string mailNoDomainInAddrSpecˢ => ref mailNoDomai
 private static readonly @string mailNoDomainInAddrSpecˢᵇ = "mail: no domain in addr-spec"u8;
 
 // consumeAddrSpec parses a single RFC 5322 addr-spec at the start of p.
-internal static (@string spec, error err) consumeAddrSpec⁔(/*this*/ ж<addrParser> Ꮡp) {
-    @string spec = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (@string spec, error err) consumeAddrSpec⁔(/*this*/ ж<addrParser> Ꮡp) { @string spec = default; error err = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        debug.Printf("consumeAddrSpec: %q", p.s);
+    debug.Printf("consumeAddrSpec: %q", p.s);
 
-        ref var orig = ref heap<addrParser>(p, out var Ꮡorig);
-        var origʗ1 = orig;
-        defer([GoFunc("(*addrParser).consumeAddrSpec.func1")] () => {
-            if (err != nil) {
-                Ꮡp.Value = origʗ1;
-            }
-        }, ref ᒐ);
-
-        // local-part = dot-atom / quoted-string
-        @string localPart = default;
-        p.skipSpace();
-        if (p.empty()) {
-            (spec, err) = ("", errors.New(mailNoAddrSpecˢ)); goto ᒐdone;
-        }
-        if (p.peek() == '"') {
-            // quoted-string
-            debug.Printf("consumeAddrSpec: parsing quoted-string");
-            (localPart, err) = p.consumeQuotedString();
-            if (localPart == ""u8) {
-                err = errors.New(mailEmptyQuotedStringInˢ);
-            }
-        } else {
-            // dot-atom
-            debug.Printf("consumeAddrSpec: parsing dot-atom");
-            (localPart, err) = p.consumeAtom(true, false);
-        }
+    ref var orig = ref heap<addrParser>(p, out var Ꮡorig);
+    var origʗ1 = orig;
+    defer([GoFunc("(*addrParser).consumeAddrSpec.func1")] () => {
         if (err != nil) {
-            debug.Printf("consumeAddrSpec: failed: %v", err);
+            Ꮡp.Value = origʗ1;
+        }
+    }, ref ᒐ);
+
+    // local-part = dot-atom / quoted-string
+    @string localPart = default;
+    p.skipSpace();
+    if (p.empty()) {
+        (spec, err) = ("", errors.New(mailNoAddrSpecˢ)); goto ᒐdone;
+    }
+    if (p.peek() == '"') {
+        // quoted-string
+        debug.Printf("consumeAddrSpec: parsing quoted-string");
+        (localPart, err) = p.consumeQuotedString();
+        if (localPart == ""u8) {
+            err = errors.New(mailEmptyQuotedStringInˢ);
+        }
+    } else {
+        // dot-atom
+        debug.Printf("consumeAddrSpec: parsing dot-atom");
+        (localPart, err) = p.consumeAtom(true, false);
+    }
+    if (err != nil) {
+        debug.Printf("consumeAddrSpec: failed: %v", err);
+        (spec, err) = ("", err); goto ᒐdone;
+    }
+
+    if (!p.consume((byte)'@')) {
+        (spec, err) = ("", errors.New(mailMissingInAddrSpecˢ)); goto ᒐdone;
+    }
+
+    // domain = dot-atom / domain-literal
+    @string domain = default;
+    p.skipSpace();
+    if (p.empty()) {
+        (spec, err) = ("", errors.New(mailNoDomainInAddrSpecˢ)); goto ᒐdone;
+    }
+
+    if (p.peek() == '[') {
+        // domain-literal
+        (domain, err) = p.consumeDomainLiteral();
+        if (err != nil) {
             (spec, err) = ("", err); goto ᒐdone;
         }
-
-        if (!p.consume((byte)'@')) {
-            (spec, err) = ("", errors.New(mailMissingInAddrSpecˢ)); goto ᒐdone;
+    } else {
+        // dot-atom
+        (domain, err) = p.consumeAtom(true, false);
+        if (err != nil) {
+            (spec, err) = ("", err); goto ᒐdone;
         }
-
-        // domain = dot-atom / domain-literal
-        @string domain = default;
-        p.skipSpace();
-        if (p.empty()) {
-            (spec, err) = ("", errors.New(mailNoDomainInAddrSpecˢ)); goto ᒐdone;
-        }
-
-        if (p.peek() == '[') {
-            // domain-literal
-            (domain, err) = p.consumeDomainLiteral();
-            if (err != nil) {
-                (spec, err) = ("", err); goto ᒐdone;
-            }
-        } else {
-            // dot-atom
-            (domain, err) = p.consumeAtom(true, false);
-            if (err != nil) {
-                (spec, err) = ("", err); goto ᒐdone;
-            }
-        }
-
-        (spec, err) = (localPart + "@" + domain, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (spec, err);
-}
+
+    (spec, err) = (localPart + "@" + domain, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (spec, err); }
 
 // consumePhrase parses the RFC 5322 phrase at the start of p.
 internal static (@string phrase, error err) consumePhrase⁔(/*this*/ ref addrParser p) {

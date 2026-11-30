@@ -100,118 +100,110 @@ private static readonly @string emptyWildcardˢᵇ = "empty wildcard"u8;
 // The "{$}" and "{name...}" wildcard must occur at the end of PATH.
 // PATH may end with a '/'.
 // Wildcard names in a path must be distinct.
-internal static (ж<pattern>, error err) parsePattern(@string s) {
-    ж<pattern> _ᴛ1 = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        if (len(s) == 0) {
-            (_ᴛ1, err) = (default, errors.New(emptyPatternˢ)); goto ᒐdone;
+internal static (ж<pattern>, error err) parsePattern(@string s) { ж<pattern> _ᴛ1 = default; error err = default; GoFrame ᒐ = default; try {
+    if (len(s) == 0) {
+        (_ᴛ1, err) = (default, errors.New(emptyPatternˢ)); goto ᒐdone;
+    }
+    nint off = 0; // offset into string
+    defer([GoFunc("parsePattern.func1")] () => {
+        if (err != nil) {
+            err = fmt.Errorf("at offset %d: %w"u8, off, err);
         }
-        nint off = 0; // offset into string
-        defer([GoFunc("parsePattern.func1")] () => {
-            if (err != nil) {
-                err = fmt.Errorf("at offset %d: %w"u8, off, err);
+    }, ref ᒐ);
+
+    ref var method = ref heap<@string>(out var Ꮡmethod);
+    method = s;
+    @string rest = ""u8;
+    var found = false;
+    nint iΔ1 = strings.IndexAny(s, " \t"); if (iΔ1 >= 0) {
+        (method, rest, found) = (s.slice(0, iΔ1), strings.TrimLeft(s.slice(iΔ1 + 1), " \t"), true);
+    }
+    if (!found) {
+        rest = method;
+        method = ""u8;
+    }
+    if (method != ""u8 && !validMethod(method)) {
+        (_ᴛ1, err) = (default, fmt.Errorf("invalid method %q"u8, method)); goto ᒐdone;
+    }
+    var p = Ꮡ(new pattern(str: s, method: method));
+
+    if (found) {
+        off = len(method) + 1;
+    }
+    nint i = strings.IndexByte(rest, (byte)'/');
+    if (i < 0) {
+        (_ᴛ1, err) = (default, errors.New(hostPathMissingˢ)); goto ᒐdone;
+    }
+    p.host = rest.slice(0, i);
+    rest = rest.slice(i);
+    nint j = strings.IndexByte(p.host, (byte)'{'); if (j >= 0) {
+        off += j;
+        (_ᴛ1, err) = (default, errors.New(hostContainsMissingˢ)); goto ᒐdone;
+    }
+    // At this point, rest is the path.
+    off += i;
+
+    // An unclean path with a method that is not CONNECT can never match,
+    // because paths are cleaned before matching.
+    if (method != ""u8 && method != "CONNECT"u8 && rest != cleanPath(rest)) {
+        (_ᴛ1, err) = (default, errors.New(nonConnectPatternWithˢ)); goto ᒐdone;
+    }
+
+    var seenNames = new map<@string, bool>{}; // remember wildcard names to catch dups
+    while (len(rest) > 0) {
+        // Invariant: rest[0] == '/'.
+        rest = rest[1..];
+        off = len(s) - len(rest);
+        if (len(rest) == 0) {
+            // Trailing slash.
+            p.segments = append(p.segments, new segment(wild: true, multi: true));
+            break;
+        }
+        nint iΔ2 = strings.IndexByte(rest, (byte)'/');
+        if (iΔ2 < 0) {
+            iΔ2 = len(rest);
+        }
+        @string seg = default;
+        (seg, rest) = (rest.slice(0, iΔ2), rest.slice(iΔ2));
+        nint iΔ3 = strings.IndexByte(seg, (byte)'{'); if (iΔ3 < 0) {
+            // Literal.
+            seg = pathUnescape(seg);
+            p.segments = append(p.segments, new segment(s: seg));
+        } else {
+            // Wildcard.
+            if (iΔ3 != 0) {
+                (_ᴛ1, err) = (default, errors.New(badWildcardSegmentMustˢ)); goto ᒐdone;
             }
-        }, ref ᒐ);
-
-        ref var method = ref heap<@string>(out var Ꮡmethod);
-        method = s;
-        @string rest = ""u8;
-        var found = false;
-        nint iΔ1 = strings.IndexAny(s, " \t"); if (iΔ1 >= 0) {
-            (method, rest, found) = (s.slice(0, iΔ1), strings.TrimLeft(s.slice(iΔ1 + 1), " \t"), true);
-        }
-        if (!found) {
-            rest = method;
-            method = ""u8;
-        }
-        if (method != ""u8 && !validMethod(method)) {
-            (_ᴛ1, err) = (default, fmt.Errorf("invalid method %q"u8, method)); goto ᒐdone;
-        }
-        var p = Ꮡ(new pattern(str: s, method: method));
-
-        if (found) {
-            off = len(method) + 1;
-        }
-        nint i = strings.IndexByte(rest, (byte)'/');
-        if (i < 0) {
-            (_ᴛ1, err) = (default, errors.New(hostPathMissingˢ)); goto ᒐdone;
-        }
-        p.host = rest.slice(0, i);
-        rest = rest.slice(i);
-        nint j = strings.IndexByte(p.host, (byte)'{'); if (j >= 0) {
-            off += j;
-            (_ᴛ1, err) = (default, errors.New(hostContainsMissingˢ)); goto ᒐdone;
-        }
-        // At this point, rest is the path.
-        off += i;
-
-        // An unclean path with a method that is not CONNECT can never match,
-        // because paths are cleaned before matching.
-        if (method != ""u8 && method != "CONNECT"u8 && rest != cleanPath(rest)) {
-            (_ᴛ1, err) = (default, errors.New(nonConnectPatternWithˢ)); goto ᒐdone;
-        }
-
-        var seenNames = new map<@string, bool>{}; // remember wildcard names to catch dups
-        while (len(rest) > 0) {
-            // Invariant: rest[0] == '/'.
-            rest = rest[1..];
-            off = len(s) - len(rest);
-            if (len(rest) == 0) {
-                // Trailing slash.
-                p.segments = append(p.segments, new segment(wild: true, multi: true));
+            if (seg[len(seg) - 1] != '}') {
+                (_ᴛ1, err) = (default, errors.New(badWildcardSegmentMustˢ2)); goto ᒐdone;
+            }
+            @string name = seg.slice(1, len(seg) - 1);
+            if (name == "$"u8) {
+                if (len(rest) != 0) {
+                    (_ᴛ1, err) = (default, errors.New(notAtEndˢ)); goto ᒐdone;
+                }
+                p.segments = append(p.segments, new segment(s: "/"));
                 break;
             }
-            nint iΔ2 = strings.IndexByte(rest, (byte)'/');
-            if (iΔ2 < 0) {
-                iΔ2 = len(rest);
+            (name, var multi) = strings.CutSuffix(name, "...");
+            if (multi && len(rest) != 0) {
+                (_ᴛ1, err) = (default, errors.New(wildcardNotAtEndˢ)); goto ᒐdone;
             }
-            @string seg = default;
-            (seg, rest) = (rest.slice(0, iΔ2), rest.slice(iΔ2));
-            nint iΔ3 = strings.IndexByte(seg, (byte)'{'); if (iΔ3 < 0) {
-                // Literal.
-                seg = pathUnescape(seg);
-                p.segments = append(p.segments, new segment(s: seg));
-            } else {
-                // Wildcard.
-                if (iΔ3 != 0) {
-                    (_ᴛ1, err) = (default, errors.New(badWildcardSegmentMustˢ)); goto ᒐdone;
-                }
-                if (seg[len(seg) - 1] != '}') {
-                    (_ᴛ1, err) = (default, errors.New(badWildcardSegmentMustˢ2)); goto ᒐdone;
-                }
-                @string name = seg.slice(1, len(seg) - 1);
-                if (name == "$"u8) {
-                    if (len(rest) != 0) {
-                        (_ᴛ1, err) = (default, errors.New(notAtEndˢ)); goto ᒐdone;
-                    }
-                    p.segments = append(p.segments, new segment(s: "/"));
-                    break;
-                }
-                (name, var multi) = strings.CutSuffix(name, "...");
-                if (multi && len(rest) != 0) {
-                    (_ᴛ1, err) = (default, errors.New(wildcardNotAtEndˢ)); goto ᒐdone;
-                }
-                if (name == ""u8) {
-                    (_ᴛ1, err) = (default, errors.New(emptyWildcardˢ)); goto ᒐdone;
-                }
-                if (!isValidWildcardName(name)) {
-                    (_ᴛ1, err) = (default, fmt.Errorf("bad wildcard name %q"u8, name)); goto ᒐdone;
-                }
-                if (seenNames[name]) {
-                    (_ᴛ1, err) = (default, fmt.Errorf("duplicate wildcard name %q"u8, name)); goto ᒐdone;
-                }
-                seenNames[name] = true;
-                p.segments = append(p.segments, new segment(s: name, wild: true, multi: multi));
+            if (name == ""u8) {
+                (_ᴛ1, err) = (default, errors.New(emptyWildcardˢ)); goto ᒐdone;
             }
+            if (!isValidWildcardName(name)) {
+                (_ᴛ1, err) = (default, fmt.Errorf("bad wildcard name %q"u8, name)); goto ᒐdone;
+            }
+            if (seenNames[name]) {
+                (_ᴛ1, err) = (default, fmt.Errorf("duplicate wildcard name %q"u8, name)); goto ᒐdone;
+            }
+            seenNames[name] = true;
+            p.segments = append(p.segments, new segment(s: name, wild: true, multi: multi));
         }
-        (_ᴛ1, err) = (p, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, err);
-}
+    (_ᴛ1, err) = (p, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, err); }
 
 internal static bool isValidWildcardName(@string s) {
     if (s == ""u8) {

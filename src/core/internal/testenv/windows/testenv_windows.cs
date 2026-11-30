@@ -13,30 +13,25 @@ using path;
 
 partial class testenv_package {
 
-internal static Func<(bool, @string)> hasSymlink = sync.OnceValues([GoFunc("init.func7")] (bool, @string) () => {
-    GoFrame ᒐ = default;
-    try {
-        var (tmpdir, err) = os.MkdirTemp("", "symtest");
-        if (err != nil) {
-            throw panic("failed to create temp directory: " + err.Error());
-        }
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-
-        err = os.Symlink("target", filepath.Join(tmpdir, "symlink"));
-        switch (ᐧ) {
-        case {} when err == nil: {
-            return (true, "");
-        }
-        case {} when errors.Is(err, Δsyscall.EWINDOWS): {
-            return (false, ": symlinks are not supported on your version of Windows");
-        }
-        case {} when errors.Is(err, Δsyscall.ERROR_PRIVILEGE_NOT_HELD): {
-            return (false, ": you don't have enough privileges to create symlinks");
-        }}
-        return (false, "");
+internal static Func<(bool, @string)> hasSymlink = sync.OnceValues([GoFunc("init.func7")] (bool, @string) () => { GoFrame ᒐ = default; try {
+    var (tmpdir, err) = os.MkdirTemp("", "symtest");
+    if (err != nil) {
+        throw panic("failed to create temp directory: " + err.Error());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-});
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+
+    err = os.Symlink("target", filepath.Join(tmpdir, "symlink"));
+    switch (ᐧ) {
+    case {} when err == nil: {
+        return (true, "");
+    }
+    case {} when errors.Is(err, Δsyscall.EWINDOWS): {
+        return (false, ": symlinks are not supported on your version of Windows");
+    }
+    case {} when errors.Is(err, Δsyscall.ERROR_PRIVILEGE_NOT_HELD): {
+        return (false, ": you don't have enough privileges to create symlinks");
+    }}
+    return (false, "");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 
 } // end testenv_package

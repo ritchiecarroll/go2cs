@@ -32,187 +32,182 @@ private static readonly @string validTypeSNestVPathVˢᵇ = "validType(%s) nest 
 // of) F in S, leading to the nest S->F. If a type appears in its own nest
 // (say S->F->S) we have an invalid recursive type. The path list is the full
 // path of named types in a cycle, it is only needed for error reporting.
-internal static bool validType0⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, Type typ, slice<ж<Named>> nest, slice<ж<Named>> path) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        var nestᴷ = new stackAppend<ж<Named>>();
-        var pathᴷ = new stackAppend<ж<Named>>();
+internal static bool validType0⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, Type typ, slice<ж<Named>> nest, slice<ж<Named>> path) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    var nestᴷ = new stackAppend<ж<Named>>();
+    var pathᴷ = new stackAppend<ж<Named>>();
 
-        typ = Unalias(typ);
+    typ = Unalias(typ);
 
-        if (check.conf._Trace) {
-            var (t, _) = typ._<ж<Named>>(ᐧ); if (t != nil && t.obj != nil) {
-                /* obj should always exist but be conservative */
-                pos = t.obj.pos;
-            }
-            check.indent++;
-            var evalᴛ1 = makeObjList(nest);
-            var evalᴛ2 = pathString(evalᴛ1);
-            var evalᴛ3 = makeObjList(path);
-            var evalᴛ4 = pathString(evalᴛ3);
-            Ꮡcheck.trace(pos, validTypeSNestVPathVˢ, typ, evalᴛ2, evalᴛ4);
-            defer([GoFunc("(*Checker).validType0.func1")] () => {
-                Ꮡcheck.Value.indent--;
-            }, ref ᒐ);
+    if (check.conf._Trace) {
+        var (t, _) = typ._<ж<Named>>(ᐧ); if (t != nil && t.obj != nil) {
+            /* obj should always exist but be conservative */
+            pos = t.obj.pos;
         }
+        check.indent++;
+        var evalᴛ1 = makeObjList(nest);
+        var evalᴛ2 = pathString(evalᴛ1);
+        var evalᴛ3 = makeObjList(path);
+        var evalᴛ4 = pathString(evalᴛ3);
+        Ꮡcheck.trace(pos, validTypeSNestVPathVˢ, typ, evalᴛ2, evalᴛ4);
+        defer([GoFunc("(*Checker).validType0.func1")] () => {
+            Ꮡcheck.Value.indent--;
+        }, ref ᒐ);
+    }
 
-        switch (typ.type()) {
-        case null: {
-            // We should never see a nil type but be conservative and panic
-            // only in debug mode.
-            if (debug) {
-                throw panic("validType0(nil)");
-            }
-            break;
+    switch (typ.type()) {
+    case null: {
+        // We should never see a nil type but be conservative and panic
+        // only in debug mode.
+        if (debug) {
+            throw panic("validType0(nil)");
         }
-        case ж<Array> t: {
-            return Ꮡcheck.validType0(pos, t.elem, nest, path);
-        }
-        case ж<Struct> t: {
-            foreach (var (_, f) in range(t.fields)) {
-                if (!Ꮡcheck.validType0(pos, f.typ, nest, path)) {
-                    return false;
-                }
-            }
-            break;
-        }
-        case ж<Union> t: {
-            foreach (var (_, tΔ1) in range(t.terms)) {
-                if (!Ꮡcheck.validType0(pos, (~tΔ1).typ, nest, path)) {
-                    return false;
-                }
-            }
-            break;
-        }
-        case ж<Interface> t: {
-            foreach (var (_, etyp) in range(t.embeddeds)) {
-                if (!Ꮡcheck.validType0(pos, etyp, nest, path)) {
-                    return false;
-                }
-            }
-            break;
-        }
-        case ж<Named> t: {
-            // TODO(gri) The optimization below is incorrect (see go.dev/issue/65711):
-            //           in that issue `type A[P any] [1]P` is a valid type on its own
-            //           and the (uninstantiated) A is recorded in check.valids. As a
-            //           consequence, when checking the remaining declarations, which
-            //           are not valid, the validity check ends prematurely because A
-            //           is considered valid, even though its validity depends on the
-            //           type argument provided to it.
-            //
-            //           A correct optimization is important for pathological cases.
-            //           Keep code around for reference until we found an optimization.
-            //
-            // // Exit early if we already know t is valid.
-            // // This is purely an optimization but it prevents excessive computation
-            // // times in pathological cases such as testdata/fixedbugs/issue6977.go.
-            // // (Note: The valids map could also be allocated locally, once for each
-            // // validType call.)
-            // if check.valids.lookup(t) != nil {
-            // 	break
-            // }
-
-            // If the current type t is also found in nest, (the memory of) t is
-            // embedded in itself, indicating an invalid recursive type.
-            foreach (var (_, e) in range(nest)) {
-                if (Identical(new NamedжType(e), new NamedжType(t))) {
-                    // We have a cycle. If t != t.Origin() then t is an instance of
-                    // the generic type t.Origin(). Because t is in the nest, t must
-                    // occur within the definition (RHS) of the generic type t.Origin(),
-                    // directly or indirectly, after expansion of the RHS.
-                    // Therefore t.Origin() must be invalid, no matter how it is
-                    // instantiated since the instantiation t of t.Origin() happens
-                    // inside t.Origin()'s RHS and thus is always the same and always
-                    // present.
-                    // Therefore we can mark the underlying of both t and t.Origin()
-                    // as invalid. If t is not an instance of a generic type, t and
-                    // t.Origin() are the same.
-                    // Furthermore, because we check all types in a package for validity
-                    // before type checking is complete, any exported type that is invalid
-                    // will have an invalid underlying type and we can't reach here with
-                    // such a type (invalid types are excluded above).
-                    // Thus, if we reach here with a type t, both t and t.Origin() (if
-                    // different in the first place) must be from the current package;
-                    // they cannot have been imported.
-                    // Therefore it is safe to change their underlying types; there is
-                    // no chance for a race condition (the types of the current package
-                    // are not yet available to other goroutines).
-                    assert(t.obj.pkg == check.pkg);
-                    assert(t.Origin().obj.pkg == check.pkg);
-
-                    // let t become invalid when it is unpacked
-                    t.Origin().fromRHS = new BasicжType(Typ[Invalid]);
-
-                    // Find the starting point of the cycle and report it.
-                    // Because each type in nest must also appear in path (see invariant below),
-                    // type t must be in path since it was found in nest. But not every type in path
-                    // is in nest. Specifically t may appear in path with an earlier index than the
-                    // index of t in nest. Search again.
-                    foreach (var (start, p) in range(path)) {
-                        if (Identical(new NamedжType(p), new NamedжType(t))) {
-                            var evalᴛ5 = path.slice(start);
-                            var evalᴛ6 = makeObjList(evalᴛ5);
-                            Ꮡcheck.cycleError(evalᴛ6, 0);
-                            return false;
-                        }
-                    }
-                    throw panic("cycle start not found");
-                }
-            }
-
-            // No cycle was found. Check the RHS of t.
-            // Every type added to nest is also added to path; thus every type that is in nest
-            // must also be in path (invariant). But not every type in path is in nest, since
-            // nest may be pruned (see below, *TypeParam case).
-            t.Origin().unpack();
-            var evalᴛ7 = t.Origin();
-            var evalᴛ8 = evalᴛ7.rhs();
-            if (!Ꮡcheck.validType0(pos, evalᴛ8, append(nestᴷ, nest, t), append(pathᴷ, path, t))) {
+        break;
+    }
+    case ж<Array> t: {
+        return Ꮡcheck.validType0(pos, t.elem, nest, path);
+    }
+    case ж<Struct> t: {
+        foreach (var (_, f) in range(t.fields)) {
+            if (!Ꮡcheck.validType0(pos, f.typ, nest, path)) {
                 return false;
             }
-
-            // see TODO above
-            // check.valids.add(t) // t is valid
-            break;
         }
-        case ж<TypeParam> t: {
-            // A type parameter stands for the type (argument) it was instantiated with.
-            // Check the corresponding type argument for validity if we are in an
-            // instantiated type.
-            nint d = len(nest) - 1; if (d >= 0) {
-                var inst = nest[d]; // the type instance
-                // Find the corresponding type argument for the type parameter
-                // and proceed with checking that type argument.
-                foreach (var (i, tparam) in range(inst.TypeParams().list())) {
-                    // The type parameter and type argument lists should
-                    // match in length but be careful in case of errors.
-                    if (t == tparam && i < inst.TypeArgs().Len()) {
-                        var targ = inst.TypeArgs().At(i);
-                        // The type argument must be valid in the enclosing
-                        // type (where inst was instantiated), hence we must
-                        // check targ's validity in the type nest excluding
-                        // the current (instantiated) type (see the example
-                        // at the end of this file).
-                        // For error reporting we keep the full path.
-                        var res = Ꮡcheck.validType0(pos, targ, nest.slice(0, d), path);
-                        // The check.validType0 call with nest[:d] may have
-                        // overwritten the entry at the current depth d.
-                        // Restore the entry (was issue go.dev/issue/66323).
-                        nest[d] = inst;
-                        return res;
+        break;
+    }
+    case ж<Union> t: {
+        foreach (var (_, tΔ1) in range(t.terms)) {
+            if (!Ꮡcheck.validType0(pos, (~tΔ1).typ, nest, path)) {
+                return false;
+            }
+        }
+        break;
+    }
+    case ж<Interface> t: {
+        foreach (var (_, etyp) in range(t.embeddeds)) {
+            if (!Ꮡcheck.validType0(pos, etyp, nest, path)) {
+                return false;
+            }
+        }
+        break;
+    }
+    case ж<Named> t: {
+        // TODO(gri) The optimization below is incorrect (see go.dev/issue/65711):
+        //           in that issue `type A[P any] [1]P` is a valid type on its own
+        //           and the (uninstantiated) A is recorded in check.valids. As a
+        //           consequence, when checking the remaining declarations, which
+        //           are not valid, the validity check ends prematurely because A
+        //           is considered valid, even though its validity depends on the
+        //           type argument provided to it.
+        //
+        //           A correct optimization is important for pathological cases.
+        //           Keep code around for reference until we found an optimization.
+        //
+        // // Exit early if we already know t is valid.
+        // // This is purely an optimization but it prevents excessive computation
+        // // times in pathological cases such as testdata/fixedbugs/issue6977.go.
+        // // (Note: The valids map could also be allocated locally, once for each
+        // // validType call.)
+        // if check.valids.lookup(t) != nil {
+        // 	break
+        // }
+
+        // If the current type t is also found in nest, (the memory of) t is
+        // embedded in itself, indicating an invalid recursive type.
+        foreach (var (_, e) in range(nest)) {
+            if (Identical(new NamedжType(e), new NamedжType(t))) {
+                // We have a cycle. If t != t.Origin() then t is an instance of
+                // the generic type t.Origin(). Because t is in the nest, t must
+                // occur within the definition (RHS) of the generic type t.Origin(),
+                // directly or indirectly, after expansion of the RHS.
+                // Therefore t.Origin() must be invalid, no matter how it is
+                // instantiated since the instantiation t of t.Origin() happens
+                // inside t.Origin()'s RHS and thus is always the same and always
+                // present.
+                // Therefore we can mark the underlying of both t and t.Origin()
+                // as invalid. If t is not an instance of a generic type, t and
+                // t.Origin() are the same.
+                // Furthermore, because we check all types in a package for validity
+                // before type checking is complete, any exported type that is invalid
+                // will have an invalid underlying type and we can't reach here with
+                // such a type (invalid types are excluded above).
+                // Thus, if we reach here with a type t, both t and t.Origin() (if
+                // different in the first place) must be from the current package;
+                // they cannot have been imported.
+                // Therefore it is safe to change their underlying types; there is
+                // no chance for a race condition (the types of the current package
+                // are not yet available to other goroutines).
+                assert(t.obj.pkg == check.pkg);
+                assert(t.Origin().obj.pkg == check.pkg);
+
+                // let t become invalid when it is unpacked
+                t.Origin().fromRHS = new BasicжType(Typ[Invalid]);
+
+                // Find the starting point of the cycle and report it.
+                // Because each type in nest must also appear in path (see invariant below),
+                // type t must be in path since it was found in nest. But not every type in path
+                // is in nest. Specifically t may appear in path with an earlier index than the
+                // index of t in nest. Search again.
+                foreach (var (start, p) in range(path)) {
+                    if (Identical(new NamedжType(p), new NamedжType(t))) {
+                        var evalᴛ5 = path.slice(start);
+                        var evalᴛ6 = makeObjList(evalᴛ5);
+                        Ꮡcheck.cycleError(evalᴛ6, 0);
+                        return false;
                     }
                 }
+                throw panic("cycle start not found");
             }
-            break;
-        }}
+        }
 
-        return true;
+        // No cycle was found. Check the RHS of t.
+        // Every type added to nest is also added to path; thus every type that is in nest
+        // must also be in path (invariant). But not every type in path is in nest, since
+        // nest may be pruned (see below, *TypeParam case).
+        t.Origin().unpack();
+        var evalᴛ7 = t.Origin();
+        var evalᴛ8 = evalᴛ7.rhs();
+        if (!Ꮡcheck.validType0(pos, evalᴛ8, append(nestᴷ, nest, t), append(pathᴷ, path, t))) {
+            return false;
+        }
+
+        // see TODO above
+        // check.valids.add(t) // t is valid
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case ж<TypeParam> t: {
+        // A type parameter stands for the type (argument) it was instantiated with.
+        // Check the corresponding type argument for validity if we are in an
+        // instantiated type.
+        nint d = len(nest) - 1; if (d >= 0) {
+            var inst = nest[d]; // the type instance
+            // Find the corresponding type argument for the type parameter
+            // and proceed with checking that type argument.
+            foreach (var (i, tparam) in range(inst.TypeParams().list())) {
+                // The type parameter and type argument lists should
+                // match in length but be careful in case of errors.
+                if (t == tparam && i < inst.TypeArgs().Len()) {
+                    var targ = inst.TypeArgs().At(i);
+                    // The type argument must be valid in the enclosing
+                    // type (where inst was instantiated), hence we must
+                    // check targ's validity in the type nest excluding
+                    // the current (instantiated) type (see the example
+                    // at the end of this file).
+                    // For error reporting we keep the full path.
+                    var res = Ꮡcheck.validType0(pos, targ, nest.slice(0, d), path);
+                    // The check.validType0 call with nest[:d] may have
+                    // overwritten the entry at the current depth d.
+                    // Restore the entry (was issue go.dev/issue/66323).
+                    nest[d] = inst;
+                    return res;
+                }
+            }
+        }
+        break;
+    }}
+
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // makeObjList returns the list of type name objects for the given
 // list of named types.

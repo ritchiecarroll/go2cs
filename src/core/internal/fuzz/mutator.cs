@@ -296,33 +296,28 @@ internal delegate slice<byte> byteSliceMutator(ж<mutator> _Δp0, slice<byte> _�
     byteSliceSwapBytes
 ]; }
 
-internal static void mutateBytes⁔(/*this*/ ж<mutator> Ꮡm, ж<slice<byte>> ᏑptrB) {
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-        ref var ptrB = ref ᏑptrB.DerefOrNull();
+internal static void mutateBytes⁔(/*this*/ ж<mutator> Ꮡm, ж<slice<byte>> ᏑptrB) { GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+    ref var ptrB = ref ᏑptrB.DerefOrNull();
 
-        ref var b = ref heap<slice<byte>>(ptrB, out var Ꮡb);
-        defer([GoFunc("(*mutator).mutateBytes.func1")] () => {
-            if (@unsafe.SliceData(ᏑptrB.ValueSlot) != @unsafe.SliceData(Ꮡb.ValueSlot)) {
-                throw panic("data moved to new address");
-            }
-            ᏑptrB.ValueSlot = Ꮡb.ValueSlot;
-        }, ref ᒐ);
+    ref var b = ref heap<slice<byte>>(ptrB, out var Ꮡb);
+    defer([GoFunc("(*mutator).mutateBytes.func1")] () => {
+        if (@unsafe.SliceData(ᏑptrB.ValueSlot) != @unsafe.SliceData(Ꮡb.ValueSlot)) {
+            throw panic("data moved to new address");
+        }
+        ᏑptrB.ValueSlot = Ꮡb.ValueSlot;
+    }, ref ᒐ);
 
-        for (;;) {
-            var evalᴛ1 = len(byteSliceMutators);
-            var evalᴛ2 = m.rand(evalᴛ1);
-            var mut = byteSliceMutators[evalᴛ2];
-            var mutated = mut(Ꮡm, b); if (mutated != nil) {
-                b = mutated;
-                return;
-            }
+    for (;;) {
+        var evalᴛ1 = len(byteSliceMutators);
+        var evalᴛ2 = m.rand(evalᴛ1);
+        var mut = byteSliceMutators[evalᴛ2];
+        var mutated = mut(Ꮡm, b); if (mutated != nil) {
+            b = mutated;
+            return;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<int8> interesting8 = [(int8)(-128), (int8)(-1), 0, 1, 16, 32, 64, 100, 127];
 internal static slice<int16> interesting16 = [(int16)(-32768), (int16)(-129), 128, 255, 256, 512, 1000, 1024, 4096, 32767];

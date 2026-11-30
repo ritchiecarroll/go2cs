@@ -249,130 +249,114 @@ partial interface closeIdleTransport {
 
 // Close shuts down the server and blocks until all outstanding
 // requests on this server have completed.
-internal static void Close⁔(/*this*/ ж<Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void Close⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.mu.Lock();
-        if (!s.closed) {
-            s.closed = true;
-            s.Listener.Close();
-            s.Config.SetKeepAlivesEnabled(false);
-            foreach (var (c, st) in s.conns) {
-                // Force-close any idle connections (those between
-                // requests) and new connections (those which connected
-                // but never sent a request). StateNew connections are
-                // super rare and have only been seen (in
-                // previously-flaky tests) in the case of
-                // socket-late-binding races from the http Client
-                // dialing this server and then getting an idle
-                // connection before the dial completed. There is thus
-                // a connected connection in StateNew with no
-                // associated Request. We only close StateIdle and
-                // StateNew because they're not doing anything. It's
-                // possible StateNew is about to do something in a few
-                // milliseconds, but a previous CL to check again in a
-                // few milliseconds wasn't liked (early versions of
-                // https://golang.org/cl/15151) so now we just
-                // forcefully close StateNew. The docs for Server.Close say
-                // we wait for "outstanding requests", so we don't close things
-                // in StateActive.
-                if (st == http.StateIdle || st == http.StateNew) {
-                    s.closeConn(c);
-                }
-            }
-            // If this server doesn't shut down in 5 seconds, tell the user why.
-            var t = time.AfterFunc((time.Duration)(5000000000L), Ꮡs.logCloseHangDebugInfo);
-            var tʗ1 = t;
-            defer(() => tʗ1.Stop(), ref ᒐ);
-        }
-        s.mu.Unlock();
-
-        // Not part of httptest.Server's correctness, but assume most
-        // users of httptest.Server will be using the standard
-        // transport, so help them out and close any idle connections for them.
-        {
-            var (t, ok) = http.DefaultTransport._<closeIdleTransport>(ᐧ); if (ok) {
-                t.CloseIdleConnections();
+    s.mu.Lock();
+    if (!s.closed) {
+        s.closed = true;
+        s.Listener.Close();
+        s.Config.SetKeepAlivesEnabled(false);
+        foreach (var (c, st) in s.conns) {
+            // Force-close any idle connections (those between
+            // requests) and new connections (those which connected
+            // but never sent a request). StateNew connections are
+            // super rare and have only been seen (in
+            // previously-flaky tests) in the case of
+            // socket-late-binding races from the http Client
+            // dialing this server and then getting an idle
+            // connection before the dial completed. There is thus
+            // a connected connection in StateNew with no
+            // associated Request. We only close StateIdle and
+            // StateNew because they're not doing anything. It's
+            // possible StateNew is about to do something in a few
+            // milliseconds, but a previous CL to check again in a
+            // few milliseconds wasn't liked (early versions of
+            // https://golang.org/cl/15151) so now we just
+            // forcefully close StateNew. The docs for Server.Close say
+            // we wait for "outstanding requests", so we don't close things
+            // in StateActive.
+            if (st == http.StateIdle || st == http.StateNew) {
+                s.closeConn(c);
             }
         }
-
-        // Also close the client idle connections.
-        if (s.client != nil) {
-            var (t, ok) = s.client.Transport._<closeIdleTransport>(ᐧ); if (ok) {
-                t.CloseIdleConnections();
-            }
-        }
-
-        Ꮡs.Ꮡwg.Wait();
+        // If this server doesn't shut down in 5 seconds, tell the user why.
+        var t = time.AfterFunc((time.Duration)(5000000000L), Ꮡs.logCloseHangDebugInfo);
+        var tʗ1 = t;
+        defer(() => tʗ1.Stop(), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    s.mu.Unlock();
+
+    // Not part of httptest.Server's correctness, but assume most
+    // users of httptest.Server will be using the standard
+    // transport, so help them out and close any idle connections for them.
+    {
+        var (t, ok) = http.DefaultTransport._<closeIdleTransport>(ᐧ); if (ok) {
+            t.CloseIdleConnections();
+        }
+    }
+
+    // Also close the client idle connections.
+    if (s.client != nil) {
+        var (t, ok) = s.client.Transport._<closeIdleTransport>(ᐧ); if (ok) {
+            t.CloseIdleConnections();
+        }
+    }
+
+    Ꮡs.Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httptestServerBlockedInˢ => ref httptestServerBlockedInˢᵇ;
 private static readonly @string httptestServerBlockedInˢᵇ = "httptest.Server blocked in Close after 5 seconds, waiting for connections:\n"u8;
 
-internal static void logCloseHangDebugInfo⁔(/*this*/ ж<Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void logCloseHangDebugInfo⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.mu.Lock();
-        ᒐd1 = true;
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        Ꮡbuf.WriteString(httptestServerBlockedInˢ);
-        foreach (var (c, st) in s.conns) {
-            fmt.Fprintf(new strings_BuilderжWriter(Ꮡbuf), "  %T %p %v in state %v\n"u8, c, c, c.RemoteAddr(), st);
-        }
-        log.Print(buf.String());
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    Ꮡbuf.WriteString(httptestServerBlockedInˢ);
+    foreach (var (c, st) in s.conns) {
+        fmt.Fprintf(new strings_BuilderжWriter(Ꮡbuf), "  %T %p %v in state %v\n"u8, c, c, c.RemoteAddr(), st);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    log.Print(buf.String());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // CloseClientConnections closes any open HTTP connections to the test Server.
-internal static partial void CloseClientConnections⁔(/*this*/ ж<Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static partial void CloseClientConnections⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.mu.Lock();
-        nint nconn = len(s.conns);
-        var ch = new channel<EmptyStruct>(nconn);
-        foreach (var (c, _) in s.conns) {
-            goǃ(Ꮡs.closeConnChan, c, ch.AsSendOnly());
-        }
-        s.mu.Unlock();
-
-        // Wait for outstanding closes to finish.
-        //
-        // Out of paranoia for making a late change in Go 1.6, we
-        // bound how long this can wait, since golang.org/issue/14291
-        // isn't fully understood yet. At least this should only be used
-        // in tests.
-        var timer = time.NewTimer((time.Duration)(5000000000L));
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
-        for (nint i = 0; i < nconn; i++) {
-            var chᴛ1 = ch;
-            var selᴛ2 = timer.C;
-            switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-            case 0 when chᴛ1.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when selᴛ2.ꟷᐳ(out _): {
-                // Too slow. Give up.
-                return;
-            }}
-        }
+    s.mu.Lock();
+    nint nconn = len(s.conns);
+    var ch = new channel<EmptyStruct>(nconn);
+    foreach (var (c, _) in s.conns) {
+        goǃ(Ꮡs.closeConnChan, c, ch.AsSendOnly());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    s.mu.Unlock();
+
+    // Wait for outstanding closes to finish.
+    //
+    // Out of paranoia for making a late change in Go 1.6, we
+    // bound how long this can wait, since golang.org/issue/14291
+    // isn't fully understood yet. At least this should only be used
+    // in tests.
+    var timer = time.NewTimer((time.Duration)(5000000000L));
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
+    for (nint i = 0; i < nconn; i++) {
+        var chᴛ1 = ch;
+        var selᴛ2 = timer.C;
+        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when selᴛ2.ꟷᐳ(out _): {
+            // Too slow. Give up.
+            return;
+        }}
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Certificate returns the certificate used by the server, or nil if
 // the server doesn't use TLS.
@@ -392,15 +376,10 @@ internal static ж<http.Client> Client⁔(/*this*/ ref Server s) {
 
 internal static partial void goServe⁔(/*this*/ ж<Server> Ꮡs) {
     Ꮡs.Ꮡwg.Add(1);
-    goǃ([GoFunc("(*Server).goServe.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡs.Ꮡwg.Done, ref ᒐ);
-            Ꮡs.Value.Config.Serve(Ꮡs.Value.Listener);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("(*Server).goServe.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡs.Ꮡwg.Done, ref ᒐ);
+        Ꮡs.Value.Config.Serve(Ꮡs.Value.Listener);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // wrap installs the connection state-tracking hook to know which
@@ -410,78 +389,73 @@ internal static void wrap⁔(/*this*/ ж<Server> Ꮡs) {
 
     var oldHook = s.Config.ConnState;
     var oldHookʗ1 = oldHook;
-    s.Config.ConnState = [GoFunc("(*Server).wrap.func1")] (net.Conn c, http.ConnState cs) => {
-        GoFrame ᒐ = default;
-        try {
-            Ꮡs.Value.mu.Lock();
-            defer(Ꮡs.Ꮡmu.Unlock, ref ᒐ);
+    s.Config.ConnState = [GoFunc("(*Server).wrap.func1")] (net.Conn c, http.ConnState cs) => { GoFrame ᒐ = default; try {
+        Ꮡs.Value.mu.Lock();
+        defer(Ꮡs.Ꮡmu.Unlock, ref ᒐ);
 
-            switch (cs) {
-            case var ᴛ when ᴛ == http.StateNew: {
-                var (_, exists) = Ꮡs.Value.conns[c, ꟷ]; if (exists) {
-                    throw panic("invalid state transition");
-                }
-                if (Ꮡs.Value.conns == nil) {
-                    Ꮡs.Value.conns = new map<net.Conn, http.ConnState>();
-                }
-                // Add c to the set of tracked conns and increment it to the
-                // waitgroup.
-                Ꮡs.Ꮡwg.Add(1);
-                Ꮡs.Value.conns[c] = cs;
-                if (Ꮡs.Value.closed) {
-                    // Probably just a socket-late-binding dial from
-                    // the default transport that lost the race (and
-                    // thus this connection is now idle and will
-                    // never be used).
-                    Ꮡs.Value.closeConn(c);
-                }
-                break;
+        switch (cs) {
+        case var ᴛ when ᴛ == http.StateNew: {
+            var (_, exists) = Ꮡs.Value.conns[c, ꟷ]; if (exists) {
+                throw panic("invalid state transition");
             }
-            case var ᴛ when ᴛ == http.StateActive: {
-                {
-                    var (oldState, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
-                        if (oldState != http.StateNew && oldState != http.StateIdle) {
-                            throw panic("invalid state transition");
-                        }
-                        Ꮡs.Value.conns[c] = cs;
-                    }
-                }
-                break;
+            if (Ꮡs.Value.conns == nil) {
+                Ꮡs.Value.conns = new map<net.Conn, http.ConnState>();
             }
-            case var ᴛ when ᴛ == http.StateIdle: {
-                {
-                    var (oldState, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
-                        if (oldState != http.StateActive) {
-                            throw panic("invalid state transition");
-                        }
-                        Ꮡs.Value.conns[c] = cs;
-                    }
-                }
-                if (Ꮡs.Value.closed) {
-                    Ꮡs.Value.closeConn(c);
-                }
-                break;
+            // Add c to the set of tracked conns and increment it to the
+            // waitgroup.
+            Ꮡs.Ꮡwg.Add(1);
+            Ꮡs.Value.conns[c] = cs;
+            if (Ꮡs.Value.closed) {
+                // Probably just a socket-late-binding dial from
+                // the default transport that lost the race (and
+                // thus this connection is now idle and will
+                // never be used).
+                Ꮡs.Value.closeConn(c);
             }
-            case var ᴛ when ᴛ == http.StateHijacked || ᴛ == http.StateClosed: {
-                // Remove c from the set of tracked conns and decrement it from the
-                // waitgroup, unless it was previously removed.
-                {
-                    var (_, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
-                        delete(Ꮡs.Value.conns, c);
-                        // Keep Close from returning until the user's ConnState hook
-                        // (if any) finishes.
-                        defer(Ꮡs.Ꮡwg.Done, ref ᒐ);
-                    }
-                }
-                break;
-            }}
-            if (oldHookʗ1 != nil) {
-                oldHookʗ1(c, cs);
-            }
+            break;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        case var ᴛ when ᴛ == http.StateActive: {
+            {
+                var (oldState, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
+                    if (oldState != http.StateNew && oldState != http.StateIdle) {
+                        throw panic("invalid state transition");
+                    }
+                    Ꮡs.Value.conns[c] = cs;
+                }
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == http.StateIdle: {
+            {
+                var (oldState, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
+                    if (oldState != http.StateActive) {
+                        throw panic("invalid state transition");
+                    }
+                    Ꮡs.Value.conns[c] = cs;
+                }
+            }
+            if (Ꮡs.Value.closed) {
+                Ꮡs.Value.closeConn(c);
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == http.StateHijacked || ᴛ == http.StateClosed: {
+            // Remove c from the set of tracked conns and decrement it from the
+            // waitgroup, unless it was previously removed.
+            {
+                var (_, ok) = Ꮡs.Value.conns[c, ꟷ]; if (ok) {
+                    delete(Ꮡs.Value.conns, c);
+                    // Keep Close from returning until the user's ConnState hook
+                    // (if any) finishes.
+                    defer(Ꮡs.Ꮡwg.Done, ref ᒐ);
+                }
+            }
+            break;
+        }}
+        if (oldHookʗ1 != nil) {
+            oldHookʗ1(c, cs);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 // closeConn closes c.

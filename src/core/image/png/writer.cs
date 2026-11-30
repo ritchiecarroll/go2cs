@@ -335,307 +335,301 @@ internal static nint filter(ref array<slice<byte>> cr, slice<byte> pr, nint bpp)
     return filter;
 }
 
-internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, image.Image m, nint cb, nint level) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var e = ref Ꮡe.DerefOrNull();
+internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, image.Image m, nint cb, nint level) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var e = ref Ꮡe.DerefOrNull();
 
-        if (e.zw == nil || e.zwLevel != level) {
-            var (zw, err) = zlib.NewWriterLevel(w, level);
-            if (err != nil) {
-                return err;
-            }
-            e.zw = zw;
-            e.zwLevel = level;
-        } else {
-            e.zw.Reset(w);
+    if (e.zw == nil || e.zwLevel != level) {
+        var (zw, err) = zlib.NewWriterLevel(w, level);
+        if (err != nil) {
+            return err;
         }
-        ᒐd1 = true;
+        e.zw = zw;
+        e.zwLevel = level;
+    } else {
+        e.zw.Reset(w);
+    }
+    /* defer e.zw.Close() */ ᒐd1 = true;
 
-        nint bitsPerPixel = 0;
+    nint bitsPerPixel = 0;
 
+    switch (cb) {
+    case var ᴛ when ᴛ == cbG8: {
+        bitsPerPixel = 8;
+        break;
+    }
+    case var ᴛ when ᴛ == cbTC8: {
+        bitsPerPixel = 24;
+        break;
+    }
+    case var ᴛ when ᴛ == cbP8: {
+        bitsPerPixel = 8;
+        break;
+    }
+    case var ᴛ when ᴛ == cbP4: {
+        bitsPerPixel = 4;
+        break;
+    }
+    case var ᴛ when ᴛ == cbP2: {
+        bitsPerPixel = 2;
+        break;
+    }
+    case var ᴛ when ᴛ == cbP1: {
+        bitsPerPixel = 1;
+        break;
+    }
+    case var ᴛ when ᴛ == cbTCA8: {
+        bitsPerPixel = 32;
+        break;
+    }
+    case var ᴛ when ᴛ == cbTC16: {
+        bitsPerPixel = 48;
+        break;
+    }
+    case var ᴛ when ᴛ == cbTCA16: {
+        bitsPerPixel = 64;
+        break;
+    }
+    case var ᴛ when ᴛ == cbG16: {
+        bitsPerPixel = 16;
+        break;
+    }}
+
+    // cr[*] and pr are the bytes for the current and previous row.
+    // cr[0] is unfiltered (or equivalently, filtered with the ftNone filter).
+    // cr[ft], for non-zero filter types ft, are buffers for transforming cr[0] under the
+    // other PNG filter types. These buffers are allocated once and re-used for each row.
+    // The +1 is for the per-row filter type, which is at cr[*][0].
+    var b = m.Bounds();
+    nint sz = 1 + (bitsPerPixel * b.Dx() + 7) / 8;
+    foreach (var i in range(len(e.cr))) {
+        if (cap(e.cr[i]) < sz) {
+            e.cr[i] = new slice<uint8>(sz);
+        } else {
+            e.cr[i] = e.cr[i].slice(0, sz);
+        }
+        e.cr[i][0] = (uint8)i;
+    }
+    var cr = e.cr.Clone();
+    if (cap(e.pr) < sz) {
+        e.pr = new slice<uint8>(sz);
+    } else {
+        e.pr = e.pr.slice(0, sz);
+        clear(e.pr);
+    }
+    var pr = e.pr;
+
+    var (gray, _) = m._<ж<image.Gray>>(ᐧ);
+    var (rgba, _) = m._<ж<image.RGBA>>(ᐧ);
+    var (paletted, _) = m._<ж<image.Paletted>>(ᐧ);
+    var (nrgba, _) = m._<ж<image.NRGBA>>(ᐧ);
+
+    for (nint y = b.Min.Y; y < b.Max.Y; y++) {
+        // Convert from colors to bytes.
+        nint i = 1;
         switch (cb) {
         case var ᴛ when ᴛ == cbG8: {
-            bitsPerPixel = 8;
+            if (gray != nil) {
+                nint offset = (y - b.Min.Y) * gray.Stride;
+                var evalᴛ1 = cr[0][1..];
+                var evalᴛ2 = b.Dx();
+                copy(evalᴛ1, gray.Pix.slice(offset, offset + evalᴛ2));
+            } else {
+                for (nint x = b.Min.X; x < b.Max.X; x++) {
+                    var evalᴛ3 = m.At(x, y);
+                    var c = color.GrayModel.Convert(evalᴛ3)._<color.Gray>();
+                    cr[0][i] = c.Y;
+                    i++;
+                }
+            }
             break;
         }
         case var ᴛ when ᴛ == cbTC8: {
-            bitsPerPixel = 24;
+            // We have previously verified that the alpha value is fully opaque.
+            var cr0 = cr[0];
+            nint stride = 0;
+            var pix = slice<byte>(default);
+            if (rgba != nil) {
+                (stride, pix) = (rgba.Stride, rgba.Pix);
+            } else if (nrgba != nil) {
+                (stride, pix) = (nrgba.Stride, nrgba.Pix);
+            }
+            if (stride != 0) {
+                nint j0 = (y - b.Min.Y) * stride;
+                nint j1 = j0 + b.Dx() * 4;
+                for (nint j = j0; j < j1; j += 4) {
+                    cr0[i + 0] = pix[j + 0];
+                    cr0[i + 1] = pix[j + 1];
+                    cr0[i + 2] = pix[j + 2];
+                    i += 3;
+                }
+            } else {
+                for (nint x = b.Min.X; x < b.Max.X; x++) {
+                    var (r, g, bΔ3, _) = m.At(x, y).RGBA();
+                    cr0[i + 0] = (uint8)(r >> 8);
+                    cr0[i + 1] = (uint8)(g >> 8);
+                    cr0[i + 2] = (uint8)(bΔ3 >> 8);
+                    i += 3;
+                }
+            }
             break;
         }
         case var ᴛ when ᴛ == cbP8: {
-            bitsPerPixel = 8;
+            if (paletted != nil) {
+                nint offset = (y - b.Min.Y) * paletted.Stride;
+                var evalᴛ4 = cr[0][1..];
+                var evalᴛ5 = b.Dx();
+                copy(evalᴛ4, paletted.Pix.slice(offset, offset + evalᴛ5));
+            } else {
+                var pi = m._<image.PalettedImage>();
+                for (nint x = b.Min.X; x < b.Max.X; x++) {
+                    var evalᴛ6 = pi.ColorIndexAt(x, y);
+                    cr[0][i] = evalᴛ6;
+                    i += 1;
+                }
+            }
             break;
         }
-        case var ᴛ when ᴛ == cbP4: {
-            bitsPerPixel = 4;
-            break;
-        }
-        case var ᴛ when ᴛ == cbP2: {
-            bitsPerPixel = 2;
-            break;
-        }
-        case var ᴛ when ᴛ == cbP1: {
-            bitsPerPixel = 1;
+        case var ᴛ when ᴛ == cbP4 || ᴛ == cbP2 || ᴛ == cbP1: {
+            var pi = m._<image.PalettedImage>();
+
+            uint8 a = default;
+            nint c = default;
+            nint pixelsPerByte = 8 / bitsPerPixel;
+            for (nint x = b.Min.X; x < b.Max.X; x++) {
+                a = (uint8)(a.Lsh((nuint)bitsPerPixel) | pi.ColorIndexAt(x, y));
+                c++;
+                if (c == pixelsPerByte) {
+                    cr[0][i] = a;
+                    i += 1;
+                    a = 0;
+                    c = 0;
+                }
+            }
+            if (c != 0) {
+                while (c != pixelsPerByte) {
+                    a = (uint8)(a.Lsh((nuint)bitsPerPixel));
+                    c++;
+                }
+                cr[0][i] = a;
+            }
             break;
         }
         case var ᴛ when ᴛ == cbTCA8: {
-            bitsPerPixel = 32;
-            break;
-        }
-        case var ᴛ when ᴛ == cbTC16: {
-            bitsPerPixel = 48;
-            break;
-        }
-        case var ᴛ when ᴛ == cbTCA16: {
-            bitsPerPixel = 64;
+            if (nrgba != nil) {
+                nint offset = (y - b.Min.Y) * nrgba.Stride;
+                var evalᴛ7 = cr[0][1..];
+                var evalᴛ8 = b.Dx();
+                copy(evalᴛ7, nrgba.Pix.slice(offset, offset + evalᴛ8 * 4));
+            } else if (rgba != nil) {
+                var dst = cr[0][1..];
+                var evalᴛ9 = rgba.PixOffset(b.Min.X, y);
+                var evalᴛ10 = rgba.PixOffset(b.Max.X, y);
+                var src = rgba.Pix.slice(evalᴛ9, evalᴛ10);
+                for (; len(src) >= 4; (dst, src) = (dst[4..], src[4..])) {
+                    var d = Ꮡ(array<byte>.Alias(dst, 4));
+                    var s = Ꮡ(array<byte>.Alias(src, 4));
+                    if (s.Value[3] == 0x00) {
+                        d.Value[0] = 0;
+                        d.Value[1] = 0;
+                        d.Value[2] = 0;
+                        d.Value[3] = 0;
+                    } else if (s.Value[3] == 0xff) {
+                        copy(d.slice(), s.slice());
+                    } else {
+                        // This code does the same as color.NRGBAModel.Convert(
+                        // rgba.At(x, y)).(color.NRGBA) but with no extra memory
+                        // allocations or interface/function call overhead.
+                        //
+                        // The multiplier m combines 0x101 (which converts
+                        // 8-bit color to 16-bit color) and 0xffff (which, when
+                        // combined with the division-by-a, converts from
+                        // alpha-premultiplied to non-alpha-premultiplied).
+                        const uint32 mΔ2 = /* 0x101 * 0xffff */ 16842495;
+                        var a = (uint32)s.Value[3] * 0x101;
+                        d.Value[0] = (uint8)(((uint32)s.Value[0] * mΔ2 / a) >> 8);
+                        d.Value[1] = (uint8)(((uint32)s.Value[1] * mΔ2 / a) >> 8);
+                        d.Value[2] = (uint8)(((uint32)s.Value[2] * mΔ2 / a) >> 8);
+                        d.Value[3] = s.Value[3];
+                    }
+                }
+            } else {
+                // Convert from image.Image (which is alpha-premultiplied) to PNG's non-alpha-premultiplied.
+                for (nint x = b.Min.X; x < b.Max.X; x++) {
+                    var evalᴛ11 = m.At(x, y);
+                    var c = color.NRGBAModel.Convert(evalᴛ11)._<color.NRGBA>();
+                    cr[0][i + 0] = c.R;
+                    cr[0][i + 1] = c.G;
+                    cr[0][i + 2] = c.B;
+                    cr[0][i + 3] = c.A;
+                    i += 4;
+                }
+            }
             break;
         }
         case var ᴛ when ᴛ == cbG16: {
-            bitsPerPixel = 16;
+            for (nint x = b.Min.X; x < b.Max.X; x++) {
+                var evalᴛ12 = m.At(x, y);
+                var c = color.Gray16Model.Convert(evalᴛ12)._<color.Gray16>();
+                cr[0][i + 0] = (uint8)(c.Y >> 8);
+                cr[0][i + 1] = (uint8)c.Y;
+                i += 2;
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == cbTC16: {
+            // We have previously verified that the alpha value is fully opaque.
+            for (nint x = b.Min.X; x < b.Max.X; x++) {
+                var (r, g, bΔ4, _) = m.At(x, y).RGBA();
+                cr[0][i + 0] = (uint8)(r >> 8);
+                cr[0][i + 1] = (uint8)r;
+                cr[0][i + 2] = (uint8)(g >> 8);
+                cr[0][i + 3] = (uint8)g;
+                cr[0][i + 4] = (uint8)(bΔ4 >> 8);
+                cr[0][i + 5] = (uint8)bΔ4;
+                i += 6;
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == cbTCA16: {
+            // Convert from image.Image (which is alpha-premultiplied) to PNG's non-alpha-premultiplied.
+            for (nint x = b.Min.X; x < b.Max.X; x++) {
+                var evalᴛ13 = m.At(x, y);
+                var c = color.NRGBA64Model.Convert(evalᴛ13)._<color.NRGBA64>();
+                cr[0][i + 0] = (uint8)(c.R >> 8);
+                cr[0][i + 1] = (uint8)c.R;
+                cr[0][i + 2] = (uint8)(c.G >> 8);
+                cr[0][i + 3] = (uint8)c.G;
+                cr[0][i + 4] = (uint8)(c.B >> 8);
+                cr[0][i + 5] = (uint8)c.B;
+                cr[0][i + 6] = (uint8)(c.A >> 8);
+                cr[0][i + 7] = (uint8)c.A;
+                i += 8;
+            }
             break;
         }}
 
-        // cr[*] and pr are the bytes for the current and previous row.
-        // cr[0] is unfiltered (or equivalently, filtered with the ftNone filter).
-        // cr[ft], for non-zero filter types ft, are buffers for transforming cr[0] under the
-        // other PNG filter types. These buffers are allocated once and re-used for each row.
-        // The +1 is for the per-row filter type, which is at cr[*][0].
-        var b = m.Bounds();
-        nint sz = 1 + (bitsPerPixel * b.Dx() + 7) / 8;
-        foreach (var i in range(len(e.cr))) {
-            if (cap(e.cr[i]) < sz) {
-                e.cr[i] = new slice<uint8>(sz);
-            } else {
-                e.cr[i] = e.cr[i].slice(0, sz);
-            }
-            e.cr[i][0] = (uint8)i;
+        // Apply the filter.
+        // Skip filter for NoCompression and paletted images (cbP8) as
+        // "filters are rarely useful on palette images" and will result
+        // in larger files (see http://www.libpng.org/pub/png/book/chapter09.html).
+        nint f = ftNone;
+        if (level != zlib.NoCompression && cb != cbP8 && cb != cbP4 && cb != cbP2 && cb != cbP1) {
+            // Since we skip paletted images we don't have to worry about
+            // bitsPerPixel not being a multiple of 8
+            nint bpp = bitsPerPixel / 8;
+            f = filter(ref cr, pr, bpp);
         }
-        var cr = e.cr.Clone();
-        if (cap(e.pr) < sz) {
-            e.pr = new slice<uint8>(sz);
-        } else {
-            e.pr = e.pr.slice(0, sz);
-            clear(e.pr);
+
+        // Write the compressed bytes.
+        var (_, err) = e.zw.Write(cr[f]); if (err != nil) {
+            return err;
         }
-        var pr = e.pr;
 
-        var (gray, _) = m._<ж<image.Gray>>(ᐧ);
-        var (rgba, _) = m._<ж<image.RGBA>>(ᐧ);
-        var (paletted, _) = m._<ж<image.Paletted>>(ᐧ);
-        var (nrgba, _) = m._<ж<image.NRGBA>>(ᐧ);
-
-        for (nint y = b.Min.Y; y < b.Max.Y; y++) {
-            // Convert from colors to bytes.
-            nint i = 1;
-            switch (cb) {
-            case var ᴛ when ᴛ == cbG8: {
-                if (gray != nil) {
-                    nint offset = (y - b.Min.Y) * gray.Stride;
-                    var evalᴛ1 = cr[0][1..];
-                    var evalᴛ2 = b.Dx();
-                    copy(evalᴛ1, gray.Pix.slice(offset, offset + evalᴛ2));
-                } else {
-                    for (nint x = b.Min.X; x < b.Max.X; x++) {
-                        var evalᴛ3 = m.At(x, y);
-                        var c = color.GrayModel.Convert(evalᴛ3)._<color.Gray>();
-                        cr[0][i] = c.Y;
-                        i++;
-                    }
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbTC8: {
-                // We have previously verified that the alpha value is fully opaque.
-                var cr0 = cr[0];
-                nint stride = 0;
-                var pix = slice<byte>(default);
-                if (rgba != nil) {
-                    (stride, pix) = (rgba.Stride, rgba.Pix);
-                } else if (nrgba != nil) {
-                    (stride, pix) = (nrgba.Stride, nrgba.Pix);
-                }
-                if (stride != 0) {
-                    nint j0 = (y - b.Min.Y) * stride;
-                    nint j1 = j0 + b.Dx() * 4;
-                    for (nint j = j0; j < j1; j += 4) {
-                        cr0[i + 0] = pix[j + 0];
-                        cr0[i + 1] = pix[j + 1];
-                        cr0[i + 2] = pix[j + 2];
-                        i += 3;
-                    }
-                } else {
-                    for (nint x = b.Min.X; x < b.Max.X; x++) {
-                        var (r, g, bΔ3, _) = m.At(x, y).RGBA();
-                        cr0[i + 0] = (uint8)(r >> 8);
-                        cr0[i + 1] = (uint8)(g >> 8);
-                        cr0[i + 2] = (uint8)(bΔ3 >> 8);
-                        i += 3;
-                    }
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbP8: {
-                if (paletted != nil) {
-                    nint offset = (y - b.Min.Y) * paletted.Stride;
-                    var evalᴛ4 = cr[0][1..];
-                    var evalᴛ5 = b.Dx();
-                    copy(evalᴛ4, paletted.Pix.slice(offset, offset + evalᴛ5));
-                } else {
-                    var pi = m._<image.PalettedImage>();
-                    for (nint x = b.Min.X; x < b.Max.X; x++) {
-                        var evalᴛ6 = pi.ColorIndexAt(x, y);
-                        cr[0][i] = evalᴛ6;
-                        i += 1;
-                    }
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbP4 || ᴛ == cbP2 || ᴛ == cbP1: {
-                var pi = m._<image.PalettedImage>();
-
-                uint8 a = default;
-                nint c = default;
-                nint pixelsPerByte = 8 / bitsPerPixel;
-                for (nint x = b.Min.X; x < b.Max.X; x++) {
-                    a = (uint8)(a.Lsh((nuint)bitsPerPixel) | pi.ColorIndexAt(x, y));
-                    c++;
-                    if (c == pixelsPerByte) {
-                        cr[0][i] = a;
-                        i += 1;
-                        a = 0;
-                        c = 0;
-                    }
-                }
-                if (c != 0) {
-                    while (c != pixelsPerByte) {
-                        a = (uint8)(a.Lsh((nuint)bitsPerPixel));
-                        c++;
-                    }
-                    cr[0][i] = a;
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbTCA8: {
-                if (nrgba != nil) {
-                    nint offset = (y - b.Min.Y) * nrgba.Stride;
-                    var evalᴛ7 = cr[0][1..];
-                    var evalᴛ8 = b.Dx();
-                    copy(evalᴛ7, nrgba.Pix.slice(offset, offset + evalᴛ8 * 4));
-                } else if (rgba != nil) {
-                    var dst = cr[0][1..];
-                    var evalᴛ9 = rgba.PixOffset(b.Min.X, y);
-                    var evalᴛ10 = rgba.PixOffset(b.Max.X, y);
-                    var src = rgba.Pix.slice(evalᴛ9, evalᴛ10);
-                    for (; len(src) >= 4; (dst, src) = (dst[4..], src[4..])) {
-                        var d = Ꮡ(array<byte>.Alias(dst, 4));
-                        var s = Ꮡ(array<byte>.Alias(src, 4));
-                        if (s.Value[3] == 0x00) {
-                            d.Value[0] = 0;
-                            d.Value[1] = 0;
-                            d.Value[2] = 0;
-                            d.Value[3] = 0;
-                        } else if (s.Value[3] == 0xff) {
-                            copy(d.slice(), s.slice());
-                        } else {
-                            // This code does the same as color.NRGBAModel.Convert(
-                            // rgba.At(x, y)).(color.NRGBA) but with no extra memory
-                            // allocations or interface/function call overhead.
-                            //
-                            // The multiplier m combines 0x101 (which converts
-                            // 8-bit color to 16-bit color) and 0xffff (which, when
-                            // combined with the division-by-a, converts from
-                            // alpha-premultiplied to non-alpha-premultiplied).
-                            const uint32 mΔ2 = /* 0x101 * 0xffff */ 16842495;
-                            var a = (uint32)s.Value[3] * 0x101;
-                            d.Value[0] = (uint8)(((uint32)s.Value[0] * mΔ2 / a) >> 8);
-                            d.Value[1] = (uint8)(((uint32)s.Value[1] * mΔ2 / a) >> 8);
-                            d.Value[2] = (uint8)(((uint32)s.Value[2] * mΔ2 / a) >> 8);
-                            d.Value[3] = s.Value[3];
-                        }
-                    }
-                } else {
-                    // Convert from image.Image (which is alpha-premultiplied) to PNG's non-alpha-premultiplied.
-                    for (nint x = b.Min.X; x < b.Max.X; x++) {
-                        var evalᴛ11 = m.At(x, y);
-                        var c = color.NRGBAModel.Convert(evalᴛ11)._<color.NRGBA>();
-                        cr[0][i + 0] = c.R;
-                        cr[0][i + 1] = c.G;
-                        cr[0][i + 2] = c.B;
-                        cr[0][i + 3] = c.A;
-                        i += 4;
-                    }
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbG16: {
-                for (nint x = b.Min.X; x < b.Max.X; x++) {
-                    var evalᴛ12 = m.At(x, y);
-                    var c = color.Gray16Model.Convert(evalᴛ12)._<color.Gray16>();
-                    cr[0][i + 0] = (uint8)(c.Y >> 8);
-                    cr[0][i + 1] = (uint8)c.Y;
-                    i += 2;
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbTC16: {
-                // We have previously verified that the alpha value is fully opaque.
-                for (nint x = b.Min.X; x < b.Max.X; x++) {
-                    var (r, g, bΔ4, _) = m.At(x, y).RGBA();
-                    cr[0][i + 0] = (uint8)(r >> 8);
-                    cr[0][i + 1] = (uint8)r;
-                    cr[0][i + 2] = (uint8)(g >> 8);
-                    cr[0][i + 3] = (uint8)g;
-                    cr[0][i + 4] = (uint8)(bΔ4 >> 8);
-                    cr[0][i + 5] = (uint8)bΔ4;
-                    i += 6;
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == cbTCA16: {
-                // Convert from image.Image (which is alpha-premultiplied) to PNG's non-alpha-premultiplied.
-                for (nint x = b.Min.X; x < b.Max.X; x++) {
-                    var evalᴛ13 = m.At(x, y);
-                    var c = color.NRGBA64Model.Convert(evalᴛ13)._<color.NRGBA64>();
-                    cr[0][i + 0] = (uint8)(c.R >> 8);
-                    cr[0][i + 1] = (uint8)c.R;
-                    cr[0][i + 2] = (uint8)(c.G >> 8);
-                    cr[0][i + 3] = (uint8)c.G;
-                    cr[0][i + 4] = (uint8)(c.B >> 8);
-                    cr[0][i + 5] = (uint8)c.B;
-                    cr[0][i + 6] = (uint8)(c.A >> 8);
-                    cr[0][i + 7] = (uint8)c.A;
-                    i += 8;
-                }
-                break;
-            }}
-
-            // Apply the filter.
-            // Skip filter for NoCompression and paletted images (cbP8) as
-            // "filters are rarely useful on palette images" and will result
-            // in larger files (see http://www.libpng.org/pub/png/book/chapter09.html).
-            nint f = ftNone;
-            if (level != zlib.NoCompression && cb != cbP8 && cb != cbP4 && cb != cbP2 && cb != cbP1) {
-                // Since we skip paletted images we don't have to worry about
-                // bitsPerPixel not being a multiple of 8
-                nint bpp = bitsPerPixel / 8;
-                f = filter(ref cr, pr, bpp);
-            }
-
-            // Write the compressed bytes.
-            var (_, err) = e.zw.Write(cr[f]); if (err != nil) {
-                return err;
-            }
-
-            // The current row for y is the previous row for y+1.
-            (pr, cr[0]) = (cr[0], pr);
-        }
-        return default;
+        // The current row for y is the previous row for y+1.
+        (pr, cr[0]) = (cr[0], pr);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡe.DerefOrNull().zw.Close(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡe.DerefOrNull().zw.Close(); ᒐ.Run(); } }
 
 // Write the actual image data to one or more IDAT chunks.
 internal static void writeIDATs⁔(/*this*/ ж<encoder> Ꮡe) {
@@ -692,89 +686,84 @@ public static error Encode(io.Writer w, image.Image m) {
 }
 
 // Encode writes the Image m to w in PNG format.
-internal static error Encode⁔(/*this*/ ж<Encoder> Ꮡenc, io.Writer w, image.Image m) {
-    GoFrame ᒐ = default;
-    try {
-        ref var enc = ref Ꮡenc.DerefOrNull();
+internal static error Encode⁔(/*this*/ ж<Encoder> Ꮡenc, io.Writer w, image.Image m) { GoFrame ᒐ = default; try {
+    ref var enc = ref Ꮡenc.DerefOrNull();
 
-        // Obviously, negative widths and heights are invalid. Furthermore, the PNG
-        // spec section 11.2.2 says that zero is invalid. Excessively large images are
-        // also rejected.
-        var (mw, mh) = ((int64)m.Bounds().Dx(), (int64)m.Bounds().Dy());
-        if (mw <= 0 || mh <= 0 || mw >= 4294967296L || mh >= 4294967296L) {
-            return ((FormatError)("invalid image size: "u8 + strconv.FormatInt(mw, 10) + "x"u8 + strconv.FormatInt(mh, 10)));
-        }
-
-        ж<encoder> e = default;
-        if (enc.BufferPool != nil) {
-            var buffer = enc.BufferPool.Get();
-            e = buffer.Reinterpret<EncoderBuffer, encoder>();
-        }
-        if (e == nil) {
-            e = Ꮡ(new encoder());
-        }
-        if (enc.BufferPool != nil) {
-            defer(Ꮡenc.Value.BufferPool.Put, e.Reinterpret<encoder, EncoderBuffer>(), ref ᒐ);
-        }
-
-        e.enc = Ꮡenc;
-        e.w = w;
-        e.m = m;
-
-        color.Palette pal = default;
-        // cbP8 encoding needs PalettedImage's ColorIndexAt method.
-        var (_, ok) = m._<image.PalettedImage>(ᐧ); if (ok) {
-            (pal, _) = m.ColorModel()._<color.Palette>(ᐧ);
-        }
-        if (pal != nil) {
-            if (len(pal) <= 2) {
-                e.cb = cbP1;
-            } else if (len(pal) <= 4) {
-                e.cb = cbP2;
-            } else if (len(pal) <= 16) {
-                e.cb = cbP4;
-            } else {
-                e.cb = cbP8;
-            }
-        } else {
-            switch (m.ColorModel()) {
-            case var ᴛ when AreEqual(ᴛ, color.GrayModel): {
-                e.cb = cbG8;
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, color.Gray16Model): {
-                e.cb = cbG16;
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, color.RGBAModel) || AreEqual(ᴛ, color.NRGBAModel) || AreEqual(ᴛ, color.AlphaModel): {
-                if (opaque(m)) {
-                    e.cb = cbTC8;
-                } else {
-                    e.cb = cbTCA8;
-                }
-                break;
-            }
-            default: {
-                if (opaque(m)) {
-                    e.cb = cbTC16;
-                } else {
-                    e.cb = cbTCA16;
-                }
-                break;
-            }}
-        }
-
-        (_, e.err) = io.WriteString(w, pngHeader);
-        e.writeIHDR();
-        if (pal != nil) {
-            e.writePLTEAndTRNS(pal);
-        }
-        e.writeIDATs();
-        e.writeIEND();
-        return e.err;
+    // Obviously, negative widths and heights are invalid. Furthermore, the PNG
+    // spec section 11.2.2 says that zero is invalid. Excessively large images are
+    // also rejected.
+    var (mw, mh) = ((int64)m.Bounds().Dx(), (int64)m.Bounds().Dy());
+    if (mw <= 0 || mh <= 0 || mw >= 4294967296L || mh >= 4294967296L) {
+        return ((FormatError)("invalid image size: "u8 + strconv.FormatInt(mw, 10) + "x"u8 + strconv.FormatInt(mh, 10)));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ж<encoder> e = default;
+    if (enc.BufferPool != nil) {
+        var buffer = enc.BufferPool.Get();
+        e = buffer.Reinterpret<EncoderBuffer, encoder>();
+    }
+    if (e == nil) {
+        e = Ꮡ(new encoder());
+    }
+    if (enc.BufferPool != nil) {
+        defer(Ꮡenc.Value.BufferPool.Put, e.Reinterpret<encoder, EncoderBuffer>(), ref ᒐ);
+    }
+
+    e.enc = Ꮡenc;
+    e.w = w;
+    e.m = m;
+
+    color.Palette pal = default;
+    // cbP8 encoding needs PalettedImage's ColorIndexAt method.
+    var (_, ok) = m._<image.PalettedImage>(ᐧ); if (ok) {
+        (pal, _) = m.ColorModel()._<color.Palette>(ᐧ);
+    }
+    if (pal != nil) {
+        if (len(pal) <= 2) {
+            e.cb = cbP1;
+        } else if (len(pal) <= 4) {
+            e.cb = cbP2;
+        } else if (len(pal) <= 16) {
+            e.cb = cbP4;
+        } else {
+            e.cb = cbP8;
+        }
+    } else {
+        switch (m.ColorModel()) {
+        case var ᴛ when AreEqual(ᴛ, color.GrayModel): {
+            e.cb = cbG8;
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, color.Gray16Model): {
+            e.cb = cbG16;
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, color.RGBAModel) || AreEqual(ᴛ, color.NRGBAModel) || AreEqual(ᴛ, color.AlphaModel): {
+            if (opaque(m)) {
+                e.cb = cbTC8;
+            } else {
+                e.cb = cbTCA8;
+            }
+            break;
+        }
+        default: {
+            if (opaque(m)) {
+                e.cb = cbTC16;
+            } else {
+                e.cb = cbTCA16;
+            }
+            break;
+        }}
+    }
+
+    (_, e.err) = io.WriteString(w, pngHeader);
+    e.writeIHDR();
+    if (pal != nil) {
+        e.writePLTEAndTRNS(pal);
+    }
+    e.writeIDATs();
+    e.writeIEND();
+    return e.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end png_package

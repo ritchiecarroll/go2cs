@@ -347,43 +347,35 @@ internal static (nint prefixLen, @string cleaned) cleanGlobPathWindows(@string p
 // and appends them to matches. If the directory cannot be
 // opened, it returns the existing matches. New matches are
 // added in lexicographical order.
-internal static (slice<@string> m, error e) glob(@string dir, @string pattern, slice<@string> matches) {
-    slice<@string> m = default;
-    error e = default;
-    GoFrame ᒐ = default;
-    try {
-        m = matches;
-        var (fi, err) = os.Stat(dir);
-        if (err != nil) {
-            goto ᒐdone; // ignore I/O error
-        }
-        if (!fi.IsDir()) {
-            goto ᒐdone; // ignore I/O error
-        }
-        (var d, err) = os.Open(dir);
-        if (err != nil) {
-            goto ᒐdone; // ignore I/O error
-        }
-        var dʗ1 = d;
-        defer(() => dʗ1.Close(), ref ᒐ);
+internal static (slice<@string> m, error e) glob(@string dir, @string pattern, slice<@string> matches) { slice<@string> m = default; error e = default; GoFrame ᒐ = default; try {
+    m = matches;
+    var (fi, err) = os.Stat(dir);
+    if (err != nil) {
+        goto ᒐdone; // ignore I/O error
+    }
+    if (!fi.IsDir()) {
+        goto ᒐdone; // ignore I/O error
+    }
+    (var d, err) = os.Open(dir);
+    if (err != nil) {
+        goto ᒐdone; // ignore I/O error
+    }
+    var dʗ1 = d;
+    defer(() => dʗ1.Close(), ref ᒐ);
 
-        var (names, _) = d.Readdirnames(-1);
-        slices.Sort<slice<@string>, @string>(names);
+    var (names, _) = d.Readdirnames(-1);
+    slices.Sort<slice<@string>, @string>(names);
 
-        foreach (var (_, n) in range(names)) {
-            var (matched, errΔ1) = Match(pattern, n);
-            if (errΔ1 != nil) {
-                (m, e) = (m, errΔ1); goto ᒐdone;
-            }
-            if (matched) {
-                m = append(m, Join(dir, n));
-            }
+    foreach (var (_, n) in range(names)) {
+        var (matched, errΔ1) = Match(pattern, n);
+        if (errΔ1 != nil) {
+            (m, e) = (m, errΔ1); goto ᒐdone;
+        }
+        if (matched) {
+            m = append(m, Join(dir, n));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (m, e);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (m, e); }
 
 // hasMeta reports whether path contains any of the magic characters
 // recognized by Match.

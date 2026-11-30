@@ -18,20 +18,15 @@ partial class fips140_package {
 //
 // As this disables enforcement, it should be applied carefully to tightly
 // scoped functions.
-public static void WithoutEnforcement(Action f) {
-    GoFrame ᒐ = default;
-    try {
-        if (!Enabled() || !Enforced()) {
-            f();
-            return;
-        }
-        setBypass();
-        defer(unsetBypass, ref ᒐ);
+public static void WithoutEnforcement(Action f) { GoFrame ᒐ = default; try {
+    if (!Enabled() || !Enforced()) {
         f();
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    setBypass();
+    defer(unsetBypass, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool enabled = godebug.New("fips140").Value() == "only"u8;
 

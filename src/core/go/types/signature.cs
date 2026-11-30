@@ -169,67 +169,61 @@ private static readonly @string methodHasMultipleˢᵇ = "method has multiple re
 // Implementation
 
 // funcType type-checks a function or method type.
-internal static void funcType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Signature> Ꮡsig, ж<ast.FieldList> ᏑrecvPar, ж<ast.FuncType> Ꮡftyp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var sig = ref Ꮡsig.DerefOrNull();
-        ref var recvPar = ref ᏑrecvPar.DerefOrNull();
-        ref var ftyp = ref Ꮡftyp.DerefOrNull();
+internal static void funcType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Signature> Ꮡsig, ж<ast.FieldList> ᏑrecvPar, ж<ast.FuncType> Ꮡftyp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var sig = ref Ꮡsig.DerefOrNull();
+    ref var recvPar = ref ᏑrecvPar.DerefOrNull();
+    ref var ftyp = ref Ꮡftyp.DerefOrNull();
 
-        check.openScope(new ast.FuncTypeжNode(Ꮡftyp), functionˢ);
-        check.scope.isFunc = true;
-        check.recordScope(new ast.FuncTypeжNode(Ꮡftyp), check.scope);
-        sig.scope = check.scope;
-        ᒐd1 = true;
+    check.openScope(new ast.FuncTypeжNode(Ꮡftyp), functionˢ);
+    check.scope.isFunc = true;
+    check.recordScope(new ast.FuncTypeжNode(Ꮡftyp), check.scope);
+    sig.scope = check.scope;
+    /* defer check.closeScope() */ ᒐd1 = true;
 
-        // collect method receiver, if any
-        ж<Var> recv = default;
-        ж<TypeParamList> rparams = default;
-        if (ᏑrecvPar != nil && ᏑrecvPar.NumFields() > 0) {
-            // We have at least one receiver; make sure we don't have more than one.
-            nint n = len(recvPar.List); if (n > 1) {
-                Ꮡcheck.error(new ast_Fieldжpositioner(recvPar.List[n - 1]), InvalidRecv, methodHasMultipleˢ);
-                // continue with first one
-            }
-            // all type parameters' scopes start after the method name
-            token.Pos scopePosΔ1 = ftyp.Pos();
-            (recv, rparams) = Ꮡcheck.collectRecv(recvPar.List[0], scopePosΔ1);
+    // collect method receiver, if any
+    ж<Var> recv = default;
+    ж<TypeParamList> rparams = default;
+    if (ᏑrecvPar != nil && ᏑrecvPar.NumFields() > 0) {
+        // We have at least one receiver; make sure we don't have more than one.
+        nint n = len(recvPar.List); if (n > 1) {
+            Ꮡcheck.error(new ast_Fieldжpositioner(recvPar.List[n - 1]), InvalidRecv, methodHasMultipleˢ);
+            // continue with first one
         }
-
-        // collect and declare function type parameters
-        if (ftyp.TypeParams != nil) {
-            // Always type-check method type parameters but complain that they are not allowed.
-            // (A separate check is needed when type-checking interface method signatures because
-            // they don't have a receiver specification.)
-            if (ᏑrecvPar != nil) {
-                Ꮡcheck.error(new ast_FieldListжpositioner(ftyp.TypeParams), InvalidMethodTypeParams, methodsCannotHaveTypeˢ);
-            }
-            Ꮡcheck.collectTypeParams(Ꮡsig.Ꮡtparams, ftyp.TypeParams);
-        }
-
-        // collect ordinary and result parameters
-        var (pnames, @params, variadic) = Ꮡcheck.collectParams(ParamVar, ftyp.Params);
-        var (rnames, results, _) = Ꮡcheck.collectParams(ResultVar, ftyp.Results);
-
-        // declare named receiver, ordinary, and result parameters
-        token.Pos scopePos = ftyp.End(); // all parameter's scopes start after the signature
-        if (recv != nil && recv.name != ""u8) {
-            Ꮡcheck.declare(check.scope, recvPar.List[0].Names[0], new VarжObject(recv), scopePos);
-        }
-        Ꮡcheck.declareParams(pnames, @params, scopePos);
-        Ꮡcheck.declareParams(rnames, results, scopePos);
-
-        sig.recv = recv;
-        sig.rparams = rparams;
-        sig.@params = NewTuple(@params.ꓸꓸꓸ);
-        sig.results = NewTuple(results.ꓸꓸꓸ);
-        sig.variadic = variadic;
+        // all type parameters' scopes start after the method name
+        token.Pos scopePosΔ1 = ftyp.Pos();
+        (recv, rparams) = Ꮡcheck.collectRecv(recvPar.List[0], scopePosΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcheck.DerefOrNull().closeScope(); ᒐ.Run(); }
-}
+
+    // collect and declare function type parameters
+    if (ftyp.TypeParams != nil) {
+        // Always type-check method type parameters but complain that they are not allowed.
+        // (A separate check is needed when type-checking interface method signatures because
+        // they don't have a receiver specification.)
+        if (ᏑrecvPar != nil) {
+            Ꮡcheck.error(new ast_FieldListжpositioner(ftyp.TypeParams), InvalidMethodTypeParams, methodsCannotHaveTypeˢ);
+        }
+        Ꮡcheck.collectTypeParams(Ꮡsig.Ꮡtparams, ftyp.TypeParams);
+    }
+
+    // collect ordinary and result parameters
+    var (pnames, @params, variadic) = Ꮡcheck.collectParams(ParamVar, ftyp.Params);
+    var (rnames, results, _) = Ꮡcheck.collectParams(ResultVar, ftyp.Results);
+
+    // declare named receiver, ordinary, and result parameters
+    token.Pos scopePos = ftyp.End(); // all parameter's scopes start after the signature
+    if (recv != nil && recv.name != ""u8) {
+        Ꮡcheck.declare(check.scope, recvPar.List[0].Names[0], new VarжObject(recv), scopePos);
+    }
+    Ꮡcheck.declareParams(pnames, @params, scopePos);
+    Ꮡcheck.declareParams(rnames, results, scopePos);
+
+    sig.recv = recv;
+    sig.rparams = rparams;
+    sig.@params = NewTuple(@params.ꓸꓸꓸ);
+    sig.results = NewTuple(results.ꓸꓸꓸ);
+    sig.variadic = variadic;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcheck.DerefOrNull().closeScope(); ᒐ.Run(); } }
 
 // collectRecv extracts the method receiver and its type parameters (if any) from rparam.
 // It declares the type parameters (but not the receiver) in the current scope, and

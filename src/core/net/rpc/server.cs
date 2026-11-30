@@ -382,33 +382,28 @@ internal static nuint /*n*/ NumCalls⁔(/*this*/ ж<methodType> Ꮡm) {
     return n;
 }
 
-internal static void call⁔(/*this*/ ж<service> Ꮡs, ж<Server> server, ж<sync.Mutex> sending, ж<sync.WaitGroup> wg, ж<methodType> Ꮡmtype, ж<Request> req, reflect.Value argv, reflect.Value replyv, ServerCodec codec) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var mtype = ref Ꮡmtype.DerefOrNull();
+internal static void call⁔(/*this*/ ж<service> Ꮡs, ж<Server> server, ж<sync.Mutex> sending, ж<sync.WaitGroup> wg, ж<methodType> Ꮡmtype, ж<Request> req, reflect.Value argv, reflect.Value replyv, ServerCodec codec) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var mtype = ref Ꮡmtype.DerefOrNull();
 
-        if (wg != nil) {
-            defer(wg.Done, ref ᒐ);
-        }
-        Ꮡmtype.of(methodType.ᏑMutex).Lock();
-        mtype.numCalls++;
-        Ꮡmtype.of(methodType.ᏑMutex).Unlock();
-        var function = mtype.method.Func;
-        // Invoke the method, providing a new value for the reply.
-        var returnValues = function.Call([s.rcvr, argv, replyv]);
-        // The return value for the method is an error.
-        var errInter = returnValues[0].Interface();
-        @string errmsg = ""u8;
-        if (errInter != nil) {
-            errmsg = errInter._<error>().Error();
-        }
-        server.sendResponse(sending, req, replyv.Interface(), codec, errmsg);
-        server.freeRequest(req);
+    if (wg != nil) {
+        defer(wg.Done, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡmtype.of(methodType.ᏑMutex).Lock();
+    mtype.numCalls++;
+    Ꮡmtype.of(methodType.ᏑMutex).Unlock();
+    var function = mtype.method.Func;
+    // Invoke the method, providing a new value for the reply.
+    var returnValues = function.Call([s.rcvr, argv, replyv]);
+    // The return value for the method is an error.
+    var errInter = returnValues[0].Interface();
+    @string errmsg = ""u8;
+    if (errInter != nil) {
+        errmsg = errInter._<error>().Error();
+    }
+    server.sendResponse(sending, req, replyv.Interface(), codec, errmsg);
+    server.freeRequest(req);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct gobServerCodec {
     internal io.ReadWriteCloser rwc;

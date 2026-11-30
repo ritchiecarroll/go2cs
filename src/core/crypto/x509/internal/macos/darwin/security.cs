@@ -48,43 +48,33 @@ public static (CFRef, error) SecTrustCreateWithCertificates(CFRef certs, CFRef p
 internal static partial void x509_SecTrustCreateWithCertificates_trampoline();
 
 //go:cgo_import_dynamic x509_SecCertificateCreateWithData SecCertificateCreateWithData "/System/Library/Frameworks/Security.framework/Versions/A/Security"
-public static (CFRef, error) SecCertificateCreateWithData(slice<byte> b) {
-    GoFrame ᒐ = default;
-    try {
-        var data = BytesToCFData(b);
-        defer(CFRelease, data, ref ᒐ);
-        var ret = syscall(abi.FuncPCABI0(x509_SecCertificateCreateWithData_trampoline), kCFAllocatorDefault, (uintptr)data, 0, 0, 0, 0D);
-        // Returns NULL if the data passed in the data parameter is not a valid
-        // DER-encoded X.509 certificate.
-        if (ret == 0) {
-            return (0, errors.New("SecCertificateCreateWithData: invalid certificate"));
-        }
-        return ((CFRef)ret, default);
+public static (CFRef, error) SecCertificateCreateWithData(slice<byte> b) { GoFrame ᒐ = default; try {
+    var data = BytesToCFData(b);
+    defer(CFRelease, data, ref ᒐ);
+    var ret = syscall(abi.FuncPCABI0(x509_SecCertificateCreateWithData_trampoline), kCFAllocatorDefault, (uintptr)data, 0, 0, 0, 0D);
+    // Returns NULL if the data passed in the data parameter is not a valid
+    // DER-encoded X.509 certificate.
+    if (ret == 0) {
+        return (0, errors.New("SecCertificateCreateWithData: invalid certificate"));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return ((CFRef)ret, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 internal static partial void x509_SecCertificateCreateWithData_trampoline();
 
 //go:cgo_import_dynamic x509_SecPolicyCreateSSL SecPolicyCreateSSL "/System/Library/Frameworks/Security.framework/Versions/A/Security"
-public static (CFRef, error) SecPolicyCreateSSL(@string name) {
-    GoFrame ᒐ = default;
-    try {
-        CFString hostname = default;
-        if (name != ""u8) {
-            hostname = StringToCFString(name);
-            defer(CFRelease, (CFRef)(uintptr)hostname, ref ᒐ);
-        }
-        var ret = syscall(abi.FuncPCABI0(x509_SecPolicyCreateSSL_trampoline), 1, (uintptr)hostname, 0, 0, 0, 0D);
-        /* true */
-        if (ret == 0) {
-            return (0, new OSStatus("SecPolicyCreateSSL", (int32)ret));
-        }
-        return ((CFRef)ret, default);
+public static (CFRef, error) SecPolicyCreateSSL(@string name) { GoFrame ᒐ = default; try {
+    CFString hostname = default;
+    if (name != ""u8) {
+        hostname = StringToCFString(name);
+        defer(CFRelease, (CFRef)(uintptr)hostname, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var ret = syscall(abi.FuncPCABI0(x509_SecPolicyCreateSSL_trampoline), 1, (uintptr)hostname, 0, 0, 0, 0D);
+    /* true */
+    if (ret == 0) {
+        return (0, new OSStatus("SecPolicyCreateSSL", (int32)ret));
+    }
+    return ((CFRef)ret, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 internal static partial void x509_SecPolicyCreateSSL_trampoline();
 
 //go:cgo_import_dynamic x509_SecTrustSetVerifyDate SecTrustSetVerifyDate "/System/Library/Frameworks/Security.framework/Versions/A/Security"

@@ -201,58 +201,50 @@ internal static ref readonly @string missingˢ => ref missingˢᵇ;
 private static readonly @string missingˢᵇ = "missing <"u8;
 
 // parseRules parses the rules of a DAG.
-internal static (slice<rule> @out, error err) parseRules(@string rules) {
-    slice<rule> @out = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("parseRules.func1")] () => {
-            var e = recover();
-            switch (e.type()) {
-            case null: {
-                return;
-            }
-            case syntaxError eΔ1: {
-                err = eΔ1;
-                break;
-            }
-            default: {
-                var eΔ1 = e;
-                throw panic(eΔ1);
-                break;
-            }}
-        }, ref ᒐ);
-        var p = Ꮡ(new rulesParser(lineno: 1, text: rules));
-
-        slice<@string> prev = default;
-        @string op = default;
-        for (;;) {
-            var (list, tok) = p.nextList();
-            if (tok == ""u8) {
-                if (prev == nil) {
-                    break;
-                }
-                p.syntaxError(unexpectedEofˢ);
-            }
-            if (prev != nil) {
-                @out = append(@out, new rule(prev, op, list));
-            }
-            prev = list;
-            if (tok == ";"u8) {
-                prev = default;
-                op = ""u8;
-                continue;
-            }
-            if (tok != "<"u8 && tok != "!<"u8) {
-                p.syntaxError(missingˢ);
-            }
-            op = tok;
+internal static (slice<rule> @out, error err) parseRules(@string rules) { slice<rule> @out = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("parseRules.func1")] () => {
+        var e = recover();
+        switch (e.type()) {
+        case null: {
+            return;
         }
+        case syntaxError eΔ1: {
+            err = eΔ1;
+            break;
+        }
+        default: {
+            var eΔ1 = e;
+            throw panic(eΔ1);
+            break;
+        }}
+    }, ref ᒐ);
+    var p = Ꮡ(new rulesParser(lineno: 1, text: rules));
+
+    slice<@string> prev = default;
+    @string op = default;
+    for (;;) {
+        var (list, tok) = p.nextList();
+        if (tok == ""u8) {
+            if (prev == nil) {
+                break;
+            }
+            p.syntaxError(unexpectedEofˢ);
+        }
+        if (prev != nil) {
+            @out = append(@out, new rule(prev, op, list));
+        }
+        prev = list;
+        if (tok == ";"u8) {
+            prev = default;
+            op = ""u8;
+            continue;
+        }
+        if (tok != "<"u8 && tok != "!<"u8) {
+            p.syntaxError(missingˢ);
+        }
+        op = tok;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (@out, err);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (@out, err); }
 
 // A rulesParser parses the depsRules syntax described above.
 partial struct rulesParser {

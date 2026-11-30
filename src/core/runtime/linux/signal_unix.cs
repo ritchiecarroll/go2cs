@@ -1011,47 +1011,42 @@ internal static partial void ensureSigM() {
     maskUpdatedChan = new channel<EmptyStruct>(0);
     disableSigChan = new channel<uint32>(0);
     enableSigChan = new channel<uint32>(0);
-    goǃ([GoFunc("ensureSigM.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            // Signal masks are per-thread, so make sure this goroutine stays on one
-            // thread.
-            LockOSThread();
-            defer(UnlockOSThread, ref ᒐ);
-            // The sigBlocked mask contains the signals not active for os/signal,
-            // initially all signals except the essential. When signal.Notify()/Stop is called,
-            // sigenable/sigdisable in turn notify this thread to update its signal
-            // mask accordingly.
-            ref var sigBlocked = ref heap<sigset>(sigset_all.Clone(), out var ᏑsigBlocked);
-            foreach (var i in range(len(sigtable))) {
-                if (!blockableSig((uint32)i)) {
-                    sigdelset(ref (ᏑsigBlocked).DerefOrNull(), i);
-                }
-            }
-            sigprocmask(_SIG_SETMASK, ᏑsigBlocked, ж<sigset>.NilBoxOfDims(2L));
-            for (;;) {
-                var enableSigChanᴛ1 = enableSigChan;
-                var disableSigChanᴛ1 = disableSigChan;
-                switch (select(ᐸꟷ(enableSigChanᴛ1, ꓸꓸꓸ), ᐸꟷ(disableSigChanᴛ1, ꓸꓸꓸ))) {
-                case 0 when enableSigChanᴛ1.ꟷᐳ(out var sig): {
-                    if (sig > 0) {
-                        sigdelset(ref (ᏑsigBlocked).DerefOrNull(), (nint)sig);
-                    }
-                    break;
-                }
-                case 1 when disableSigChanᴛ1.ꟷᐳ(out var sig): {
-                    if (sig > 0 && blockableSig(sig)) {
-                        sigaddset(ref (ᏑsigBlocked).DerefOrNull(), (nint)sig);
-                    }
-                    break;
-                }}
-                sigprocmask(_SIG_SETMASK, ᏑsigBlocked, ж<sigset>.NilBoxOfDims(2L));
-                maskUpdatedChan.ᐸꟷ(new EmptyStruct());
+    goǃ([GoFunc("ensureSigM.func1")] () => { GoFrame ᒐ = default; try {
+        // Signal masks are per-thread, so make sure this goroutine stays on one
+        // thread.
+        LockOSThread();
+        defer(UnlockOSThread, ref ᒐ);
+        // The sigBlocked mask contains the signals not active for os/signal,
+        // initially all signals except the essential. When signal.Notify()/Stop is called,
+        // sigenable/sigdisable in turn notify this thread to update its signal
+        // mask accordingly.
+        ref var sigBlocked = ref heap<sigset>(sigset_all.Clone(), out var ᏑsigBlocked);
+        foreach (var i in range(len(sigtable))) {
+            if (!blockableSig((uint32)i)) {
+                sigdelset(ref (ᏑsigBlocked).DerefOrNull(), i);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        sigprocmask(_SIG_SETMASK, ᏑsigBlocked, ж<sigset>.NilBoxOfDims(2L));
+        for (;;) {
+            var enableSigChanᴛ1 = enableSigChan;
+            var disableSigChanᴛ1 = disableSigChan;
+            switch (select(ᐸꟷ(enableSigChanᴛ1, ꓸꓸꓸ), ᐸꟷ(disableSigChanᴛ1, ꓸꓸꓸ))) {
+            case 0 when enableSigChanᴛ1.ꟷᐳ(out var sig): {
+                if (sig > 0) {
+                    sigdelset(ref (ᏑsigBlocked).DerefOrNull(), (nint)sig);
+                }
+                break;
+            }
+            case 1 when disableSigChanᴛ1.ꟷᐳ(out var sig): {
+                if (sig > 0 && blockableSig(sig)) {
+                    sigaddset(ref (ᏑsigBlocked).DerefOrNull(), (nint)sig);
+                }
+                break;
+            }}
+            sigprocmask(_SIG_SETMASK, ᏑsigBlocked, ж<sigset>.NilBoxOfDims(2L));
+            maskUpdatedChan.ᐸꟷ(new EmptyStruct());
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

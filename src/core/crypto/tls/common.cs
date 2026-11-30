@@ -922,57 +922,51 @@ internal static time.Duration maxSessionTicketLifetime => /* 7 * 24 * time.Hour 
 // including connections that were originally established on the parent Config.
 // If that is not intended, use [Config.VerifyConnection] instead, or set
 // [Config.SessionTicketsDisabled].
-internal static ж<Config> Clone⁔(/*this*/ ж<Config> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static ж<Config> Clone⁔(/*this*/ ж<Config> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (Ꮡc == nil) {
-            return default;
-        }
-        Ꮡc.Ꮡmutex.RLock();
-        ᒐd1 = true;
-        return Ꮡ(new Config(
-            Rand: c.Rand,
-            Time: c.Time,
-            Certificates: c.Certificates,
-            NameToCertificate: c.NameToCertificate,
-            GetCertificate: c.GetCertificate,
-            GetClientCertificate: c.GetClientCertificate,
-            GetConfigForClient: c.GetConfigForClient,
-            GetEncryptedClientHelloKeys: c.GetEncryptedClientHelloKeys,
-            VerifyPeerCertificate: c.VerifyPeerCertificate,
-            VerifyConnection: c.VerifyConnection,
-            RootCAs: c.RootCAs,
-            NextProtos: c.NextProtos,
-            ServerName: c.ServerName,
-            ClientAuth: c.ClientAuth,
-            ClientCAs: c.ClientCAs,
-            InsecureSkipVerify: c.InsecureSkipVerify,
-            CipherSuites: c.CipherSuites,
-            PreferServerCipherSuites: c.PreferServerCipherSuites,
-            SessionTicketsDisabled: c.SessionTicketsDisabled,
-            SessionTicketKey: c.SessionTicketKey.Clone(),
-            ClientSessionCache: c.ClientSessionCache,
-            UnwrapSession: c.UnwrapSession,
-            WrapSession: c.WrapSession,
-            MinVersion: c.MinVersion,
-            MaxVersion: c.MaxVersion,
-            CurvePreferences: c.CurvePreferences,
-            DynamicRecordSizingDisabled: c.DynamicRecordSizingDisabled,
-            Renegotiation: c.Renegotiation,
-            KeyLogWriter: c.KeyLogWriter,
-            EncryptedClientHelloConfigList: c.EncryptedClientHelloConfigList,
-            EncryptedClientHelloRejectionVerify: c.EncryptedClientHelloRejectionVerify,
-            EncryptedClientHelloKeys: c.EncryptedClientHelloKeys,
-            sessionTicketKeys: c.sessionTicketKeys,
-            autoSessionTicketKeys: c.autoSessionTicketKeys
-        ));
+    if (Ꮡc == nil) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡmutex.RUnlock(); ᒐ.Run(); }
-}
+    Ꮡc.Ꮡmutex.RLock();
+    /* defer c.mutex.RUnlock() */ ᒐd1 = true;
+    return Ꮡ(new Config(
+        Rand: c.Rand,
+        Time: c.Time,
+        Certificates: c.Certificates,
+        NameToCertificate: c.NameToCertificate,
+        GetCertificate: c.GetCertificate,
+        GetClientCertificate: c.GetClientCertificate,
+        GetConfigForClient: c.GetConfigForClient,
+        GetEncryptedClientHelloKeys: c.GetEncryptedClientHelloKeys,
+        VerifyPeerCertificate: c.VerifyPeerCertificate,
+        VerifyConnection: c.VerifyConnection,
+        RootCAs: c.RootCAs,
+        NextProtos: c.NextProtos,
+        ServerName: c.ServerName,
+        ClientAuth: c.ClientAuth,
+        ClientCAs: c.ClientCAs,
+        InsecureSkipVerify: c.InsecureSkipVerify,
+        CipherSuites: c.CipherSuites,
+        PreferServerCipherSuites: c.PreferServerCipherSuites,
+        SessionTicketsDisabled: c.SessionTicketsDisabled,
+        SessionTicketKey: c.SessionTicketKey.Clone(),
+        ClientSessionCache: c.ClientSessionCache,
+        UnwrapSession: c.UnwrapSession,
+        WrapSession: c.WrapSession,
+        MinVersion: c.MinVersion,
+        MaxVersion: c.MaxVersion,
+        CurvePreferences: c.CurvePreferences,
+        DynamicRecordSizingDisabled: c.DynamicRecordSizingDisabled,
+        Renegotiation: c.Renegotiation,
+        KeyLogWriter: c.KeyLogWriter,
+        EncryptedClientHelloConfigList: c.EncryptedClientHelloConfigList,
+        EncryptedClientHelloRejectionVerify: c.EncryptedClientHelloRejectionVerify,
+        EncryptedClientHelloKeys: c.EncryptedClientHelloKeys,
+        sessionTicketKeys: c.sessionTicketKeys,
+        autoSessionTicketKeys: c.autoSessionTicketKeys
+    ));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡmutex.RUnlock(); ᒐ.Run(); } }
 
 // deprecatedSessionTicketKey is set as the prefix of SessionTicketKey if it was
 // randomized for backwards compatibility but is not in use.
@@ -980,40 +974,33 @@ internal static slice<byte> deprecatedSessionTicketKey = slice<byte>("DEPRECATED
 
 // initLegacySessionTicketKeyRLocked ensures the legacy SessionTicketKey field is
 // randomized if empty, and that sessionTicketKeys is populated from it otherwise.
-internal static void initLegacySessionTicketKeyRLocked⁔(/*this*/ ж<Config> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void initLegacySessionTicketKeyRLocked⁔(/*this*/ ж<Config> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        // Don't write if SessionTicketKey is already defined as our deprecated string,
-        // or if it is defined by the user but sessionTicketKeys is already set.
-        if (c.SessionTicketKey != new byte[]{}.array(32) && (bytes.HasPrefix(c.SessionTicketKey[..], deprecatedSessionTicketKey) || len(c.sessionTicketKeys) > 0)) {
-            return;
-        }
-
-        // We need to write some data, so get an exclusive lock and re-check any conditions.
-        Ꮡc.Ꮡmutex.RUnlock();
-        ᒐd1 = true;
-        Ꮡc.Ꮡmutex.Lock();
-        ᒐd2 = true;
-        if (c.SessionTicketKey == new byte[]{}.array(32)) {
-            var (_, err) = io.ReadFull(c.rand(), c.SessionTicketKey[..]); if (err != nil) {
-                throw panic(fmt.Sprintf("tls: unable to generate random session ticket key: %v"u8, err));
-            }
-            // Write the deprecated prefix at the beginning so we know we created
-            // it. This key with the DEPRECATED prefix isn't used as an actual
-            // session ticket key, and is only randomized in case the application
-            // reuses it for some reason.
-            copy(c.SessionTicketKey[..], deprecatedSessionTicketKey);
-        } else if (!bytes.HasPrefix(c.SessionTicketKey[..], deprecatedSessionTicketKey) && len(c.sessionTicketKeys) == 0) {
-            c.sessionTicketKeys = slice<ticketKey>([c.ticketKeyFromBytes(c.SessionTicketKey)]);
-        }
+    // Don't write if SessionTicketKey is already defined as our deprecated string,
+    // or if it is defined by the user but sessionTicketKeys is already set.
+    if (c.SessionTicketKey != new byte[]{}.array(32) && (bytes.HasPrefix(c.SessionTicketKey[..], deprecatedSessionTicketKey) || len(c.sessionTicketKeys) > 0)) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd2) Ꮡc.Ꮡmutex.Unlock(); if (ᒐd1) Ꮡc.Ꮡmutex.RLock(); ᒐ.Run(); }
-}
+
+    // We need to write some data, so get an exclusive lock and re-check any conditions.
+    Ꮡc.Ꮡmutex.RUnlock();
+    /* defer c.mutex.RLock() */ ᒐd1 = true;
+    Ꮡc.Ꮡmutex.Lock();
+    /* defer c.mutex.Unlock() */ ᒐd2 = true;
+    if (c.SessionTicketKey == new byte[]{}.array(32)) {
+        var (_, err) = io.ReadFull(c.rand(), c.SessionTicketKey[..]); if (err != nil) {
+            throw panic(fmt.Sprintf("tls: unable to generate random session ticket key: %v"u8, err));
+        }
+        // Write the deprecated prefix at the beginning so we know we created
+        // it. This key with the DEPRECATED prefix isn't used as an actual
+        // session ticket key, and is only randomized in case the application
+        // reuses it for some reason.
+        copy(c.SessionTicketKey[..], deprecatedSessionTicketKey);
+    } else if (!bytes.HasPrefix(c.SessionTicketKey[..], deprecatedSessionTicketKey) && len(c.sessionTicketKeys) == 0) {
+        c.sessionTicketKeys = slice<ticketKey>([c.ticketKeyFromBytes(c.SessionTicketKey)]);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd2) Ꮡc.Ꮡmutex.Unlock(); if (ᒐd1) Ꮡc.Ꮡmutex.RLock(); ᒐ.Run(); } }
 
 // ticketKeys returns the ticketKeys for this connection.
 // If configForClient has explicitly set keys, those will
@@ -1024,74 +1011,66 @@ internal static void initLegacySessionTicketKeyRLocked⁔(/*this*/ ж<Config> �
 // encrypting tickets (ie. the first ticketKey in c.sessionTicketKeys)
 // is not fresh, then a new session ticket key will be
 // created and prepended to c.sessionTicketKeys.
-internal static slice<ticketKey> ticketKeys⁔(/*this*/ ж<Config> Ꮡc, ж<Config> ᏑconfigForClient) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    bool ᒐd3 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var configForClient = ref ᏑconfigForClient.DerefOrNull();
+internal static slice<ticketKey> ticketKeys⁔(/*this*/ ж<Config> Ꮡc, ж<Config> ᏑconfigForClient) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; bool ᒐd3 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var configForClient = ref ᏑconfigForClient.DerefOrNull();
 
-        // If the ConfigForClient callback returned a Config with explicitly set
-        // keys, use those, otherwise just use the original Config.
-        if (ᏑconfigForClient != nil) {
-            ᏑconfigForClient.Ꮡmutex.RLock();
-            if (configForClient.SessionTicketsDisabled) {
-                ᏑconfigForClient.Ꮡmutex.RUnlock();
-                return default;
-            }
-            ᏑconfigForClient.initLegacySessionTicketKeyRLocked();
-            if (len(configForClient.sessionTicketKeys) != 0) {
-                var ret = configForClient.sessionTicketKeys;
-                ᏑconfigForClient.Ꮡmutex.RUnlock();
-                return ret;
-            }
+    // If the ConfigForClient callback returned a Config with explicitly set
+    // keys, use those, otherwise just use the original Config.
+    if (ᏑconfigForClient != nil) {
+        ᏑconfigForClient.Ꮡmutex.RLock();
+        if (configForClient.SessionTicketsDisabled) {
             ᏑconfigForClient.Ꮡmutex.RUnlock();
-        }
-
-        Ꮡc.Ꮡmutex.RLock();
-        ᒐd1 = true;
-        if (c.SessionTicketsDisabled) {
             return default;
         }
-        Ꮡc.initLegacySessionTicketKeyRLocked();
-        if (len(c.sessionTicketKeys) != 0) {
-            return c.sessionTicketKeys;
+        ᏑconfigForClient.initLegacySessionTicketKeyRLocked();
+        if (len(configForClient.sessionTicketKeys) != 0) {
+            var ret = configForClient.sessionTicketKeys;
+            ᏑconfigForClient.Ꮡmutex.RUnlock();
+            return ret;
         }
-        // Fast path for the common case where the key is fresh enough.
-        if (len(c.autoSessionTicketKeys) > 0 && c.time().Sub(c.autoSessionTicketKeys[0].created) < ticketKeyRotation) {
-            return c.autoSessionTicketKeys;
-        }
+        ᏑconfigForClient.Ꮡmutex.RUnlock();
+    }
 
-        // autoSessionTicketKeys are managed by auto-rotation.
-        Ꮡc.Ꮡmutex.RUnlock();
-        ᒐd2 = true;
-        Ꮡc.Ꮡmutex.Lock();
-        ᒐd3 = true;
-        // Re-check the condition in case it changed since obtaining the new lock.
-        if (len(c.autoSessionTicketKeys) == 0 || c.time().Sub(c.autoSessionTicketKeys[0].created) >= ticketKeyRotation) {
-            array<byte> newKey = new(32);
-            var (_, err) = io.ReadFull(c.rand(), newKey[..]); if (err != nil) {
-                throw panic(fmt.Sprintf("unable to generate random session ticket key: %v"u8, err));
-            }
-            var valid = new slice<ticketKey>(0, () => new(), len(c.autoSessionTicketKeys) + 1);
-            valid = append(valid, c.ticketKeyFromBytes(newKey));
-            foreach (var (_, vᴛ1) in range(c.autoSessionTicketKeys)) {
-                var k = vᴛ1.ΔClone();
-
-                // While rotating the current key, also remove any expired ones.
-                if (c.time().Sub(k.created) < ticketKeyLifetime) {
-                    valid = append(valid, k.ΔClone());
-                }
-            }
-            c.autoSessionTicketKeys = valid;
-        }
+    Ꮡc.Ꮡmutex.RLock();
+    /* defer c.mutex.RUnlock() */ ᒐd1 = true;
+    if (c.SessionTicketsDisabled) {
+        return default;
+    }
+    Ꮡc.initLegacySessionTicketKeyRLocked();
+    if (len(c.sessionTicketKeys) != 0) {
+        return c.sessionTicketKeys;
+    }
+    // Fast path for the common case where the key is fresh enough.
+    if (len(c.autoSessionTicketKeys) > 0 && c.time().Sub(c.autoSessionTicketKeys[0].created) < ticketKeyRotation) {
         return c.autoSessionTicketKeys;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd3) Ꮡc.Ꮡmutex.Unlock(); if (ᒐd2) Ꮡc.Ꮡmutex.RLock(); if (ᒐd1) Ꮡc.Ꮡmutex.RUnlock(); ᒐ.Run(); }
-}
+
+    // autoSessionTicketKeys are managed by auto-rotation.
+    Ꮡc.Ꮡmutex.RUnlock();
+    /* defer c.mutex.RLock() */ ᒐd2 = true;
+    Ꮡc.Ꮡmutex.Lock();
+    /* defer c.mutex.Unlock() */ ᒐd3 = true;
+    // Re-check the condition in case it changed since obtaining the new lock.
+    if (len(c.autoSessionTicketKeys) == 0 || c.time().Sub(c.autoSessionTicketKeys[0].created) >= ticketKeyRotation) {
+        array<byte> newKey = new(32);
+        var (_, err) = io.ReadFull(c.rand(), newKey[..]); if (err != nil) {
+            throw panic(fmt.Sprintf("unable to generate random session ticket key: %v"u8, err));
+        }
+        var valid = new slice<ticketKey>(0, () => new(), len(c.autoSessionTicketKeys) + 1);
+        valid = append(valid, c.ticketKeyFromBytes(newKey));
+        foreach (var (_, vᴛ1) in range(c.autoSessionTicketKeys)) {
+            var k = vᴛ1.ΔClone();
+
+            // While rotating the current key, also remove any expired ones.
+            if (c.time().Sub(k.created) < ticketKeyLifetime) {
+                valid = append(valid, k.ΔClone());
+            }
+        }
+        c.autoSessionTicketKeys = valid;
+    }
+    return c.autoSessionTicketKeys;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd3) Ꮡc.Ꮡmutex.Unlock(); if (ᒐd2) Ꮡc.Ꮡmutex.RLock(); if (ᒐd1) Ꮡc.Ꮡmutex.RUnlock(); ᒐ.Run(); } }
 
 // SetSessionTicketKeys updates the session ticket keys for a server.
 //
@@ -1700,66 +1679,54 @@ public static ClientSessionCache NewLRUClientSessionCache(nint capacity) {
 
 // Put adds the provided (sessionKey, cs) pair to the cache. If cs is nil, the entry
 // corresponding to sessionKey is removed from the cache instead.
-internal static void Put⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey, ж<ClientSessionState> cs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void Put⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey, ж<ClientSessionState> cs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        Ꮡc.of(lruSessionCache.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡc.of(lruSessionCache.ᏑMutex).Lock();
+    /* defer c.Unlock() */ ᒐd1 = true;
 
-        var (elemΔ1, ok) = c.m[sessionKey, ꟷ]; if (ok) {
-            if (cs == nil) {
-                c.q.Remove(elemΔ1);
-                delete(c.m, sessionKey);
-            } else {
-                var entryΔ1 = (~elemΔ1).Value._<ж<lruSessionCacheEntry>>();
-                entryΔ1.state = cs;
-                c.q.MoveToFront(elemΔ1);
-            }
-            return;
+    var (elemΔ1, ok) = c.m[sessionKey, ꟷ]; if (ok) {
+        if (cs == nil) {
+            c.q.Remove(elemΔ1);
+            delete(c.m, sessionKey);
+        } else {
+            var entryΔ1 = (~elemΔ1).Value._<ж<lruSessionCacheEntry>>();
+            entryΔ1.state = cs;
+            c.q.MoveToFront(elemΔ1);
         }
-
-        if (c.q.Len() < c.capacity) {
-            var entryΔ2 = Ꮡ(new lruSessionCacheEntry(sessionKey, cs));
-            var evalᴛ1 = c.q.PushFront(entryΔ2.OrTypedNil());
-            c.m[sessionKey] = evalᴛ1;
-            return;
-        }
-
-        var elem = c.q.Back();
-        var entry = (~elem).Value._<ж<lruSessionCacheEntry>>();
-        delete(c.m, entry.sessionKey);
-        entry.sessionKey = sessionKey;
-        entry.state = cs;
-        c.q.MoveToFront(elem);
-        c.m[sessionKey] = elem;
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡc.of(lruSessionCache.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+
+    if (c.q.Len() < c.capacity) {
+        var entryΔ2 = Ꮡ(new lruSessionCacheEntry(sessionKey, cs));
+        var evalᴛ1 = c.q.PushFront(entryΔ2.OrTypedNil());
+        c.m[sessionKey] = evalᴛ1;
+        return;
+    }
+
+    var elem = c.q.Back();
+    var entry = (~elem).Value._<ж<lruSessionCacheEntry>>();
+    delete(c.m, entry.sessionKey);
+    entry.sessionKey = sessionKey;
+    entry.state = cs;
+    c.q.MoveToFront(elem);
+    c.m[sessionKey] = elem;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡc.of(lruSessionCache.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // Get returns the [ClientSessionState] value associated with a given key. It
 // returns (nil, false) if no value is found.
-internal static (ж<ClientSessionState>, bool) Get⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (ж<ClientSessionState>, bool) Get⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        Ꮡc.of(lruSessionCache.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡc.of(lruSessionCache.ᏑMutex).Lock();
+    /* defer c.Unlock() */ ᒐd1 = true;
 
-        var (elem, ok) = c.m[sessionKey, ꟷ]; if (ok) {
-            c.q.MoveToFront(elem);
-            return ((~elem).Value._<ж<lruSessionCacheEntry>>().state, true);
-        }
-        return (default, false);
+    var (elem, ok) = c.m[sessionKey, ꟷ]; if (ok) {
+        c.q.MoveToFront(elem);
+        return ((~elem).Value._<ж<lruSessionCacheEntry>>().state, true);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.of(lruSessionCache.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    return (default, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.of(lruSessionCache.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 internal static readonly ж<Config> ᏑemptyConfig = new StaticBox<Config>(new Config());
 internal static ref Config emptyConfig => ref ((StaticBox<Config>)ᏑemptyConfig).ValueSlot;

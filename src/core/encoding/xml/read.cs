@@ -209,36 +209,31 @@ internal static @string receiverType(any val) {
 
 // unmarshalInterface unmarshals a single XML element into val.
 // start is the opening tag of the element.
-internal static error unmarshalInterface⁔(/*this*/ ж<Decoder> Ꮡd, Unmarshaler val, ж<StartElement> Ꮡstart) {
-    GoFrame ᒐ = default;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
-        ref var start = ref Ꮡstart.DerefOrNull();
+internal static error unmarshalInterface⁔(/*this*/ ж<Decoder> Ꮡd, Unmarshaler val, ж<StartElement> Ꮡstart) { GoFrame ᒐ = default; try {
+    ref var d = ref Ꮡd.DerefOrNull();
+    ref var start = ref Ꮡstart.DerefOrNull();
 
-        // Record that decoder must stop at end tag corresponding to start.
-        d.pushEOF();
+    // Record that decoder must stop at end tag corresponding to start.
+    d.pushEOF();
 
-        var savedInUnmarshalXML = d.inUnmarshalXML;
-        d.inUnmarshalXML = true;
-        defer([GoFunc("(*Decoder).unmarshalInterface.func1")] () => {
-            Ꮡd.Value.inUnmarshalXML = savedInUnmarshalXML;
-        }, ref ᒐ);
+    var savedInUnmarshalXML = d.inUnmarshalXML;
+    d.inUnmarshalXML = true;
+    defer([GoFunc("(*Decoder).unmarshalInterface.func1")] () => {
+        Ꮡd.Value.inUnmarshalXML = savedInUnmarshalXML;
+    }, ref ᒐ);
 
-        var err = val.UnmarshalXML(Ꮡd, start);
-        if (err != nil) {
-            d.popEOF();
-            return err;
-        }
-
-        if (!d.popEOF()) {
-            return fmt.Errorf("xml: %s.UnmarshalXML did not consume entire <%s> element"u8, receiverType(val), start.Name.Local);
-        }
-
-        return default;
+    var err = val.UnmarshalXML(Ꮡd, start);
+    if (err != nil) {
+        d.popEOF();
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (!d.popEOF()) {
+        return fmt.Errorf("xml: %s.UnmarshalXML did not consume entire <%s> element"u8, receiverType(val), start.Name.Local);
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // unmarshalTextInterface unmarshals a single XML element into val.
 // The chardata contained in the element (but not its children)

@@ -29,58 +29,49 @@ internal static UntypedInt maxSpliceSize => /* 1 << 20 */ 1048576;
 //
 // Splice gets a pipe buffer from the pool or creates a new one if needed, to serve as a buffer for the data transfer.
 // src and dst must both be stream-oriented sockets.
-public static (int64 written, bool handled, error err) Splice(ж<FD> dst, ж<FD> src, int64 remain) {
-    int64 written = default;
-    bool handled = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        (var p, err) = getPipe();
-        if (err != nil) {
-            (written, handled, err) = (0, false, err); goto ᒐdone;
-        }
-        defer(putPipe, p, ref ᒐ);
-        nint inPipe = default;
-        nint n = default;
-        while (err == nil && remain > 0) {
-            nint max = maxSpliceSize;
-            if ((int64)max > remain) {
-                max = (nint)remain;
-            }
-            (inPipe, err) = spliceDrain(p.wfd, src, max);
-            // The operation is considered handled if splice returns no
-            // error, or an error other than EINVAL. An EINVAL means the
-            // kernel does not support splice for the socket type of src.
-            // The failed syscall does not consume any data so it is safe
-            // to fall back to a generic copy.
-            //
-            // spliceDrain should never return EAGAIN, so if err != nil,
-            // Splice cannot continue.
-            //
-            // If inPipe == 0 && err == nil, src is at EOF, and the
-            // transfer is complete.
-            handled = handled || (!AreEqual(err, Δsyscall.EINVAL));
-            if (err != nil || inPipe == 0) {
-                break;
-            }
-            p.data += inPipe;
-
-            (n, err) = splicePump(dst, p.rfd, inPipe);
-            if (n > 0) {
-                written += (int64)n;
-                remain -= (int64)n;
-                p.data -= n;
-            }
-        }
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        (written, handled, err) = (written, true, default);
+public static (int64 written, bool handled, error err) Splice(ж<FD> dst, ж<FD> src, int64 remain) { int64 written = default; bool handled = default; error err = default; GoFrame ᒐ = default; try {
+    (var p, err) = getPipe();
+    if (err != nil) {
+        (written, handled, err) = (0, false, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (written, handled, err);
-}
+    defer(putPipe, p, ref ᒐ);
+    nint inPipe = default;
+    nint n = default;
+    while (err == nil && remain > 0) {
+        nint max = maxSpliceSize;
+        if ((int64)max > remain) {
+            max = (nint)remain;
+        }
+        (inPipe, err) = spliceDrain(p.wfd, src, max);
+        // The operation is considered handled if splice returns no
+        // error, or an error other than EINVAL. An EINVAL means the
+        // kernel does not support splice for the socket type of src.
+        // The failed syscall does not consume any data so it is safe
+        // to fall back to a generic copy.
+        //
+        // spliceDrain should never return EAGAIN, so if err != nil,
+        // Splice cannot continue.
+        //
+        // If inPipe == 0 && err == nil, src is at EOF, and the
+        // transfer is complete.
+        handled = handled || (!AreEqual(err, Δsyscall.EINVAL));
+        if (err != nil || inPipe == 0) {
+            break;
+        }
+        p.data += inPipe;
+
+        (n, err) = splicePump(dst, p.rfd, inPipe);
+        if (n > 0) {
+            written += (int64)n;
+            remain -= (int64)n;
+            p.data -= n;
+        }
+    }
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    (written, handled, err) = (written, true, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (written, handled, err); }
 
 // spliceDrain moves data from a socket to a pipe.
 //
@@ -92,44 +83,39 @@ public static (int64 written, bool handled, error err) Splice(ж<FD> dst, ж<FD>
 // ready for reading.
 //
 // If spliceDrain returns (0, nil), src is at EOF.
-internal static (nint, error) spliceDrain(nint pipefd, ж<FD> Ꮡsock, nint max) {
-    GoFrame ᒐ = default;
-    try {
-        ref var sock = ref Ꮡsock.DerefOrNull();
+internal static (nint, error) spliceDrain(nint pipefd, ж<FD> Ꮡsock, nint max) { GoFrame ᒐ = default; try {
+    ref var sock = ref Ꮡsock.DerefOrNull();
 
-        {
-            var err = Ꮡsock.readLock(); if (err != nil) {
-                return (0, err);
-            }
+    {
+        var err = Ꮡsock.readLock(); if (err != nil) {
+            return (0, err);
         }
-        defer(Ꮡsock.readUnlock, ref ᒐ);
-        {
-            var err = sock.pd.prepareRead(sock.isFile); if (err != nil) {
-                return (0, err);
-            }
+    }
+    defer(Ꮡsock.readUnlock, ref ᒐ);
+    {
+        var err = sock.pd.prepareRead(sock.isFile); if (err != nil) {
+            return (0, err);
         }
-        for (;;) {
-            // In theory calling splice(2) with SPLICE_F_NONBLOCK could end up an infinite loop here,
-            // because it could return EAGAIN ceaselessly when the write end of the pipe is full,
-            // but this shouldn't be a concern here, since the pipe buffer must be sufficient for
-            // this data transmission on the basis of the workflow in Splice.
-            var (n, err) = splice(pipefd, sock.Sysfd, max, spliceNonblock);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (!AreEqual(err, Δsyscall.EAGAIN)) {
-                return (n, err);
-            }
-            if (sock.pd.pollable()) {
-                var errΔ1 = sock.pd.waitRead(sock.isFile); if (errΔ1 != nil) {
-                    return (n, errΔ1);
-                }
+    }
+    for (;;) {
+        // In theory calling splice(2) with SPLICE_F_NONBLOCK could end up an infinite loop here,
+        // because it could return EAGAIN ceaselessly when the write end of the pipe is full,
+        // but this shouldn't be a concern here, since the pipe buffer must be sufficient for
+        // this data transmission on the basis of the workflow in Splice.
+        var (n, err) = splice(pipefd, sock.Sysfd, max, spliceNonblock);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (!AreEqual(err, Δsyscall.EAGAIN)) {
+            return (n, err);
+        }
+        if (sock.pd.pollable()) {
+            var errΔ1 = sock.pd.waitRead(sock.isFile); if (errΔ1 != nil) {
+                return (n, errΔ1);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // splicePump moves all the buffered data from a pipe to a socket.
 //
@@ -144,53 +130,48 @@ internal static (nint, error) spliceDrain(nint pipefd, ж<FD> Ꮡsock, nint max)
 // splice(2), it loops over the buffered data until it has written
 // all of it to the socket. This behavior is similar to the Write
 // step of an io.Copy in userspace.
-internal static (nint, error) splicePump(ж<FD> Ꮡsock, nint pipefd, nint inPipe) {
-    GoFrame ᒐ = default;
-    try {
-        ref var sock = ref Ꮡsock.DerefOrNull();
+internal static (nint, error) splicePump(ж<FD> Ꮡsock, nint pipefd, nint inPipe) { GoFrame ᒐ = default; try {
+    ref var sock = ref Ꮡsock.DerefOrNull();
 
-        {
-            var err = Ꮡsock.writeLock(); if (err != nil) {
-                return (0, err);
-            }
+    {
+        var err = Ꮡsock.writeLock(); if (err != nil) {
+            return (0, err);
         }
-        defer(Ꮡsock.writeUnlock, ref ᒐ);
-        {
-            var err = sock.pd.prepareWrite(sock.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        nint written = 0;
-        while (inPipe > 0) {
-            // In theory calling splice(2) with SPLICE_F_NONBLOCK could end up an infinite loop here,
-            // because it could return EAGAIN ceaselessly when the read end of the pipe is empty,
-            // but this shouldn't be a concern here, since the pipe buffer must contain inPipe size of
-            // data on the basis of the workflow in Splice.
-            var (n, err) = splice(sock.Sysfd, pipefd, inPipe, spliceNonblock);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            // Here, the condition n == 0 && err == nil should never be
-            // observed, since Splice controls the write side of the pipe.
-            if (n > 0) {
-                inPipe -= n;
-                written += n;
-                continue;
-            }
-            if (!AreEqual(err, Δsyscall.EAGAIN)) {
-                return (written, err);
-            }
-            if (sock.pd.pollable()) {
-                var errΔ1 = sock.pd.waitWrite(sock.isFile); if (errΔ1 != nil) {
-                    return (written, errΔ1);
-                }
-            }
-        }
-        return (written, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡsock.writeUnlock, ref ᒐ);
+    {
+        var err = sock.pd.prepareWrite(sock.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    nint written = 0;
+    while (inPipe > 0) {
+        // In theory calling splice(2) with SPLICE_F_NONBLOCK could end up an infinite loop here,
+        // because it could return EAGAIN ceaselessly when the read end of the pipe is empty,
+        // but this shouldn't be a concern here, since the pipe buffer must contain inPipe size of
+        // data on the basis of the workflow in Splice.
+        var (n, err) = splice(sock.Sysfd, pipefd, inPipe, spliceNonblock);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        // Here, the condition n == 0 && err == nil should never be
+        // observed, since Splice controls the write side of the pipe.
+        if (n > 0) {
+            inPipe -= n;
+            written += n;
+            continue;
+        }
+        if (!AreEqual(err, Δsyscall.EAGAIN)) {
+            return (written, err);
+        }
+        if (sock.pd.pollable()) {
+            var errΔ1 = sock.pd.waitWrite(sock.isFile); if (errΔ1 != nil) {
+                return (written, errΔ1);
+            }
+        }
+    }
+    return (written, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // splice wraps the splice system call. Since the current implementation
 // only uses splice on sockets and pipes, the offset arguments are unused.

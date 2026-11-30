@@ -105,60 +105,52 @@ internal static bool Enabled⁔(/*this*/ ref FlightRecorder fr) { return fr.enab
 // Only one goroutine may execute WriteTo at a time.
 // An error is returned upon failure to write to w, if another WriteTo call is already in-progress,
 // or if the flight recorder is inactive.
-internal static (int64 n, error err) WriteTo⁔(/*this*/ ж<FlightRecorder> Ꮡfr, io.Writer w) {
-    int64 n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var fr = ref Ꮡfr.DerefOrNull();
+internal static (int64 n, error err) WriteTo⁔(/*this*/ ж<FlightRecorder> Ꮡfr, io.Writer w) { int64 n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var fr = ref Ꮡfr.DerefOrNull();
 
-        if (!fr.enabled) {
-            (n, err) = (0, fmt.Errorf("cannot snapshot a disabled flight recorder"u8)); goto ᒐdone;
-        }
-        if (!fr.writing.TryLock()) {
-            // Indicates that a call to WriteTo was made while one was already in progress.
-            // If the caller of WriteTo sees this error, they should use the result from the other call to WriteTo.
-            (n, err) = (0, fmt.Errorf("call to WriteTo for trace.FlightRecorder already in progress"u8)); goto ᒐdone;
-        }
-        defer(Ꮡfr.Ꮡwriting.Unlock, ref ᒐ);
+    if (!fr.enabled) {
+        (n, err) = (0, fmt.Errorf("cannot snapshot a disabled flight recorder"u8)); goto ᒐdone;
+    }
+    if (!fr.writing.TryLock()) {
+        // Indicates that a call to WriteTo was made while one was already in progress.
+        // If the caller of WriteTo sees this error, they should use the result from the other call to WriteTo.
+        (n, err) = (0, fmt.Errorf("call to WriteTo for trace.FlightRecorder already in progress"u8)); goto ᒐdone;
+    }
+    defer(Ꮡfr.Ꮡwriting.Unlock, ref ᒐ);
 
-        // Force a global buffer flush.
-        runtime_traceAdvance(false);
+    // Force a global buffer flush.
+    runtime_traceAdvance(false);
 
-        // Now that everything has been flushed and written, grab whatever we have.
-        //
-        // N.B. traceAdvance blocks until the tracer goroutine has actually written everything
-        // out, which means the generation we just flushed must have been already been observed
-        // by the recorder goroutine. Because we flushed twice, the first flush is guaranteed to
-        // have been both completed *and* processed by the recorder goroutine.
-        fr.ringMu.Lock();
-        var gens = fr.ring;
-        fr.ringMu.Unlock();
+    // Now that everything has been flushed and written, grab whatever we have.
+    //
+    // N.B. traceAdvance blocks until the tracer goroutine has actually written everything
+    // out, which means the generation we just flushed must have been already been observed
+    // by the recorder goroutine. Because we flushed twice, the first flush is guaranteed to
+    // have been both completed *and* processed by the recorder goroutine.
+    fr.ringMu.Lock();
+    var gens = fr.ring;
+    fr.ringMu.Unlock();
 
-        // Write the header.
-        (var nw, err) = w.Write(fr.header[..]);
-        if (err != nil) {
-            (n, err) = ((int64)nw, err); goto ᒐdone;
-        }
-        n += (int64)nw;
+    // Write the header.
+    (var nw, err) = w.Write(fr.header[..]);
+    if (err != nil) {
+        (n, err) = ((int64)nw, err); goto ᒐdone;
+    }
+    n += (int64)nw;
 
-        // Write all the data.
-        foreach (var (_, gen) in range(gens)) {
-            foreach (var (_, data) in range(gen.batches)) {
-                // Write batch data.
-                (nw, err) = w.Write(data);
-                n += (int64)nw;
-                if (err != nil) {
-                    goto ᒐdone;
-                }
+    // Write all the data.
+    foreach (var (_, gen) in range(gens)) {
+        foreach (var (_, data) in range(gen.batches)) {
+            // Write batch data.
+            (nw, err) = w.Write(data);
+            n += (int64)nw;
+            if (err != nil) {
+                goto ᒐdone;
             }
         }
-        (n, err) = (n, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    (n, err) = (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 partial struct FlightRecorderConfig {
     // MinAge is a lower bound on the age of an event in the flight recorder's window.

@@ -66,7 +66,7 @@ using static go.@internal.testenv_package;
 [assembly: GoPositionMap("internal/testenv/opt.go", "opt.cs", "AAgUkg==")]
 [assembly: GoPositionMap("internal/testenv/testenv.go", "testenv.cs", "ACpGAAUWAAkC6qLKprbcgoKUgoKCgpSCgpSCpgAIEoKCgoKClIKClIKmrLKCgpSCgrqkqqKCgr6ypJSqooKCAAMQwoKCgsqClKaS3AAOHoKCpoKCgpSmgoKmgoKCgpSUlIKCgoKUAAUa8oKCgpSClOiSgpSmnKKkgsyirLKCgpSCgrqSpoKCgpSCgoKClIKClKiSgoK8ogAOIrKClIKCgpS+soKCvrKCgrqSgqqigoKCusiqooKCuJSCgoIACAiCgoK6kqSUrsKCguqSgoIADxQACAKUgoKCppSSgoKCgqaAgICwgoKUgoKUgpSQpoCCzKKssoKU", "492-503:1")]
 [assembly: GoPositionMap("internal/testenv/testenv_notunix.go", "testenv_notunix.cs", "AA8ilII=")]
-[assembly: GoPositionMap("internal/testenv/testenv_windows.go", "testenv_windows.cs", "AA8eooKClJSClKSklA==")]
+[assembly: GoPositionMap("internal/testenv/testenv_windows.go", "testenv_windows.cs", "AA8egoKClJSClKSklA==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

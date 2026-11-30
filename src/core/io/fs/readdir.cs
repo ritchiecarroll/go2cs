@@ -30,32 +30,27 @@ private static readonly @string notImplementedˢᵇ = "not implemented"u8;
 // If fs implements [ReadDirFS], ReadDir calls fs.ReadDir.
 // Otherwise ReadDir calls fs.Open and uses ReadDir and Close
 // on the returned file.
-public static (slice<DirEntry>, error) ReadDir(FS fsys, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (fsysΔ1, okΔ1) = fsys._<ReadDirFS>(ᐧ); if (okΔ1) {
-            return fsysΔ1.ReadDir(name);
-        }
-
-        var (@file, err) = fsys.Open(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fileʗ1 = @file;
-        defer(() => fileʗ1.Close(), ref ᒐ);
-
-        var (dir, ok) = @file._<ReadDirFile>(ᐧ);
-        if (!ok) {
-            return (default, new PathErrorжerror(Ꮡ(new PathError(Op: "readdir", Path: name, Err: errors.New(notImplementedˢ)))));
-        }
-
-        (var list, err) = dir.ReadDir(-1);
-        slices.SortFunc(list, [GoFunc("ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
-        return (list, err);
+public static (slice<DirEntry>, error) ReadDir(FS fsys, @string name) { GoFrame ᒐ = default; try {
+    var (fsysΔ1, okΔ1) = fsys._<ReadDirFS>(ᐧ); if (okΔ1) {
+        return fsysΔ1.ReadDir(name);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var (@file, err) = fsys.Open(name);
+    if (err != nil) {
+        return (default, err);
+    }
+    var fileʗ1 = @file;
+    defer(() => fileʗ1.Close(), ref ᒐ);
+
+    var (dir, ok) = @file._<ReadDirFile>(ᐧ);
+    if (!ok) {
+        return (default, new PathErrorжerror(Ꮡ(new PathError(Op: "readdir", Path: name, Err: errors.New(notImplementedˢ)))));
+    }
+
+    (var list, err) = dir.ReadDir(-1);
+    slices.SortFunc(list, [GoFunc("ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
+    return (list, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // dirInfo is a DirEntry based on a FileInfo.
 partial struct dirInfo {

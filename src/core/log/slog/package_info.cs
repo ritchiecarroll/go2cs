@@ -81,14 +81,14 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("log/slog/attr.go", "attr.cs", "ABEkkqiSqqKokqiSqJKqoqiSAAIUAAkCAAIQ8qaCmIKClKqiqJKmgqqi")]
-[assembly: GoPositionMap("log/slog/handler.go", "handler.cs", "AGDIAYLcgqwACAKCgoKCgoKC1oKmggBLmAGUAA0cooKClKbmgpSUgoKCgoKCuIKCgqamlNaCgoKq8oKCgqaCgpSCgoKCgpS4goKCgpSmgoKClJSCgoKClJSCgpSCgoLWxIKCgpKC3IKCyoKCgoKCgpSUgoKmlIKmupKClAAOHoKCxqLugoKUpoKClIKClKaCggAGEqKCgoKUgqaCupKClKSCgryigoKCpqzSgoKCgqaUpoKmgoKClIKUuIKUypSClIKClIK4gpSmgqaCgoKUlIKUlKiSgpSCgoK0grSkpoKCgpKmgqQACArCktyCgrjIgoKUlIK0pKKClMiKwoKCgoLKyIKCgg==", "350-355:1;586-601:1", "", "213=Clip/1/2/3,Clip/2/2/5;427=New/1/1/5", "", "635:66,636:13")]
-[assembly: GoPositionMap("log/slog/json_handler.go", "json_handler.cs", "ABw80oKUAAkYoqqipoIAAj4AHgLosqaUgpKmopS01AAICoCS1ubUtIKCgIKU1qQACBKUpoKCuMKClJKClIKmgqaCggANENKAkoCkgoKCgoKUgpSClLS0tMaCgqSCgpSCgoKUgoKCAAgSgoKUgoKCgpSUgpQADRo=", "159-167:1;184-184:1;185-185:2", "", "", "", "209:57,211:13")]
-[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0ubSgoK4goKCgoKCpqS0tLS0lILqkAAKGJKokqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "147:54,148:13")]
+[assembly: GoPositionMap("log/slog/handler.go", "handler.cs", "AGDIAYLcgqzigoKCgoKCgqaCpoIAS5gBlAANHKKCgpSmxoKUlIKCgoKCgriCgoKmppSmgoKCqtKCgoKmgoKUgoKCgoKUuIKCgoKUpoKCgpSUgoKCgpSUgoKUgoKCpsSCgoKSgtyCgsqCgoKCgoKUlIKCppSCprqSgpQADh6Cgsai7oKClKaCgpSCgpSmgoIABhKigoKClIKmgrqSgpSkgoK8ooKCgqas0oKCgoKmlKaCpoKCgpSClLiClMqUgpSCgpSCuIKUpoKmgoKClJSClJSokoKUgoKCtIK0pKaCgoKSpoKkAAgKopLcgoK4yIKClJSClJSigpTIisKCgoKCysiCgoI=", "350-355:1;586-601:1", "", "208=Clip/1/2/3,Clip/2/2/5;412=New/1/1/5", "", "618:62,619:9")]
+[assembly: GoPositionMap("log/slog/json_handler.go", "json_handler.cs", "ABw80oKUAAkYoqqipoIAAj4AHgLosqaUgpKmopS01AAICoCS1ubUtIKCgIKU1qQACBKUpoKCuKKClJKClIKmgqaCggAKENKAkoCkgoKCgoKUgpSClLS0tMaCgqSCgpSCgoKUgoKCAAgSgoKUgoKCgpSUgpQADRo=", "159-167:1;184-184:1;185-185:2", "", "", "", "207:53,209:9")]
+[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0uaigoK4goKCgoKCpqS0tLS0lIKqkAAKGJKokqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "144:50,145:9")]
 [assembly: GoPositionMap("log/slog/logger.go", "logger.cs", "ABtYABgCgoKmgqiAnvLugoKCAAsYgoKSlIKEkoK4goKCAA0agoKogJrigpSCkgACEgAIAoKUgoKokoKUqLKokoKUrLIAAhoADAKosqiyqLKosqiyqLKosqiyqLKs0oKUgpSCgpSClIKCqLKClIKUgoKUgpSCgqiyqLKosqiyqLKosqiyqLKosqiy")]
 [assembly: GoPositionMap("log/slog/multi_handler.go", "multi_handler.cs", "AAsasoKCAAkUgoKCpqaygoKCkrimgoKClKaCgoKU")]
 [assembly: GoPositionMap("log/slog/record.go", "record.cs", "AC900gAHFtKCqLKqwoKCpoKCAAoOwoKCgoKUgriCgpSCtoKCgoIABBDSgoKCgpSCgpSClMySgoKCgqYABRbilIKUprYAFyjCgoKUgpSClKiwqtKCpoKC")]
 [assembly: GoPositionMap("log/slog/text_handler.go", "text_handler.cs", "ABo40oKUAAkYoqqipoIAAkoAJAKmopS0tIKCgqaClJSSlLS0rLKCpoKClKaCgpSCgqaClIKUgoKUlA==")]
-[assembly: GoPositionMap("log/slog/value.go", "value.cs", "ADp8ABAagoKUAAYQkpSkxKSkpLS+sqiSqJKokqiSqJKCgpQACRyiypSCgpS4qJKq+IKCgoKmlKiSgoKCpgACJAAPApSkpKSkpKSkpKSkpKSkpKSkpKSktL6ylIKUpKSkpKSkpKSkpM6ygpSCpoKqopKUqqKSlKqikpSmgqqikqamgqqikqamgqqikpSokpSClKS0zKKqooKUpoKssoKCgpSUpKSkpKSkypKCyqqilKSkpKSkpKSkpAAOKgAKAoKCgriCgpSUggAKBoKCgoKUgoKCgoKCgpSCgoKm", "502-506:1", "", "", "", "574:53,575:13")]
+[assembly: GoPositionMap("log/slog/value.go", "value.cs", "ADp8ABAagoKUAAYQkpSkxKSkpLS+sqiSqJKokqiSqJKCgpQACRyiypSCgpS4qJKq+IKCgoKmlKiSgoKCpgACJAAPApSkpKSkpKSkpKSkpKSkpKSkpKSktL6ylIKUpKSkpKSkpKSkpM6ygpSCpoKqopKUqqKSlKqikpSmgqqikqamgqqikqamgqqikpSokpSClKS0zKKqooKUpoKssoKCgpSUpKSkpKSkypKCyqqilKSkpKSkpKSkpAAOKvKCgoK4goKUlILmgoKCgpSCgoKCgoKClIKCgqY=", "502-506:1", "", "", "", "571:49,572:9")]
 // </GoSourcePositionMaps>
 
 namespace go.log;

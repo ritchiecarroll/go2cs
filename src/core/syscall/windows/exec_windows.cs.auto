@@ -327,163 +327,154 @@ internal static ref ProcAttr zeroProcAttr => ref ((StaticBox<ProcAttr>)ᏑzeroPr
 internal static readonly ж<SysProcAttr> ᏑzeroSysProcAttr = new StaticBox<SysProcAttr>(default(SysProcAttr));
 internal static ref SysProcAttr zeroSysProcAttr => ref ((StaticBox<SysProcAttr>)ᏑzeroSysProcAttr).ValueSlot;
 
-public static (nint pid, uintptr handle, error err) StartProcess(@string argv0, slice<@string> argv, ж<ProcAttr> Ꮡattr) {
-    nint pid = default;
-    uintptr handle = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var attr = ref Ꮡattr.DerefOrNull();
+public static (nint pid, uintptr handle, error err) StartProcess(@string argv0, slice<@string> argv, ж<ProcAttr> Ꮡattr) { nint pid = default; uintptr handle = default; error err = default; GoFrame ᒐ = default; try {
+    ref var attr = ref Ꮡattr.DerefOrNull();
 
-        if (len(argv0) == 0) {
-            (pid, handle, err) = (0, 0, EWINDOWS); goto ᒐdone;
-        }
-        if (Ꮡattr == nil) {
-            Ꮡattr = ᏑzeroProcAttr; attr = ref Ꮡattr.DerefOrNull();
-        }
-        var sys = attr.Sys;
-        if (sys == nil) {
-            sys = ᏑzeroSysProcAttr;
-        }
-
-        if (len(attr.Files) > 3) {
-            (pid, handle, err) = (0, 0, EWINDOWS); goto ᒐdone;
-        }
-        if (len(attr.Files) < 3) {
-            (pid, handle, err) = (0, 0, EINVAL); goto ᒐdone;
-        }
-
-        if (len(attr.Dir) != 0) {
-            // StartProcess assumes that argv0 is relative to attr.Dir,
-            // because it implies Chdir(attr.Dir) before executing argv0.
-            // Windows CreateProcess assumes the opposite: it looks for
-            // argv0 relative to the current directory, and, only once the new
-            // process is started, it does Chdir(attr.Dir). We are adjusting
-            // for that difference here by making argv0 absolute.
-            error errΔ1 = default;
-            (argv0, errΔ1) = joinExeDirAndFName(attr.Dir, argv0);
-            if (errΔ1 != nil) {
-                (pid, handle, err) = (0, 0, errΔ1); goto ᒐdone;
-            }
-        }
-        (var argv0p, err) = UTF16PtrFromString(argv0);
-        if (err != nil) {
-            (pid, handle, err) = (0, 0, err); goto ᒐdone;
-        }
-
-        @string cmdline = default;
-        // Windows CreateProcess takes the command line as a single string:
-        // use attr.CmdLine if set, else build the command line by escaping
-        // and joining each argument with spaces
-        if ((~sys).CmdLine != ""u8) {
-            cmdline = sys.Value.CmdLine;
-        } else {
-            cmdline = makeCmdLine(argv);
-        }
-
-        ж<uint16> argvp = default;
-        if (len(cmdline) != 0) {
-            (argvp, err) = UTF16PtrFromString(cmdline);
-            if (err != nil) {
-                (pid, handle, err) = (0, 0, err); goto ᒐdone;
-            }
-        }
-
-        ж<uint16> dirp = default;
-        if (len(attr.Dir) != 0) {
-            (dirp, err) = UTF16PtrFromString(attr.Dir);
-            if (err != nil) {
-                (pid, handle, err) = (0, 0, err); goto ᒐdone;
-            }
-        }
-
-        var (p, _) = GetCurrentProcess();
-        var parentProcess = p;
-        if ((~sys).ParentProcess != 0) {
-            parentProcess = sys.Value.ParentProcess;
-        }
-        var fd = new slice<Handle>(len(attr.Files));
-        foreach (var i in range(len(attr.Files))) {
-            if (attr.Files[i] > 0) {
-                var errΔ2 = DuplicateHandle(p, (Handle)attr.Files[i], parentProcess, Ꮡ(fd, i), 0, true, DUPLICATE_SAME_ACCESS);
-                if (errΔ2 != nil) {
-                    (pid, handle, err) = (0, 0, errΔ2); goto ᒐdone;
-                }
-                defer(DuplicateHandle, parentProcess, fd[i], (Handle)0, (ж<Handle>)(nil), (uint32)0, (bool)false, (uint32)(DUPLICATE_CLOSE_SOURCE), ref ᒐ);
-            }
-        }
-        (var procAttrList, err) = newProcThreadAttributeList(2);
-        if (err != nil) {
-            (pid, handle, err) = (0, 0, err); goto ᒐdone;
-        }
-        var procAttrListʗ1 = procAttrList;
-        defer(procAttrListʗ1.delete, ref ᒐ);
-        var si = @new<_STARTUPINFOEXW>();
-        si.Cb = (uint32)/* unsafe.Sizeof(*si) */ (uintptr)112;
-        si.Flags = STARTF_USESTDHANDLES;
-        if ((~sys).HideWindow) {
-            si.Flags |= (uint32)(STARTF_USESHOWWINDOW);
-            si.ShowWindow = SW_HIDE;
-        }
-        if ((~sys).ParentProcess != 0) {
-            err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, @unsafe.Pointer.FromBox(sys.of(SysProcAttr.ᏑParentProcess)), /* unsafe.Sizeof(sys.ParentProcess) */ (uintptr)8);
-            if (err != nil) {
-                (pid, handle, err) = (0, 0, err); goto ᒐdone;
-            }
-        }
-        si.StdInput = fd[0];
-        si.StdOutput = fd[1];
-        si.StdErr = fd[2];
-
-        fd = appendꓸꓸꓸ(fd, (~sys).AdditionalInheritedHandles);
-
-        // The presence of a NULL handle in the list is enough to cause PROC_THREAD_ATTRIBUTE_HANDLE_LIST
-        // to treat the entire list as empty, so remove NULL handles.
-        nint j = 0;
-        foreach (var i in range(len(fd))) {
-            if (fd[i] != 0) {
-                fd[j] = fd[i];
-                j++;
-            }
-        }
-        fd = fd.slice(0, j);
-
-        var willInheritHandles = len(fd) > 0 && !(~sys).NoInheritHandles;
-
-        // Do not accidentally inherit more than these handles.
-        if (willInheritHandles) {
-            err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_HANDLE_LIST, @unsafe.Pointer.FromBox(Ꮡ(fd, 0)), (uintptr)len(fd) * /* unsafe.Sizeof(fd[0]) */ (uintptr)8);
-            if (err != nil) {
-                (pid, handle, err) = (0, 0, err); goto ᒐdone;
-            }
-        }
-
-        (var envBlock, err) = createEnvBlock(attr.Env);
-        if (err != nil) {
-            (pid, handle, err) = (0, 0, err); goto ᒐdone;
-        }
-
-        si.ProcThreadAttributeList = procAttrList.list();
-        var pi = @new<ProcessInformation>();
-        var flags = (~sys).CreationFlags | (uint32)CREATE_UNICODE_ENVIRONMENT | (uint32)_EXTENDED_STARTUPINFO_PRESENT;
-        if ((~sys).Token != 0) {
-            err = CreateProcessAsUser((~sys).Token, argv0p, argvp, (~sys).ProcessAttributes, (~sys).ThreadAttributes, willInheritHandles, flags, Ꮡ(envBlock, 0), dirp, si.ᏑStartupInfo, pi);
-        } else {
-            err = CreateProcess(argv0p, argvp, (~sys).ProcessAttributes, (~sys).ThreadAttributes, willInheritHandles, flags, Ꮡ(envBlock, 0), dirp, si.ᏑStartupInfo, pi);
-        }
-        if (err != nil) {
-            (pid, handle, err) = (0, 0, err); goto ᒐdone;
-        }
-        defer(CloseHandle, pi.Thread, ref ᒐ);
-        runtime.KeepAlive(fd);
-        runtime.KeepAlive(sys.OrTypedNil());
-
-        (pid, handle, err) = ((nint)pi.ProcessId, (uintptr)pi.Process, default);
+    if (len(argv0) == 0) {
+        (pid, handle, err) = (0, 0, EWINDOWS); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (pid, handle, err);
-}
+    if (Ꮡattr == nil) {
+        Ꮡattr = ᏑzeroProcAttr; attr = ref Ꮡattr.DerefOrNull();
+    }
+    var sys = attr.Sys;
+    if (sys == nil) {
+        sys = ᏑzeroSysProcAttr;
+    }
+
+    if (len(attr.Files) > 3) {
+        (pid, handle, err) = (0, 0, EWINDOWS); goto ᒐdone;
+    }
+    if (len(attr.Files) < 3) {
+        (pid, handle, err) = (0, 0, EINVAL); goto ᒐdone;
+    }
+
+    if (len(attr.Dir) != 0) {
+        // StartProcess assumes that argv0 is relative to attr.Dir,
+        // because it implies Chdir(attr.Dir) before executing argv0.
+        // Windows CreateProcess assumes the opposite: it looks for
+        // argv0 relative to the current directory, and, only once the new
+        // process is started, it does Chdir(attr.Dir). We are adjusting
+        // for that difference here by making argv0 absolute.
+        error errΔ1 = default;
+        (argv0, errΔ1) = joinExeDirAndFName(attr.Dir, argv0);
+        if (errΔ1 != nil) {
+            (pid, handle, err) = (0, 0, errΔ1); goto ᒐdone;
+        }
+    }
+    (var argv0p, err) = UTF16PtrFromString(argv0);
+    if (err != nil) {
+        (pid, handle, err) = (0, 0, err); goto ᒐdone;
+    }
+
+    @string cmdline = default;
+    // Windows CreateProcess takes the command line as a single string:
+    // use attr.CmdLine if set, else build the command line by escaping
+    // and joining each argument with spaces
+    if ((~sys).CmdLine != ""u8) {
+        cmdline = sys.Value.CmdLine;
+    } else {
+        cmdline = makeCmdLine(argv);
+    }
+
+    ж<uint16> argvp = default;
+    if (len(cmdline) != 0) {
+        (argvp, err) = UTF16PtrFromString(cmdline);
+        if (err != nil) {
+            (pid, handle, err) = (0, 0, err); goto ᒐdone;
+        }
+    }
+
+    ж<uint16> dirp = default;
+    if (len(attr.Dir) != 0) {
+        (dirp, err) = UTF16PtrFromString(attr.Dir);
+        if (err != nil) {
+            (pid, handle, err) = (0, 0, err); goto ᒐdone;
+        }
+    }
+
+    var (p, _) = GetCurrentProcess();
+    var parentProcess = p;
+    if ((~sys).ParentProcess != 0) {
+        parentProcess = sys.Value.ParentProcess;
+    }
+    var fd = new slice<Handle>(len(attr.Files));
+    foreach (var i in range(len(attr.Files))) {
+        if (attr.Files[i] > 0) {
+            var errΔ2 = DuplicateHandle(p, (Handle)attr.Files[i], parentProcess, Ꮡ(fd, i), 0, true, DUPLICATE_SAME_ACCESS);
+            if (errΔ2 != nil) {
+                (pid, handle, err) = (0, 0, errΔ2); goto ᒐdone;
+            }
+            defer(DuplicateHandle, parentProcess, fd[i], (Handle)0, (ж<Handle>)(nil), (uint32)0, (bool)false, (uint32)(DUPLICATE_CLOSE_SOURCE), ref ᒐ);
+        }
+    }
+    (var procAttrList, err) = newProcThreadAttributeList(2);
+    if (err != nil) {
+        (pid, handle, err) = (0, 0, err); goto ᒐdone;
+    }
+    var procAttrListʗ1 = procAttrList;
+    defer(procAttrListʗ1.delete, ref ᒐ);
+    var si = @new<_STARTUPINFOEXW>();
+    si.Cb = (uint32)/* unsafe.Sizeof(*si) */ (uintptr)112;
+    si.Flags = STARTF_USESTDHANDLES;
+    if ((~sys).HideWindow) {
+        si.Flags |= (uint32)(STARTF_USESHOWWINDOW);
+        si.ShowWindow = SW_HIDE;
+    }
+    if ((~sys).ParentProcess != 0) {
+        err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, @unsafe.Pointer.FromBox(sys.of(SysProcAttr.ᏑParentProcess)), /* unsafe.Sizeof(sys.ParentProcess) */ (uintptr)8);
+        if (err != nil) {
+            (pid, handle, err) = (0, 0, err); goto ᒐdone;
+        }
+    }
+    si.StdInput = fd[0];
+    si.StdOutput = fd[1];
+    si.StdErr = fd[2];
+
+    fd = appendꓸꓸꓸ(fd, (~sys).AdditionalInheritedHandles);
+
+    // The presence of a NULL handle in the list is enough to cause PROC_THREAD_ATTRIBUTE_HANDLE_LIST
+    // to treat the entire list as empty, so remove NULL handles.
+    nint j = 0;
+    foreach (var i in range(len(fd))) {
+        if (fd[i] != 0) {
+            fd[j] = fd[i];
+            j++;
+        }
+    }
+    fd = fd.slice(0, j);
+
+    var willInheritHandles = len(fd) > 0 && !(~sys).NoInheritHandles;
+
+    // Do not accidentally inherit more than these handles.
+    if (willInheritHandles) {
+        err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_HANDLE_LIST, @unsafe.Pointer.FromBox(Ꮡ(fd, 0)), (uintptr)len(fd) * /* unsafe.Sizeof(fd[0]) */ (uintptr)8);
+        if (err != nil) {
+            (pid, handle, err) = (0, 0, err); goto ᒐdone;
+        }
+    }
+
+    (var envBlock, err) = createEnvBlock(attr.Env);
+    if (err != nil) {
+        (pid, handle, err) = (0, 0, err); goto ᒐdone;
+    }
+
+    si.ProcThreadAttributeList = procAttrList.list();
+    var pi = @new<ProcessInformation>();
+    var flags = (~sys).CreationFlags | (uint32)CREATE_UNICODE_ENVIRONMENT | (uint32)_EXTENDED_STARTUPINFO_PRESENT;
+    if ((~sys).Token != 0) {
+        err = CreateProcessAsUser((~sys).Token, argv0p, argvp, (~sys).ProcessAttributes, (~sys).ThreadAttributes, willInheritHandles, flags, Ꮡ(envBlock, 0), dirp, si.ᏑStartupInfo, pi);
+    } else {
+        err = CreateProcess(argv0p, argvp, (~sys).ProcessAttributes, (~sys).ThreadAttributes, willInheritHandles, flags, Ꮡ(envBlock, 0), dirp, si.ᏑStartupInfo, pi);
+    }
+    if (err != nil) {
+        (pid, handle, err) = (0, 0, err); goto ᒐdone;
+    }
+    defer(CloseHandle, pi.Thread, ref ᒐ);
+    runtime.KeepAlive(fd);
+    runtime.KeepAlive(sys.OrTypedNil());
+
+    (pid, handle, err) = ((nint)pi.ProcessId, (uintptr)pi.Process, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (pid, handle, err); }
 
 public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@string> envv) {
     return EWINDOWS;

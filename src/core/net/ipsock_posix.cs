@@ -30,70 +30,65 @@ internal partial struct probe_type /*dyn*/ {
 // the IPv6 interface. That simplifies our code and is most
 // general. Unfortunately, we need to run on kernels built without
 // IPv6 support too. So probe the kernel to figure it out.
-internal static void probe⁔(/*this*/ ж<ipStackCapabilities> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void probe⁔(/*this*/ ж<ipStackCapabilities> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        var exprᴛ1 = runtime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
-            // Both ipv4 and ipv6 are faked; see net_fake.go.
-            p.ipv4Enabled = true;
-            p.ipv6Enabled = true;
-            p.ipv4MappedIPv6Enabled = true;
-            return;
-        }}
+    var exprᴛ1 = runtime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
+        // Both ipv4 and ipv6 are faked; see net_fake.go.
+        p.ipv4Enabled = true;
+        p.ipv6Enabled = true;
+        p.ipv4MappedIPv6Enabled = true;
+        return;
+    }}
 
-        var (s, err) = sysSocket(syscall.AF_INET, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
-        switch (err) {
-        case var ᴛ when AreEqual(ᴛ, syscall.EAFNOSUPPORT) || AreEqual(ᴛ, syscall.EPROTONOSUPPORT): {
-            break;
+    var (s, err) = sysSocket(syscall.AF_INET, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
+    switch (err) {
+    case var ᴛ when AreEqual(ᴛ, syscall.EAFNOSUPPORT) || AreEqual(ᴛ, syscall.EPROTONOSUPPORT): {
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, default): {
+        poll.CloseFunc(s);
+        p.ipv4Enabled = true;
+        break;
+    }}
+    slice<probe_type> probes = slice<probe_type>([
+        // IPv6 communication capability
+        new(laddr: new TCPAddr(IP: ParseIP("::1")), value: 1),
+        // IPv4-mapped IPv6 address communication capability
+        new(laddr: new TCPAddr(IP: IPv4(127, 0, 0, 1)), value: 0)
+    ]);
+    var exprᴛ3 = runtime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ3 == "dragonfly"u8 || exprᴛ3 == "openbsd"u8: {
+        // The latest DragonFly BSD and OpenBSD kernels don't
+        // support IPV6_V6ONLY=0. They always return an error
+        // and we don't need to probe the capability.
+        probes = probes[..1];
+        break;
+    }}
+    foreach (var i in range(len(probes))) {
+        var (sΔ1, errΔ1) = sysSocket(syscall.AF_INET6, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
+        if (errΔ1 != nil) {
+            continue;
         }
-        case var ᴛ when AreEqual(ᴛ, default): {
-            poll.CloseFunc(s);
-            p.ipv4Enabled = true;
-            break;
-        }}
-        slice<probe_type> probes = slice<probe_type>([
-            // IPv6 communication capability
-            new(laddr: new TCPAddr(IP: ParseIP("::1")), value: 1),
-            // IPv4-mapped IPv6 address communication capability
-            new(laddr: new TCPAddr(IP: IPv4(127, 0, 0, 1)), value: 0)
-        ]);
-        var exprᴛ3 = runtime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ3 == "dragonfly"u8 || exprᴛ3 == "openbsd"u8: {
-            // The latest DragonFly BSD and OpenBSD kernels don't
-            // support IPV6_V6ONLY=0. They always return an error
-            // and we don't need to probe the capability.
-            probes = probes[..1];
-            break;
-        }}
-        foreach (var i in range(len(probes))) {
-            var (sΔ1, errΔ1) = sysSocket(syscall.AF_INET6, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
-            if (errΔ1 != nil) {
-                continue;
-            }
-            defer(poll.CloseFunc, sΔ1, ref ᒐ);
-            syscall.SetsockoptInt(sΔ1, syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, probes[i].value);
-            (var sa, errΔ1) = Ꮡ(probes, i).of(probe_type.Ꮡladdr).sockaddr(syscall.AF_INET6);
-            if (errΔ1 != nil) {
-                continue;
-            }
-            var errΔ2 = syscall.Bind(sΔ1, sa); if (errΔ2 != nil) {
-                continue;
-            }
-            if (i == 0) {
-                p.ipv6Enabled = true;
-            } else {
-                p.ipv4MappedIPv6Enabled = true;
-            }
+        defer(poll.CloseFunc, sΔ1, ref ᒐ);
+        syscall.SetsockoptInt(sΔ1, syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, probes[i].value);
+        (var sa, errΔ1) = Ꮡ(probes, i).of(probe_type.Ꮡladdr).sockaddr(syscall.AF_INET6);
+        if (errΔ1 != nil) {
+            continue;
+        }
+        var errΔ2 = syscall.Bind(sΔ1, sa); if (errΔ2 != nil) {
+            continue;
+        }
+        if (i == 0) {
+            p.ipv6Enabled = true;
+        } else {
+            p.ipv4MappedIPv6Enabled = true;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // favoriteAddrFamily returns the appropriate address family for the
 // given network, laddr, raddr and mode.

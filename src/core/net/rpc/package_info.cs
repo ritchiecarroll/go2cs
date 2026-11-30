@@ -80,9 +80,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/rpc/client.go", "client.cs", "ABYsgqYAKlrigqaCgoKCgpSCgoKmgoKCgoKCgoKCgsbUooKCgoKCgpSCgoKClO6CgvyCgoKUtIKClMiCgoKCgoKUpoKClIKCguiiAAgMggAFHAAJAoKCqqK4kgAJFKKClIKUpoKmgqaCqqKqooKClLiCgpSClIIABxKSgoKUqsKCgoKUgoLewoKCgoKC3IKmgoKokoI=")]
+[assembly: GoPositionMap("net/rpc/client.go", "client.cs", "ABYsgqYAKlqygqaCgoKCgpSCgoKmgoKCgoKCgoKCgqbEooKCgoKCgpSCgoKClO6CgvyCgoKUtIKClMiCgoKCgoKUpoKClIKCguiiAAgMggAFHAAJAoKCqqK4kgAJFKKClIKUpoKmgqaCqqKqooKClLiCgpSClIIABxKSgoKUqsKCgoKUgoLewoKCgoKC3IKmgoKokoI=")]
 [assembly: GoPositionMap("net/rpc/debug.go", "debug.cs", "ACtQABQogoKUgoIACA6UkoKCgoKUhoKUhoKC", "76-87:1;82-84:1.1;88-90:2")]
-[assembly: GoPositionMap("net/rpc/server.go", "server.cs", "AJoBsAIALFySuJaSgrgAAhwACwKqou6CgoKCgoKUgoKClIKCgpSmlIKmgoKUlIKmgpSqooKCgoKUgqaCgpSmgoKClKaCgoKUpoKClKaCgpSmgoKUlJTcxKKUgoKClIKCgoKUgqaygoKCptKClIKCgpSUgoKClIKiAAoUgqaC5qKCpoKUlIKmgpSUpoKUlIIAAhLigtzaooKCgqKCgpSCpoKSlJSCyIKqooKCgoKmgpKUlIKmooKCgpSClIKmsoKCgqaigoKClIKUgqaygoKCpgAIAoKCgqaCuIKClIKmgpSCppSUtKSm9IKCgoKClILKlIKCgpSCpoKCgpSCgoKU3sKCgoKClLqAmKIAFDTiqqKqoqygAA0MsoKCgoKUgoKSlIKssoKssg==", "", "", "474=NewDecoder/1/1/2,NewEncoder/1/1/3")]
+[assembly: GoPositionMap("net/rpc/server.go", "server.cs", "AJoBsAIALFySuJaSgrgAAhwACwKqou6CgoKCgoKUgoKClIKCgpSmlIKmgoKUlIKmgpSqooKCgoKUgqaCgpSmgoKClKaCgoKUpoKClKaCgpSmgoKUlJTcxKKUgoKClIKCgoKUgqaygoKCprKClIKCgpSUgoKClIKCAAkUgqaC5qKCpoKUlIKmgpSUpoKUlIIAAhLigtzaooKCgqKCgpSCpoKSlJSCyIKqooKCgoKmgpKUlIKmooKCgpSClIKmsoKCgqaigoKClIKUgqaygoKCpgAIAoKCgqaCuIKClIKmgpSCppSUtKSm9IKCgoKClILKlIKCgpSCpoKCgpSCgoKU3sKCgoKClLqAmKIAFDTiqqKqoqygAA0MsoKCgoKUgoKSlIKssoKssg==", "", "", "469=NewDecoder/1/1/2,NewEncoder/1/1/3")]
 // </GoSourcePositionMaps>
 
 namespace go.net;

@@ -1442,59 +1442,54 @@ internal static void umul⁔(/*this*/ ж<Float> Ꮡz, ж<Float> Ꮡx, ж<Float> 
 // z = x / y, ignoring signs of x and y for the division
 // but using the sign of z for rounding the result.
 // x and y must have a non-empty mantissa and valid exponent.
-internal static void uquo⁔(/*this*/ ж<Float> Ꮡz, ж<Float> Ꮡx, ж<Float> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static void uquo⁔(/*this*/ ж<Float> Ꮡz, ж<Float> Ꮡx, ж<Float> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        if (debugFloat) {
-            validateBinaryOperands(ref (Ꮡx).DerefOrNull(), ref (Ꮡy).DerefOrNull());
-        }
-
-        // mantissa length in words for desired result precision + 1
-        // (at least one extra bit so we get the rounding bit after
-        // the division)
-        nint n = (nint)(z.prec / (uint32)_W) + 1;
-
-        // compute adjusted x.mant such that we get enough result precision
-        var xadj = x.mant;
-        nint dΔ1 = n - len(x.mant) + len(y.mant); if (dΔ1 > 0) {
-            // d extra words needed => add d "0 digits" to x
-            xadj = new nat(len(x.mant) + dΔ1);
-            copy(xadj.slice(dΔ1), x.mant);
-        }
-        // TODO(gri): If we have too many digits (d < 0), we should be able
-        // to shorten x for faster division. But we must be extra careful
-        // with rounding in that case.
-
-        // Compute d before division since there may be aliasing of x.mant
-        // (via xadj) or y.mant with z.mant.
-        nint d = len(xadj) - len(y.mant);
-
-        // divide
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
-        nat r = default;
-        (z.mant, r) = z.mant.div(stk, default, xadj, y.mant);
-        var e = (int64)x.exp - (int64)y.exp - (int64)(d - len(z.mant)) * (int64)_W;
-
-        // The result is long enough to include (at least) the rounding bit.
-        // If there's a non-zero remainder, the corresponding fractional part
-        // (if it were computed), would have a non-zero sticky bit (if it were
-        // zero, it couldn't have a non-zero remainder).
-        nuint sbit = default;
-        if (len(r) > 0) {
-            sbit = 1;
-        }
-
-        Ꮡz.setExpAndRound(e - fnorm(z.mant), sbit);
+    if (debugFloat) {
+        validateBinaryOperands(ref (Ꮡx).DerefOrNull(), ref (Ꮡy).DerefOrNull());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // mantissa length in words for desired result precision + 1
+    // (at least one extra bit so we get the rounding bit after
+    // the division)
+    nint n = (nint)(z.prec / (uint32)_W) + 1;
+
+    // compute adjusted x.mant such that we get enough result precision
+    var xadj = x.mant;
+    nint dΔ1 = n - len(x.mant) + len(y.mant); if (dΔ1 > 0) {
+        // d extra words needed => add d "0 digits" to x
+        xadj = new nat(len(x.mant) + dΔ1);
+        copy(xadj.slice(dΔ1), x.mant);
+    }
+    // TODO(gri): If we have too many digits (d < 0), we should be able
+    // to shorten x for faster division. But we must be extra careful
+    // with rounding in that case.
+
+    // Compute d before division since there may be aliasing of x.mant
+    // (via xadj) or y.mant with z.mant.
+    nint d = len(xadj) - len(y.mant);
+
+    // divide
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
+    nat r = default;
+    (z.mant, r) = z.mant.div(stk, default, xadj, y.mant);
+    var e = (int64)x.exp - (int64)y.exp - (int64)(d - len(z.mant)) * (int64)_W;
+
+    // The result is long enough to include (at least) the rounding bit.
+    // If there's a non-zero remainder, the corresponding fractional part
+    // (if it were computed), would have a non-zero sticky bit (if it were
+    // zero, it couldn't have a non-zero remainder).
+    nuint sbit = default;
+    if (len(r) > 0) {
+        sbit = 1;
+    }
+
+    Ꮡz.setExpAndRound(e - fnorm(z.mant), sbit);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // ucmp returns -1, 0, or +1, depending on whether
 // |x| < |y|, |x| == |y|, or |x| > |y|.

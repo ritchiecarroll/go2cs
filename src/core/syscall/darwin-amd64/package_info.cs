@@ -90,7 +90,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("syscall/bpf_bsd.go", "bpf_bsd.cs", "AAsgkqiSqJKCgoKUqLKCgpSokoKCgpSosoKClKiygoKUqJKCgpQABxKSgoKClKiSgoKCgpSokoKCgpSokoKClKiSgoKClKiygoKUqJKCgoKCgpSokoKCgpSClKiSgoKClKiygoKU")]
 [assembly: GoPositionMap("syscall/dirent.go", "dirent.cs", "AA4ikoKUgpSmgpSkpKSkyIKUpKSkpAAEEOKCgoKCgpSCgoKCuIKUgoKClIKCgoK4gpSCgpQ=")]
-[assembly: GoPositionMap("syscall/env_unix.go", "env_unix.cs", "ABY0lsSCgoKCgoKC3JTcopSClIKClILWwoKCpoKUgoKUgoKCpuaigoKUgoK4goKCyoKUgoKClIKUgoLWopSClJSCoqSigoKCgoKCpg==")]
+[assembly: GoPositionMap("syscall/env_unix.go", "env_unix.cs", "ABY0lsSCgoKCgoKC3JTcgpSClIKClIKmgoKCpoKUgoKUgoKCpqaCgoKUgoK4goKCyoKUgoKClIKUgoKmgpSClJSCgpSCgoKCgoKCpg==")]
 [assembly: GoPositionMap("syscall/exec_libc2.go", "exec_libc2.cs", "ACZQkoIAARwADgYACRLKgoKCgpSUuIKCgoKmlILcgoKClIKCyoKCgsqUgoK4poKCgoKUuKKC3KaCooLKgoKCgpSCgoKmgoKUgoLKgqKC3IKClIKClJSClIKUgoKClIKUgoKUlIKUgsqCgoKUpoKClLiCggAHEIK4goKCyoKCgsqC2PqEsoK6")]
 [assembly: GoPositionMap("syscall/exec_unix.go", "exec_unix.cs", "AEGQAdKCgpSCrLKCgoKUlIKCgoKCgpSmlKKCgpSClIKUlIIAG4oCkqjCgqiS")]
 [assembly: GoPositionMap("syscall/flock_bsd.go", "flock_bsd.cs", "AAoYkoI=")]
@@ -105,7 +105,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("syscall/syscall_bsd.go", "syscall_bsd.cs", "ABIsgoKCgpSCgpQAAhQACAKCgpSCuIKmgoKClIKClKaCgqaCgpSmisIAECiUgoKUppSCgoKUppSUlIKClKaY0oKCgpQAD1CigoKClIKCgpSmooKUgoKCgoKCgoIACMoBsoKCgqaygoKmgoKCgqaCgoKCpoKCgoKmgoKCggAHTMKCgoKCgoKUgpSCgpSClIKCgpSClKqSkoKUgpSmtIKCuIKClIK4goK4gpSmtIKCuIKCgpSClKqSgpSmgoKUgoK4uKqSgpQABxDcgqaC", "", "", "370=TimespecToNsec/1/2/1,NsecToTimeval/1/2/1,TimespecToNsec/2/2/2,NsecToTimeval/2/2/2")]
 [assembly: GoPositionMap("syscall/syscall_darwin.go", "syscall_darwin.cs", "ABMogoKClAANHsIAARLylIKCgsqClKaCpoKmgqaCmLKClIKCgoKUprKCgoKClKKCgpSmAAEqAA0AAAHCAQBeAqaygoKClKaYwqKCgpQABJoBwoKUrsKClK7CgpQAAjYAGgKCrPKCAAIaAA4CgqzyggACEAAJAoKuAAgCgq4ACAKCrgAIAoKs4oKsxg==")]
 [assembly: GoPositionMap("syscall/syscall_darwin_amd64.go", "syscall_darwin_amd64.cs", "AAsYgqaCAAIYAAoCgoKmgqaCpoKmsrS0lIKUppg=")]
-[assembly: GoPositionMap("syscall/syscall_unix.go", "syscall_unix.cs", "AB5EkoKUAAoY4oK4goK4poKCgoLm0oK4goKCgoK4gpSCABYmgoKCgqamgpSkpKSUpoKmggAIGqKUpKSklO6UgoKCgqamsoKCgpSCpoKUgpSmsoKUgoKCppSClIKUgpSmsoKCgpSCpoKUgpSmsoKUgoKUgpSClAAjbKKCgoIABB6ygpKClIKCgoKmsoKSgpSCgoKCgqbSgoKClIKCgoKm0oKCgpSCgoKCgqbigpSClKaiggAEHqKCgoKCgqamooKCgoKCpqaigoKUpqKCgpQABCKipoKipqKmgqaCpoKmgqaCgoKUpoKmsoKUgqaygoKCgpSmgoKU")]
+[assembly: GoPositionMap("syscall/syscall_unix.go", "syscall_unix.cs", "AB5EkoKUAAoYooK4goK4poKCgoKmooK4goKCgoK4gpSCABImgoKCgqamgpSkpKSUpoKmggAIGqKUpKSklO6UgoKCgqamsoKCgpSCpoKUgpSmsoKUgoKCppSClIKUgpSmsoKCgpSCpoKUgpSmsoKUgoKUgpSClAAjbKKCgoIABB6ygpKClIKCgoKmsoKSgpSCgoKCgqbSgoKClIKCgoKm0oKCgpSCgoKCgqbigpSClKaiggAEHqKCgoKCgqamooKCgoKCpqaigoKUpqKCgpQABCKipoKipqKmgqaCpoKmgqaCgoKUpoKmsoKUgqaygoKCgpSmgoKU")]
 [assembly: GoPositionMap("syscall/time_nofake.go", "time_nofake.cs", "AAoWlA==")]
 [assembly: GoPositionMap("syscall/timestruct.go", "timestruct.cs", "AAgUgJaSgoKCgpSosKaSgoKCgoKU")]
 [assembly: GoPositionMap("syscall/zerrors_darwin_amd64.go", "zerrors_darwin_amd64.cs", "APkJgBQAbNoB")]

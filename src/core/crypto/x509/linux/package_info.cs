@@ -118,7 +118,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("crypto/x509/pem_decrypt.go", "pem_decrypt.cs", "ACxcACFIsoKClIKCgoKCgpQABhIACAKCuAAPHAAOAoKCpoKCpoKClIKClILKgoKCpoKmgoIABxCCgpSCgpSClIKCpgACFPKCgpSCgriCgoKUgoK4lIKUlAAJFIKCgoKmpoKCgoKm", "", "", "246=EncodeToString/1/1/4")]
 [assembly: GoPositionMap("crypto/x509/pkcs1.go", "pkcs1.cs", "AC5cAA0Q4oKCgpSCgpSClKaCpoimgsqCgoKCgoKCgoKUyoKmgoKCgoKCgrimAAIYAAsClIKCpgALGIKCgoKmggAKDLKCgoKClJSCpoKUgqYABRLSuA==", "", "", "87=Sign/5/7/1,Sign/6/7/2,Sign/7/7/3")]
 [assembly: GoPositionMap("crypto/x509/pkcs8.go", "pkcs8.cs", "ACZMAA8CgoKClIKUlJSCgpSmgoKClIKClKaAgqSCgpSAgqSmgIKkgoKUtgAHGgAJApSUuIKAgqS2goKUgoKU3ILIpoKClLaCpoKCpoKClIKClNyC6qY=")]
-[assembly: GoPositionMap("crypto/x509/root.go", "root.cs", "AB4+ooKCgtaigpSCgoKmgqaUgqaCpqKkAAEeAA8CgqaClIKU3IKCgqaApIKUgqaCpqI=", "103-103:1")]
+[assembly: GoPositionMap("crypto/x509/root.go", "root.cs", "AB4+goKCgqaCgpSCgoKmgqaUgqaCpoKUAAEeAA0CgqaClIKU3IKCgqaApIKUgqaCpoI=", "103-103:1")]
 [assembly: GoPositionMap("crypto/x509/root_linux.go", "root_linux.cs", "AAsUAAkUyoKC")]
 [assembly: GoPositionMap("crypto/x509/root_unix.go", "root_unix.cs", "ABs4gqaClIKCpoKCgoKClIK4gsqmgoKCgpSUgoKCyoKmqqKCgpSCgoKmqqKClII=")]
 [assembly: GoPositionMap("crypto/x509/sec1.go", "sec1.cs", "ACNIsgAGEPKCgqaqooKClIKClAAHFMIAChbigoKClIKUlIKmgoKUlIKmgriCgpTclA==", "", "", "87=Bytes/1/2/2,PublicKey/1/1/3,Bytes/2/2/3")]

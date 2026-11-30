@@ -398,115 +398,107 @@ partial struct EventConfig<T>
 
 // MakeEvent creates a new trace event from the given configuration.
 public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
-    where T : /* EventDetails = Metric | Label | Range | StateTransition | Sync | Task | Region | Log | StackSample */ new() {
-    Event e = new();
-    error err = default;
-    GoFrame ᒐ = default;
-    try
-    {
-        // TODO(felixge): make the evTable reusable.
-        e.AssignFrom(new Event(
-            table: Ꮡ(new evTable(pcs: new map<uint64, frame>(), sync: new sync(freq: 1D))),
-            @base: new baseEvent(time: c.Time),
-            ctx: new schedCtx(G: c.Goroutine, P: c.Proc, M: c.Thread)
-        ));
-        var cʗ1 = c;
-        defer([GoFunc("MakeEvent[...].func1")] () => {
-            // N.b. evSync is not in tracev2.Specs()
-            if (err != nil || e.@base.typ == evSync) {
-                return;
-            }
-            ref var spec = ref heap<tracev2.EventSpec>(tracev2.Specs()[e.@base.typ], out var Ꮡspec);
-            if (len(spec.StackIDs) > 0 && cʗ1.Stack != NoStack) {
-                // The stack for the main execution context is always the
-                // first stack listed in StackIDs. Subtract one from this
-                // because we've peeled away the timestamp argument.
-                var evalᴛ1 = cʗ1.Stack.Frames();
-                var evalᴛ2 = slices.Collect(evalᴛ1);
-                var evalᴛ3 = addStack(e.table, evalᴛ2);
-                e.@base.args[spec.StackIDs[0] - 1] = (uint64)evalᴛ3;
-            }
+    where T : /* EventDetails = Metric | Label | Range | StateTransition | Sync | Task | Region | Log | StackSample */ new() { Event e = new(); error err = default; GoFrame ᒐ = default; try
+{
+    // TODO(felixge): make the evTable reusable.
+    e.AssignFrom(new Event(
+        table: Ꮡ(new evTable(pcs: new map<uint64, frame>(), sync: new sync(freq: 1D))),
+        @base: new baseEvent(time: c.Time),
+        ctx: new schedCtx(G: c.Goroutine, P: c.Proc, M: c.Thread)
+    ));
+    var cʗ1 = c;
+    defer([GoFunc("MakeEvent[...].func1")] () => {
+        // N.b. evSync is not in tracev2.Specs()
+        if (err != nil || e.@base.typ == evSync) {
+            return;
+        }
+        ref var spec = ref heap<tracev2.EventSpec>(tracev2.Specs()[e.@base.typ], out var Ꮡspec);
+        if (len(spec.StackIDs) > 0 && cʗ1.Stack != NoStack) {
+            // The stack for the main execution context is always the
+            // first stack listed in StackIDs. Subtract one from this
+            // because we've peeled away the timestamp argument.
+            var evalᴛ1 = cʗ1.Stack.Frames();
+            var evalᴛ2 = slices.Collect(evalᴛ1);
+            var evalᴛ3 = addStack(e.table, evalᴛ2);
+            e.@base.args[spec.StackIDs[0] - 1] = (uint64)evalᴛ3;
+        }
 
-            e.table.Ꮡstrings.compactify();
-            e.table.Ꮡstacks.compactify();
-        }, ref ᒐ);
-        EventKind defaultKind = default;
-        switch (c.Kind) {
-        case var ᴛ when ᴛ == defaultKind: {
-            (var eᴛ1, err) = (new Event(), fmt.Errorf("the Kind field must be provided"u8)); e.AssignFrom(eᴛ1); goto ᒐdone;
-        }
-        case var ᴛ when ᴛ == EventMetric: {
-            if (((any)c.Details)._<Metric>(out var m)) {
-                (var eᴛ2, err) = makeMetricEvent(e, m); e.AssignFrom(eᴛ2); goto ᒐdone;
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventLabel: {
-            {
-                var (l, ok) = ((any)c.Details)._<Label>(ᐧ); if (ok) {
-                    (var eᴛ3, err) = makeLabelEvent(e, l); e.AssignFrom(eᴛ3); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventRangeBegin || ᴛ == EventRangeActive || ᴛ == EventRangeEnd: {
-            {
-                var (r, ok) = ((any)c.Details)._<Range>(ᐧ); if (ok) {
-                    (var eᴛ4, err) = makeRangeEvent(e, c.Kind, r); e.AssignFrom(eᴛ4); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventStateTransition: {
-            {
-                var (t, ok) = ((any)c.Details)._<StateTransition>(ᐧ); if (ok) {
-                    (var eᴛ5, err) = makeStateTransitionEvent(e, t); e.AssignFrom(eᴛ5); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventSync: {
-            if (((any)c.Details)._<Sync>(out var s)) {
-                (var eᴛ6, err) = makeSyncEvent(e, s); e.AssignFrom(eᴛ6); goto ᒐdone;
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventTaskBegin || ᴛ == EventTaskEnd: {
-            {
-                var (t, ok) = ((any)c.Details)._<Task>(ᐧ); if (ok) {
-                    (var eᴛ7, err) = makeTaskEvent(e, c.Kind, t); e.AssignFrom(eᴛ7); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventRegionBegin || ᴛ == EventRegionEnd: {
-            {
-                var (r, ok) = ((any)c.Details)._<Region>(ᐧ); if (ok) {
-                    (var eᴛ8, err) = makeRegionEvent(e, c.Kind, r); e.AssignFrom(eᴛ8); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventLog: {
-            {
-                var (l, ok) = ((any)c.Details)._<Log>(ᐧ); if (ok) {
-                    (var eᴛ9, err) = makeLogEvent(e, l); e.AssignFrom(eᴛ9); goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == EventStackSample: {
-            if (((any)c.Details)._<StackSample>(out _)) {
-                (var eᴛ10, err) = makeStackSampleEvent(e, c.Stack); e.AssignFrom(eᴛ10); goto ᒐdone;
-            }
-            break;
-        }}
-        (var eᴛ11, err) = (new Event(), fmt.Errorf("the Kind field %s is incompatible with Details type %T"u8, c.Kind, c.Details)); e.AssignFrom(eᴛ11);
+        e.table.Ꮡstrings.compactify();
+        e.table.Ꮡstacks.compactify();
+    }, ref ᒐ);
+    EventKind defaultKind = default;
+    switch (c.Kind) {
+    case var ᴛ when ᴛ == defaultKind: {
+        (var eᴛ1, err) = (new Event(), fmt.Errorf("the Kind field must be provided"u8)); e.AssignFrom(eᴛ1); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (e, err);
-}
+    case var ᴛ when ᴛ == EventMetric: {
+        if (((any)c.Details)._<Metric>(out var m)) {
+            (var eᴛ2, err) = makeMetricEvent(e, m); e.AssignFrom(eᴛ2); goto ᒐdone;
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventLabel: {
+        {
+            var (l, ok) = ((any)c.Details)._<Label>(ᐧ); if (ok) {
+                (var eᴛ3, err) = makeLabelEvent(e, l); e.AssignFrom(eᴛ3); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventRangeBegin || ᴛ == EventRangeActive || ᴛ == EventRangeEnd: {
+        {
+            var (r, ok) = ((any)c.Details)._<Range>(ᐧ); if (ok) {
+                (var eᴛ4, err) = makeRangeEvent(e, c.Kind, r); e.AssignFrom(eᴛ4); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventStateTransition: {
+        {
+            var (t, ok) = ((any)c.Details)._<StateTransition>(ᐧ); if (ok) {
+                (var eᴛ5, err) = makeStateTransitionEvent(e, t); e.AssignFrom(eᴛ5); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventSync: {
+        if (((any)c.Details)._<Sync>(out var s)) {
+            (var eᴛ6, err) = makeSyncEvent(e, s); e.AssignFrom(eᴛ6); goto ᒐdone;
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventTaskBegin || ᴛ == EventTaskEnd: {
+        {
+            var (t, ok) = ((any)c.Details)._<Task>(ᐧ); if (ok) {
+                (var eᴛ7, err) = makeTaskEvent(e, c.Kind, t); e.AssignFrom(eᴛ7); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventRegionBegin || ᴛ == EventRegionEnd: {
+        {
+            var (r, ok) = ((any)c.Details)._<Region>(ᐧ); if (ok) {
+                (var eᴛ8, err) = makeRegionEvent(e, c.Kind, r); e.AssignFrom(eᴛ8); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventLog: {
+        {
+            var (l, ok) = ((any)c.Details)._<Log>(ᐧ); if (ok) {
+                (var eᴛ9, err) = makeLogEvent(e, l); e.AssignFrom(eᴛ9); goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == EventStackSample: {
+        if (((any)c.Details)._<StackSample>(out _)) {
+            (var eᴛ10, err) = makeStackSampleEvent(e, c.Stack); e.AssignFrom(eᴛ10); goto ᒐdone;
+        }
+        break;
+    }}
+    (var eᴛ11, err) = (new Event(), fmt.Errorf("the Kind field %s is incompatible with Details type %T"u8, c.Kind, c.Details)); e.AssignFrom(eᴛ11);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (e, err); }
 
 internal static (Event, error) makeMetricEvent(Event e, Metric m) {
     e = e.ΔClone();

@@ -297,19 +297,13 @@ partial struct conn {
     internal bool hijackedv;
 }
 
-internal static bool hijacked⁔(/*this*/ ж<conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static bool hijacked⁔(/*this*/ ж<conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        return c.hijackedv;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    return c.hijackedv;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // c.mu must be held.
 internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) hijackLocked⁔(/*this*/ ж<conn> Ꮡc) {
@@ -576,54 +570,46 @@ partial struct writerOnly {
 // ReadFrom is here to optimize copying from an [*os.File] regular file
 // to a [*net.TCPConn] with sendfile, or from a supported src type such
 // as a *net.TCPConn on Linux with splice.
-internal static (int64 n, error err) ReadFrom⁔(/*this*/ ж<response> Ꮡw, io.Reader src) {
-    int64 n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ ж<response> Ꮡw, io.Reader src) { int64 n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        var buf = getCopyBuf();
-        defer(putCopyBuf, buf, ref ᒐ);
+    var buf = getCopyBuf();
+    defer(putCopyBuf, buf, ref ᒐ);
 
-        // Our underlying w.conn.rwc is usually a *TCPConn (with its
-        // own ReadFrom method). If not, just fall back to the normal
-        // copy method.
-        var (rf, ok) = w.conn.rwc._<io.ReaderFrom>(ᐧ);
-        if (!ok) {
-            (n, err) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), src, buf); goto ᒐdone;
-        }
-
-        // Copy the first sniffLen bytes before switching to ReadFrom.
-        // This ensures we don't start writing the response before the
-        // source is available (see golang.org/issue/5660) and provides
-        // enough bytes to perform Content-Type sniffing when required.
-        if (!w.cw.wroteHeader) {
-            var (n0Δ1, errΔ1) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), io.LimitReader(src, sniffLen), buf);
-            n += n0Δ1;
-            if (errΔ1 != nil || n0Δ1 < sniffLen) {
-                (n, err) = (n, errΔ1); goto ᒐdone;
-            }
-        }
-
-        w.w.Flush();  // get rid of any previous writes
-        w.cw.flush(); // make sure Header is written; flush data to rwc
-
-        // Now that cw has been flushed, its chunking field is guaranteed initialized.
-        if (!w.cw.chunking && w.bodyAllowed() && w.req.Method != "HEAD"u8) {
-            var (n0Δ2, errΔ2) = rf.ReadFrom(src);
-            n += n0Δ2;
-            w.written += n0Δ2;
-            (n, err) = (n, errΔ2); goto ᒐdone;
-        }
-
-        (var n0, err) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), src, buf);
-        n += n0;
+    // Our underlying w.conn.rwc is usually a *TCPConn (with its
+    // own ReadFrom method). If not, just fall back to the normal
+    // copy method.
+    var (rf, ok) = w.conn.rwc._<io.ReaderFrom>(ᐧ);
+    if (!ok) {
+        (n, err) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), src, buf); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+
+    // Copy the first sniffLen bytes before switching to ReadFrom.
+    // This ensures we don't start writing the response before the
+    // source is available (see golang.org/issue/5660) and provides
+    // enough bytes to perform Content-Type sniffing when required.
+    if (!w.cw.wroteHeader) {
+        var (n0Δ1, errΔ1) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), io.LimitReader(src, sniffLen), buf);
+        n += n0Δ1;
+        if (errΔ1 != nil || n0Δ1 < sniffLen) {
+            (n, err) = (n, errΔ1); goto ᒐdone;
+        }
+    }
+
+    w.w.Flush();  // get rid of any previous writes
+    w.cw.flush(); // make sure Header is written; flush data to rwc
+
+    // Now that cw has been flushed, its chunking field is guaranteed initialized.
+    if (!w.cw.chunking && w.bodyAllowed() && w.req.Method != "HEAD"u8) {
+        var (n0Δ2, errΔ2) = rf.ReadFrom(src);
+        n += n0Δ2;
+        w.written += n0Δ2;
+        (n, err) = (n, errΔ2); goto ᒐdone;
+    }
+
+    (var n0, err) = io.CopyBuffer(new writerOnly(new responseжWriter(Ꮡw)), src, buf);
+    n += n0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 // debugServerConnections controls whether all server connections are wrapped
 // with a verbose logging wrapper.
@@ -686,41 +672,29 @@ internal static void unlock⁔(/*this*/ ж<connReader> Ꮡcr) {
     cr.mu.Unlock();
 }
 
-internal static void releaseConn⁔(/*this*/ ж<connReader> Ꮡcr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cr = ref Ꮡcr.DerefOrNull();
+internal static void releaseConn⁔(/*this*/ ж<connReader> Ꮡcr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cr = ref Ꮡcr.DerefOrNull();
 
-        Ꮡcr.@lock();
-        ᒐd1 = true;
-        cr.conn = default;
+    Ꮡcr.@lock();
+    /* defer cr.unlock() */ ᒐd1 = true;
+    cr.conn = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); } }
+
+internal static partial void startBackgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cr = ref Ꮡcr.DerefOrNull();
+
+    Ꮡcr.@lock();
+    /* defer cr.unlock() */ ᒐd1 = true;
+    if (cr.inRead) {
+        throw panic("invalid concurrent Body.Read call");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
-}
-
-internal static partial void startBackgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cr = ref Ꮡcr.DerefOrNull();
-
-        Ꮡcr.@lock();
-        ᒐd1 = true;
-        if (cr.inRead) {
-            throw panic("invalid concurrent Body.Read call");
-        }
-        if (cr.hasByte) {
-            return;
-        }
-        cr.inRead = true;
-        cr.rwc.SetReadDeadline(new time.Time());
-        goǃ(Ꮡcr.backgroundRead);
+    if (cr.hasByte) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
-}
+    cr.inRead = true;
+    cr.rwc.SetReadDeadline(new time.Time());
+    goǃ(Ꮡcr.backgroundRead);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); } }
 
 internal static void backgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) {
     ref var cr = ref Ꮡcr.DerefOrNull();
@@ -764,27 +738,21 @@ internal static void backgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) {
     cr.cond.Broadcast();
 }
 
-internal static void abortPendingRead⁔(/*this*/ ж<connReader> Ꮡcr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cr = ref Ꮡcr.DerefOrNull();
+internal static void abortPendingRead⁔(/*this*/ ж<connReader> Ꮡcr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cr = ref Ꮡcr.DerefOrNull();
 
-        Ꮡcr.@lock();
-        ᒐd1 = true;
-        if (!cr.inRead) {
-            return;
-        }
-        cr.aborted = true;
-        cr.rwc.SetReadDeadline(aLongTimeAgo);
-        while (cr.inRead) {
-            cr.cond.Wait();
-        }
-        cr.rwc.SetReadDeadline(new time.Time());
+    Ꮡcr.@lock();
+    /* defer cr.unlock() */ ᒐd1 = true;
+    if (!cr.inRead) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
-}
+    cr.aborted = true;
+    cr.rwc.SetReadDeadline(aLongTimeAgo);
+    while (cr.inRead) {
+        cr.cond.Wait();
+    }
+    cr.rwc.SetReadDeadline(new time.Time());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); } }
 
 internal static void setReadLimit⁔(/*this*/ ref connReader cr, int64 remain) { cr.remain = remain; }
 internal static void setInfiniteReadLimit⁔(/*this*/ ref connReader cr) { cr.remain = maxInt64; }
@@ -1030,127 +998,119 @@ internal static ref readonly @string invalidHeaderValueˢ => ref invalidHeaderVa
 private static readonly @string invalidHeaderValueˢᵇ = "invalid header value"u8;
 
 // Read next request from connection.
-internal static (ж<response> w, error err) readRequest⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) {
-    ж<response> w = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (ж<response> w, error err) readRequest⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { ж<response> w = default; error err = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (Ꮡc.hijacked()) {
-            (w, err) = (default, ErrHijacked); goto ᒐdone;
-        }
-
-        var t0 = time.Now();
-        time.Time wholeReqDeadline = default; // or zero if none
-        {
-            var d = c.server.ReadTimeout; if (d > 0) {
-                wholeReqDeadline = t0.Add(d);
-            }
-        }
-        {
-            var d = c.server.WriteTimeout; if (d > 0) {
-                defer([GoFunc("(*conn).readRequest.func1")] () => {
-                    var evalᴛ1 = time.Now();
-                    var evalᴛ2 = evalᴛ1.Add(d);
-                    Ꮡc.Value.rwc.SetWriteDeadline(evalᴛ2);
-                }, ref ᒐ);
-            }
-        }
-
-        var evalᴛ3 = c.server.initialReadLimitSize();
-        c.r.setReadLimit(evalᴛ3);
-        if (c.lastMethod == "POST"u8) {
-            // RFC 7230 section 3 tolerance for old buggy clients.
-            var (peek, _) = c.bufr.Peek(4); // ReadRequest will get err below
-            var evalᴛ4 = numLeadingCRorLF(peek);
-            c.bufr.Discard(evalᴛ4);
-        }
-        (var req, err) = readRequest(c.bufr);
-        if (err != nil) {
-            if (c.r.hitReadLimit()) {
-                (w, err) = (default, errTooLarge); goto ᒐdone;
-            }
-            (w, err) = (default, err); goto ᒐdone;
-        }
-
-        if (!http1ServerSupportsRequest(ref (req).DerefOrNull())) {
-            (w, err) = (default, new statusError(StatusHTTPVersionNotSupported, "unsupported protocol version")); goto ᒐdone;
-        }
-
-        c.lastMethod = req.Method;
-        c.r.setInfiniteReadLimit();
-
-        var (hosts, haveHost) = req.Header[hostˢ, ꟷ];
-        var isH2Upgrade = req.isH2Upgrade();
-        if (req.ProtoAtLeast(1, 1) && (!haveHost || len(hosts) == 0) && !isH2Upgrade && req.Method != "CONNECT"u8) {
-            (w, err) = (default, badRequestError(missingRequiredHostˢ)); goto ᒐdone;
-        }
-        if (len(hosts) == 1 && !httpguts.ValidHostHeader(hosts[0])) {
-            (w, err) = (default, badRequestError(malformedHostHeaderˢ)); goto ᒐdone;
-        }
-        foreach (var (k, vv) in req.Header) {
-            if (!httpguts.ValidHeaderFieldName(k)) {
-                (w, err) = (default, badRequestError(invalidHeaderNameˢ)); goto ᒐdone;
-            }
-            foreach (var (_, v) in range(vv)) {
-                if (!httpguts.ValidHeaderFieldValue(v)) {
-                    (w, err) = (default, badRequestError(invalidHeaderValueˢ)); goto ᒐdone;
-                }
-            }
-        }
-        delete(req.Header, "Host"u8);
-
-        (ctx, var cancelCtx) = context.WithCancel(ctx);
-        req.ctx = ctx;
-        req.RemoteAddr = c.remoteAddr;
-        req.TLS = c.tlsState;
-        ж<body> reqBody = default;
-        switch (req.Body.type()) {
-        case noBody b: {
-            break;
-        }
-        case ж<body> b: {
-            reqBody = b;
-            reqBody.doEarlyClose = true;
-            break;
-        }
-        default: {
-            var b = req.Body;
-            throw panic(fmt.Errorf("http: unexpected request body type %T"u8, req.Body));
-            break;
-        }}
-
-        c.rwc.SetReadDeadline(wholeReqDeadline);
-
-        var evalᴛ5 = new Header(0);
-        var evalᴛ6 = req.wantsHttp10KeepAlive();
-        var evalᴛ7 = req.wantsClose();
-        w = Ꮡ(new response(
-            conn: Ꮡc,
-            cancelCtx: cancelCtx,
-            req: req,
-            reqBody: reqBody,
-            handlerHeader: evalᴛ5,
-            contentLength: -1,
-
-            // We populate these ahead of time so we're not
-            // reading from req.Header after their Handler starts
-            // and maybe mutates it (Issue 14940)
-            wants10KeepAlive: evalᴛ6,
-            wantsClose: evalᴛ7
-        ));
-        if (isH2Upgrade) {
-            w.closeAfterReply = true;
-        }
-        w.cw.res = w;
-        w.w = newBufioWriterSize(new chunkWriterжWriter(w.Ꮡcw), bufferBeforeChunkingSize);
-        (w, err) = (w, default);
+    if (Ꮡc.hijacked()) {
+        (w, err) = (default, ErrHijacked); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (w, err);
-}
+
+    var t0 = time.Now();
+    time.Time wholeReqDeadline = default; // or zero if none
+    {
+        var d = c.server.ReadTimeout; if (d > 0) {
+            wholeReqDeadline = t0.Add(d);
+        }
+    }
+    {
+        var d = c.server.WriteTimeout; if (d > 0) {
+            defer([GoFunc("(*conn).readRequest.func1")] () => {
+                var evalᴛ1 = time.Now();
+                var evalᴛ2 = evalᴛ1.Add(d);
+                Ꮡc.Value.rwc.SetWriteDeadline(evalᴛ2);
+            }, ref ᒐ);
+        }
+    }
+
+    var evalᴛ3 = c.server.initialReadLimitSize();
+    c.r.setReadLimit(evalᴛ3);
+    if (c.lastMethod == "POST"u8) {
+        // RFC 7230 section 3 tolerance for old buggy clients.
+        var (peek, _) = c.bufr.Peek(4); // ReadRequest will get err below
+        var evalᴛ4 = numLeadingCRorLF(peek);
+        c.bufr.Discard(evalᴛ4);
+    }
+    (var req, err) = readRequest(c.bufr);
+    if (err != nil) {
+        if (c.r.hitReadLimit()) {
+            (w, err) = (default, errTooLarge); goto ᒐdone;
+        }
+        (w, err) = (default, err); goto ᒐdone;
+    }
+
+    if (!http1ServerSupportsRequest(ref (req).DerefOrNull())) {
+        (w, err) = (default, new statusError(StatusHTTPVersionNotSupported, "unsupported protocol version")); goto ᒐdone;
+    }
+
+    c.lastMethod = req.Method;
+    c.r.setInfiniteReadLimit();
+
+    var (hosts, haveHost) = req.Header[hostˢ, ꟷ];
+    var isH2Upgrade = req.isH2Upgrade();
+    if (req.ProtoAtLeast(1, 1) && (!haveHost || len(hosts) == 0) && !isH2Upgrade && req.Method != "CONNECT"u8) {
+        (w, err) = (default, badRequestError(missingRequiredHostˢ)); goto ᒐdone;
+    }
+    if (len(hosts) == 1 && !httpguts.ValidHostHeader(hosts[0])) {
+        (w, err) = (default, badRequestError(malformedHostHeaderˢ)); goto ᒐdone;
+    }
+    foreach (var (k, vv) in req.Header) {
+        if (!httpguts.ValidHeaderFieldName(k)) {
+            (w, err) = (default, badRequestError(invalidHeaderNameˢ)); goto ᒐdone;
+        }
+        foreach (var (_, v) in range(vv)) {
+            if (!httpguts.ValidHeaderFieldValue(v)) {
+                (w, err) = (default, badRequestError(invalidHeaderValueˢ)); goto ᒐdone;
+            }
+        }
+    }
+    delete(req.Header, "Host"u8);
+
+    (ctx, var cancelCtx) = context.WithCancel(ctx);
+    req.ctx = ctx;
+    req.RemoteAddr = c.remoteAddr;
+    req.TLS = c.tlsState;
+    ж<body> reqBody = default;
+    switch (req.Body.type()) {
+    case noBody b: {
+        break;
+    }
+    case ж<body> b: {
+        reqBody = b;
+        reqBody.doEarlyClose = true;
+        break;
+    }
+    default: {
+        var b = req.Body;
+        throw panic(fmt.Errorf("http: unexpected request body type %T"u8, req.Body));
+        break;
+    }}
+
+    c.rwc.SetReadDeadline(wholeReqDeadline);
+
+    var evalᴛ5 = new Header(0);
+    var evalᴛ6 = req.wantsHttp10KeepAlive();
+    var evalᴛ7 = req.wantsClose();
+    w = Ꮡ(new response(
+        conn: Ꮡc,
+        cancelCtx: cancelCtx,
+        req: req,
+        reqBody: reqBody,
+        handlerHeader: evalᴛ5,
+        contentLength: -1,
+
+        // We populate these ahead of time so we're not
+        // reading from req.Header after their Handler starts
+        // and maybe mutates it (Issue 14940)
+        wants10KeepAlive: evalᴛ6,
+        wantsClose: evalᴛ7
+    ));
+    if (isH2Upgrade) {
+        w.closeAfterReply = true;
+    }
+    w.cw.res = w;
+    w.w = newBufioWriterSize(new chunkWriterжWriter(w.Ꮡcw), bufferBeforeChunkingSize);
+    (w, err) = (w, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (w, err); }
 
 // http1ServerSupportsRequest reports whether Go's HTTP/1.x server
 // supports the given request.
@@ -2043,269 +2003,264 @@ internal static ref readonly @string publicErrᶜ1 => ref publicErrᶜ1ᵇ;
 private static readonly @string publicErrᶜ1ᵇ = "400 Bad Request"u8;
 
 // Serve a new connection.
-internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var ra = c.rwc.RemoteAddr(); if (ra != nil) {
-            var evalᴛ1 = ra.String();
-            c.remoteAddr = evalᴛ1;
+    var ra = c.rwc.RemoteAddr(); if (ra != nil) {
+        var evalᴛ1 = ra.String();
+        c.remoteAddr = evalᴛ1;
+    }
+    var evalᴛ2 = c.rwc.LocalAddr();
+    ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ2);
+    ref var inFlightResponse = ref heap<ж<response>>(out var ᏑinFlightResponse);
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*conn).serve.func1")] () => {
+        var err = recover(); if (err != nil && !AreEqual(err, ErrAbortHandler)) {
+            const nint size = /* 64 << 10 */ 65536;
+            var buf = new slice<byte>(size);
+            buf = buf.slice(0, runtime.Stack(buf, false));
+            Ꮡc.Value.server.logf("http: panic serving %v: %v\n%s", Ꮡc.Value.remoteAddr, err, buf);
         }
-        var evalᴛ2 = c.rwc.LocalAddr();
-        ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ2);
-        ref var inFlightResponse = ref heap<ж<response>>(out var ᏑinFlightResponse);
-        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*conn).serve.func1")] () => {
-            var err = recover(); if (err != nil && !AreEqual(err, ErrAbortHandler)) {
-                const nint size = /* 64 << 10 */ 65536;
-                var buf = new slice<byte>(size);
-                buf = buf.slice(0, runtime.Stack(buf, false));
-                Ꮡc.Value.server.logf("http: panic serving %v: %v\n%s", Ꮡc.Value.remoteAddr, err, buf);
-            }
+        if (ᏑinFlightResponse.ValueSlot != nil) {
+            ᏑinFlightResponse.ValueSlot.cancelCtx();
+            ᏑinFlightResponse.ValueSlot.disableWriteContinue();
+        }
+        if (!Ꮡc.hijacked()) {
             if (ᏑinFlightResponse.ValueSlot != nil) {
-                ᏑinFlightResponse.ValueSlot.cancelCtx();
-                ᏑinFlightResponse.ValueSlot.disableWriteContinue();
+                ᏑinFlightResponse.ValueSlot.conn.r.abortPendingRead();
+                ᏑinFlightResponse.ValueSlot.reqBody.Close();
             }
-            if (!Ꮡc.hijacked()) {
-                if (ᏑinFlightResponse.ValueSlot != nil) {
-                    ᏑinFlightResponse.ValueSlot.conn.r.abortPendingRead();
-                    ᏑinFlightResponse.ValueSlot.reqBody.Close();
-                }
-                Ꮡc.Value.close();
-                Ꮡc.setState(Ꮡc.Value.rwc, StateClosed, runHooks);
-            }
-        }, ref ᒐ);
+            Ꮡc.Value.close();
+            Ꮡc.setState(Ꮡc.Value.rwc, StateClosed, runHooks);
+        }
+    }, ref ᒐ);
 
-        if (c.rwc._<ж<tls.Conn>>(out var tlsConn)) {
-            var tlsTO = c.server.tlsHandshakeTimeout();
-            if (tlsTO > 0) {
-                var dl = time.Now().Add(tlsTO);
-                c.rwc.SetReadDeadline(dl);
-                c.rwc.SetWriteDeadline(dl);
+    if (c.rwc._<ж<tls.Conn>>(out var tlsConn)) {
+        var tlsTO = c.server.tlsHandshakeTimeout();
+        if (tlsTO > 0) {
+            var dl = time.Now().Add(tlsTO);
+            c.rwc.SetReadDeadline(dl);
+            c.rwc.SetWriteDeadline(dl);
+        }
+        var err = tlsConn.HandshakeContext(ctx); if (err != nil) {
+            // If the handshake failed due to the client not speaking
+            // TLS, assume they're speaking plaintext HTTP and write a
+            // 400 response on the TLS conn's underlying net.Conn.
+            @string reason = default;
+            var (re, okΔ1) = err._<tls.RecordHeaderError>(ᐧ); if (okΔ1 && re.Conn != nil && tlsRecordHeaderLooksLikeHTTP(re.RecordHeader)) {
+                io.WriteString(new net_ConnᴠWriter(re.Conn), http10400BadRequestˢ);
+                re.Conn.Close();
+                reason = clientSentAnHttpRequestˢ;
+            } else {
+                reason = err.Error();
             }
-            var err = tlsConn.HandshakeContext(ctx); if (err != nil) {
-                // If the handshake failed due to the client not speaking
-                // TLS, assume they're speaking plaintext HTTP and write a
-                // 400 response on the TLS conn's underlying net.Conn.
-                @string reason = default;
-                var (re, okΔ1) = err._<tls.RecordHeaderError>(ᐧ); if (okΔ1 && re.Conn != nil && tlsRecordHeaderLooksLikeHTTP(re.RecordHeader)) {
-                    io.WriteString(new net_ConnᴠWriter(re.Conn), http10400BadRequestˢ);
-                    re.Conn.Close();
-                    reason = clientSentAnHttpRequestˢ;
-                } else {
-                    reason = err.Error();
-                }
-                var evalᴛ3 = c.rwc.RemoteAddr();
-                c.server.logf("http: TLS handshake error from %s: %v", evalᴛ3, reason);
-                return;
+            var evalᴛ3 = c.rwc.RemoteAddr();
+            c.server.logf("http: TLS handshake error from %s: %v", evalᴛ3, reason);
+            return;
+        }
+        // Restore Conn-level deadlines.
+        if (tlsTO > 0) {
+            c.rwc.SetReadDeadline(new time.Time());
+            c.rwc.SetWriteDeadline(new time.Time());
+        }
+        c.tlsState = @new<tls.ConnectionState>();
+        var evalᴛ4 = tlsConn.ConnectionState();
+        c.tlsState.Value = evalᴛ4;
+        @string proto = c.tlsState.NegotiatedProtocol; if (validNextProto(proto)) {
+            var fn = c.server.TLSNextProto[proto]; if (fn != nil) {
+                var h = new initALPNRequest(ctx, tlsConn, new serverHandler(c.server));
+                // Mark freshly created HTTP/2 as active and prevent any server state hooks
+                // from being run on these connections. This prevents closeIdleConns from
+                // closing such connections. See issue https://golang.org/issue/39776.
+                Ꮡc.setState(c.rwc, StateActive, skipHooks);
+                fn(c.server, tlsConn, h);
             }
-            // Restore Conn-level deadlines.
-            if (tlsTO > 0) {
-                c.rwc.SetReadDeadline(new time.Time());
-                c.rwc.SetWriteDeadline(new time.Time());
-            }
+            return;
+        }
+    }
+
+    // HTTP/1.x from here on.
+
+    // Set Request.TLS if the conn is not a *tls.Conn, but implements ConnectionState.
+    if (c.tlsState == nil) {
+        var (tc, ok) = c.rwc._<connectionStater>(ᐧ); if (ok) {
             c.tlsState = @new<tls.ConnectionState>();
-            var evalᴛ4 = tlsConn.ConnectionState();
-            c.tlsState.Value = evalᴛ4;
-            @string proto = c.tlsState.NegotiatedProtocol; if (validNextProto(proto)) {
-                var fn = c.server.TLSNextProto[proto]; if (fn != nil) {
-                    var h = new initALPNRequest(ctx, tlsConn, new serverHandler(c.server));
-                    // Mark freshly created HTTP/2 as active and prevent any server state hooks
-                    // from being run on these connections. This prevents closeIdleConns from
-                    // closing such connections. See issue https://golang.org/issue/39776.
-                    Ꮡc.setState(c.rwc, StateActive, skipHooks);
-                    fn(c.server, tlsConn, h);
+            var evalᴛ5 = tc.ConnectionState();
+            c.tlsState.Value = evalᴛ5;
+        }
+    }
+
+    (ctx, var cancelCtx) = context.WithCancel(ctx);
+    c.cancelCtx = cancelCtx;
+    var cancelCtxʗ1 = cancelCtx;
+    defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
+
+    c.r = Ꮡ(new connReader(conn: Ꮡc, rwc: c.rwc));
+    var evalᴛ6 = newBufioReader(new connReaderжReader(c.r));
+    c.bufr = evalᴛ6;
+    var evalᴛ7 = new checkConnErrorWriter(Ꮡc);
+    var evalᴛ8 = newBufioWriterSize(evalᴛ7, 4 << 10);
+    c.bufw = evalᴛ8;
+
+    {
+        var d = c.server.readHeaderTimeout(); if (d > 0) {
+            var evalᴛ9 = time.Now();
+            var evalᴛ10 = evalᴛ9.Add(d);
+            c.rwc.SetReadDeadline(evalᴛ10);
+        }
+    }
+
+    var protos = c.server.protocols();
+    if (c.tlsState == nil && protos.UnencryptedHTTP2()) {
+        if (Ꮡc.maybeServeUnencryptedHTTP2(ctx)) {
+            return;
+        }
+    }
+    if (!protos.HTTP1()) {
+        return;
+    }
+
+    for (;;) {
+        var (w, err) = Ꮡc.readRequest(ctx);
+        var evalᴛ11 = c.server.initialReadLimitSize();
+        if (c.r.remain != evalᴛ11) {
+            // If we read any bytes off the wire, we're active.
+            Ꮡc.setState(c.rwc, StateActive, runHooks);
+        }
+        if (c.server.shuttingDown()) {
+            return;
+        }
+        if (err != nil) {
+            @string errorHeaders = errorHeadersᶜ;
+
+            switch (ᐧ) {
+            case {} when AreEqual(err, errTooLarge): {
+                // Their HTTP client may or may not be
+                // able to read this if we're
+                // responding to them and hanging up
+                // while they're still writing their
+                // request. Undefined behavior.
+                @string publicErr = publicErrᶜ;
+                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
+                c.closeWriteAndWait();
+                return;
+            }
+            case {} when isUnsupportedTEError(err): {
+                // Respond as per RFC 7230 Section 3.3.1 which says,
+                //      A server that receives a request message with a
+                //      transfer coding it does not understand SHOULD
+                //      respond with 501 (Unimplemented).
+                nint code = StatusNotImplemented;
+
+                // We purposefully aren't echoing back the transfer-encoding's value,
+                // so as to mitigate the risk of cross side scripting by an attacker.
+                var evalᴛ12 = StatusText(code);
+                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
+                return;
+            }
+            case {} when isCommonNetReadError(err): {
+                return; // don't reply
+            }
+            default: {
+                var (v, ok) = err._<statusError>(ᐧ); if (ok) {
+                    var evalᴛ13 = StatusText(v.code);
+                    var evalᴛ14 = StatusText(v.code);
+                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
+                    return;
                 }
+                @string publicErr = publicErrᶜ1;
+                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
                 return;
-            }
+            }}
         }
 
-        // HTTP/1.x from here on.
-
-        // Set Request.TLS if the conn is not a *tls.Conn, but implements ConnectionState.
-        if (c.tlsState == nil) {
-            var (tc, ok) = c.rwc._<connectionStater>(ᐧ); if (ok) {
-                c.tlsState = @new<tls.ConnectionState>();
-                var evalᴛ5 = tc.ConnectionState();
-                c.tlsState.Value = evalᴛ5;
+        // Expect 100 Continue support
+        var req = w.req;
+        if (req.expectsContinue()) {
+            if (req.ProtoAtLeast(1, 1) && req.ContentLength != 0) {
+                // Wrap the Body reader with one that replies on the connection
+                w.ecReader = Ꮡ(new expectContinueReader(readCloser: req.Body, resp: w));
+                w.ᏑcanWriteContinue.Store(true);
+                req.Body = new expectContinueReaderжReadCloser(w.ecReader);
             }
-        }
-
-        (ctx, var cancelCtx) = context.WithCancel(ctx);
-        c.cancelCtx = cancelCtx;
-        var cancelCtxʗ1 = cancelCtx;
-        defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
-
-        c.r = Ꮡ(new connReader(conn: Ꮡc, rwc: c.rwc));
-        var evalᴛ6 = newBufioReader(new connReaderжReader(c.r));
-        c.bufr = evalᴛ6;
-        var evalᴛ7 = new checkConnErrorWriter(Ꮡc);
-        var evalᴛ8 = newBufioWriterSize(evalᴛ7, 4 << 10);
-        c.bufw = evalᴛ8;
-
-        {
-            var d = c.server.readHeaderTimeout(); if (d > 0) {
-                var evalᴛ9 = time.Now();
-                var evalᴛ10 = evalᴛ9.Add(d);
-                c.rwc.SetReadDeadline(evalᴛ10);
-            }
-        }
-
-        var protos = c.server.protocols();
-        if (c.tlsState == nil && protos.UnencryptedHTTP2()) {
-            if (Ꮡc.maybeServeUnencryptedHTTP2(ctx)) {
-                return;
-            }
-        }
-        if (!protos.HTTP1()) {
+        } else if (req.Header.get(expectˢ2) != ""u8) {
+            w.sendExpectationFailed();
             return;
         }
 
-        for (;;) {
-            var (w, err) = Ꮡc.readRequest(ctx);
-            var evalᴛ11 = c.server.initialReadLimitSize();
-            if (c.r.remain != evalᴛ11) {
-                // If we read any bytes off the wire, we're active.
-                Ꮡc.setState(c.rwc, StateActive, runHooks);
+        Ꮡc.ᏑcurReq.Store(w);
+
+        // Start background read, which detects when a client has closed its connection
+        // while a request handler is still running. When the request has a body, we
+        // start the background read only after the entire body has been consumed.
+        if (w.reqBody.bodyRemains()) {
+            w.reqBody.registerOnHitEOF(w.conn.r.startBackgroundRead);
+        } else {
+            w.conn.r.startBackgroundRead();
+        }
+
+        // HTTP cannot have multiple simultaneous active requests.[*]
+        // Until the server replies to this request, it can't read another,
+        // so we might as well run the handler in this goroutine.
+        // [*] Not strictly true: HTTP pipelining. We could let them all process
+        // in parallel even if their responses need to be serialized.
+        // But we're not going to implement HTTP pipelining because it
+        // was never deployed in the wild and the answer is HTTP/2.
+        inFlightResponse = w;
+        new serverHandler(c.server).ServeHTTP(new responseжResponseWriter(w), w.req);
+        inFlightResponse = default;
+        w.cancelCtx();
+        if (Ꮡc.hijacked()) {
+            c.r.releaseConn();
+            return;
+        }
+        w.finishRequest();
+        c.rwc.SetWriteDeadline(new time.Time());
+        if (!w.shouldReuseConnection()) {
+            if (w.ᏑrequestBodyLimitHit.Load() || w.closedRequestBodyEarly()) {
+                c.closeWriteAndWait();
             }
-            if (c.server.shuttingDown()) {
-                return;
-            }
-            if (err != nil) {
-                @string errorHeaders = errorHeadersᶜ;
+            return;
+        }
+        Ꮡc.setState(c.rwc, StateIdle, runHooks);
+        Ꮡc.ᏑcurReq.Store(nil);
 
-                switch (ᐧ) {
-                case {} when AreEqual(err, errTooLarge): {
-                    // Their HTTP client may or may not be
-                    // able to read this if we're
-                    // responding to them and hanging up
-                    // while they're still writing their
-                    // request. Undefined behavior.
-                    @string publicErr = publicErrᶜ;
-                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
-                    c.closeWriteAndWait();
-                    return;
-                }
-                case {} when isUnsupportedTEError(err): {
-                    // Respond as per RFC 7230 Section 3.3.1 which says,
-                    //      A server that receives a request message with a
-                    //      transfer coding it does not understand SHOULD
-                    //      respond with 501 (Unimplemented).
-                    nint code = StatusNotImplemented;
+        if (!w.conn.server.doKeepAlives()) {
+            // We're in shutdown mode. We might've replied
+            // to the user without "Connection: close" and
+            // they might think they can send another
+            // request, but such is life with HTTP/1.1.
+            return;
+        }
 
-                    // We purposefully aren't echoing back the transfer-encoding's value,
-                    // so as to mitigate the risk of cross side scripting by an attacker.
-                    var evalᴛ12 = StatusText(code);
-                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
-                    return;
-                }
-                case {} when isCommonNetReadError(err): {
-                    return; // don't reply
-                }
-                default: {
-                    var (v, ok) = err._<statusError>(ᐧ); if (ok) {
-                        var evalᴛ13 = StatusText(v.code);
-                        var evalᴛ14 = StatusText(v.code);
-                        fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
-                        return;
-                    }
-                    @string publicErr = publicErrᶜ1;
-                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
-                    return;
-                }}
-            }
-
-            // Expect 100 Continue support
-            var req = w.req;
-            if (req.expectsContinue()) {
-                if (req.ProtoAtLeast(1, 1) && req.ContentLength != 0) {
-                    // Wrap the Body reader with one that replies on the connection
-                    w.ecReader = Ꮡ(new expectContinueReader(readCloser: req.Body, resp: w));
-                    w.ᏑcanWriteContinue.Store(true);
-                    req.Body = new expectContinueReaderжReadCloser(w.ecReader);
-                }
-            } else if (req.Header.get(expectˢ2) != ""u8) {
-                w.sendExpectationFailed();
-                return;
-            }
-
-            Ꮡc.ᏑcurReq.Store(w);
-
-            // Start background read, which detects when a client has closed its connection
-            // while a request handler is still running. When the request has a body, we
-            // start the background read only after the entire body has been consumed.
-            if (w.reqBody.bodyRemains()) {
-                w.reqBody.registerOnHitEOF(w.conn.r.startBackgroundRead);
+        {
+            var d = c.server.idleTimeout(); if (d > 0) {
+                var evalᴛ15 = time.Now();
+                var evalᴛ16 = evalᴛ15.Add(d);
+                c.rwc.SetReadDeadline(evalᴛ16);
             } else {
-                w.conn.r.startBackgroundRead();
+                c.rwc.SetReadDeadline(new time.Time());
             }
+        }
 
-            // HTTP cannot have multiple simultaneous active requests.[*]
-            // Until the server replies to this request, it can't read another,
-            // so we might as well run the handler in this goroutine.
-            // [*] Not strictly true: HTTP pipelining. We could let them all process
-            // in parallel even if their responses need to be serialized.
-            // But we're not going to implement HTTP pipelining because it
-            // was never deployed in the wild and the answer is HTTP/2.
-            inFlightResponse = w;
-            new serverHandler(c.server).ServeHTTP(new responseжResponseWriter(w), w.req);
-            inFlightResponse = default;
-            w.cancelCtx();
-            if (Ꮡc.hijacked()) {
-                c.r.releaseConn();
-                return;
-            }
-            w.finishRequest();
-            c.rwc.SetWriteDeadline(new time.Time());
-            if (!w.shouldReuseConnection()) {
-                if (w.ᏑrequestBodyLimitHit.Load() || w.closedRequestBodyEarly()) {
-                    c.closeWriteAndWait();
-                }
-                return;
-            }
-            Ꮡc.setState(c.rwc, StateIdle, runHooks);
-            Ꮡc.ᏑcurReq.Store(nil);
+        // Wait for the connection to become readable again before trying to
+        // read the next request. This prevents a ReadHeaderTimeout or
+        // ReadTimeout from starting until the first bytes of the next request
+        // have been received.
+        var (_, errΔ1) = c.bufr.Peek(4); if (errΔ1 != nil) {
+            return;
+        }
 
-            if (!w.conn.server.doKeepAlives()) {
-                // We're in shutdown mode. We might've replied
-                // to the user without "Connection: close" and
-                // they might think they can send another
-                // request, but such is life with HTTP/1.1.
-                return;
-            }
-
-            {
-                var d = c.server.idleTimeout(); if (d > 0) {
-                    var evalᴛ15 = time.Now();
-                    var evalᴛ16 = evalᴛ15.Add(d);
-                    c.rwc.SetReadDeadline(evalᴛ16);
-                } else {
-                    c.rwc.SetReadDeadline(new time.Time());
-                }
-            }
-
-            // Wait for the connection to become readable again before trying to
-            // read the next request. This prevents a ReadHeaderTimeout or
-            // ReadTimeout from starting until the first bytes of the next request
-            // have been received.
-            var (_, errΔ1) = c.bufr.Peek(4); if (errΔ1 != nil) {
-                return;
-            }
-
-            {
-                var d = c.server.readHeaderTimeout(); if (d > 0) {
-                    var evalᴛ17 = time.Now();
-                    var evalᴛ18 = evalᴛ17.Add(d);
-                    c.rwc.SetReadDeadline(evalᴛ18);
-                } else {
-                    c.rwc.SetReadDeadline(new time.Time());
-                }
+        {
+            var d = c.server.readHeaderTimeout(); if (d > 0) {
+                var evalᴛ17 = time.Now();
+                var evalᴛ18 = evalᴛ17.Add(d);
+                c.rwc.SetReadDeadline(evalᴛ18);
+            } else {
+                c.rwc.SetReadDeadline(new time.Time());
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // unencryptedHTTP2Request is an HTTP handler that initializes
 // certain uninitialized fields in its *Request.
@@ -2403,82 +2358,61 @@ internal static void sendExpectationFailed⁔(/*this*/ ж<response> Ꮡw) {
 
 // Hijack implements the [Hijacker.Hijack] method. Our response is both a [ResponseWriter]
 // and a [Hijacker].
-internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*this*/ ж<response> Ꮡw) {
-    net.Conn rwc = default;
-    ж<bufio.ReadWriter> buf = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*this*/ ж<response> Ꮡw) { net.Conn rwc = default; ж<bufio.ReadWriter> buf = default; error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        if (Ꮡw.ᏑhandlerDone.Load()) {
-            throw panic("net/http: Hijack called after ServeHTTP finished");
-        }
-        Ꮡw.disableWriteContinue();
-        if (w.wroteHeader) {
-            w.cw.flush();
-        }
-
-        var c = w.conn;
-        c.Ꮡmu.Lock();
-        var cʗ1 = c;
-        defer(cʗ1.Ꮡmu.Unlock, ref ᒐ);
-
-        // Release the bufioWriter that writes to the chunk writer, it is not
-        // used after a connection has been hijacked.
-        (rwc, buf, err) = c.hijackLocked();
-        if (err == nil) {
-            putBufioWriter(w.w);
-            w.w = default;
-        }
+    if (Ꮡw.ᏑhandlerDone.Load()) {
+        throw panic("net/http: Hijack called after ServeHTTP finished");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (rwc, buf, err);
-}
-
-internal static /*<-*/channel<bool> CloseNotify⁔(/*this*/ ж<response> Ꮡw) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
-
-        w.lazyCloseNotifyMu.Lock();
-        ᒐd1 = true;
-        if (Ꮡw.ᏑhandlerDone.Load()) {
-            throw panic("net/http: CloseNotify called after ServeHTTP finished");
-        }
-        if (w.closeNotifyCh == nil) {
-            w.closeNotifyCh = new channel<bool>(1);
-            if (w.closeNotifyTriggered) {
-                w.closeNotifyCh.ᐸꟷ(true); // action prior closeNotify call
-            }
-        }
-        return w.closeNotifyCh.AsRecvOnly();
+    Ꮡw.disableWriteContinue();
+    if (w.wroteHeader) {
+        w.cw.flush();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); }
-}
 
-internal static void closeNotify⁔(/*this*/ ж<response> Ꮡw) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+    var c = w.conn;
+    c.Ꮡmu.Lock();
+    var cʗ1 = c;
+    defer(cʗ1.Ꮡmu.Unlock, ref ᒐ);
 
-        w.lazyCloseNotifyMu.Lock();
-        ᒐd1 = true;
+    // Release the bufioWriter that writes to the chunk writer, it is not
+    // used after a connection has been hijacked.
+    (rwc, buf, err) = c.hijackLocked();
+    if (err == nil) {
+        putBufioWriter(w.w);
+        w.w = default;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (rwc, buf, err); }
+
+internal static /*<-*/channel<bool> CloseNotify⁔(/*this*/ ж<response> Ꮡw) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    w.lazyCloseNotifyMu.Lock();
+    /* defer w.lazyCloseNotifyMu.Unlock() */ ᒐd1 = true;
+    if (Ꮡw.ᏑhandlerDone.Load()) {
+        throw panic("net/http: CloseNotify called after ServeHTTP finished");
+    }
+    if (w.closeNotifyCh == nil) {
+        w.closeNotifyCh = new channel<bool>(1);
         if (w.closeNotifyTriggered) {
-            return; // already triggered
-        }
-        w.closeNotifyTriggered = true;
-        if (w.closeNotifyCh != nil) {
-            w.closeNotifyCh.ᐸꟷ(true);
+            w.closeNotifyCh.ᐸꟷ(true); // action prior closeNotify call
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); }
-}
+    return w.closeNotifyCh.AsRecvOnly();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); } }
+
+internal static void closeNotify⁔(/*this*/ ж<response> Ꮡw) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    w.lazyCloseNotifyMu.Lock();
+    /* defer w.lazyCloseNotifyMu.Unlock() */ ᒐd1 = true;
+    if (w.closeNotifyTriggered) {
+        return; // already triggered
+    }
+    w.closeNotifyTriggered = true;
+    if (w.closeNotifyCh != nil) {
+        w.closeNotifyCh.ᐸꟷ(true);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); } }
 
 // The HandlerFunc type is an adapter to allow the use of
 // ordinary functions as HTTP handlers. If f is a function
@@ -2945,41 +2879,32 @@ internal static (Handler h, @string patStr, ж<pattern>, slice<@string> matches)
 // redirection: when a path doesn't match exactly, the match is tried again
 // after appending "/" to the path. If that second match succeeds, the last
 // return value is the URL to redirect to.
-internal static (ж<routingNode>, slice<@string> matches, ж<urlpkg.URL> redirectTo) matchOrRedirect⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string method, @string path, ж<urlpkg.URL> Ꮡu) {
-    ж<routingNode> _ᴛ1 = default;
-    slice<@string> matches = default;
-    ж<urlpkg.URL> redirectTo = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var u = ref Ꮡu.DerefOrNull();
+internal static (ж<routingNode>, slice<@string> matches, ж<urlpkg.URL> redirectTo) matchOrRedirect⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string method, @string path, ж<urlpkg.URL> Ꮡu) { ж<routingNode> _ᴛ1 = default; slice<@string> matches = default; ж<urlpkg.URL> redirectTo = default; GoFrame ᒐ = default; try {
+    ref var u = ref Ꮡu.DerefOrNull();
 
-        Ꮡmux.Ꮡmu.RLock();
-        defer(Ꮡmux.Ꮡmu.RUnlock, ref ᒐ);
+    Ꮡmux.Ꮡmu.RLock();
+    defer(Ꮡmux.Ꮡmu.RUnlock, ref ᒐ);
 
-        (var n, matches) = Ꮡmux.Ꮡtree.match(host, method, path);
-        // We can terminate here if any of the following is true:
-        // - We have an exact match already.
-        // - We were asked not to try trailing slash redirection.
-        // - The URL already has a trailing slash.
-        // - The URL is an empty string.
-        if (!exactMatch(n, path) && Ꮡu != nil && !strings.HasSuffix(path, "/") && path != ""u8) {
-            // If there is an exact match with a trailing slash, then redirect.
-            path += "/"u8;
-            var (n2, _) = Ꮡmux.Ꮡtree.match(host, method, path);
-            if (exactMatch(n2, path)) {
-                // It is safe to return n2 here: it is used only in the second RedirectHandler case
-                // of findHandler, and that method returns before it does the "n == nil" check where
-                // the first return value matters. We return it here only to make the pattern available
-                // to findHandler.
-                (_ᴛ1, matches, redirectTo) = (n2, default, Ꮡ(new url.URL(Path: cleanPath(u.Path) + "/"u8, RawQuery: u.RawQuery))); goto ᒐdone;
-            }
+    (var n, matches) = Ꮡmux.Ꮡtree.match(host, method, path);
+    // We can terminate here if any of the following is true:
+    // - We have an exact match already.
+    // - We were asked not to try trailing slash redirection.
+    // - The URL already has a trailing slash.
+    // - The URL is an empty string.
+    if (!exactMatch(n, path) && Ꮡu != nil && !strings.HasSuffix(path, "/") && path != ""u8) {
+        // If there is an exact match with a trailing slash, then redirect.
+        path += "/"u8;
+        var (n2, _) = Ꮡmux.Ꮡtree.match(host, method, path);
+        if (exactMatch(n2, path)) {
+            // It is safe to return n2 here: it is used only in the second RedirectHandler case
+            // of findHandler, and that method returns before it does the "n == nil" check where
+            // the first return value matters. We return it here only to make the pattern available
+            // to findHandler.
+            (_ᴛ1, matches, redirectTo) = (n2, default, Ꮡ(new url.URL(Path: cleanPath(u.Path) + "/"u8, RawQuery: u.RawQuery))); goto ᒐdone;
         }
-        (_ᴛ1, matches, redirectTo) = (n, matches, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, matches, redirectTo);
-}
+    (_ᴛ1, matches, redirectTo) = (n, matches, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, matches, redirectTo); }
 
 // exactMatch reports whether the node's pattern exactly matches the path.
 // As a special case, if the node is nil, exactMatch return false.
@@ -3035,25 +2960,19 @@ internal static bool exactMatch(ж<routingNode> Ꮡn, @string path) {
 }
 
 // matchingMethods return a sorted list of all methods that would match with the given host and path.
-internal static slice<@string> matchingMethods⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string path) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        // Hold the read lock for the entire method so that the two matches are done
-        // on the same set of registered patterns.
-        Ꮡmux.Ꮡmu.RLock();
-        ᒐd1 = true;
-        var ms = new map<@string, bool>{};
-        Ꮡmux.Ꮡtree.matchingMethods(host, path, ms);
-        // matchOrRedirect will try appending a trailing slash if there is no match.
-        if (!strings.HasSuffix(path, "/")) {
-            Ꮡmux.Ꮡtree.matchingMethods(host, path + "/"u8, ms);
-        }
-        return slices.Sorted(maps.Keys<map<@string, bool>, @string, bool>(ms));
+internal static slice<@string> matchingMethods⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string path) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    // Hold the read lock for the entire method so that the two matches are done
+    // on the same set of registered patterns.
+    Ꮡmux.Ꮡmu.RLock();
+    /* defer mux.mu.RUnlock() */ ᒐd1 = true;
+    var ms = new map<@string, bool>{};
+    Ꮡmux.Ꮡtree.matchingMethods(host, path, ms);
+    // matchOrRedirect will try appending a trailing slash if there is no match.
+    if (!strings.HasSuffix(path, "/")) {
+        Ꮡmux.Ꮡtree.matchingMethods(host, path + "/"u8, ms);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡmux.Ꮡmu.RUnlock(); ᒐ.Run(); }
-}
+    return slices.Sorted(maps.Keys<map<@string, bool>, @string, bool>(ms));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡmux.Ꮡmu.RUnlock(); ᒐ.Run(); } }
 
 // ServeHTTP dispatches the request to the handler whose
 // pattern most closely matches the request URL.
@@ -3139,60 +3058,54 @@ private static readonly @string httpNilHandlerˢᵇ = "http: nil handler"u8;
 internal static ref readonly @string unknownLocationˢ => ref unknownLocationˢᵇ;
 private static readonly @string unknownLocationˢᵇ = "unknown location"u8;
 
-internal static partial error registerErr⁔(/*this*/ ж<ServeMux> Ꮡmux, @string patstr, Handler handler) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var mux = ref Ꮡmux.DerefOrNull();
+internal static partial error registerErr⁔(/*this*/ ж<ServeMux> Ꮡmux, @string patstr, Handler handler) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var mux = ref Ꮡmux.DerefOrNull();
 
-        if (patstr == ""u8) {
-            return errors.New(httpInvalidPatternˢ);
-        }
-        if (handler == nil) {
-            return errors.New(httpNilHandlerˢ);
-        }
-        var (f, okΔ1) = handler._ᶠ<HandlerFunc>(ᐧ); if (okΔ1 && f == nil) {
-            return errors.New(httpNilHandlerˢ);
-        }
-
-        var (pat, err) = parsePattern(patstr);
-        if (err != nil) {
-            return fmt.Errorf("parsing %q: %w"u8, patstr, err);
-        }
-
-        // Get the caller's location, for better conflict error messages.
-        // Skip register and whatever calls it.
-        var (_, @file, line, ok) = runtime.Caller(3);
-        if (!ok) {
-            pat.loc = unknownLocationˢ;
-        } else {
-            var evalᴛ1 = fmt.Sprintf("%s:%d"u8, @file, line);
-            pat.loc = evalᴛ1;
-        }
-
-        Ꮡmux.Ꮡmu.Lock();
-        ᒐd1 = true;
-        // Check for conflict.
-        {
-            var patʗ1 = pat;
-            var errΔ1 = mux.index.possiblyConflictingPatterns(pat, [GoFunc("(*ServeMux).registerErr.func1")] error (ж<pattern> pat2) => {
-                if (patʗ1.conflictsWith(pat2)) {
-                    @string d = describeConflict(patʗ1, pat2);
-                    return fmt.Errorf("pattern %q (registered at %s) conflicts with pattern %q (registered at %s):\n%s"u8,
-                        patʗ1.OrTypedNil(), patʗ1.loc, pat2.OrTypedNil(), pat2.loc, d);
-                }
-                return default;
-            }); if (errΔ1 != nil) {
-                return errΔ1;
-            }
-        }
-        Ꮡmux.Ꮡtree.addPattern(pat, handler);
-        mux.index.addPattern(pat);
-        return default;
+    if (patstr == ""u8) {
+        return errors.New(httpInvalidPatternˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡmux.Ꮡmu.Unlock(); ᒐ.Run(); }
-}
+    if (handler == nil) {
+        return errors.New(httpNilHandlerˢ);
+    }
+    var (f, okΔ1) = handler._ᶠ<HandlerFunc>(ᐧ); if (okΔ1 && f == nil) {
+        return errors.New(httpNilHandlerˢ);
+    }
+
+    var (pat, err) = parsePattern(patstr);
+    if (err != nil) {
+        return fmt.Errorf("parsing %q: %w"u8, patstr, err);
+    }
+
+    // Get the caller's location, for better conflict error messages.
+    // Skip register and whatever calls it.
+    var (_, @file, line, ok) = runtime.Caller(3);
+    if (!ok) {
+        pat.loc = unknownLocationˢ;
+    } else {
+        var evalᴛ1 = fmt.Sprintf("%s:%d"u8, @file, line);
+        pat.loc = evalᴛ1;
+    }
+
+    Ꮡmux.Ꮡmu.Lock();
+    /* defer mux.mu.Unlock() */ ᒐd1 = true;
+    // Check for conflict.
+    {
+        var patʗ1 = pat;
+        var errΔ1 = mux.index.possiblyConflictingPatterns(pat, [GoFunc("(*ServeMux).registerErr.func1")] error (ж<pattern> pat2) => {
+            if (patʗ1.conflictsWith(pat2)) {
+                @string d = describeConflict(patʗ1, pat2);
+                return fmt.Errorf("pattern %q (registered at %s) conflicts with pattern %q (registered at %s):\n%s"u8,
+                    patʗ1.OrTypedNil(), patʗ1.loc, pat2.OrTypedNil(), pat2.loc, d);
+            }
+            return default;
+        }); if (errΔ1 != nil) {
+            return errΔ1;
+        }
+    }
+    Ꮡmux.Ꮡtree.addPattern(pat, handler);
+    mux.index.addPattern(pat);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡmux.Ꮡmu.Unlock(); ᒐ.Run(); } }
 
 // Serve accepts incoming HTTP connections on the listener l,
 // creating a new service goroutine for each. The service goroutines
@@ -3346,34 +3259,28 @@ partial struct Server {
 //
 // Close returns any error returned from closing the [Server]'s
 // underlying Listener(s).
-internal static error Close⁔(/*this*/ ж<Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        Ꮡs.ᏑinShutdown.Store(true);
-        s.mu.Lock();
-        ᒐd1 = true;
-        var err = s.closeListenersLocked();
+    Ꮡs.ᏑinShutdown.Store(true);
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    var err = s.closeListenersLocked();
 
-        // Unlock s.mu while waiting for listenerGroup.
-        // The group Add and Done calls are made with s.mu held,
-        // to avoid adding a new listener in the window between
-        // us setting inShutdown above and waiting here.
-        s.mu.Unlock();
-        Ꮡs.ᏑlistenerGroup.Wait();
-        s.mu.Lock();
+    // Unlock s.mu while waiting for listenerGroup.
+    // The group Add and Done calls are made with s.mu held,
+    // to avoid adding a new listener in the window between
+    // us setting inShutdown above and waiting here.
+    s.mu.Unlock();
+    Ꮡs.ᏑlistenerGroup.Wait();
+    s.mu.Lock();
 
-        foreach (var (c, _) in s.activeConn) {
-            c.rwc.Close();
-            delete(s.activeConn, c);
-        }
-        return err;
+    foreach (var (c, _) in s.activeConn) {
+        c.rwc.Close();
+        delete(s.activeConn, c);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // shutdownPollIntervalMax is the max polling interval when checking
 // quiescence during Server.Shutdown. Polling starts with a small
@@ -3404,57 +3311,52 @@ internal static time.Duration shutdownPollIntervalMax => /* 500 * time.Milliseco
 //
 // Once Shutdown has been called on a server, it may not be reused;
 // future calls to methods such as Serve will return ErrServerClosed.
-internal static partial error Shutdown⁔(/*this*/ ж<Server> Ꮡs, context.Context ctx) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static partial error Shutdown⁔(/*this*/ ж<Server> Ꮡs, context.Context ctx) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        Ꮡs.ᏑinShutdown.Store(true);
+    Ꮡs.ᏑinShutdown.Store(true);
 
-        s.mu.Lock();
-        var lnerr = s.closeListenersLocked();
-        foreach (var (_, f) in range(s.onShutdown)) {
-            var fʗ1 = f;
-            goǃ(fʗ1);
-        }
-        s.mu.Unlock();
-        Ꮡs.ᏑlistenerGroup.Wait();
-
-        var pollIntervalBase = time.Millisecond;
-        [GoFunc("(*Server).Shutdown.func1")] time.Duration nextPollInterval() {
-            // Add 10% jitter.
-            var evalᴛ1 = rand.Intn((nint)(pollIntervalBase / 10));
-            var interval = pollIntervalBase + ((time.Duration)(int64)evalᴛ1);
-            // Double and clamp for next time.
-            pollIntervalBase *= 2;
-            if (pollIntervalBase > shutdownPollIntervalMax) {
-                pollIntervalBase = shutdownPollIntervalMax;
-            }
-            return interval;
-        }
-
-        var timer = time.NewTimer(nextPollInterval());
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
-        for (;;) {
-            if (Ꮡs.closeIdleConns()) {
-                return lnerr;
-            }
-            var selᴛ89 = ctx.Done();
-            var selᴛ90 = timer.C;
-            switch (select(ᐸꟷ(selᴛ89, ꓸꓸꓸ), ᐸꟷ(selᴛ90, ꓸꓸꓸ))) {
-            case 0 when selᴛ89.ꟷᐳ(out _): {
-                return ctx.Err();
-            }
-            case 1 when selᴛ90.ꟷᐳ(out _): {
-                timer.Reset(nextPollInterval());
-                break;
-            }}
-        }
+    s.mu.Lock();
+    var lnerr = s.closeListenersLocked();
+    foreach (var (_, f) in range(s.onShutdown)) {
+        var fʗ1 = f;
+        goǃ(fʗ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    s.mu.Unlock();
+    Ꮡs.ᏑlistenerGroup.Wait();
+
+    var pollIntervalBase = time.Millisecond;
+    [GoFunc("(*Server).Shutdown.func1")] time.Duration nextPollInterval() {
+        // Add 10% jitter.
+        var evalᴛ1 = rand.Intn((nint)(pollIntervalBase / 10));
+        var interval = pollIntervalBase + ((time.Duration)(int64)evalᴛ1);
+        // Double and clamp for next time.
+        pollIntervalBase *= 2;
+        if (pollIntervalBase > shutdownPollIntervalMax) {
+            pollIntervalBase = shutdownPollIntervalMax;
+        }
+        return interval;
+    }
+
+    var timer = time.NewTimer(nextPollInterval());
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
+    for (;;) {
+        if (Ꮡs.closeIdleConns()) {
+            return lnerr;
+        }
+        var selᴛ89 = ctx.Done();
+        var selᴛ90 = timer.C;
+        switch (select(ᐸꟷ(selᴛ89, ꓸꓸꓸ), ᐸꟷ(selᴛ90, ꓸꓸꓸ))) {
+        case 0 when selᴛ89.ꟷᐳ(out _): {
+            return ctx.Err();
+        }
+        case 1 when selᴛ90.ꟷᐳ(out _): {
+            timer.Reset(nextPollInterval());
+            break;
+        }}
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // RegisterOnShutdown registers a function to call on [Server.Shutdown].
 // This can be used to gracefully shutdown connections that have
@@ -3471,37 +3373,31 @@ internal static void RegisterOnShutdown⁔(/*this*/ ж<Server> Ꮡs, Action f) {
 
 // closeIdleConns closes all idle connections and reports whether the
 // server is quiescent.
-internal static bool closeIdleConns⁔(/*this*/ ж<Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static bool closeIdleConns⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.mu.Lock();
-        ᒐd1 = true;
-        var quiescent = true;
-        foreach (var (c, _) in s.activeConn) {
-            var (st, unixSec) = c.getState();
-            // Issue 22682: treat StateNew connections as if
-            // they're idle if we haven't read the first request's
-            // header in over 5 seconds.
-            if (st == StateNew && unixSec < time.Now().Unix() - 5) {
-                st = StateIdle;
-            }
-            if (st != StateIdle || unixSec == 0) {
-                // Assume unixSec == 0 means it's a very new
-                // connection, without state set yet.
-                quiescent = false;
-                continue;
-            }
-            c.rwc.Close();
-            delete(s.activeConn, c);
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    var quiescent = true;
+    foreach (var (c, _) in s.activeConn) {
+        var (st, unixSec) = c.getState();
+        // Issue 22682: treat StateNew connections as if
+        // they're idle if we haven't read the first request's
+        // header in over 5 seconds.
+        if (st == StateNew && unixSec < time.Now().Unix() - 5) {
+            st = StateIdle;
         }
-        return quiescent;
+        if (st != StateIdle || unixSec == 0) {
+            // Assume unixSec == 0 means it's a very new
+            // connection, without state set yet.
+            quiescent = false;
+            continue;
+        }
+        c.rwc.Close();
+        delete(s.activeConn, c);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return quiescent;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static error closeListenersLocked⁔(/*this*/ ref Server s) {
     error err = default;
@@ -3689,80 +3585,75 @@ public static error ErrServerClosed = errors.New("http: Server closed");
 //
 // Serve always returns a non-nil error and closes l.
 // After [Server.Shutdown] or [Server.Close], the returned error is [ErrServerClosed].
-internal static partial error Serve⁔(/*this*/ ж<Server> Ꮡs, net.Listener lʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var l = ref heap(lʗp, out var Ꮡl);
+internal static partial error Serve⁔(/*this*/ ж<Server> Ꮡs, net.Listener lʗp) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var l = ref heap(lʗp, out var Ꮡl);
 
-        var fn = testHookServerServe; if (fn != nil) {
-            fn(Ꮡs, l); // call hook with unwrapped listener
-        }
+    var fn = testHookServerServe; if (fn != nil) {
+        fn(Ꮡs, l); // call hook with unwrapped listener
+    }
 
-        var origListener = l;
-        l = new onceCloseListenerжListener(Ꮡ(new onceCloseListener(Listener: l)));
-        defer(() => Ꮡl.ValueSlot.Close(), ref ᒐ);
+    var origListener = l;
+    l = new onceCloseListenerжListener(Ꮡ(new onceCloseListener(Listener: l)));
+    defer(() => Ꮡl.ValueSlot.Close(), ref ᒐ);
 
-        {
-            var err = Ꮡs.setupHTTP2_Serve(); if (err != nil) {
-                return err;
-            }
-        }
-
-        if (!Ꮡs.trackListener(Ꮡl, true)) {
-            return ErrServerClosed;
-        }
-        defer(Ꮡs.trackListener, Ꮡl, (bool)false, ref ᒐ);
-
-        var baseCtx = context.Background();
-        if (s.BaseContext != nil) {
-            baseCtx = s.BaseContext(origListener);
-            if (baseCtx == nil) {
-                throw panic("BaseContext returned a nil context");
-            }
-        }
-
-        time.Duration tempDelay = default; // how long to sleep on accept failure
-
-        var ctx = context.WithValue(baseCtx, ServerContextKey.OrTypedNil(), Ꮡs.OrTypedNil());
-        for (;;) {
-            var (rw, err) = l.Accept();
-            if (err != nil) {
-                if (Ꮡs.shuttingDown()) {
-                    return ErrServerClosed;
-                }
-                var (ne, ok) = err._<net.Error>(ᐧ); if (ok && ne.Temporary()) {
-                    if (tempDelay == 0) {
-                        tempDelay = 5 * time.Millisecond;
-                    } else {
-                        tempDelay *= 2;
-                    }
-                    var max = 1 * time.Second; if (tempDelay > max) {
-                        tempDelay = max;
-                    }
-                    s.logf("http: Accept error: %v; retrying in %v", err, tempDelay);
-                    time.Sleep(tempDelay);
-                    continue;
-                }
-                return err;
-            }
-            var connCtx = ctx;
-            var cc = s.ConnContext; if (cc != nil) {
-                connCtx = cc(connCtx, rw);
-                if (connCtx == nil) {
-                    throw panic("ConnContext returned nil");
-                }
-            }
-            tempDelay = 0;
-            var c = Ꮡs.newConn(rw);
-            c.setState(c.rwc, StateNew, runHooks); // before Serve can return
-            var cʗ1 = c;
-            goǃ(cʗ1.serve, connCtx);
+    {
+        var err = Ꮡs.setupHTTP2_Serve(); if (err != nil) {
+            return err;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (!Ꮡs.trackListener(Ꮡl, true)) {
+        return ErrServerClosed;
+    }
+    defer(Ꮡs.trackListener, Ꮡl, (bool)false, ref ᒐ);
+
+    var baseCtx = context.Background();
+    if (s.BaseContext != nil) {
+        baseCtx = s.BaseContext(origListener);
+        if (baseCtx == nil) {
+            throw panic("BaseContext returned a nil context");
+        }
+    }
+
+    time.Duration tempDelay = default; // how long to sleep on accept failure
+
+    var ctx = context.WithValue(baseCtx, ServerContextKey.OrTypedNil(), Ꮡs.OrTypedNil());
+    for (;;) {
+        var (rw, err) = l.Accept();
+        if (err != nil) {
+            if (Ꮡs.shuttingDown()) {
+                return ErrServerClosed;
+            }
+            var (ne, ok) = err._<net.Error>(ᐧ); if (ok && ne.Temporary()) {
+                if (tempDelay == 0) {
+                    tempDelay = 5 * time.Millisecond;
+                } else {
+                    tempDelay *= 2;
+                }
+                var max = 1 * time.Second; if (tempDelay > max) {
+                    tempDelay = max;
+                }
+                s.logf("http: Accept error: %v; retrying in %v", err, tempDelay);
+                time.Sleep(tempDelay);
+                continue;
+            }
+            return err;
+        }
+        var connCtx = ctx;
+        var cc = s.ConnContext; if (cc != nil) {
+            connCtx = cc(connCtx, rw);
+            if (connCtx == nil) {
+                throw panic("ConnContext returned nil");
+            }
+        }
+        tempDelay = 0;
+        var c = Ꮡs.newConn(rw);
+        c.setState(c.rwc, StateNew, runHooks); // before Serve can return
+        var cʗ1 = c;
+        goǃ(cʗ1.serve, connCtx);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ServeTLS accepts incoming connections on the Listener l, creating a
 // new service goroutine for each. The service goroutines perform TLS
@@ -3880,53 +3771,41 @@ internal static slice<@string> adjustNextProtos(slice<@string> nextProtos, Proto
 // Listener from another caller.
 //
 // It reports whether the server is still up (not Shutdown or Closed).
-internal static bool trackListener⁔(/*this*/ ж<Server> Ꮡs, ж<net.Listener> ln, bool add) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static bool trackListener⁔(/*this*/ ж<Server> Ꮡs, ж<net.Listener> ln, bool add) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.mu.Lock();
-        ᒐd1 = true;
-        if (s.listeners == nil) {
-            s.listeners = new map<ж<net.Listener>, EmptyStruct>();
-        }
-        if (add) {
-            if (Ꮡs.shuttingDown()) {
-                return false;
-            }
-            s.listeners[ln] = new EmptyStruct();
-            Ꮡs.ᏑlistenerGroup.Add(1);
-        } else {
-            delete(s.listeners, ln);
-            Ꮡs.ᏑlistenerGroup.Done();
-        }
-        return true;
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    if (s.listeners == nil) {
+        s.listeners = new map<ж<net.Listener>, EmptyStruct>();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-internal static void trackConn⁔(/*this*/ ж<Server> Ꮡs, ж<conn> c, bool add) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-
-        s.mu.Lock();
-        ᒐd1 = true;
-        if (s.activeConn == nil) {
-            s.activeConn = new map<ж<conn>, EmptyStruct>();
+    if (add) {
+        if (Ꮡs.shuttingDown()) {
+            return false;
         }
-        if (add) {
-            s.activeConn[c] = new EmptyStruct();
-        } else {
-            delete(s.activeConn, c);
-        }
+        s.listeners[ln] = new EmptyStruct();
+        Ꮡs.ᏑlistenerGroup.Add(1);
+    } else {
+        delete(s.listeners, ln);
+        Ꮡs.ᏑlistenerGroup.Done();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static void trackConn⁔(/*this*/ ж<Server> Ꮡs, ж<conn> c, bool add) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    if (s.activeConn == nil) {
+        s.activeConn = new map<ж<conn>, EmptyStruct>();
+    }
+    if (add) {
+        s.activeConn[c] = new EmptyStruct();
+    } else {
+        delete(s.activeConn, c);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static time.Duration idleTimeout⁔(/*this*/ ref Server s) {
     if (s.IdleTimeout != 0) {
@@ -4033,32 +3912,27 @@ private static readonly @string httpsˢ2ᵇ = ":https"u8;
 //
 // ListenAndServeTLS always returns a non-nil error. After [Server.Shutdown] or
 // [Server.Close], the returned error is [ErrServerClosed].
-internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string certFile, @string keyFile) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string certFile, @string keyFile) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        if (Ꮡs.shuttingDown()) {
-            return ErrServerClosed;
-        }
-        @string addr = s.Addr;
-        if (addr == ""u8) {
-            addr = httpsˢ2;
-        }
-
-        var (ln, err) = net.Listen(tcpˢ, addr);
-        if (err != nil) {
-            return err;
-        }
-
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        return Ꮡs.ServeTLS(ln, certFile, keyFile);
+    if (Ꮡs.shuttingDown()) {
+        return ErrServerClosed;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    @string addr = s.Addr;
+    if (addr == ""u8) {
+        addr = httpsˢ2;
+    }
+
+    var (ln, err) = net.Listen(tcpˢ, addr);
+    if (err != nil) {
+        return err;
+    }
+
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    return Ꮡs.ServeTLS(ln, certFile, keyFile);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // setupHTTP2_ServeTLS conditionally configures HTTP/2 on
 // s and reports whether there was an error setting it up. If it is
@@ -4165,89 +4039,79 @@ internal static @string errorBody⁔(/*this*/ ref timeoutHandler h) {
     return htmlHeadTitleTimeoutˢ;
 }
 
-internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) {
-    GoFrame ᒐ = default;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) { GoFrame ᒐ = default; try {
+    ref var h = ref Ꮡh.DerefOrNull();
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        var ctx = h.testContext;
-        if (ctx == nil) {
-            context.CancelFunc cancelCtx = default;
-            (ctx, cancelCtx) = context.WithTimeout(r.Context(), h.dt);
-            var cancelCtxʗ1 = cancelCtx;
-            defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
-        }
-        Ꮡr = r.WithContext(ctx); r = ref Ꮡr.DerefOrNull();
-        var done = new channel<EmptyStruct>(0);
-        var tw = Ꮡ(new timeoutWriter(
-            w: w,
-            h: new Header(0),
-            req: Ꮡr
-        ));
-        var panicChan = new channel<any>(1);
-        var doneʗ1 = done;
-        var panicChanʗ1 = panicChan;
-        var twʗ1 = tw;
-        goǃ([GoFunc("(*timeoutHandler).ServeHTTP.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                var panicChanʗ2 = panicChanʗ1;
-                defer([GoFunc("(*timeoutHandler).ServeHTTP.func1.1")] () => {
-                    var p = recover(); if (p != nil) {
-                        panicChanʗ2.ᐸꟷ(p);
-                    }
-                }, ref ᒐ);
-                Ꮡh.Value.handler.ServeHTTP(new timeoutWriterжResponseWriter(twʗ1), Ꮡr);
-                close(doneʗ1);
+    var ctx = h.testContext;
+    if (ctx == nil) {
+        context.CancelFunc cancelCtx = default;
+        (ctx, cancelCtx) = context.WithTimeout(r.Context(), h.dt);
+        var cancelCtxʗ1 = cancelCtx;
+        defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
+    }
+    Ꮡr = r.WithContext(ctx); r = ref Ꮡr.DerefOrNull();
+    var done = new channel<EmptyStruct>(0);
+    var tw = Ꮡ(new timeoutWriter(
+        w: w,
+        h: new Header(0),
+        req: Ꮡr
+    ));
+    var panicChan = new channel<any>(1);
+    var doneʗ1 = done;
+    var panicChanʗ1 = panicChan;
+    var twʗ1 = tw;
+    goǃ([GoFunc("(*timeoutHandler).ServeHTTP.func1")] () => { GoFrame ᒐ = default; try {
+        var panicChanʗ2 = panicChanʗ1;
+        defer([GoFunc("(*timeoutHandler).ServeHTTP.func1.1")] () => {
+            var p = recover(); if (p != nil) {
+                panicChanʗ2.ᐸꟷ(p);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var panicChanᴛ1 = panicChan;
-        var doneᴛ1 = done;
-        var selᴛ93 = ctx.Done();
-        switch (select(ᐸꟷ(panicChanᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ93, ꓸꓸꓸ))) {
-        case 0 when panicChanᴛ1.ꟷᐳ(out var p): {
-            throw panic(p);
+        }, ref ᒐ);
+        Ꮡh.Value.handler.ServeHTTP(new timeoutWriterжResponseWriter(twʗ1), Ꮡr);
+        close(doneʗ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var panicChanᴛ1 = panicChan;
+    var doneᴛ1 = done;
+    var selᴛ93 = ctx.Done();
+    switch (select(ᐸꟷ(panicChanᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ93, ꓸꓸꓸ))) {
+    case 0 when panicChanᴛ1.ꟷᐳ(out var p): {
+        throw panic(p);
+        break;
+    }
+    case 1 when doneᴛ1.ꟷᐳ(out _): {
+        tw.Ꮡmu.Lock();
+        var twʗ2 = tw;
+        defer(twʗ2.Ꮡmu.Unlock, ref ᒐ);
+        var dst = w.Header();
+        maps.Copy<Header, Header, @string, slice<@string>>(dst, tw.h);
+        if (!tw.wroteHeader) {
+            tw.code = StatusOK;
+        }
+        w.WriteHeader(tw.code);
+        w.Write(tw.Ꮡwbuf.Bytes());
+        break;
+    }
+    case 2 when selᴛ93.ꟷᐳ(out _): {
+        tw.Ꮡmu.Lock();
+        var twʗ3 = tw;
+        defer(twʗ3.Ꮡmu.Unlock, ref ᒐ);
+        var err = ctx.Err();
+        switch (err) {
+        case var ᴛ when AreEqual(ᴛ, context.DeadlineExceeded): {
+            w.WriteHeader(StatusServiceUnavailable);
+            io.WriteString(w, h.errorBody());
+            tw.err = ErrHandlerTimeout;
             break;
         }
-        case 1 when doneᴛ1.ꟷᐳ(out _): {
-            tw.Ꮡmu.Lock();
-            var twʗ2 = tw;
-            defer(twʗ2.Ꮡmu.Unlock, ref ᒐ);
-            var dst = w.Header();
-            maps.Copy<Header, Header, @string, slice<@string>>(dst, tw.h);
-            if (!tw.wroteHeader) {
-                tw.code = StatusOK;
-            }
-            w.WriteHeader(tw.code);
-            w.Write(tw.Ꮡwbuf.Bytes());
-            break;
-        }
-        case 2 when selᴛ93.ꟷᐳ(out _): {
-            tw.Ꮡmu.Lock();
-            var twʗ3 = tw;
-            defer(twʗ3.Ꮡmu.Unlock, ref ᒐ);
-            var err = ctx.Err();
-            switch (err) {
-            case var ᴛ when AreEqual(ᴛ, context.DeadlineExceeded): {
-                w.WriteHeader(StatusServiceUnavailable);
-                io.WriteString(w, h.errorBody());
-                tw.err = ErrHandlerTimeout;
-                break;
-            }
-            default: {
-                w.WriteHeader(StatusServiceUnavailable);
-                tw.err = err;
-                break;
-            }}
+        default: {
+            w.WriteHeader(StatusServiceUnavailable);
+            tw.err = err;
             break;
         }}
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct timeoutWriter {
     internal ResponseWriter w;
@@ -4272,25 +4136,19 @@ internal static error Push⁔(/*this*/ ref timeoutWriter tw, @string target, ж<
 
 internal static Header Header⁔(/*this*/ ref timeoutWriter tw) { return tw.h; }
 
-internal static (nint, error) Write⁔(/*this*/ ж<timeoutWriter> Ꮡtw, slice<byte> p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tw = ref Ꮡtw.DerefOrNull();
+internal static (nint, error) Write⁔(/*this*/ ж<timeoutWriter> Ꮡtw, slice<byte> p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tw = ref Ꮡtw.DerefOrNull();
 
-        tw.mu.Lock();
-        ᒐd1 = true;
-        if (tw.err != nil) {
-            return (0, tw.err);
-        }
-        if (!tw.wroteHeader) {
-            tw.writeHeaderLocked(StatusOK);
-        }
-        return tw.wbuf.Write(p);
+    tw.mu.Lock();
+    /* defer tw.mu.Unlock() */ ᒐd1 = true;
+    if (tw.err != nil) {
+        return (0, tw.err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡtw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (!tw.wroteHeader) {
+        tw.writeHeaderLocked(StatusOK);
+    }
+    return tw.wbuf.Write(p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡtw.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static void writeHeaderLocked⁔(/*this*/ ref timeoutWriter tw, nint code) {
     checkWriteHeaderCode(code);
@@ -4314,19 +4172,13 @@ internal static void writeHeaderLocked⁔(/*this*/ ref timeoutWriter tw, nint co
     }}
 }
 
-internal static void WriteHeader⁔(/*this*/ ж<timeoutWriter> Ꮡtw, nint code) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tw = ref Ꮡtw.DerefOrNull();
+internal static void WriteHeader⁔(/*this*/ ж<timeoutWriter> Ꮡtw, nint code) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tw = ref Ꮡtw.DerefOrNull();
 
-        tw.mu.Lock();
-        ᒐd1 = true;
-        tw.writeHeaderLocked(code);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡtw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    tw.mu.Lock();
+    /* defer tw.mu.Unlock() */ ᒐd1 = true;
+    tw.writeHeaderLocked(code);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtw.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // onceCloseListener wraps a net.Listener, protecting it from
 // multiple Close calls.
@@ -4434,20 +4286,15 @@ internal static readonly ж<sync.Mutex> ᏑuniqNameMu = new StaticBox<sync.Mutex
 internal static ref sync.Mutex uniqNameMu => ref ((StaticBox<sync.Mutex>)ᏑuniqNameMu).ValueSlot;
 internal static map<@string, nint> uniqNameNext = new map<@string, nint>();
 
-internal static net.Conn newLoggingConn(@string baseName, net.Conn c) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑuniqNameMu.Lock();
-        defer(ᏑuniqNameMu.Unlock, ref ᒐ);
-        uniqNameNext[baseName]++;
-        return new loggingConnжConn(Ꮡ(new loggingConn(
-            name: fmt.Sprintf("%s-%d"u8, baseName, uniqNameNext[baseName]),
-            Conn: c
-        )));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static net.Conn newLoggingConn(@string baseName, net.Conn c) { GoFrame ᒐ = default; try {
+    ᏑuniqNameMu.Lock();
+    defer(ᏑuniqNameMu.Unlock, ref ᒐ);
+    uniqNameNext[baseName]++;
+    return new loggingConnжConn(Ꮡ(new loggingConn(
+        name: fmt.Sprintf("%s-%d"u8, baseName, uniqNameNext[baseName]),
+        Conn: c
+    )));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (nint n, error err) Write⁔(/*this*/ ref loggingConn c, slice<byte> p) {
     nint n = default;

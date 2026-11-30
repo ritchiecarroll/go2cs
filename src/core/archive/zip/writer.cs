@@ -550,50 +550,45 @@ private static readonly @string zipCannotAddNonRegularˢᵇ = "zip: cannot add n
 // It walks the directory tree starting at the root of the filesystem
 // adding each file to the zip using deflate while maintaining the directory structure.
 internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡw, fs.FS fsys) {
-    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => {
-        GoFrame ᒐ = default;
-        try {
-            if (err != nil) {
-                return err;
-            }
-            if (name == "."u8) {
-                return default;
-            }
-            (var info, err) = d.Info();
-            if (err != nil) {
-                return err;
-            }
-            if (!d.IsDir() && !info.Mode().IsRegular()) {
-                return errors.New(zipCannotAddNonRegularˢ);
-            }
-            (var h, err) = FileInfoHeader(info);
-            if (err != nil) {
-                return err;
-            }
-            h.Name = name;
-            if (d.IsDir()) {
-                h.Name += "/"u8;
-            }
-            h.Method = Deflate;
-            (var fw, err) = Ꮡw.Value.CreateHeader(h);
-            if (err != nil) {
-                return err;
-            }
-            if (d.IsDir()) {
-                return default;
-            }
-            (var f, err) = fsys.Open(name);
-            if (err != nil) {
-                return err;
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-            (_, err) = io.Copy(fw, new fs_FileᴠReader(f));
+    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => { GoFrame ᒐ = default; try {
+        if (err != nil) {
             return err;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        if (name == "."u8) {
+            return default;
+        }
+        (var info, err) = d.Info();
+        if (err != nil) {
+            return err;
+        }
+        if (!d.IsDir() && !info.Mode().IsRegular()) {
+            return errors.New(zipCannotAddNonRegularˢ);
+        }
+        (var h, err) = FileInfoHeader(info);
+        if (err != nil) {
+            return err;
+        }
+        h.Name = name;
+        if (d.IsDir()) {
+            h.Name += "/"u8;
+        }
+        h.Method = Deflate;
+        (var fw, err) = Ꮡw.Value.CreateHeader(h);
+        if (err != nil) {
+            return err;
+        }
+        if (d.IsDir()) {
+            return default;
+        }
+        (var f, err) = fsys.Open(name);
+        if (err != nil) {
+            return err;
+        }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+        (_, err) = io.Copy(fw, new fs_FileᴠReader(f));
+        return err;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 internal static Compressor compressor⁔(/*this*/ ref Writer w, uint16 method) {

@@ -453,530 +453,525 @@ internal partial interface readType_type /*dyn*/ {
 // type cache, appends new typedef types to typedefs, and computes the
 // sizes of types. Callers should pass nil for typedefs; this is used
 // for internal recursion.
-internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, typeReader r, Offset off, map<Offset, Type> typeCache, ж<typeFixer> Ꮡfixups) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fixups = ref Ꮡfixups.DerefOrNull();
-        var dimsᴷ = new stackAppend<int64>();
+internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, typeReader r, Offset off, map<Offset, Type> typeCache, ж<typeFixer> Ꮡfixups) { GoFrame ᒐ = default; try {
+    ref var fixups = ref Ꮡfixups.DerefOrNull();
+    var dimsᴷ = new stackAppend<int64>();
 
-        {
-            var (t, ok) = typeCache[off, ꟷ]; if (ok) {
-                return (t, default);
-            }
+    {
+        var (t, ok) = typeCache[off, ꟷ]; if (ok) {
+            return (t, default);
         }
-        r.Seek(off);
-        ref var err = ref heap<error>(out var Ꮡerr);
-        (var e, err) = r.Next();
-        if (err != nil) {
-            return (default, err);
+    }
+    r.Seek(off);
+    ref var err = ref heap<error>(out var Ꮡerr);
+    (var e, err) = r.Next();
+    if (err != nil) {
+        return (default, err);
+    }
+    nint addressSize = r.AddressSize();
+    if (e == nil || e.Offset != off) {
+        return (default, new DecodeError(name, off, "no type at offset"));
+    }
+
+    // If this is the root of the recursion, prepare to resolve
+    // typedef sizes and perform other fixups once the recursion is
+    // done. This must be done after the type graph is constructed
+    // because it may need to resolve cycles in a different order than
+    // readType encounters them.
+    if (Ꮡfixups == nil) {
+        ref var fixer = ref heap(new typeFixer(), out var Ꮡfixer);
+        defer([GoFunc("(*Data).readType.func1")] () => {
+            Ꮡfixer.Value.apply();
+        }, ref ᒐ);
+        Ꮡfixups = Ꮡfixer; fixups = ref Ꮡfixups.DerefOrNull();
+    }
+
+    // Parse type from Entry.
+    // Must always set typeCache[off] before calling
+    // d.readType recursively, to handle circular types correctly.
+    Type typ = default;
+
+    nint nextDepth = 0;
+
+    // Get next child; set err if error happens.
+    var eʗ1 = e;
+    [GoFunc("(*Data).readType.func2")] ж<Entry> next() {
+        if (!eʗ1.Children) {
+            return default;
         }
-        nint addressSize = r.AddressSize();
-        if (e == nil || e.Offset != off) {
-            return (default, new DecodeError(name, off, "no type at offset"));
-        }
-
-        // If this is the root of the recursion, prepare to resolve
-        // typedef sizes and perform other fixups once the recursion is
-        // done. This must be done after the type graph is constructed
-        // because it may need to resolve cycles in a different order than
-        // readType encounters them.
-        if (Ꮡfixups == nil) {
-            ref var fixer = ref heap(new typeFixer(), out var Ꮡfixer);
-            defer([GoFunc("(*Data).readType.func1")] () => {
-                Ꮡfixer.Value.apply();
-            }, ref ᒐ);
-            Ꮡfixups = Ꮡfixer; fixups = ref Ꮡfixups.DerefOrNull();
-        }
-
-        // Parse type from Entry.
-        // Must always set typeCache[off] before calling
-        // d.readType recursively, to handle circular types correctly.
-        Type typ = default;
-
-        nint nextDepth = 0;
-
-        // Get next child; set err if error happens.
-        var eʗ1 = e;
-        [GoFunc("(*Data).readType.func2")] ж<Entry> next() {
-            if (!eʗ1.Children) {
+        // Only return direct children.
+        // Skip over composite entries that happen to be nested
+        // inside this one. Most DWARF generators wouldn't generate
+        // such a thing, but clang does.
+        // See golang.org/issue/6472.
+        for (;;) {
+            var (kid, err1) = r.Next();
+            if (err1 != nil) {
+                Ꮡerr.ValueSlot = err1;
                 return default;
             }
-            // Only return direct children.
-            // Skip over composite entries that happen to be nested
-            // inside this one. Most DWARF generators wouldn't generate
-            // such a thing, but clang does.
-            // See golang.org/issue/6472.
-            for (;;) {
-                var (kid, err1) = r.Next();
-                if (err1 != nil) {
-                    Ꮡerr.ValueSlot = err1;
-                    return default;
-                }
-                if (kid == nil) {
-                    var evalᴛ1 = r.offset();
-                    Ꮡerr.ValueSlot = new DecodeError(name, evalᴛ1, "unexpected end of DWARF entries");
-                    return default;
-                }
-                if (kid.Tag == 0) {
-                    if (nextDepth > 0) {
-                        nextDepth--;
-                        continue;
-                    }
-                    return default;
-                }
-                if (kid.Children) {
-                    nextDepth++;
-                }
+            if (kid == nil) {
+                var evalᴛ1 = r.offset();
+                Ꮡerr.ValueSlot = new DecodeError(name, evalᴛ1, "unexpected end of DWARF entries");
+                return default;
+            }
+            if (kid.Tag == 0) {
                 if (nextDepth > 0) {
+                    nextDepth--;
                     continue;
                 }
-                return kid;
+                return default;
             }
+            if (kid.Children) {
+                nextDepth++;
+            }
+            if (nextDepth > 0) {
+                continue;
+            }
+            return kid;
         }
+    }
 
-        // Get Type referred to by Entry's AttrType field.
-        // Set err if error happens. Not having a type is an error.
-        var typeCacheʗ1 = typeCache;
-        [GoFunc("(*Data).readType.func3")] Type typeOf(ж<Entry> eΔ1) {
-            var tval = eΔ1.Val(AttrType);
-            Type t = default;
-            switch (tval.type()) {
-            case Offset toff: {
-                (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, r.clone(), toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
-                    return default;
-                }
-                break;
-            }
-            case uint64 toff: {
-                (t, Ꮡerr.ValueSlot) = Ꮡd.sigToType(toff); if (Ꮡerr.ValueSlot != nil) {
-                    return default;
-                }
-                break;
-            }
-            default: {
-                var toff = tval;
-                // It appears that no Type means "void".
-                return new VoidTypeжType(@new<VoidType>());
-            }}
-            return t;
-        }
-
-        switch (e.Tag) {
-        case var ᴛ when ᴛ == TagArrayType: {
-            // Multi-dimensional array.  (DWARF v2 §5.4)
-            // Attributes:
-            //	AttrType:subtype [required]
-            //	AttrStrideSize: size in bits of each element of the array
-            //	AttrByteSize: size of entire array
-            // Children:
-            //	TagSubrangeType or TagEnumerationType giving one dimension.
-            //	dimensions are in left to right order.
-            var t = @new<ArrayType>();
-            typ = new ArrayTypeжType(t);
-            typeCache[off] = new ArrayTypeжType(t);
-            t.Type = typeOf(e); if (err != nil) {
-                goto Error;
-            }
-            (t.StrideBitSize, _) = e.Val(AttrStrideSize)._<int64>(ᐧ);
-
-            // Accumulate dimensions,
-            slice<int64> dims = default;
-            for (var kid = next(); kid != nil; kid = next()) {
-                // TODO(rsc): Can also be TagEnumerationType
-                // but haven't seen that in the wild yet.
-                switch (kid.Tag) {
-                case var ᴛ2 when ᴛ2 == TagSubrangeType: {
-                    var (count, ok) = kid.Val(AttrCount)._<int64>(ᐧ);
-                    if (!ok) {
-                        // Old binaries may have an upper bound instead.
-                        (count, ok) = kid.Val(AttrUpperBound)._<int64>(ᐧ);
-                        if (ok) {
-                            count++; // Length is one more than upper bound.
-                        } else if (len(dims) == 0) {
-                            count = -1; // As in x[].
-                        }
-                    }
-                    dims = append(dimsᴷ, dims, count);
-                    break;
-                }
-                case var ᴛ2 when ᴛ2 == TagEnumerationType: {
-                    err = new DecodeError(name, kid.Offset, "cannot handle enumeration type as array bound");
-                    goto Error;
-                    break;
-                }}
-            }
-            if (len(dims) == 0) {
-                // LLVM generates this for x[].
-                dims = [-1];
-            }
-
-            t.Count = dims[0];
-            for (nint i = len(dims) - 1; i >= 1; i--) {
-                t.Type = new ArrayTypeжType(Ꮡ(new ArrayType(Type: t.Type, Count: dims[i])));
+    // Get Type referred to by Entry's AttrType field.
+    // Set err if error happens. Not having a type is an error.
+    var typeCacheʗ1 = typeCache;
+    [GoFunc("(*Data).readType.func3")] Type typeOf(ж<Entry> eΔ1) {
+        var tval = eΔ1.Val(AttrType);
+        Type t = default;
+        switch (tval.type()) {
+        case Offset toff: {
+            (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, r.clone(), toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
+                return default;
             }
             break;
         }
-        case var ᴛ when ᴛ == TagBaseType: {
-            // Basic type.  (DWARF v2 §5.1)
-            // Attributes:
-            //	AttrName: name of base type in programming language of the compilation unit [required]
-            //	AttrEncoding: encoding value for type (encFloat etc) [required]
-            //	AttrByteSize: size of type in bytes [required]
-            //	AttrBitOffset: bit offset of value within containing storage unit
-            //	AttrDataBitOffset: bit offset of value within containing storage unit
-            //	AttrBitSize: size in bits
-            //
-            // For most languages BitOffset/DataBitOffset/BitSize will not be present
-            // for base types.
-            var (nameΔ2, _) = e.Val(AttrName)._<@string>(ᐧ);
-            var (enc, ok) = e.Val(AttrEncoding)._<int64>(ᐧ);
-            if (!ok) {
-                err = new DecodeError(nameΔ2, e.Offset, "missing encoding attribute for "u8 + nameΔ2);
-                goto Error;
+        case uint64 toff: {
+            (t, Ꮡerr.ValueSlot) = Ꮡd.sigToType(toff); if (Ꮡerr.ValueSlot != nil) {
+                return default;
             }
-            switch (enc) {
-            default: {
-                err = new DecodeError(nameΔ2, e.Offset, "unrecognized encoding attribute value");
-                goto Error;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encAddress: {
-                typ = new AddrTypeжType(@new<AddrType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encBoolean: {
-                typ = new BoolTypeжType(@new<BoolType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encComplexFloat: {
-                typ = new ComplexTypeжType(@new<ComplexType>());
-                if (nameΔ2 == "complex"u8) {
-                    // clang writes out 'complex' instead of 'complex float' or 'complex double'.
-                    // clang also writes out a byte size that we can use to distinguish.
-                    // See issue 8694.
-                    var (byteSize, _) = e.Val(AttrByteSize)._<int64>(ᐧ);
-                    switch (byteSize) {
-                    case 8: {
-                        nameΔ2 = complexFloatˢ;
-                        break;
-                    }
-                    case 16: {
-                        nameΔ2 = complexDoubleˢ;
-                        break;
-                    }}
-                }
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encFloat: {
-                typ = new FloatTypeжType(@new<FloatType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encSigned: {
-                typ = new IntTypeжType(@new<IntType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encUnsigned: {
-                typ = new UintTypeжType(@new<UintType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encSignedChar: {
-                typ = new CharTypeжType(@new<CharType>());
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == encUnsignedChar: {
-                typ = new UcharTypeжType(@new<UcharType>());
-                break;
-            }}
-            typeCache[off] = typ;
-            var t = typ._<readType_type>().Basic();
-            t.Name = nameΔ2;
-            (t.BitSize, _) = e.Val(AttrBitSize)._<int64>(ᐧ);
-            var haveBitOffset = false;
-            var haveDataBitOffset = false;
-            (t.BitOffset, haveBitOffset) = e.Val(AttrBitOffset)._<int64>(ᐧ);
-            (t.DataBitOffset, haveDataBitOffset) = e.Val(AttrDataBitOffset)._<int64>(ᐧ);
-            if (haveBitOffset && haveDataBitOffset) {
-                err = new DecodeError(nameΔ2, e.Offset, "duplicate bit offset attributes");
-                goto Error;
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == TagClassType || ᴛ == TagStructType || ᴛ == TagUnionType: {
-            // Structure, union, or class type.  (DWARF v2 §5.5)
-            // Attributes:
-            //	AttrName: name of struct, union, or class
-            //	AttrByteSize: byte size [required]
-            //	AttrDeclaration: if true, struct/union/class is incomplete
-            // Children:
-            //	TagMember to describe one member.
-            //		AttrName: name of member [required]
-            //		AttrType: type of member [required]
-            //		AttrByteSize: size in bytes
-            //		AttrBitOffset: bit offset within bytes for bit fields
-            //		AttrDataBitOffset: field bit offset relative to struct start
-            //		AttrBitSize: bit size for bit fields
-            //		AttrDataMemberLoc: location within struct [required for struct, class]
-            // There is much more to handle C++, all ignored for now.
-            var t = @new<StructType>();
-            typ = new StructTypeжType(t);
-            typeCache[off] = new StructTypeжType(t);
-            switch (e.Tag) {
-            case var ᴛ2 when ᴛ2 == TagClassType: {
-                t.Kind = classˢ;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == TagStructType: {
-                t.Kind = structˢ;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == TagUnionType: {
-                t.Kind = unionˢ;
-                break;
-            }}
-            (t.StructName, _) = e.Val(AttrName)._<@string>(ᐧ);
-            t.Incomplete = e.Val(AttrDeclaration) != nil;
-            t.Field = new slice<ж<StructField>>(0, 8);
-            ж<Type> lastFieldType = default;
-            int64 lastFieldBitSize = default;
-            int64 lastFieldByteOffset = default;
-            for (var kid = next(); kid != nil; kid = next()) {
-                if (kid.Tag != TagMember) {
-                    continue;
-                }
-                var f = @new<StructField>();
-                f.Type = typeOf(kid); if (err != nil) {
-                    goto Error;
-                }
-                switch (kid.Val(AttrDataMemberLoc).type()) {
-                case slice<byte> loc: {
-                    // TODO: Should have original compilation
-                    // unit here, not unknownFormat.
-                    var b = makeBuf(Ꮡd, new unknownFormat(), locationˢ, 0, loc);
-                    if (b.uint8() != opPlusUconst) {
-                        err = new DecodeError(name, kid.Offset, "unexpected opcode");
-                        goto Error;
-                    }
-                    f.ByteOffset = (int64)b.@uint();
-                    if (b.err != nil) {
-                        err = b.err;
-                        goto Error;
-                    }
-                    break;
-                }
-                case int64 loc: {
-                    f.ByteOffset = loc;
-                    break;
-                }}
-
-                (f.Name, _) = kid.Val(AttrName)._<@string>(ᐧ);
-                (f.ByteSize, _) = kid.Val(AttrByteSize)._<int64>(ᐧ);
-                var haveBitOffset = false;
-                var haveDataBitOffset = false;
-                (f.BitOffset, haveBitOffset) = kid.Val(AttrBitOffset)._<int64>(ᐧ);
-                (f.DataBitOffset, haveDataBitOffset) = kid.Val(AttrDataBitOffset)._<int64>(ᐧ);
-                if (haveBitOffset && haveDataBitOffset) {
-                    err = new DecodeError(name, e.Offset, "duplicate bit offset attributes");
-                    goto Error;
-                }
-                (f.BitSize, _) = kid.Val(AttrBitSize)._<int64>(ᐧ);
-                t.Field = append(t.Field, f);
-
-                if (lastFieldBitSize == 0 && lastFieldByteOffset == f.ByteOffset && t.Kind != "union"u8) {
-                    // Last field was zero width. Fix array length.
-                    // (DWARF writes out 0-length arrays as if they were 1-length arrays.)
-                    fixups.recordArrayType(lastFieldType);
-                }
-                lastFieldType = f.ᏑType;
-                lastFieldByteOffset = f.ByteOffset;
-                lastFieldBitSize = f.BitSize;
-            }
-            if (t.Kind != "union"u8) {
-                var (b, ok) = e.Val(AttrByteSize)._<int64>(ᐧ);
-                if (ok && b == lastFieldByteOffset) {
-                    // Final field must be zero width. Fix array length.
-                    fixups.recordArrayType(lastFieldType);
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == TagConstType || ᴛ == TagVolatileType || ᴛ == TagRestrictType: {
-            // Type modifier (DWARF v2 §5.2)
-            // Attributes:
-            //	AttrType: subtype
-            var t = @new<QualType>();
-            typ = new QualTypeжType(t);
-            typeCache[off] = new QualTypeжType(t);
-            t.Type = typeOf(e); if (err != nil) {
-                goto Error;
-            }
-            switch (e.Tag) {
-            case var ᴛ2 when ᴛ2 == TagConstType: {
-                t.Qual = constˢ;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == TagRestrictType: {
-                t.Qual = restrictˢ;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == TagVolatileType: {
-                t.Qual = volatileˢ;
-                break;
-            }}
-            break;
-        }
-        case var ᴛ when ᴛ == TagEnumerationType: {
-            // Enumeration type (DWARF v2 §5.6)
-            // Attributes:
-            //	AttrName: enum name if any
-            //	AttrByteSize: bytes required to represent largest value
-            // Children:
-            //	TagEnumerator:
-            //		AttrName: name of constant
-            //		AttrConstValue: value of constant
-            var t = @new<EnumType>();
-            typ = new EnumTypeжType(t);
-            typeCache[off] = new EnumTypeжType(t);
-            (t.EnumName, _) = e.Val(AttrName)._<@string>(ᐧ);
-            t.Val = new slice<ж<EnumValue>>(0, 8);
-            for (var kid = next(); kid != nil; kid = next()) {
-                if (kid.Tag == TagEnumerator) {
-                    var f = @new<EnumValue>();
-                    (f.Name, _) = kid.Val(AttrName)._<@string>(ᐧ);
-                    (f.Val, _) = kid.Val(AttrConstValue)._<int64>(ᐧ);
-                    nint n = len(t.Val);
-                    if (n >= cap(t.Val)) {
-                        var val = new slice<ж<EnumValue>>(n, n * 2);
-                        copy(val, t.Val);
-                        t.Val = val;
-                    }
-                    t.Val = t.Val.slice(0, n + 1);
-                    t.Val[n] = f;
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == TagPointerType: {
-            // Type modifier (DWARF v2 §5.2)
-            // Attributes:
-            //	AttrType: subtype [not required!  void* has no AttrType]
-            //	AttrAddrClass: address class [ignored]
-            var t = @new<PtrType>();
-            typ = new PtrTypeжType(t);
-            typeCache[off] = new PtrTypeжType(t);
-            if (e.Val(AttrType) == nil) {
-                t.Type = new VoidTypeжType(Ꮡ(new VoidType()));
-                break;
-            }
-            t.Type = typeOf(e);
-            break;
-        }
-        case var ᴛ when ᴛ == TagSubroutineType: {
-            // Subroutine type.  (DWARF v2 §5.7)
-            // Attributes:
-            //	AttrType: type of return value if any
-            //	AttrName: possible name of type [ignored]
-            //	AttrPrototyped: whether used ANSI C prototype [ignored]
-            // Children:
-            //	TagFormalParameter: typed parameter
-            //		AttrType: type of parameter
-            //	TagUnspecifiedParameter: final ...
-            var t = @new<FuncType>();
-            typ = new FuncTypeжType(t);
-            typeCache[off] = new FuncTypeжType(t);
-            t.ReturnType = typeOf(e); if (err != nil) {
-                goto Error;
-            }
-            t.ParamType = new slice<Type>(0, 8);
-            for (var kid = next(); kid != nil; kid = next()) {
-                Type tkidΔ1 = default;
-                switch (kid.Tag) {
-                default: {
-                    continue;
-                    break;
-                }
-                case var ᴛ2 when ᴛ2 == TagFormalParameter: {
-                    tkidΔ1 = typeOf(kid); if (err != nil) {
-                        goto Error;
-                    }
-                    break;
-                }
-                case var ᴛ2 when ᴛ2 == TagUnspecifiedParameters: {
-                    tkidΔ1 = new DotDotDotTypeжType(Ꮡ(new DotDotDotType()));
-                    break;
-                }}
-                t.ParamType = append(t.ParamType, tkidΔ1);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == TagTypedef: {
-            // Typedef (DWARF v2 §5.3)
-            // Attributes:
-            //	AttrName: name [required]
-            //	AttrType: type definition [required]
-            var t = @new<TypedefType>();
-            typ = new TypedefTypeжType(t);
-            typeCache[off] = new TypedefTypeжType(t);
-            (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
-            t.Type = typeOf(e);
-            break;
-        }
-        case var ᴛ when ᴛ == TagUnspecifiedType: {
-            // Unspecified type (DWARF v3 §5.2)
-            // Attributes:
-            //	AttrName: name
-            var t = @new<UnspecifiedType>();
-            typ = new UnspecifiedTypeжType(t);
-            typeCache[off] = new UnspecifiedTypeжType(t);
-            (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
             break;
         }
         default: {
-            // This is some other type DIE that we're currently not
-            // equipped to handle. Return an abstract "unsupported type"
-            // object in such cases.
-            var t = @new<UnsupportedType>();
-            typ = new UnsupportedTypeжType(t);
-            typeCache[off] = new UnsupportedTypeжType(t);
-            t.Tag = e.Tag;
-            (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
-            break;
+            var toff = tval;
+            // It appears that no Type means "void".
+            return new VoidTypeжType(@new<VoidType>());
         }}
+        return t;
+    }
 
-        if (err != nil) {
+    switch (e.Tag) {
+    case var ᴛ when ᴛ == TagArrayType: {
+        // Multi-dimensional array.  (DWARF v2 §5.4)
+        // Attributes:
+        //	AttrType:subtype [required]
+        //	AttrStrideSize: size in bits of each element of the array
+        //	AttrByteSize: size of entire array
+        // Children:
+        //	TagSubrangeType or TagEnumerationType giving one dimension.
+        //	dimensions are in left to right order.
+        var t = @new<ArrayType>();
+        typ = new ArrayTypeжType(t);
+        typeCache[off] = new ArrayTypeжType(t);
+        t.Type = typeOf(e); if (err != nil) {
             goto Error;
         }
+        (t.StrideBitSize, _) = e.Val(AttrStrideSize)._<int64>(ᐧ);
 
-        {
-            var (b, ok) = e.Val(AttrByteSize)._<int64>(ᐧ);
-            if (!ok) {
-                b = -1;
-                switch (typ.type()) {
-                case ж<TypedefType> t: {
-                    // Record that we need to resolve this
-                    // type's size once the type graph is
-                    // constructed.
-                    fixups.typedefs = append(fixups.typedefs, t);
+        // Accumulate dimensions,
+        slice<int64> dims = default;
+        for (var kid = next(); kid != nil; kid = next()) {
+            // TODO(rsc): Can also be TagEnumerationType
+            // but haven't seen that in the wild yet.
+            switch (kid.Tag) {
+            case var ᴛ2 when ᴛ2 == TagSubrangeType: {
+                var (count, ok) = kid.Val(AttrCount)._<int64>(ᐧ);
+                if (!ok) {
+                    // Old binaries may have an upper bound instead.
+                    (count, ok) = kid.Val(AttrUpperBound)._<int64>(ᐧ);
+                    if (ok) {
+                        count++; // Length is one more than upper bound.
+                    } else if (len(dims) == 0) {
+                        count = -1; // As in x[].
+                    }
+                }
+                dims = append(dimsᴷ, dims, count);
+                break;
+            }
+            case var ᴛ2 when ᴛ2 == TagEnumerationType: {
+                err = new DecodeError(name, kid.Offset, "cannot handle enumeration type as array bound");
+                goto Error;
+                break;
+            }}
+        }
+        if (len(dims) == 0) {
+            // LLVM generates this for x[].
+            dims = [-1];
+        }
+
+        t.Count = dims[0];
+        for (nint i = len(dims) - 1; i >= 1; i--) {
+            t.Type = new ArrayTypeжType(Ꮡ(new ArrayType(Type: t.Type, Count: dims[i])));
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == TagBaseType: {
+        // Basic type.  (DWARF v2 §5.1)
+        // Attributes:
+        //	AttrName: name of base type in programming language of the compilation unit [required]
+        //	AttrEncoding: encoding value for type (encFloat etc) [required]
+        //	AttrByteSize: size of type in bytes [required]
+        //	AttrBitOffset: bit offset of value within containing storage unit
+        //	AttrDataBitOffset: bit offset of value within containing storage unit
+        //	AttrBitSize: size in bits
+        //
+        // For most languages BitOffset/DataBitOffset/BitSize will not be present
+        // for base types.
+        var (nameΔ2, _) = e.Val(AttrName)._<@string>(ᐧ);
+        var (enc, ok) = e.Val(AttrEncoding)._<int64>(ᐧ);
+        if (!ok) {
+            err = new DecodeError(nameΔ2, e.Offset, "missing encoding attribute for "u8 + nameΔ2);
+            goto Error;
+        }
+        switch (enc) {
+        default: {
+            err = new DecodeError(nameΔ2, e.Offset, "unrecognized encoding attribute value");
+            goto Error;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encAddress: {
+            typ = new AddrTypeжType(@new<AddrType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encBoolean: {
+            typ = new BoolTypeжType(@new<BoolType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encComplexFloat: {
+            typ = new ComplexTypeжType(@new<ComplexType>());
+            if (nameΔ2 == "complex"u8) {
+                // clang writes out 'complex' instead of 'complex float' or 'complex double'.
+                // clang also writes out a byte size that we can use to distinguish.
+                // See issue 8694.
+                var (byteSize, _) = e.Val(AttrByteSize)._<int64>(ᐧ);
+                switch (byteSize) {
+                case 8: {
+                    nameΔ2 = complexFloatˢ;
                     break;
                 }
-                case ж<PtrType> t: {
-                    b = (int64)addressSize;
+                case 16: {
+                    nameΔ2 = complexDoubleˢ;
                     break;
                 }}
             }
-            typ.Common().ByteSize = b;
+            break;
         }
-        return (typ, default);
+        case var ᴛ2 when ᴛ2 == encFloat: {
+            typ = new FloatTypeжType(@new<FloatType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encSigned: {
+            typ = new IntTypeжType(@new<IntType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encUnsigned: {
+            typ = new UintTypeжType(@new<UintType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encSignedChar: {
+            typ = new CharTypeжType(@new<CharType>());
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == encUnsignedChar: {
+            typ = new UcharTypeжType(@new<UcharType>());
+            break;
+        }}
+        typeCache[off] = typ;
+        var t = typ._<readType_type>().Basic();
+        t.Name = nameΔ2;
+        (t.BitSize, _) = e.Val(AttrBitSize)._<int64>(ᐧ);
+        var haveBitOffset = false;
+        var haveDataBitOffset = false;
+        (t.BitOffset, haveBitOffset) = e.Val(AttrBitOffset)._<int64>(ᐧ);
+        (t.DataBitOffset, haveDataBitOffset) = e.Val(AttrDataBitOffset)._<int64>(ᐧ);
+        if (haveBitOffset && haveDataBitOffset) {
+            err = new DecodeError(nameΔ2, e.Offset, "duplicate bit offset attributes");
+            goto Error;
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == TagClassType || ᴛ == TagStructType || ᴛ == TagUnionType: {
+        // Structure, union, or class type.  (DWARF v2 §5.5)
+        // Attributes:
+        //	AttrName: name of struct, union, or class
+        //	AttrByteSize: byte size [required]
+        //	AttrDeclaration: if true, struct/union/class is incomplete
+        // Children:
+        //	TagMember to describe one member.
+        //		AttrName: name of member [required]
+        //		AttrType: type of member [required]
+        //		AttrByteSize: size in bytes
+        //		AttrBitOffset: bit offset within bytes for bit fields
+        //		AttrDataBitOffset: field bit offset relative to struct start
+        //		AttrBitSize: bit size for bit fields
+        //		AttrDataMemberLoc: location within struct [required for struct, class]
+        // There is much more to handle C++, all ignored for now.
+        var t = @new<StructType>();
+        typ = new StructTypeжType(t);
+        typeCache[off] = new StructTypeжType(t);
+        switch (e.Tag) {
+        case var ᴛ2 when ᴛ2 == TagClassType: {
+            t.Kind = classˢ;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == TagStructType: {
+            t.Kind = structˢ;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == TagUnionType: {
+            t.Kind = unionˢ;
+            break;
+        }}
+        (t.StructName, _) = e.Val(AttrName)._<@string>(ᐧ);
+        t.Incomplete = e.Val(AttrDeclaration) != nil;
+        t.Field = new slice<ж<StructField>>(0, 8);
+        ж<Type> lastFieldType = default;
+        int64 lastFieldBitSize = default;
+        int64 lastFieldByteOffset = default;
+        for (var kid = next(); kid != nil; kid = next()) {
+            if (kid.Tag != TagMember) {
+                continue;
+            }
+            var f = @new<StructField>();
+            f.Type = typeOf(kid); if (err != nil) {
+                goto Error;
+            }
+            switch (kid.Val(AttrDataMemberLoc).type()) {
+            case slice<byte> loc: {
+                // TODO: Should have original compilation
+                // unit here, not unknownFormat.
+                var b = makeBuf(Ꮡd, new unknownFormat(), locationˢ, 0, loc);
+                if (b.uint8() != opPlusUconst) {
+                    err = new DecodeError(name, kid.Offset, "unexpected opcode");
+                    goto Error;
+                }
+                f.ByteOffset = (int64)b.@uint();
+                if (b.err != nil) {
+                    err = b.err;
+                    goto Error;
+                }
+                break;
+            }
+            case int64 loc: {
+                f.ByteOffset = loc;
+                break;
+            }}
+
+            (f.Name, _) = kid.Val(AttrName)._<@string>(ᐧ);
+            (f.ByteSize, _) = kid.Val(AttrByteSize)._<int64>(ᐧ);
+            var haveBitOffset = false;
+            var haveDataBitOffset = false;
+            (f.BitOffset, haveBitOffset) = kid.Val(AttrBitOffset)._<int64>(ᐧ);
+            (f.DataBitOffset, haveDataBitOffset) = kid.Val(AttrDataBitOffset)._<int64>(ᐧ);
+            if (haveBitOffset && haveDataBitOffset) {
+                err = new DecodeError(name, e.Offset, "duplicate bit offset attributes");
+                goto Error;
+            }
+            (f.BitSize, _) = kid.Val(AttrBitSize)._<int64>(ᐧ);
+            t.Field = append(t.Field, f);
+
+            if (lastFieldBitSize == 0 && lastFieldByteOffset == f.ByteOffset && t.Kind != "union"u8) {
+                // Last field was zero width. Fix array length.
+                // (DWARF writes out 0-length arrays as if they were 1-length arrays.)
+                fixups.recordArrayType(lastFieldType);
+            }
+            lastFieldType = f.ᏑType;
+            lastFieldByteOffset = f.ByteOffset;
+            lastFieldBitSize = f.BitSize;
+        }
+        if (t.Kind != "union"u8) {
+            var (b, ok) = e.Val(AttrByteSize)._<int64>(ᐧ);
+            if (ok && b == lastFieldByteOffset) {
+                // Final field must be zero width. Fix array length.
+                fixups.recordArrayType(lastFieldType);
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == TagConstType || ᴛ == TagVolatileType || ᴛ == TagRestrictType: {
+        // Type modifier (DWARF v2 §5.2)
+        // Attributes:
+        //	AttrType: subtype
+        var t = @new<QualType>();
+        typ = new QualTypeжType(t);
+        typeCache[off] = new QualTypeжType(t);
+        t.Type = typeOf(e); if (err != nil) {
+            goto Error;
+        }
+        switch (e.Tag) {
+        case var ᴛ2 when ᴛ2 == TagConstType: {
+            t.Qual = constˢ;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == TagRestrictType: {
+            t.Qual = restrictˢ;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == TagVolatileType: {
+            t.Qual = volatileˢ;
+            break;
+        }}
+        break;
+    }
+    case var ᴛ when ᴛ == TagEnumerationType: {
+        // Enumeration type (DWARF v2 §5.6)
+        // Attributes:
+        //	AttrName: enum name if any
+        //	AttrByteSize: bytes required to represent largest value
+        // Children:
+        //	TagEnumerator:
+        //		AttrName: name of constant
+        //		AttrConstValue: value of constant
+        var t = @new<EnumType>();
+        typ = new EnumTypeжType(t);
+        typeCache[off] = new EnumTypeжType(t);
+        (t.EnumName, _) = e.Val(AttrName)._<@string>(ᐧ);
+        t.Val = new slice<ж<EnumValue>>(0, 8);
+        for (var kid = next(); kid != nil; kid = next()) {
+            if (kid.Tag == TagEnumerator) {
+                var f = @new<EnumValue>();
+                (f.Name, _) = kid.Val(AttrName)._<@string>(ᐧ);
+                (f.Val, _) = kid.Val(AttrConstValue)._<int64>(ᐧ);
+                nint n = len(t.Val);
+                if (n >= cap(t.Val)) {
+                    var val = new slice<ж<EnumValue>>(n, n * 2);
+                    copy(val, t.Val);
+                    t.Val = val;
+                }
+                t.Val = t.Val.slice(0, n + 1);
+                t.Val[n] = f;
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == TagPointerType: {
+        // Type modifier (DWARF v2 §5.2)
+        // Attributes:
+        //	AttrType: subtype [not required!  void* has no AttrType]
+        //	AttrAddrClass: address class [ignored]
+        var t = @new<PtrType>();
+        typ = new PtrTypeжType(t);
+        typeCache[off] = new PtrTypeжType(t);
+        if (e.Val(AttrType) == nil) {
+            t.Type = new VoidTypeжType(Ꮡ(new VoidType()));
+            break;
+        }
+        t.Type = typeOf(e);
+        break;
+    }
+    case var ᴛ when ᴛ == TagSubroutineType: {
+        // Subroutine type.  (DWARF v2 §5.7)
+        // Attributes:
+        //	AttrType: type of return value if any
+        //	AttrName: possible name of type [ignored]
+        //	AttrPrototyped: whether used ANSI C prototype [ignored]
+        // Children:
+        //	TagFormalParameter: typed parameter
+        //		AttrType: type of parameter
+        //	TagUnspecifiedParameter: final ...
+        var t = @new<FuncType>();
+        typ = new FuncTypeжType(t);
+        typeCache[off] = new FuncTypeжType(t);
+        t.ReturnType = typeOf(e); if (err != nil) {
+            goto Error;
+        }
+        t.ParamType = new slice<Type>(0, 8);
+        for (var kid = next(); kid != nil; kid = next()) {
+            Type tkidΔ1 = default;
+            switch (kid.Tag) {
+            default: {
+                continue;
+                break;
+            }
+            case var ᴛ2 when ᴛ2 == TagFormalParameter: {
+                tkidΔ1 = typeOf(kid); if (err != nil) {
+                    goto Error;
+                }
+                break;
+            }
+            case var ᴛ2 when ᴛ2 == TagUnspecifiedParameters: {
+                tkidΔ1 = new DotDotDotTypeжType(Ꮡ(new DotDotDotType()));
+                break;
+            }}
+            t.ParamType = append(t.ParamType, tkidΔ1);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == TagTypedef: {
+        // Typedef (DWARF v2 §5.3)
+        // Attributes:
+        //	AttrName: name [required]
+        //	AttrType: type definition [required]
+        var t = @new<TypedefType>();
+        typ = new TypedefTypeжType(t);
+        typeCache[off] = new TypedefTypeжType(t);
+        (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
+        t.Type = typeOf(e);
+        break;
+    }
+    case var ᴛ when ᴛ == TagUnspecifiedType: {
+        // Unspecified type (DWARF v3 §5.2)
+        // Attributes:
+        //	AttrName: name
+        var t = @new<UnspecifiedType>();
+        typ = new UnspecifiedTypeжType(t);
+        typeCache[off] = new UnspecifiedTypeжType(t);
+        (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
+        break;
+    }
+    default: {
+        // This is some other type DIE that we're currently not
+        // equipped to handle. Return an abstract "unsupported type"
+        // object in such cases.
+        var t = @new<UnsupportedType>();
+        typ = new UnsupportedTypeжType(t);
+        typeCache[off] = new UnsupportedTypeжType(t);
+        t.Tag = e.Tag;
+        (t.Name, _) = e.Val(AttrName)._<@string>(ᐧ);
+        break;
+    }}
+
+    if (err != nil) {
+        goto Error;
+    }
+
+    {
+        var (b, ok) = e.Val(AttrByteSize)._<int64>(ᐧ);
+        if (!ok) {
+            b = -1;
+            switch (typ.type()) {
+            case ж<TypedefType> t: {
+                // Record that we need to resolve this
+                // type's size once the type graph is
+                // constructed.
+                fixups.typedefs = append(fixups.typedefs, t);
+                break;
+            }
+            case ж<PtrType> t: {
+                b = (int64)addressSize;
+                break;
+            }}
+        }
+        typ.Common().ByteSize = b;
+    }
+    return (typ, default);
 
 Error:
-        delete(typeCache, off);
-        // If the parse fails, take the type out of the cache
-        // so that the next call with this offset doesn't hit
-        // the cache and return success.
-        return (default, err);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    delete(typeCache, off);
+    // If the parse fails, take the type out of the cache
+    // so that the next call with this offset doesn't hit
+    // the cache and return success.
+    return (default, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void zeroArray(ref Type t) {
     var at = (t)._<ж<ArrayType>>();

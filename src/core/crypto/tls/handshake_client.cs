@@ -247,146 +247,139 @@ partial struct echClientContext {
 internal static ref readonly @string tlsDowngradeAttemptˢ => ref tlsDowngradeAttemptˢᵇ;
 private static readonly @string tlsDowngradeAttemptˢᵇ = "tls: downgrade attempt detected, possibly due to a MitM attack or a broken middlebox"u8;
 
-internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        if (c.config == nil) {
-            var evalᴛ1 = defaultConfig();
-            c.config = evalᴛ1;
-        }
+    if (c.config == nil) {
+        var evalᴛ1 = defaultConfig();
+        c.config = evalᴛ1;
+    }
 
-        // This may be a renegotiation handshake, in which case some fields
-        // need to be reset.
-        c.didResume = false;
-        c.curveID = 0;
+    // This may be a renegotiation handshake, in which case some fields
+    // need to be reset.
+    c.didResume = false;
+    c.curveID = 0;
 
-        (var hello, var keyShareKeys, var ech, err) = Ꮡc.makeClientHello();
-        if (err != nil) {
-            goto ᒐdone;
-        }
+    (var hello, var keyShareKeys, var ech, err) = Ꮡc.makeClientHello();
+    if (err != nil) {
+        goto ᒐdone;
+    }
 
-        (var session, var earlySecret, var binderKey, err) = Ꮡc.loadSession(hello);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        if (session != nil) {
-            defer([GoFunc("(*Conn).clientHandshake.func1")] () => {
-                // If we got a handshake failure when resuming a session, throw away
-                // the session ticket. See RFC 5077, Section 3.2.
-                //
-                // RFC 8446 makes no mention of dropping tickets on failure, but it
-                // does require servers to abort on invalid binders, so we need to
-                // delete tickets to recover from a corrupted PSK.
-                if (Ꮡerr.ValueSlot != nil) {
-                    @string cacheKey = Ꮡc.Value.clientSessionCacheKey(); if (cacheKey != ""u8) {
-                        Ꮡc.Value.config.ClientSessionCache.Put(cacheKey, nil);
-                    }
+    (var session, var earlySecret, var binderKey, err) = Ꮡc.loadSession(hello);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    if (session != nil) {
+        defer([GoFunc("(*Conn).clientHandshake.func1")] () => {
+            // If we got a handshake failure when resuming a session, throw away
+            // the session ticket. See RFC 5077, Section 3.2.
+            //
+            // RFC 8446 makes no mention of dropping tickets on failure, but it
+            // does require servers to abort on invalid binders, so we need to
+            // delete tickets to recover from a corrupted PSK.
+            if (Ꮡerr.ValueSlot != nil) {
+                @string cacheKey = Ꮡc.Value.clientSessionCacheKey(); if (cacheKey != ""u8) {
+                    Ꮡc.Value.config.ClientSessionCache.Put(cacheKey, nil);
                 }
-            }, ref ᒐ);
-        }
-
-        if (ech != nil) {
-            // Split hello into inner and outer
-            ech.innerHello = hello.clone();
-
-            // Overwrite the server name in the outer hello with the public facing
-            // name.
-            hello.serverName = (@string)ech.config.PublicName;
-            // Generate a new random for the outer hello.
-            hello.random = new slice<byte>(32);
-            (_, err) = io.ReadFull(c.config.rand(), hello.random);
-            if (err != nil) {
-                err = errors.New("tls: short read from Rand: "u8 + err.Error()); goto ᒐdone;
             }
+        }, ref ᒐ);
+    }
 
-            // NOTE: we don't do PSK GREASE, in line with boringssl, it's meant to
-            // work around _possibly_ broken middleboxes, but there is little-to-no
-            // evidence that this is actually a problem.
+    if (ech != nil) {
+        // Split hello into inner and outer
+        ech.innerHello = hello.clone();
 
-            var errΔ1 = computeAndUpdateOuterECHExtension(hello, ech.innerHello, ref (ech).DerefOrNull(), true); if (errΔ1 != nil) {
-                err = errΔ1; goto ᒐdone;
-            }
-        }
-
-        c.serverName = hello.serverName;
-
-        var (_, errΔ2) = Ꮡc.writeHandshakeRecord(new clientHelloMsgжhandshakeMessage(hello), default); if (errΔ2 != nil) {
-            err = errΔ2; goto ᒐdone;
-        }
-
-        if (hello.earlyData) {
-            var suite = cipherSuiteTLS13ByID(session.cipherSuite);
-            var transcript = suite.hash.New();
-            var transcriptHello = hello;
-            if (ech != nil) {
-                transcriptHello = ech.innerHello;
-            }
-            var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(transcriptHello), new hash_HashᴠtranscriptHash(transcript)); if (errΔ3 != nil) {
-                err = errΔ3; goto ᒐdone;
-            }
-            var earlyTrafficSecret = earlySecret.ClientEarlyTrafficSecret(transcript);
-            c.quicSetWriteSecret(QUICEncryptionLevelEarly, suite.id, earlyTrafficSecret);
-        }
-
-        // serverHelloMsg is not included in the transcript
-        (var msg, err) = Ꮡc.readHandshake(default);
+        // Overwrite the server name in the outer hello with the public facing
+        // name.
+        hello.serverName = (@string)ech.config.PublicName;
+        // Generate a new random for the outer hello.
+        hello.random = new slice<byte>(32);
+        (_, err) = io.ReadFull(c.config.rand(), hello.random);
         if (err != nil) {
-            goto ᒐdone;
+            err = errors.New("tls: short read from Rand: "u8 + err.Error()); goto ᒐdone;
         }
 
-        var (serverHello, ok) = msg._<ж<serverHelloMsg>>(ᐧ);
-        if (!ok) {
-            Ꮡc.sendAlert(alertUnexpectedMessage);
-            err = unexpectedMessageError(serverHello.OrTypedNil(), msg); goto ᒐdone;
-        }
+        // NOTE: we don't do PSK GREASE, in line with boringssl, it's meant to
+        // work around _possibly_ broken middleboxes, but there is little-to-no
+        // evidence that this is actually a problem.
 
-        var errΔ4 = Ꮡc.pickTLSVersion(serverHello); if (errΔ4 != nil) {
-            err = errΔ4; goto ᒐdone;
+        var errΔ1 = computeAndUpdateOuterECHExtension(hello, ech.innerHello, ref (ech).DerefOrNull(), true); if (errΔ1 != nil) {
+            err = errΔ1; goto ᒐdone;
         }
+    }
 
-        // If we are negotiating a protocol version that's lower than what we
-        // support, check for the server downgrade canaries.
-        // See RFC 8446, Section 4.1.3.
-        var maxVers = c.config.maxSupportedVersion(roleClient);
-        var tls12Downgrade = ((sstring)(serverHello.random[24..])) == downgradeCanaryTLS12;
-        var tls11Downgrade = ((sstring)(serverHello.random[24..])) == downgradeCanaryTLS11;
-        if (maxVers == VersionTLS13 && c.vers <= VersionTLS12 && (tls12Downgrade || tls11Downgrade) || maxVers == VersionTLS12 && c.vers <= VersionTLS11 && tls11Downgrade) {
-            Ꮡc.sendAlert(alertIllegalParameter);
-            err = errors.New(tlsDowngradeAttemptˢ); goto ᒐdone;
+    c.serverName = hello.serverName;
+
+    var (_, errΔ2) = Ꮡc.writeHandshakeRecord(new clientHelloMsgжhandshakeMessage(hello), default); if (errΔ2 != nil) {
+        err = errΔ2; goto ᒐdone;
+    }
+
+    if (hello.earlyData) {
+        var suite = cipherSuiteTLS13ByID(session.cipherSuite);
+        var transcript = suite.hash.New();
+        var transcriptHello = hello;
+        if (ech != nil) {
+            transcriptHello = ech.innerHello;
         }
-
-        if (c.vers == VersionTLS13) {
-            var hsΔ1 = Ꮡ(new clientHandshakeStateTLS13(
-                c: Ꮡc,
-                ctx: ctx,
-                serverHello: serverHello,
-                hello: hello,
-                keyShareKeys: keyShareKeys,
-                session: session,
-                earlySecret: earlySecret,
-                binderKey: binderKey,
-                echContext: ech
-            ));
-            err = hsΔ1.handshake(); goto ᒐdone;
+        var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(transcriptHello), new hash_HashᴠtranscriptHash(transcript)); if (errΔ3 != nil) {
+            err = errΔ3; goto ᒐdone;
         }
+        var earlyTrafficSecret = earlySecret.ClientEarlyTrafficSecret(transcript);
+        c.quicSetWriteSecret(QUICEncryptionLevelEarly, suite.id, earlyTrafficSecret);
+    }
 
-        var hs = Ꮡ(new clientHandshakeState(
+    // serverHelloMsg is not included in the transcript
+    (var msg, err) = Ꮡc.readHandshake(default);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+
+    var (serverHello, ok) = msg._<ж<serverHelloMsg>>(ᐧ);
+    if (!ok) {
+        Ꮡc.sendAlert(alertUnexpectedMessage);
+        err = unexpectedMessageError(serverHello.OrTypedNil(), msg); goto ᒐdone;
+    }
+
+    var errΔ4 = Ꮡc.pickTLSVersion(serverHello); if (errΔ4 != nil) {
+        err = errΔ4; goto ᒐdone;
+    }
+
+    // If we are negotiating a protocol version that's lower than what we
+    // support, check for the server downgrade canaries.
+    // See RFC 8446, Section 4.1.3.
+    var maxVers = c.config.maxSupportedVersion(roleClient);
+    var tls12Downgrade = ((sstring)(serverHello.random[24..])) == downgradeCanaryTLS12;
+    var tls11Downgrade = ((sstring)(serverHello.random[24..])) == downgradeCanaryTLS11;
+    if (maxVers == VersionTLS13 && c.vers <= VersionTLS12 && (tls12Downgrade || tls11Downgrade) || maxVers == VersionTLS12 && c.vers <= VersionTLS11 && tls11Downgrade) {
+        Ꮡc.sendAlert(alertIllegalParameter);
+        err = errors.New(tlsDowngradeAttemptˢ); goto ᒐdone;
+    }
+
+    if (c.vers == VersionTLS13) {
+        var hsΔ1 = Ꮡ(new clientHandshakeStateTLS13(
             c: Ꮡc,
             ctx: ctx,
             serverHello: serverHello,
             hello: hello,
-            session: session
+            keyShareKeys: keyShareKeys,
+            session: session,
+            earlySecret: earlySecret,
+            binderKey: binderKey,
+            echContext: ech
         ));
-        err = hs.handshake();
+        err = hsΔ1.handshake(); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+
+    var hs = Ꮡ(new clientHandshakeState(
+        c: Ꮡc,
+        ctx: ctx,
+        serverHello: serverHello,
+        hello: hello,
+        session: session
+    ));
+    err = hs.handshake();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 // fips140ems is a GODEBUG variable that can be set to 0 to disable the
 // enforcement of Extended Master Secret in FIPS 140-3 mode.

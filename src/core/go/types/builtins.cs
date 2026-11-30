@@ -43,1114 +43,1109 @@ private static readonly @string vTraceWithoutArgumentsˢᵇ = "%v: trace() witho
 // reports whether the call is valid, with *x holding the result;
 // but x.expr is not set. If the call is invalid, the result is
 // false, and *x is undefined.
-internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.CallExpr> Ꮡcall, builtinId id) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var call = ref Ꮡcall.DerefOrNull();
-        var typesᴷ = new stackAppend<Type>();
-        var sizesᴷ = new stackAppend<int64>();
+internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.CallExpr> Ꮡcall, builtinId id) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var call = ref Ꮡcall.DerefOrNull();
+    var typesᴷ = new stackAppend<Type>();
+    var sizesᴷ = new stackAppend<int64>();
 
-        var argList = call.Args;
+    var argList = call.Args;
 
-        // append is the only built-in that permits the use of ... for the last argument
-        var bin = predeclaredFuncs[id];
-        if (hasDots(ref (Ꮡcall).DerefOrNull()) && id != _Append) {
-            var evalᴛ1 = dddErrPos(ref (Ꮡcall).DerefOrNull());
-            Ꮡcheck.errorf(evalᴛ1,
-                InvalidDotDotDot,
-                invalidOp + "invalid use of ... with built-in %s", bin.name);
-            Ꮡcheck.use(argList.ꓸꓸꓸ);
+    // append is the only built-in that permits the use of ... for the last argument
+    var bin = predeclaredFuncs[id];
+    if (hasDots(ref (Ꮡcall).DerefOrNull()) && id != _Append) {
+        var evalᴛ1 = dddErrPos(ref (Ꮡcall).DerefOrNull());
+        Ꮡcheck.errorf(evalᴛ1,
+            InvalidDotDotDot,
+            invalidOp + "invalid use of ... with built-in %s", bin.name);
+        Ꮡcheck.use(argList.ꓸꓸꓸ);
+        return default;
+    }
+
+    // For len(x) and cap(x) we need to know if x contains any function calls or
+    // receive operations. Save/restore current setting and set hasCallOrRecv to
+    // false for the evaluation of x so that we can check it afterwards.
+    // Note: We must do this _before_ calling exprList because exprList evaluates
+    //       all arguments.
+    if (id == _Len || id == _Cap) {
+        defer([GoFunc("(*Checker).builtin.func1")] (bool b) => {
+            Ꮡcheck.Value.hasCallOrRecv = b;
+        }, Ꮡcheck.Value.hasCallOrRecv, ref ᒐ);
+        check.hasCallOrRecv = false;
+    }
+
+    // Evaluate arguments for built-ins that use ordinary (value) arguments.
+    // For built-ins with special argument handling (make, new, etc.),
+    // evaluation is done by the respective built-in code.
+    slice<ж<operand>> args = default; // not valid for _Make, _New, _Offsetof, _Trace
+    nint nargs = default;
+    switch (id) {
+    default: {
+        // check all arguments
+        args = Ꮡcheck.exprList(argList);
+        nargs = len(args);
+        foreach (var (_, a) in range(args)) {
+            if (a.mode == invalid) {
+                return default;
+            }
+        }
+        // first argument is always in x
+        if (nargs > 0) {
+            x = args[0].Value;
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Make || ᴛ == _New || ᴛ == _Offsetof || ᴛ == _Trace: {
+        // arguments require special handling
+        nargs = len(argList);
+        break;
+    }}
+
+    // check argument count
+    {
+        @string msg = ""u8;
+        if (nargs < bin.nargs) {
+            msg = notEnoughˢ;
+        } else if (!bin.variadic && nargs > bin.nargs) {
+            msg = tooManyˢ;
+        }
+        if (msg != ""u8) {
+            var evalᴛ2 = argErrPos(Ꮡcall);
+            Ꮡcheck.errorf(evalᴛ2, WrongArgCount, invalidOp + "%s arguments for %v (expected %d, found %d)", msg, Ꮡcall.OrTypedNil(), bin.nargs, nargs);
+            return default;
+        }
+    }
+
+    switch (id) {
+    case var ᴛ when ᴛ == _Append: {
+        // append(s S, x ...E) S, where E is the element type of S
+        // spec: "The variadic function append appends zero or more values x to
+        // a slice s of type S and returns the resulting slice, also of type S.
+        // The values x are passed to a parameter of type ...E where E is the
+        // element type of S and the respective parameter passing rules apply.
+        // As a special case, append also accepts a first argument assignable
+        // to type []byte with a second argument of string type followed by ... .
+        // This form appends the bytes of the string."
+
+        // In either case, the first argument must be a slice; in particular it
+        // cannot be the predeclared nil value. Note that nil is not excluded by
+        // the assignability requirement alone for the special case (go.dev/issue/76220).
+        // spec: "If S is a type parameter, all types in its type set
+        // must have the same underlying slice type []E."
+        var (E, err) = sliceElem(Ꮡx);
+        if (err != nil) {
+            var evalᴛ3 = err.format(Ꮡcheck);
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAppend, "invalid append: %s", evalᴛ3);
             return default;
         }
 
-        // For len(x) and cap(x) we need to know if x contains any function calls or
-        // receive operations. Save/restore current setting and set hasCallOrRecv to
-        // false for the evaluation of x so that we can check it afterwards.
-        // Note: We must do this _before_ calling exprList because exprList evaluates
-        //       all arguments.
-        if (id == _Len || id == _Cap) {
-            defer([GoFunc("(*Checker).builtin.func1")] (bool b) => {
-                Ꮡcheck.Value.hasCallOrRecv = b;
-            }, Ꮡcheck.Value.hasCallOrRecv, ref ᒐ);
-            check.hasCallOrRecv = false;
-        }
-
-        // Evaluate arguments for built-ins that use ordinary (value) arguments.
-        // For built-ins with special argument handling (make, new, etc.),
-        // evaluation is done by the respective built-in code.
-        slice<ж<operand>> args = default; // not valid for _Make, _New, _Offsetof, _Trace
-        nint nargs = default;
-        switch (id) {
-        default: {
-            // check all arguments
-            args = Ꮡcheck.exprList(argList);
-            nargs = len(args);
-            foreach (var (_, a) in range(args)) {
-                if (a.mode == invalid) {
-                    return default;
-                }
-            }
-            // first argument is always in x
-            if (nargs > 0) {
-                x = args[0].Value;
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Make || ᴛ == _New || ᴛ == _Offsetof || ᴛ == _Trace: {
-            // arguments require special handling
-            nargs = len(argList);
-            break;
-        }}
-
-        // check argument count
-        {
-            @string msg = ""u8;
-            if (nargs < bin.nargs) {
-                msg = notEnoughˢ;
-            } else if (!bin.variadic && nargs > bin.nargs) {
-                msg = tooManyˢ;
-            }
-            if (msg != ""u8) {
-                var evalᴛ2 = argErrPos(Ꮡcall);
-                Ꮡcheck.errorf(evalᴛ2, WrongArgCount, invalidOp + "%s arguments for %v (expected %d, found %d)", msg, Ꮡcall.OrTypedNil(), bin.nargs, nargs);
-                return default;
-            }
-        }
-
-        switch (id) {
-        case var ᴛ when ᴛ == _Append: {
-            // append(s S, x ...E) S, where E is the element type of S
-            // spec: "The variadic function append appends zero or more values x to
-            // a slice s of type S and returns the resulting slice, also of type S.
-            // The values x are passed to a parameter of type ...E where E is the
-            // element type of S and the respective parameter passing rules apply.
-            // As a special case, append also accepts a first argument assignable
-            // to type []byte with a second argument of string type followed by ... .
-            // This form appends the bytes of the string."
-
-            // In either case, the first argument must be a slice; in particular it
-            // cannot be the predeclared nil value. Note that nil is not excluded by
-            // the assignability requirement alone for the special case (go.dev/issue/76220).
-            // spec: "If S is a type parameter, all types in its type set
-            // must have the same underlying slice type []E."
-            var (E, err) = sliceElem(Ꮡx);
-            if (err != nil) {
-                var evalᴛ3 = err.format(Ꮡcheck);
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAppend, "invalid append: %s", evalᴛ3);
-                return default;
-            }
-
-            // Handle append(bytes, y...) special case, where
-            // the type set of y is {string} or {string, []byte}.
-            ж<Signature> sig = default;
-            if (nargs == 2 && hasDots(ref (Ꮡcall).DerefOrNull())) {
-                {
-                    var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
-                        ref var y = ref heap<ж<operand>>(args[1], out var Ꮡy);
-                        var hasString = false;
-                        // for _, u := range typeset(y.typ)
-                        var seqᴛ1 = typeset(y.typ);
-                        var rangeᴛ1 = new golib.RangeFuncState();
-                        seqᴛ1([GoFunc("(*Checker).builtin-range1")] (Type _Δp0, Type u) => {
-                            rangeᴛ1.Enter();
-                            var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
-                                // typeset ⊇ {[]byte}
-                            } else if (u != nil && isString(u)) {
-                                // typeset ⊇ {string}
-                                hasString = true;
-                            } else {
-                                Ꮡy.ValueSlot = default;
-                                return rangeᴛ1.Break();
-                            }
-                            return rangeᴛ1.Continue();
-                        });
-                        rangeᴛ1.Exit();
-                        if (y != nil && hasString) {
-                            // setting the signature also signals that we're done
-                            sig = makeSig(x.typ, x.typ, y.typ);
-                            sig.variadic = true;
-                        }
-                    }
-                }
-            }
-
-            // general case
-            if (sig == nil) {
-                // check arguments by creating custom signature
-                var evalᴛ4 = NewSlice(E);
-                sig = makeSig(x.typ, x.typ, new SliceжType(evalᴛ4)); // []E required for variadic signature
-                sig.variadic = true;
-                Ꮡcheck.arguments(Ꮡcall, sig, default, default, args, default); // discard result (we know the result type)
-                // ok to continue even if check.arguments reported errors
-            }
-
-            if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, sig);
-            }
-            x.mode = value;
-            // x.typ is unchanged
-            break;
-        }
-        case var ᴛ when ᴛ == _Cap || ᴛ == _Len: {
-            // cap(x)
-            // len(x)
-            var mode = invalid;
-            constant.Value val = default;
-            var switchᴛ1 = arrayPtrDeref(x.typ.Underlying());
-            switch (switchᴛ1.type()) {
-            case ж<Basic> t: {
-                if (isString(new BasicжType(t)) && id == _Len) {
-                    if (x.mode == constant_) {
-                        mode = constant_;
-                        val = constant.MakeInt64((int64)len(constant.StringVal(x.val)));
-                    } else {
-                        mode = value;
-                    }
-                }
-                break;
-            }
-            case ж<Array> t: {
-                mode = value;
-                // spec: "The expressions len(s) and cap(s) are constants
-                // if the type of s is an array or pointer to an array and
-                // the expression s does not contain channel receives or
-                // function calls; in this case s is not evaluated."
-                if (!check.hasCallOrRecv) {
-                    mode = constant_;
-                    if (t.len >= 0) {
-                        val = constant.MakeInt64(t.len);
-                    } else {
-                        val = constant.MakeUnknown();
-                    }
-                }
-                break;
-            }
-            case ж<Slice> _:
-            case ж<Chan> _: {
-                var t = switchᴛ1;
-                mode = value;
-                break;
-            }
-            case ж<Map> t: {
-                if (id == _Len) {
-                    mode = value;
-                }
-                break;
-            }
-            case ж<Interface> t: {
-                if (!isTypeParam(x.typ)) {
-                    break;
-                }
-                if (underIs(x.typ, [GoFunc("(*Checker).builtin.func2")] (Type u) => {
-                    var switchᴛ2 = arrayPtrDeref(u);
-                    switch (switchᴛ2.type()) {
-                    case ж<Basic> tΔ1: {
-                        if (isString(new BasicжType(tΔ1)) && id == _Len) {
-                            return true;
-                        }
-                        break;
-                    }
-                    case ж<Array> _:
-                    case ж<Slice> _:
-                    case ж<Chan> _: {
-                        var tΔ1 = switchᴛ2;
-                        return true;
-                    }
-                    case ж<Map> tΔ1: {
-                        if (id == _Len) {
-                            return true;
-                        }
-                        break;
-                    }}
-                    return false;
-                })) {
-                    mode = value;
-                }
-                break;
-            }}
-
-            if (mode == invalid) {
-                // avoid error if underlying type is invalid
-                if (isValid(x.typ.Underlying())) {
-                    errors.Code code = InvalidCap;
-                    if (id == _Len) {
-                        code = InvalidLen;
-                    }
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, invalidArg + "%s for built-in %s", Ꮡx.OrTypedNil(), bin.name);
-                }
-                return default;
-            }
-
-            // record the signature before changing x.typ
-            if (check.recordTypes() && mode != constant_) {
-                var evalᴛ5 = makeSig(new BasicжType(Typ[Int]), x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ5);
-            }
-
-            x.mode = mode;
-            x.typ = new BasicжType(Typ[Int]);
-            x.val = val;
-            break;
-        }
-        case var ᴛ when ᴛ == _Clear: {
-            // clear(m)
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "clear");
-
-            if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func3")] (Type u) => {
-                switch (u.type()) {
-                case ж<Map> _:
-                case ж<Slice> _: {
-                    return true;
-                }}
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClear, invalidArg + "cannot clear %s: argument must be (or constrained by) map or slice", Ꮡx.OrTypedNil());
-                return false;
-            })) {
-                return default;
-            }
-
-            x.mode = novalue;
-            if (check.recordTypes()) {
-                var evalᴛ6 = makeSig(default, x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ6);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Close: {
-            // close(c)
-            if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func4")] (Type u) => {
-                var (uch, _) = u._<ж<Chan>>(ᐧ);
-                if (uch == nil) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClose, invalidOp + "cannot close non-channel %s", Ꮡx.OrTypedNil());
-                    return false;
-                }
-                if (uch.dir == RecvOnly) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClose, invalidOp + "cannot close receive-only channel %s", Ꮡx.OrTypedNil());
-                    return false;
-                }
-                return true;
-            })) {
-                return default;
-            }
-            x.mode = novalue;
-            if (check.recordTypes()) {
-                var evalᴛ7 = makeSig(default, x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ7);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Complex: {
-            // complex(x, y floatT) complexT
-            var y = args[1];
-
-            // convert or check untyped arguments
-            nint d = 0;
-            if (isUntyped(x.typ)) {
-                d |= (nint)(1);
-            }
-            if (isUntyped(y.typ)) {
-                d |= (nint)(2);
-            }
-            switch (d) {
-            case 0: {
-                // x and y are typed => nothing to do
-                break;
-            }
-            case 1: {
-                // only x is untyped => convert to type of y
-                Ꮡcheck.convertUntyped(Ꮡx, y.typ);
-                break;
-            }
-            case 2: {
-                // only y is untyped => convert to type of x
-                Ꮡcheck.convertUntyped(y, x.typ);
-                break;
-            }
-            case 3: {
-                // x and y are untyped =>
-                // 1) if both are constants, convert them to untyped
-                //    floating-point numbers if possible,
-                // 2) if one of them is not constant (possible because
-                //    it contains a shift that is yet untyped), convert
-                //    both of them to float64 since they must have the
-                //    same type to succeed (this will result in an error
-                //    because shifts of floats are not permitted)
-                if (x.mode == constant_ && y.mode == constant_) {
-                    [GoFunc("(*Checker).builtin.func5")] void toFloat(ж<operand> xΔ4) {
-                        if (isNumeric(xΔ4.typ) && constant.Sign(constant.Imag(xΔ4.val)) == 0) {
-                            xΔ4.typ = new BasicжType(Typ[ΔUntypedFloat]);
-                        }
-                    }
-                    toFloat(Ꮡx);
-                    toFloat(y);
-                } else {
-                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Float64]));
-                    Ꮡcheck.convertUntyped(y, new BasicжType(Typ[Float64]));
-                    // x and y should be invalid now, but be conservative
-                    // and check below
-                }
-                break;
-            }}
-            if (x.mode == invalid || y.mode == invalid) {
-                return default;
-            }
-
-            // both argument types must be identical
-            if (!Identical(x.typ, y.typ)) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidComplex, invalidOp + "%v (mismatched types %s and %s)", Ꮡcall.OrTypedNil(), x.typ, y.typ);
-                return default;
-            }
-
-            // the argument types must be of floating-point type
-            // (applyTypeFunc never calls f with a type parameter)
-            var f = [GoFunc("(*Checker).builtin.func6")] Type (Type typ) => {
-                assert(!isTypeParam(typ));
-                var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
-                    switch (t.kind) {
-                    case var ᴛ2 when ᴛ2 == Float32: {
-                        return new BasicжType(Typ[Complex64]);
-                    }
-                    case var ᴛ2 when ᴛ2 == Float64: {
-                        return new BasicжType(Typ[Complex128]);
-                    }
-                    case var ᴛ2 when ᴛ2 == ΔUntypedFloat: {
-                        return new BasicжType(Typ[ΔUntypedComplex]);
-                    }}
-                }
-                return default;
-            };
-            var resTyp = Ꮡcheck.applyTypeFunc(f, Ꮡx, id);
-            if (resTyp == nil) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidComplex, invalidArg + "arguments have type %s, expected floating-point", x.typ);
-                return default;
-            }
-
-            // if both arguments are constants, the result is a constant
-            if (x.mode == constant_ && y.mode == constant_) {
-                var evalᴛ8 = constant.ToFloat(x.val);
-                var evalᴛ9 = constant.ToFloat(y.val);
-                var evalᴛ10 = constant.MakeImag(evalᴛ9);
-                var evalᴛ11 = constant.BinaryOp(evalᴛ8, token.ADD, evalᴛ10);
-                x.val = evalᴛ11;
-            } else {
-                x.mode = value;
-            }
-
-            if (check.recordTypes() && x.mode != constant_) {
-                var evalᴛ12 = makeSig(resTyp, x.typ, x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ12);
-            }
-
-            x.typ = resTyp;
-            break;
-        }
-        case var ᴛ when ᴛ == _Copy: {
-            // copy(x, y []E) int
-            // spec: "The function copy copies slice elements from a source src to a destination
-            // dst and returns the number of elements copied. Both arguments must have identical
-            // element type E and must be assignable to a slice of type []E.
-            // The number of elements copied is the minimum of len(src) and len(dst).
-            // As a special case, copy also accepts a destination argument assignable to type
-            // []byte with a source argument of a string type.
-            // This form copies the bytes from the string into the byte slice."
-
-            // get special case out of the way
-            var y = args[1];
-            bool special = default;
+        // Handle append(bytes, y...) special case, where
+        // the type set of y is {string} or {string, []byte}.
+        ж<Signature> sig = default;
+        if (nargs == 2 && hasDots(ref (Ꮡcall).DerefOrNull())) {
             {
                 var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
-                    special = true;
+                    ref var y = ref heap<ж<operand>>(args[1], out var Ꮡy);
+                    var hasString = false;
                     // for _, u := range typeset(y.typ)
-                    var seqᴛ2 = typeset(y.typ);
-                    var rangeᴛ2 = new golib.RangeFuncState();
-                    seqᴛ2([GoFunc("(*Checker).builtin-range2")] (Type _Δp0, Type u) => {
-                        rangeᴛ2.Enter();
+                    var seqᴛ1 = typeset(y.typ);
+                    var rangeᴛ1 = new golib.RangeFuncState();
+                    seqᴛ1([GoFunc("(*Checker).builtin-range1")] (Type _Δp0, Type u) => {
+                        rangeᴛ1.Enter();
                         var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
                             // typeset ⊇ {[]byte}
                         } else if (u != nil && isString(u)) {
                             // typeset ⊇ {string}
+                            hasString = true;
                         } else {
-                            special = false;
-                            return rangeᴛ2.Break();
+                            Ꮡy.ValueSlot = default;
+                            return rangeᴛ1.Break();
                         }
-                        return rangeᴛ2.Continue();
+                        return rangeᴛ1.Continue();
                     });
-                    rangeᴛ2.Exit();
-                }
-            }
-
-            // general case
-            if (!special) {
-                // spec: "If the type of one or both arguments is a type parameter, all types
-                // in their respective type sets must have the same underlying slice type []E."
-                var (dstE, err) = sliceElem(Ꮡx);
-                if (err != nil) {
-                    var evalᴛ13 = err.format(Ꮡcheck);
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", evalᴛ13);
-                    return default;
-                }
-                (var srcE, err) = sliceElem(y);
-                if (err != nil) {
-                    // If we have a string, for a better error message proceed with byte element type.
-                    if (!allString(y.typ)) {
-                        var evalᴛ14 = err.format(Ꮡcheck);
-                        Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", evalᴛ14);
-                        return default;
+                    rangeᴛ1.Exit();
+                    if (y != nil && hasString) {
+                        // setting the signature also signals that we're done
+                        sig = makeSig(x.typ, x.typ, y.typ);
+                        sig.variadic = true;
                     }
-                    srcE = universeByte;
-                }
-                if (!Identical(dstE, srcE)) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: arguments %s and %s have different element types %s and %s", Ꮡx.OrTypedNil(), y.OrTypedNil(), dstE, srcE);
-                    return default;
                 }
             }
-
-            if (check.recordTypes()) {
-                var evalᴛ15 = makeSig(new BasicжType(Typ[Int]), x.typ, y.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ15);
-            }
-            x.mode = value;
-            x.typ = new BasicжType(Typ[Int]);
-            break;
         }
-        case var ᴛ when ᴛ == _Delete: {
-            // delete(map_, key)
-            // map_ must be a map type or a type parameter describing map types.
-            // The key cannot be a type parameter for now.
-            var map_ = x.typ;
-            ref var key = ref heap<Type>(out var Ꮡkey);
-            if (!underIs(map_, [GoFunc("(*Checker).builtin.func7")] (Type u) => {
-                var (map_Δ1, _) = u._<ж<Map>>(ᐧ);
-                if (map_Δ1 == nil) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidDelete, invalidArg + "%s is not a map", Ꮡx.OrTypedNil());
-                    return false;
-                }
-                if (Ꮡkey.ValueSlot != nil && !Identical(map_Δ1.key, Ꮡkey.ValueSlot)) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidDelete, invalidArg + "maps of %s must have identical key types", Ꮡx.OrTypedNil());
-                    return false;
-                }
-                Ꮡkey.ValueSlot = map_Δ1.key;
-                return true;
-            })) {
-                return default;
-            }
 
-            x = args[1].Value; // key
-            Ꮡcheck.assignment(Ꮡx, key, argumentToDeleteˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            x.mode = novalue;
-            if (check.recordTypes()) {
-                var evalᴛ16 = makeSig(default, map_, key);
-                check.recordBuiltinType(call.Fun, evalᴛ16);
-            }
-            break;
+        // general case
+        if (sig == nil) {
+            // check arguments by creating custom signature
+            var evalᴛ4 = NewSlice(E);
+            sig = makeSig(x.typ, x.typ, new SliceжType(evalᴛ4)); // []E required for variadic signature
+            sig.variadic = true;
+            Ꮡcheck.arguments(Ꮡcall, sig, default, default, args, default); // discard result (we know the result type)
+            // ok to continue even if check.arguments reported errors
         }
-        case var ᴛ when ᴛ == _Imag || ᴛ == _Real: {
-            // imag(complexT) floatT
-            // real(complexT) floatT
 
-            // convert or check untyped argument
-            if (isUntyped(x.typ)) {
+        if (check.recordTypes()) {
+            check.recordBuiltinType(call.Fun, sig);
+        }
+        x.mode = value;
+        // x.typ is unchanged
+        break;
+    }
+    case var ᴛ when ᴛ == _Cap || ᴛ == _Len: {
+        // cap(x)
+        // len(x)
+        var mode = invalid;
+        constant.Value val = default;
+        var switchᴛ1 = arrayPtrDeref(x.typ.Underlying());
+        switch (switchᴛ1.type()) {
+        case ж<Basic> t: {
+            if (isString(new BasicжType(t)) && id == _Len) {
                 if (x.mode == constant_) {
-                    // an untyped constant number can always be considered
-                    // as a complex constant
-                    if (isNumeric(x.typ)) {
-                        x.typ = new BasicжType(Typ[ΔUntypedComplex]);
-                    }
+                    mode = constant_;
+                    val = constant.MakeInt64((int64)len(constant.StringVal(x.val)));
                 } else {
-                    // an untyped non-constant argument may appear if
-                    // it contains a (yet untyped non-constant) shift
-                    // expression: convert it to complex128 which will
-                    // result in an error (shift of complex value)
-                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Complex128]));
-                    // x should be invalid now, but be conservative and check
-                    if (x.mode == invalid) {
-                        return default;
-                    }
+                    mode = value;
                 }
             }
+            break;
+        }
+        case ж<Array> t: {
+            mode = value;
+            // spec: "The expressions len(s) and cap(s) are constants
+            // if the type of s is an array or pointer to an array and
+            // the expression s does not contain channel receives or
+            // function calls; in this case s is not evaluated."
+            if (!check.hasCallOrRecv) {
+                mode = constant_;
+                if (t.len >= 0) {
+                    val = constant.MakeInt64(t.len);
+                } else {
+                    val = constant.MakeUnknown();
+                }
+            }
+            break;
+        }
+        case ж<Slice> _:
+        case ж<Chan> _: {
+            var t = switchᴛ1;
+            mode = value;
+            break;
+        }
+        case ж<Map> t: {
+            if (id == _Len) {
+                mode = value;
+            }
+            break;
+        }
+        case ж<Interface> t: {
+            if (!isTypeParam(x.typ)) {
+                break;
+            }
+            if (underIs(x.typ, [GoFunc("(*Checker).builtin.func2")] (Type u) => {
+                var switchᴛ2 = arrayPtrDeref(u);
+                switch (switchᴛ2.type()) {
+                case ж<Basic> tΔ1: {
+                    if (isString(new BasicжType(tΔ1)) && id == _Len) {
+                        return true;
+                    }
+                    break;
+                }
+                case ж<Array> _:
+                case ж<Slice> _:
+                case ж<Chan> _: {
+                    var tΔ1 = switchᴛ2;
+                    return true;
+                }
+                case ж<Map> tΔ1: {
+                    if (id == _Len) {
+                        return true;
+                    }
+                    break;
+                }}
+                return false;
+            })) {
+                mode = value;
+            }
+            break;
+        }}
 
-            // the argument must be of complex type
-            // (applyTypeFunc never calls f with a type parameter)
-            var f = [GoFunc("(*Checker).builtin.func8")] Type (Type typ) => {
-                assert(!isTypeParam(typ));
-                var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
-                    switch (t.kind) {
-                    case var ᴛ2 when ᴛ2 == Complex64: {
-                        return new BasicжType(Typ[Float32]);
-                    }
-                    case var ᴛ2 when ᴛ2 == Complex128: {
-                        return new BasicжType(Typ[Float64]);
-                    }
-                    case var ᴛ2 when ᴛ2 == ΔUntypedComplex: {
-                        return new BasicжType(Typ[ΔUntypedFloat]);
-                    }}
+        if (mode == invalid) {
+            // avoid error if underlying type is invalid
+            if (isValid(x.typ.Underlying())) {
+                errors.Code code = InvalidCap;
+                if (id == _Len) {
+                    code = InvalidLen;
                 }
-                return default;
-            };
-            var resTyp = Ꮡcheck.applyTypeFunc(f, Ꮡx, id);
-            if (resTyp == nil) {
-                errors.Code code = InvalidImag;
-                if (id == _Real) {
-                    code = InvalidReal;
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, invalidArg + "%s for built-in %s", Ꮡx.OrTypedNil(), bin.name);
+            }
+            return default;
+        }
+
+        // record the signature before changing x.typ
+        if (check.recordTypes() && mode != constant_) {
+            var evalᴛ5 = makeSig(new BasicжType(Typ[Int]), x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ5);
+        }
+
+        x.mode = mode;
+        x.typ = new BasicжType(Typ[Int]);
+        x.val = val;
+        break;
+    }
+    case var ᴛ when ᴛ == _Clear: {
+        // clear(m)
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "clear");
+
+        if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func3")] (Type u) => {
+            switch (u.type()) {
+            case ж<Map> _:
+            case ж<Slice> _: {
+                return true;
+            }}
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClear, invalidArg + "cannot clear %s: argument must be (or constrained by) map or slice", Ꮡx.OrTypedNil());
+            return false;
+        })) {
+            return default;
+        }
+
+        x.mode = novalue;
+        if (check.recordTypes()) {
+            var evalᴛ6 = makeSig(default, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ6);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Close: {
+        // close(c)
+        if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func4")] (Type u) => {
+            var (uch, _) = u._<ж<Chan>>(ᐧ);
+            if (uch == nil) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClose, invalidOp + "cannot close non-channel %s", Ꮡx.OrTypedNil());
+                return false;
+            }
+            if (uch.dir == RecvOnly) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClose, invalidOp + "cannot close receive-only channel %s", Ꮡx.OrTypedNil());
+                return false;
+            }
+            return true;
+        })) {
+            return default;
+        }
+        x.mode = novalue;
+        if (check.recordTypes()) {
+            var evalᴛ7 = makeSig(default, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ7);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Complex: {
+        // complex(x, y floatT) complexT
+        var y = args[1];
+
+        // convert or check untyped arguments
+        nint d = 0;
+        if (isUntyped(x.typ)) {
+            d |= (nint)(1);
+        }
+        if (isUntyped(y.typ)) {
+            d |= (nint)(2);
+        }
+        switch (d) {
+        case 0: {
+            // x and y are typed => nothing to do
+            break;
+        }
+        case 1: {
+            // only x is untyped => convert to type of y
+            Ꮡcheck.convertUntyped(Ꮡx, y.typ);
+            break;
+        }
+        case 2: {
+            // only y is untyped => convert to type of x
+            Ꮡcheck.convertUntyped(y, x.typ);
+            break;
+        }
+        case 3: {
+            // x and y are untyped =>
+            // 1) if both are constants, convert them to untyped
+            //    floating-point numbers if possible,
+            // 2) if one of them is not constant (possible because
+            //    it contains a shift that is yet untyped), convert
+            //    both of them to float64 since they must have the
+            //    same type to succeed (this will result in an error
+            //    because shifts of floats are not permitted)
+            if (x.mode == constant_ && y.mode == constant_) {
+                [GoFunc("(*Checker).builtin.func5")] void toFloat(ж<operand> xΔ4) {
+                    if (isNumeric(xΔ4.typ) && constant.Sign(constant.Imag(xΔ4.val)) == 0) {
+                        xΔ4.typ = new BasicжType(Typ[ΔUntypedFloat]);
+                    }
                 }
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, invalidArg + "argument has type %s, expected complex type", x.typ);
+                toFloat(Ꮡx);
+                toFloat(y);
+            } else {
+                Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Float64]));
+                Ꮡcheck.convertUntyped(y, new BasicжType(Typ[Float64]));
+                // x and y should be invalid now, but be conservative
+                // and check below
+            }
+            break;
+        }}
+        if (x.mode == invalid || y.mode == invalid) {
+            return default;
+        }
+
+        // both argument types must be identical
+        if (!Identical(x.typ, y.typ)) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidComplex, invalidOp + "%v (mismatched types %s and %s)", Ꮡcall.OrTypedNil(), x.typ, y.typ);
+            return default;
+        }
+
+        // the argument types must be of floating-point type
+        // (applyTypeFunc never calls f with a type parameter)
+        var f = [GoFunc("(*Checker).builtin.func6")] Type (Type typ) => {
+            assert(!isTypeParam(typ));
+            var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
+                switch (t.kind) {
+                case var ᴛ2 when ᴛ2 == Float32: {
+                    return new BasicжType(Typ[Complex64]);
+                }
+                case var ᴛ2 when ᴛ2 == Float64: {
+                    return new BasicжType(Typ[Complex128]);
+                }
+                case var ᴛ2 when ᴛ2 == ΔUntypedFloat: {
+                    return new BasicжType(Typ[ΔUntypedComplex]);
+                }}
+            }
+            return default;
+        };
+        var resTyp = Ꮡcheck.applyTypeFunc(f, Ꮡx, id);
+        if (resTyp == nil) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidComplex, invalidArg + "arguments have type %s, expected floating-point", x.typ);
+            return default;
+        }
+
+        // if both arguments are constants, the result is a constant
+        if (x.mode == constant_ && y.mode == constant_) {
+            var evalᴛ8 = constant.ToFloat(x.val);
+            var evalᴛ9 = constant.ToFloat(y.val);
+            var evalᴛ10 = constant.MakeImag(evalᴛ9);
+            var evalᴛ11 = constant.BinaryOp(evalᴛ8, token.ADD, evalᴛ10);
+            x.val = evalᴛ11;
+        } else {
+            x.mode = value;
+        }
+
+        if (check.recordTypes() && x.mode != constant_) {
+            var evalᴛ12 = makeSig(resTyp, x.typ, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ12);
+        }
+
+        x.typ = resTyp;
+        break;
+    }
+    case var ᴛ when ᴛ == _Copy: {
+        // copy(x, y []E) int
+        // spec: "The function copy copies slice elements from a source src to a destination
+        // dst and returns the number of elements copied. Both arguments must have identical
+        // element type E and must be assignable to a slice of type []E.
+        // The number of elements copied is the minimum of len(src) and len(dst).
+        // As a special case, copy also accepts a destination argument assignable to type
+        // []byte with a source argument of a string type.
+        // This form copies the bytes from the string into the byte slice."
+
+        // get special case out of the way
+        var y = args[1];
+        bool special = default;
+        {
+            var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
+                special = true;
+                // for _, u := range typeset(y.typ)
+                var seqᴛ2 = typeset(y.typ);
+                var rangeᴛ2 = new golib.RangeFuncState();
+                seqᴛ2([GoFunc("(*Checker).builtin-range2")] (Type _Δp0, Type u) => {
+                    rangeᴛ2.Enter();
+                    var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
+                        // typeset ⊇ {[]byte}
+                    } else if (u != nil && isString(u)) {
+                        // typeset ⊇ {string}
+                    } else {
+                        special = false;
+                        return rangeᴛ2.Break();
+                    }
+                    return rangeᴛ2.Continue();
+                });
+                rangeᴛ2.Exit();
+            }
+        }
+
+        // general case
+        if (!special) {
+            // spec: "If the type of one or both arguments is a type parameter, all types
+            // in their respective type sets must have the same underlying slice type []E."
+            var (dstE, err) = sliceElem(Ꮡx);
+            if (err != nil) {
+                var evalᴛ13 = err.format(Ꮡcheck);
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", evalᴛ13);
                 return default;
             }
+            (var srcE, err) = sliceElem(y);
+            if (err != nil) {
+                // If we have a string, for a better error message proceed with byte element type.
+                if (!allString(y.typ)) {
+                    var evalᴛ14 = err.format(Ꮡcheck);
+                    Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", evalᴛ14);
+                    return default;
+                }
+                srcE = universeByte;
+            }
+            if (!Identical(dstE, srcE)) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: arguments %s and %s have different element types %s and %s", Ꮡx.OrTypedNil(), y.OrTypedNil(), dstE, srcE);
+                return default;
+            }
+        }
 
-            // if the argument is a constant, the result is a constant
+        if (check.recordTypes()) {
+            var evalᴛ15 = makeSig(new BasicжType(Typ[Int]), x.typ, y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ15);
+        }
+        x.mode = value;
+        x.typ = new BasicжType(Typ[Int]);
+        break;
+    }
+    case var ᴛ when ᴛ == _Delete: {
+        // delete(map_, key)
+        // map_ must be a map type or a type parameter describing map types.
+        // The key cannot be a type parameter for now.
+        var map_ = x.typ;
+        ref var key = ref heap<Type>(out var Ꮡkey);
+        if (!underIs(map_, [GoFunc("(*Checker).builtin.func7")] (Type u) => {
+            var (map_Δ1, _) = u._<ж<Map>>(ᐧ);
+            if (map_Δ1 == nil) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidDelete, invalidArg + "%s is not a map", Ꮡx.OrTypedNil());
+                return false;
+            }
+            if (Ꮡkey.ValueSlot != nil && !Identical(map_Δ1.key, Ꮡkey.ValueSlot)) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidDelete, invalidArg + "maps of %s must have identical key types", Ꮡx.OrTypedNil());
+                return false;
+            }
+            Ꮡkey.ValueSlot = map_Δ1.key;
+            return true;
+        })) {
+            return default;
+        }
+
+        x = args[1].Value; // key
+        Ꮡcheck.assignment(Ꮡx, key, argumentToDeleteˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        x.mode = novalue;
+        if (check.recordTypes()) {
+            var evalᴛ16 = makeSig(default, map_, key);
+            check.recordBuiltinType(call.Fun, evalᴛ16);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Imag || ᴛ == _Real: {
+        // imag(complexT) floatT
+        // real(complexT) floatT
+
+        // convert or check untyped argument
+        if (isUntyped(x.typ)) {
             if (x.mode == constant_) {
-                if (id == _Real) {
-                    var evalᴛ17 = constant.Real(x.val);
-                    x.val = evalᴛ17;
-                } else {
-                    var evalᴛ18 = constant.Imag(x.val);
-                    x.val = evalᴛ18;
+                // an untyped constant number can always be considered
+                // as a complex constant
+                if (isNumeric(x.typ)) {
+                    x.typ = new BasicжType(Typ[ΔUntypedComplex]);
                 }
             } else {
-                x.mode = value;
-            }
-
-            if (check.recordTypes() && x.mode != constant_) {
-                var evalᴛ19 = makeSig(resTyp, x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ19);
-            }
-
-            x.typ = resTyp;
-            break;
-        }
-        case var ᴛ when ᴛ == _Make: {
-            // make(T, n)
-            // make(T, n, m)
-            // (no argument evaluated yet)
-            var arg0 = argList[0];
-            var T = Ꮡcheck.varType(arg0);
-            if (!isValid(T)) {
-                return default;
-            }
-
-            var (u, err) = commonUnder(T, [GoFunc("(*Checker).builtin.func9")] (Type _Δp0, Type uΔ1) => {
-                switch (uΔ1.type()) {
-                case ж<Slice> _:
-                case ж<Map> _:
-                case ж<Chan> _: {
-                    return default; // ok
-                }
-                case null: {
-                    return typeErrorf("no specific type");
-                }
-                default: {
-                    return typeErrorf("type must be slice, map, or channel");
-                }}
-            });
-            if (err != nil) {
-                var evalᴛ20 = err.format(Ꮡcheck);
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
-                return default;
-            }
-
-            nint min = default; // minimum number of arguments
-            switch (u.type()) {
-            case ж<Slice>: {
-                min = 2;
-                break;
-            }
-            case ж<Map> _:
-            case ж<Chan> _: {
-                min = 1;
-                break;
-            }
-            default: {
-                // any other type was excluded above
-                throw panic("unreachable");
-                break;
-            }}
-            if (nargs < min || min + 1 < nargs) {
-                Ꮡcheck.errorf(new ast_CallExprжpositioner(Ꮡcall), WrongArgCount, invalidOp + "%v expects %d or %d arguments; found %d", Ꮡcall.OrTypedNil(), min, min + 1, nargs);
-                return default;
-            }
-
-            var types = slice<Type>([T]);
-            slice<int64> sizes = default; // constant integer arguments, if any
-            foreach (var (_, arg) in range(argList[1..])) {
-                var (typ, size) = Ꮡcheck.index(arg, -1); // ok to continue with typ == Typ[Invalid]
-                types = append(typesᴷ, types, typ);
-                if (size >= 0) {
-                    sizes = append(sizesᴷ, sizes, size);
-                }
-            }
-            if (len(sizes) == 2 && sizes[0] > sizes[1]) {
-                Ꮡcheck.error(new ast_Exprᴠpositioner(argList[1]), SwappedMakeArgs, invalidArg + "length and capacity swapped");
-                // safe to continue
-            }
-            x.mode = value;
-            x.typ = T;
-            if (check.recordTypes()) {
-                var evalᴛ21 = makeSig(x.typ, types.ꓸꓸꓸ);
-                check.recordBuiltinType(call.Fun, evalᴛ21);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Max || ᴛ == _Min: {
-            // max(x, ...)
-            // min(x, ...)
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "built-in %s", bin.name);
-
-            token.Token op = token.LSS;
-            if (id == _Max) {
-                op = token.GTR;
-            }
-
-            foreach (var (i, a) in range(args)) {
-                if (a.mode == invalid) {
-                    return default;
-                }
-
-                if (!allOrdered(a.typ)) {
-                    Ꮡcheck.errorf(new operandжpositioner(a), InvalidMinMaxOperand, invalidArg + "%s cannot be ordered", a.OrTypedNil());
-                    return default;
-                }
-
-                // The first argument is already in x and there's nothing left to do.
-                if (i > 0) {
-                    Ꮡcheck.matchTypes(Ꮡx, a);
-                    if (x.mode == invalid) {
-                        return default;
-                    }
-
-                    if (!Identical(x.typ, a.typ)) {
-                        Ꮡcheck.errorf(new operandжpositioner(a), MismatchedTypes, invalidArg + "mismatched types %s (previous argument) and %s (type of %s)", x.typ, a.typ, a.expr);
-                        return default;
-                    }
-
-                    if (x.mode == constant_ && a.mode == constant_) {
-                        if (constant.Compare(a.val, op, x.val)) {
-                            x = a.Value;
-                        }
-                    } else {
-                        x.mode = value;
-                    }
-                }
-            }
-
-            // If nargs == 1, make sure x.mode is either a value or a constant.
-            if (x.mode != constant_) {
-                x.mode = value;
-                // A value must not be untyped.
-                Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), "argument to built-in "u8 + bin.name);
+                // an untyped non-constant argument may appear if
+                // it contains a (yet untyped non-constant) shift
+                // expression: convert it to complex128 which will
+                // result in an error (shift of complex value)
+                Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Complex128]));
+                // x should be invalid now, but be conservative and check
                 if (x.mode == invalid) {
                     return default;
                 }
             }
-
-            // Use the final type computed above for all arguments.
-            foreach (var (_, a) in range(args)) {
-                Ꮡcheck.updateExprType(a.expr, x.typ, true);
-            }
-
-            if (check.recordTypes() && x.mode != constant_) {
-                var types = new slice<Type>(nargs);
-                foreach (var i in range(len(types))) {
-                    types[i] = x.typ;
-                }
-                var evalᴛ22 = makeSig(x.typ, types.ꓸꓸꓸ);
-                check.recordBuiltinType(call.Fun, evalᴛ22);
-            }
-            break;
         }
-        case var ᴛ when ᴛ == _New: {
-            // new(T) or new(expr)
-            // (no argument evaluated yet)
-            var arg = argList[0];
-            Ꮡcheck.exprOrType(Ꮡx, arg, false);
-            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltin))));
-            switch (x.mode) {
-            case var ᴛ2 when ᴛ2 == invalid: {
-                return default;
+
+        // the argument must be of complex type
+        // (applyTypeFunc never calls f with a type parameter)
+        var f = [GoFunc("(*Checker).builtin.func8")] Type (Type typ) => {
+            assert(!isTypeParam(typ));
+            var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
+                switch (t.kind) {
+                case var ᴛ2 when ᴛ2 == Complex64: {
+                    return new BasicжType(Typ[Float32]);
+                }
+                case var ᴛ2 when ᴛ2 == Complex128: {
+                    return new BasicжType(Typ[Float64]);
+                }
+                case var ᴛ2 when ᴛ2 == ΔUntypedComplex: {
+                    return new BasicжType(Typ[ΔUntypedFloat]);
+                }}
             }
-            case var ᴛ2 when ᴛ2 == typexpr: {
-                // new(T)
-                Ꮡcheck.validVarType(arg, x.typ);
-                break;
+            return default;
+        };
+        var resTyp = Ꮡcheck.applyTypeFunc(f, Ꮡx, id);
+        if (resTyp == nil) {
+            errors.Code code = InvalidImag;
+            if (id == _Real) {
+                code = InvalidReal;
+            }
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, invalidArg + "argument has type %s, expected complex type", x.typ);
+            return default;
+        }
+
+        // if the argument is a constant, the result is a constant
+        if (x.mode == constant_) {
+            if (id == _Real) {
+                var evalᴛ17 = constant.Real(x.val);
+                x.val = evalᴛ17;
+            } else {
+                var evalᴛ18 = constant.Imag(x.val);
+                x.val = evalᴛ18;
+            }
+        } else {
+            x.mode = value;
+        }
+
+        if (check.recordTypes() && x.mode != constant_) {
+            var evalᴛ19 = makeSig(resTyp, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ19);
+        }
+
+        x.typ = resTyp;
+        break;
+    }
+    case var ᴛ when ᴛ == _Make: {
+        // make(T, n)
+        // make(T, n, m)
+        // (no argument evaluated yet)
+        var arg0 = argList[0];
+        var T = Ꮡcheck.varType(arg0);
+        if (!isValid(T)) {
+            return default;
+        }
+
+        var (u, err) = commonUnder(T, [GoFunc("(*Checker).builtin.func9")] (Type _Δp0, Type uΔ1) => {
+            switch (uΔ1.type()) {
+            case ж<Slice> _:
+            case ж<Map> _:
+            case ж<Chan> _: {
+                return default; // ok
+            }
+            case null: {
+                return typeErrorf("no specific type");
             }
             default: {
-                // new(expr)
-                if (isUntyped(x.typ)) {
-                    // check for overflow and untyped nil
-                    Ꮡcheck.assignment(Ꮡx, default, argumentToNewˢ);
-                    if (x.mode == invalid) {
-                        return default;
-                    }
-                    assert(isTyped(x.typ));
-                }
-                // report version error only if there are no other errors
-                Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_26, "new(%s)", arg);
-                break;
+                return typeErrorf("type must be slice, map, or channel");
             }}
+        });
+        if (err != nil) {
+            var evalᴛ20 = err.format(Ꮡcheck);
+            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
+            return default;
+        }
 
-            var T = x.typ;
-            x.mode = value;
-            var evalᴛ23 = NewPointer(T);
-            x.typ = new PointerжType(evalᴛ23);
-            if (check.recordTypes()) {
-                var evalᴛ24 = makeSig(x.typ, T);
-                check.recordBuiltinType(call.Fun, evalᴛ24);
-            }
+        nint min = default; // minimum number of arguments
+        switch (u.type()) {
+        case ж<Slice>: {
+            min = 2;
             break;
         }
-        case var ᴛ when ᴛ == _Panic: {
-            // panic(x)
-            // record panic call if inside a function with result parameters
-            // (for use in Checker.isTerminating)
-            if (check.sig != nil && check.sig.results.Len() > 0) {
-                // function has result parameters
-                var p = check.isPanic;
-                if (p == nil) {
-                    // allocate lazily
-                    p = new map<ж<ast.CallExpr>, bool>();
-                    check.isPanic = p;
-                }
-                p[Ꮡcall] = true;
-            }
-
-            Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), argumentToPanicˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            x.mode = novalue;
-            if (check.recordTypes()) {
-                var evalᴛ25 = makeSig(default, new InterfaceжType(ᏑemptyInterface));
-                check.recordBuiltinType(call.Fun, evalᴛ25);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Print || ᴛ == _Println: {
-            // print(x, y, ...)
-            // println(x, y, ...)
-            slice<Type> @params = default;
-            if (nargs > 0) {
-                @params = new slice<Type>(nargs);
-                foreach (var (i, a) in range(args)) {
-                    Ꮡcheck.assignment(a, default, "argument to built-in "u8 + predeclaredFuncs[id].name);
-                    if (a.mode == invalid) {
-                        return default;
-                    }
-                    @params[i] = a.typ;
-                }
-            }
-
-            x.mode = novalue;
-            if (check.recordTypes()) {
-                var evalᴛ26 = makeSig(default, @params.ꓸꓸꓸ);
-                check.recordBuiltinType(call.Fun, evalᴛ26);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Recover: {
-            // recover() interface{}
-            x.mode = value;
-            x.typ = new InterfaceжType(ᏑemptyInterface);
-            if (check.recordTypes()) {
-                var evalᴛ27 = makeSig(x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ27);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Add: {
-            // unsafe.Add(ptr unsafe.Pointer, len IntegerType) unsafe.Pointer
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Add");
-
-            Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[UnsafePointer]), argumentToUnsafeAddˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            var y = args[1];
-            if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeAdd, lengthˢ, true)) {
-                return default;
-            }
-
-            x.mode = value;
-            x.typ = new BasicжType(Typ[UnsafePointer]);
-            if (check.recordTypes()) {
-                var evalᴛ28 = makeSig(x.typ, x.typ, y.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ28);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Alignof: {
-            // unsafe.Alignof(x T) uintptr
-            Ꮡcheck.assignment(Ꮡx, default, argumentToUnsafeAlignofˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            if (hasVarSize(x.typ, default)) {
-                x.mode = value;
-                if (check.recordTypes()) {
-                    var evalᴛ29 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
-                    check.recordBuiltinType(call.Fun, evalᴛ29);
-                }
-            } else {
-                x.mode = constant_;
-                var evalᴛ30 = check.conf.alignof(x.typ);
-                var evalᴛ31 = constant.MakeInt64(evalᴛ30);
-                x.val = evalᴛ31;
-                // result is constant - no need to record signature
-            }
-            x.typ = new BasicжType(Typ[Uintptr]);
-            break;
-        }
-        case var ᴛ when ᴛ == _Offsetof: {
-            // unsafe.Offsetof(x T) uintptr, where x must be a selector
-            // (no argument evaluated yet)
-            var arg0 = argList[0];
-            var (selx, _) = ast.Unparen(arg0)._<ж<ast.SelectorExpr>>(ᐧ);
-            if (selx == nil) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), BadOffsetofSyntax, invalidArg + "%s is not a selector expression", arg0);
-                Ꮡcheck.use(arg0);
-                return default;
-            }
-
-            Ꮡcheck.expr(nil, Ꮡx, selx.X);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            var @base = derefStructPtr(x.typ);
-            @string sel = selx.Sel.Name;
-            var (obj, index, indirect) = lookupFieldOrMethod(@base, false, check.pkg, sel, false);
-            switch (obj.type()) {
-            case null: {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), MissingFieldOrMethod, invalidArg + "%s has no single field %s", @base, sel);
-                return default;
-            }
-            case ж<Func>: {
-                // TODO(gri) Using derefStructPtr may result in methods being found
-                // that don't actually exist. An error either way, but the error
-                // message is confusing. See: https://play.golang.org/p/al75v23kUy ,
-                // but go/types reports: "invalid argument: x.m is a method value".
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidOffsetof, invalidArg + "%s is a method value", arg0);
-                return default;
-            }}
-            if (indirect) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidOffsetof, invalidArg + "field %s is embedded via a pointer in %s", sel, @base);
-                return default;
-            }
-
-            // TODO(gri) Should we pass x.typ instead of base (and have indirect report if derefStructPtr indirected)?
-            check.recordSelection(selx, FieldVal, @base, obj, index, false);
-
-            // record the selector expression (was bug - go.dev/issue/47895)
-            {
-                ref var mode = ref heap<operandMode>(value, out var Ꮡmode);
-                if (x.mode == variable || indirect) {
-                    mode = variable;
-                }
-                var evalᴛ32 = obj.Type();
-                check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), evalᴛ32, default, 0)));
-            }
-
-            // The field offset is considered a variable even if the field is declared before
-            // the part of the struct which is variable-sized. This makes both the rules
-            // simpler and also permits (or at least doesn't prevent) a compiler from re-
-            // arranging struct fields if it wanted to.
-            if (hasVarSize(@base, default)) {
-                x.mode = value;
-                if (check.recordTypes()) {
-                    var evalᴛ33 = obj.Type();
-                    var evalᴛ34 = makeSig(new BasicжType(Typ[Uintptr]), evalᴛ33);
-                    check.recordBuiltinType(call.Fun, evalᴛ34);
-                }
-            } else {
-                var offs = check.conf.offsetof(@base, index);
-                if (offs < 0) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), TypeTooLarge, "%s is too large", Ꮡx.OrTypedNil());
-                    return default;
-                }
-                x.mode = constant_;
-                var evalᴛ35 = constant.MakeInt64(offs);
-                x.val = evalᴛ35;
-                // result is constant - no need to record signature
-            }
-            x.typ = new BasicжType(Typ[Uintptr]);
-            break;
-        }
-        case var ᴛ when ᴛ == _Sizeof: {
-            // unsafe.Sizeof(x T) uintptr
-            Ꮡcheck.assignment(Ꮡx, default, argumentToUnsafeSizeofˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            if (hasVarSize(x.typ, default)) {
-                x.mode = value;
-                if (check.recordTypes()) {
-                    var evalᴛ36 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
-                    check.recordBuiltinType(call.Fun, evalᴛ36);
-                }
-            } else {
-                var size = check.conf.@sizeof(x.typ);
-                if (size < 0) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), TypeTooLarge, "%s is too large", Ꮡx.OrTypedNil());
-                    return default;
-                }
-                x.mode = constant_;
-                var evalᴛ37 = constant.MakeInt64(size);
-                x.val = evalᴛ37;
-                // result is constant - no need to record signature
-            }
-            x.typ = new BasicжType(Typ[Uintptr]);
-            break;
-        }
-        case var ᴛ when ᴛ == _Slice: {
-            // unsafe.Slice(ptr *T, len IntegerType) []T
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Slice");
-
-            var (u, _) = commonUnder(x.typ, default);
-            var (ptr, _) = u._<ж<Pointer>>(ᐧ);
-            if (ptr == nil) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidUnsafeSlice, invalidArg + "%s is not a pointer", Ꮡx.OrTypedNil());
-                return default;
-            }
-
-            var y = args[1];
-            if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeSlice, lengthˢ, false)) {
-                return default;
-            }
-
-            x.mode = value;
-            var evalᴛ38 = NewSlice(ptr.@base);
-            x.typ = new SliceжType(evalᴛ38);
-            if (check.recordTypes()) {
-                var evalᴛ39 = makeSig(x.typ, new PointerжType(ptr), y.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ39);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _SliceData: {
-            // unsafe.SliceData(slice []T) *T
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.SliceData");
-
-            var (u, _) = commonUnder(x.typ, default);
-            var (Δslice, _) = u._<ж<Slice>>(ᐧ);
-            if (Δslice == nil) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidUnsafeSliceData, invalidArg + "%s is not a slice", Ꮡx.OrTypedNil());
-                return default;
-            }
-
-            x.mode = value;
-            var evalᴛ40 = NewPointer(Δslice.elem);
-            x.typ = new PointerжType(evalᴛ40);
-            if (check.recordTypes()) {
-                var evalᴛ41 = makeSig(x.typ, new SliceжType(Δslice));
-                check.recordBuiltinType(call.Fun, evalᴛ41);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _String: {
-            // unsafe.String(ptr *byte, len IntegerType) string
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.String");
-
-            var evalᴛ42 = NewPointer(universeByte);
-            Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ42), argumentToUnsafeStringˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            var y = args[1];
-            if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeString, lengthˢ, false)) {
-                return default;
-            }
-
-            x.mode = value;
-            x.typ = new BasicжType(Typ[String]);
-            if (check.recordTypes()) {
-                var evalᴛ43 = NewPointer(universeByte);
-                var evalᴛ44 = makeSig(x.typ, new PointerжType(evalᴛ43), y.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ44);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _StringData: {
-            // unsafe.StringData(str string) *byte
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.StringData");
-
-            Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[String]), argumentToUnsafeˢ);
-            if (x.mode == invalid) {
-                return default;
-            }
-
-            x.mode = value;
-            var evalᴛ45 = NewPointer(universeByte);
-            x.typ = new PointerжType(evalᴛ45);
-            if (check.recordTypes()) {
-                var evalᴛ46 = makeSig(x.typ, new BasicжType(Typ[String]));
-                check.recordBuiltinType(call.Fun, evalᴛ46);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == _Assert: {
-            // assert(pred) causes a typechecker error if pred is false.
-            // The result of assert is the value of pred if there is no error.
-            // Note: assert is only available in self-test mode.
-            if (x.mode != constant_ || !isBoolean(x.typ)) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), Test, invalidArg + "%s is not a boolean constant", Ꮡx.OrTypedNil());
-                return default;
-            }
-            if (x.val.Kind() != constant.Bool) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), Test, "internal error: value of %s should be a boolean constant", Ꮡx.OrTypedNil());
-                return default;
-            }
-            if (!constant.BoolVal(x.val)) {
-                Ꮡcheck.errorf(new ast_CallExprжpositioner(Ꮡcall), Test, "%v failed", Ꮡcall.OrTypedNil());
-                // compile-time assertion failure - safe to continue
-            }
-            // result is constant - no need to record signature
-            break;
-        }
-        case var ᴛ when ᴛ == _Trace: {
-            // trace(x, y, z, ...) dumps the positions, expressions, and
-            // values of its arguments. The result of trace is the value
-            // of the first argument.
-            // Note: trace is only available in self-test mode.
-            // (no argument evaluated yet)
-            if (nargs == 0) {
-                var evalᴛ47 = call.Pos();
-                Ꮡcheck.dump(vTraceWithoutArgumentsˢ, evalᴛ47);
-                x.mode = novalue;
-                break;
-            }
-            ref var t = ref heap(new operand(), out var Ꮡt);
-            var x1 = Ꮡx;
-            foreach (var (_, arg) in range(argList)) {
-                Ꮡcheck.rawExpr(nil, x1, arg, default, false); // permit trace for types, e.g.: new(trace(T))
-                var evalᴛ48 = x1.Pos();
-                Ꮡcheck.dump("%v: %s", evalᴛ48, x1.OrTypedNil());
-                x1 = Ꮡt; // use incoming x only for first argument
-            }
-            if (x.mode == invalid) {
-                return default;
-            }
-            // trace is only available in test mode - no need to record signature
+        case ж<Map> _:
+        case ж<Chan> _: {
+            min = 1;
             break;
         }
         default: {
+            // any other type was excluded above
             throw panic("unreachable");
             break;
         }}
+        if (nargs < min || min + 1 < nargs) {
+            Ꮡcheck.errorf(new ast_CallExprжpositioner(Ꮡcall), WrongArgCount, invalidOp + "%v expects %d or %d arguments; found %d", Ꮡcall.OrTypedNil(), min, min + 1, nargs);
+            return default;
+        }
 
-        assert(x.mode != invalid);
-        return true;
+        var types = slice<Type>([T]);
+        slice<int64> sizes = default; // constant integer arguments, if any
+        foreach (var (_, arg) in range(argList[1..])) {
+            var (typ, size) = Ꮡcheck.index(arg, -1); // ok to continue with typ == Typ[Invalid]
+            types = append(typesᴷ, types, typ);
+            if (size >= 0) {
+                sizes = append(sizesᴷ, sizes, size);
+            }
+        }
+        if (len(sizes) == 2 && sizes[0] > sizes[1]) {
+            Ꮡcheck.error(new ast_Exprᴠpositioner(argList[1]), SwappedMakeArgs, invalidArg + "length and capacity swapped");
+            // safe to continue
+        }
+        x.mode = value;
+        x.typ = T;
+        if (check.recordTypes()) {
+            var evalᴛ21 = makeSig(x.typ, types.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ21);
+        }
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == _Max || ᴛ == _Min: {
+        // max(x, ...)
+        // min(x, ...)
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "built-in %s", bin.name);
+
+        token.Token op = token.LSS;
+        if (id == _Max) {
+            op = token.GTR;
+        }
+
+        foreach (var (i, a) in range(args)) {
+            if (a.mode == invalid) {
+                return default;
+            }
+
+            if (!allOrdered(a.typ)) {
+                Ꮡcheck.errorf(new operandжpositioner(a), InvalidMinMaxOperand, invalidArg + "%s cannot be ordered", a.OrTypedNil());
+                return default;
+            }
+
+            // The first argument is already in x and there's nothing left to do.
+            if (i > 0) {
+                Ꮡcheck.matchTypes(Ꮡx, a);
+                if (x.mode == invalid) {
+                    return default;
+                }
+
+                if (!Identical(x.typ, a.typ)) {
+                    Ꮡcheck.errorf(new operandжpositioner(a), MismatchedTypes, invalidArg + "mismatched types %s (previous argument) and %s (type of %s)", x.typ, a.typ, a.expr);
+                    return default;
+                }
+
+                if (x.mode == constant_ && a.mode == constant_) {
+                    if (constant.Compare(a.val, op, x.val)) {
+                        x = a.Value;
+                    }
+                } else {
+                    x.mode = value;
+                }
+            }
+        }
+
+        // If nargs == 1, make sure x.mode is either a value or a constant.
+        if (x.mode != constant_) {
+            x.mode = value;
+            // A value must not be untyped.
+            Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), "argument to built-in "u8 + bin.name);
+            if (x.mode == invalid) {
+                return default;
+            }
+        }
+
+        // Use the final type computed above for all arguments.
+        foreach (var (_, a) in range(args)) {
+            Ꮡcheck.updateExprType(a.expr, x.typ, true);
+        }
+
+        if (check.recordTypes() && x.mode != constant_) {
+            var types = new slice<Type>(nargs);
+            foreach (var i in range(len(types))) {
+                types[i] = x.typ;
+            }
+            var evalᴛ22 = makeSig(x.typ, types.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ22);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _New: {
+        // new(T) or new(expr)
+        // (no argument evaluated yet)
+        var arg = argList[0];
+        Ꮡcheck.exprOrType(Ꮡx, arg, false);
+        Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltin))));
+        switch (x.mode) {
+        case var ᴛ2 when ᴛ2 == invalid: {
+            return default;
+        }
+        case var ᴛ2 when ᴛ2 == typexpr: {
+            // new(T)
+            Ꮡcheck.validVarType(arg, x.typ);
+            break;
+        }
+        default: {
+            // new(expr)
+            if (isUntyped(x.typ)) {
+                // check for overflow and untyped nil
+                Ꮡcheck.assignment(Ꮡx, default, argumentToNewˢ);
+                if (x.mode == invalid) {
+                    return default;
+                }
+                assert(isTyped(x.typ));
+            }
+            // report version error only if there are no other errors
+            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_26, "new(%s)", arg);
+            break;
+        }}
+
+        var T = x.typ;
+        x.mode = value;
+        var evalᴛ23 = NewPointer(T);
+        x.typ = new PointerжType(evalᴛ23);
+        if (check.recordTypes()) {
+            var evalᴛ24 = makeSig(x.typ, T);
+            check.recordBuiltinType(call.Fun, evalᴛ24);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Panic: {
+        // panic(x)
+        // record panic call if inside a function with result parameters
+        // (for use in Checker.isTerminating)
+        if (check.sig != nil && check.sig.results.Len() > 0) {
+            // function has result parameters
+            var p = check.isPanic;
+            if (p == nil) {
+                // allocate lazily
+                p = new map<ж<ast.CallExpr>, bool>();
+                check.isPanic = p;
+            }
+            p[Ꮡcall] = true;
+        }
+
+        Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), argumentToPanicˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        x.mode = novalue;
+        if (check.recordTypes()) {
+            var evalᴛ25 = makeSig(default, new InterfaceжType(ᏑemptyInterface));
+            check.recordBuiltinType(call.Fun, evalᴛ25);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Print || ᴛ == _Println: {
+        // print(x, y, ...)
+        // println(x, y, ...)
+        slice<Type> @params = default;
+        if (nargs > 0) {
+            @params = new slice<Type>(nargs);
+            foreach (var (i, a) in range(args)) {
+                Ꮡcheck.assignment(a, default, "argument to built-in "u8 + predeclaredFuncs[id].name);
+                if (a.mode == invalid) {
+                    return default;
+                }
+                @params[i] = a.typ;
+            }
+        }
+
+        x.mode = novalue;
+        if (check.recordTypes()) {
+            var evalᴛ26 = makeSig(default, @params.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ26);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Recover: {
+        // recover() interface{}
+        x.mode = value;
+        x.typ = new InterfaceжType(ᏑemptyInterface);
+        if (check.recordTypes()) {
+            var evalᴛ27 = makeSig(x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ27);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Add: {
+        // unsafe.Add(ptr unsafe.Pointer, len IntegerType) unsafe.Pointer
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Add");
+
+        Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[UnsafePointer]), argumentToUnsafeAddˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        var y = args[1];
+        if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeAdd, lengthˢ, true)) {
+            return default;
+        }
+
+        x.mode = value;
+        x.typ = new BasicжType(Typ[UnsafePointer]);
+        if (check.recordTypes()) {
+            var evalᴛ28 = makeSig(x.typ, x.typ, y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ28);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Alignof: {
+        // unsafe.Alignof(x T) uintptr
+        Ꮡcheck.assignment(Ꮡx, default, argumentToUnsafeAlignofˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        if (hasVarSize(x.typ, default)) {
+            x.mode = value;
+            if (check.recordTypes()) {
+                var evalᴛ29 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ29);
+            }
+        } else {
+            x.mode = constant_;
+            var evalᴛ30 = check.conf.alignof(x.typ);
+            var evalᴛ31 = constant.MakeInt64(evalᴛ30);
+            x.val = evalᴛ31;
+            // result is constant - no need to record signature
+        }
+        x.typ = new BasicжType(Typ[Uintptr]);
+        break;
+    }
+    case var ᴛ when ᴛ == _Offsetof: {
+        // unsafe.Offsetof(x T) uintptr, where x must be a selector
+        // (no argument evaluated yet)
+        var arg0 = argList[0];
+        var (selx, _) = ast.Unparen(arg0)._<ж<ast.SelectorExpr>>(ᐧ);
+        if (selx == nil) {
+            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), BadOffsetofSyntax, invalidArg + "%s is not a selector expression", arg0);
+            Ꮡcheck.use(arg0);
+            return default;
+        }
+
+        Ꮡcheck.expr(nil, Ꮡx, selx.X);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        var @base = derefStructPtr(x.typ);
+        @string sel = selx.Sel.Name;
+        var (obj, index, indirect) = lookupFieldOrMethod(@base, false, check.pkg, sel, false);
+        switch (obj.type()) {
+        case null: {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), MissingFieldOrMethod, invalidArg + "%s has no single field %s", @base, sel);
+            return default;
+        }
+        case ж<Func>: {
+            // TODO(gri) Using derefStructPtr may result in methods being found
+            // that don't actually exist. An error either way, but the error
+            // message is confusing. See: https://play.golang.org/p/al75v23kUy ,
+            // but go/types reports: "invalid argument: x.m is a method value".
+            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidOffsetof, invalidArg + "%s is a method value", arg0);
+            return default;
+        }}
+        if (indirect) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidOffsetof, invalidArg + "field %s is embedded via a pointer in %s", sel, @base);
+            return default;
+        }
+
+        // TODO(gri) Should we pass x.typ instead of base (and have indirect report if derefStructPtr indirected)?
+        check.recordSelection(selx, FieldVal, @base, obj, index, false);
+
+        // record the selector expression (was bug - go.dev/issue/47895)
+        {
+            ref var mode = ref heap<operandMode>(value, out var Ꮡmode);
+            if (x.mode == variable || indirect) {
+                mode = variable;
+            }
+            var evalᴛ32 = obj.Type();
+            check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), evalᴛ32, default, 0)));
+        }
+
+        // The field offset is considered a variable even if the field is declared before
+        // the part of the struct which is variable-sized. This makes both the rules
+        // simpler and also permits (or at least doesn't prevent) a compiler from re-
+        // arranging struct fields if it wanted to.
+        if (hasVarSize(@base, default)) {
+            x.mode = value;
+            if (check.recordTypes()) {
+                var evalᴛ33 = obj.Type();
+                var evalᴛ34 = makeSig(new BasicжType(Typ[Uintptr]), evalᴛ33);
+                check.recordBuiltinType(call.Fun, evalᴛ34);
+            }
+        } else {
+            var offs = check.conf.offsetof(@base, index);
+            if (offs < 0) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), TypeTooLarge, "%s is too large", Ꮡx.OrTypedNil());
+                return default;
+            }
+            x.mode = constant_;
+            var evalᴛ35 = constant.MakeInt64(offs);
+            x.val = evalᴛ35;
+            // result is constant - no need to record signature
+        }
+        x.typ = new BasicжType(Typ[Uintptr]);
+        break;
+    }
+    case var ᴛ when ᴛ == _Sizeof: {
+        // unsafe.Sizeof(x T) uintptr
+        Ꮡcheck.assignment(Ꮡx, default, argumentToUnsafeSizeofˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        if (hasVarSize(x.typ, default)) {
+            x.mode = value;
+            if (check.recordTypes()) {
+                var evalᴛ36 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ36);
+            }
+        } else {
+            var size = check.conf.@sizeof(x.typ);
+            if (size < 0) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), TypeTooLarge, "%s is too large", Ꮡx.OrTypedNil());
+                return default;
+            }
+            x.mode = constant_;
+            var evalᴛ37 = constant.MakeInt64(size);
+            x.val = evalᴛ37;
+            // result is constant - no need to record signature
+        }
+        x.typ = new BasicжType(Typ[Uintptr]);
+        break;
+    }
+    case var ᴛ when ᴛ == _Slice: {
+        // unsafe.Slice(ptr *T, len IntegerType) []T
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Slice");
+
+        var (u, _) = commonUnder(x.typ, default);
+        var (ptr, _) = u._<ж<Pointer>>(ᐧ);
+        if (ptr == nil) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidUnsafeSlice, invalidArg + "%s is not a pointer", Ꮡx.OrTypedNil());
+            return default;
+        }
+
+        var y = args[1];
+        if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeSlice, lengthˢ, false)) {
+            return default;
+        }
+
+        x.mode = value;
+        var evalᴛ38 = NewSlice(ptr.@base);
+        x.typ = new SliceжType(evalᴛ38);
+        if (check.recordTypes()) {
+            var evalᴛ39 = makeSig(x.typ, new PointerжType(ptr), y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ39);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _SliceData: {
+        // unsafe.SliceData(slice []T) *T
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.SliceData");
+
+        var (u, _) = commonUnder(x.typ, default);
+        var (Δslice, _) = u._<ж<Slice>>(ᐧ);
+        if (Δslice == nil) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidUnsafeSliceData, invalidArg + "%s is not a slice", Ꮡx.OrTypedNil());
+            return default;
+        }
+
+        x.mode = value;
+        var evalᴛ40 = NewPointer(Δslice.elem);
+        x.typ = new PointerжType(evalᴛ40);
+        if (check.recordTypes()) {
+            var evalᴛ41 = makeSig(x.typ, new SliceжType(Δslice));
+            check.recordBuiltinType(call.Fun, evalᴛ41);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _String: {
+        // unsafe.String(ptr *byte, len IntegerType) string
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.String");
+
+        var evalᴛ42 = NewPointer(universeByte);
+        Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ42), argumentToUnsafeStringˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        var y = args[1];
+        if (!Ꮡcheck.isValidIndex(y, InvalidUnsafeString, lengthˢ, false)) {
+            return default;
+        }
+
+        x.mode = value;
+        x.typ = new BasicжType(Typ[String]);
+        if (check.recordTypes()) {
+            var evalᴛ43 = NewPointer(universeByte);
+            var evalᴛ44 = makeSig(x.typ, new PointerжType(evalᴛ43), y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ44);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _StringData: {
+        // unsafe.StringData(str string) *byte
+        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.StringData");
+
+        Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[String]), argumentToUnsafeˢ);
+        if (x.mode == invalid) {
+            return default;
+        }
+
+        x.mode = value;
+        var evalᴛ45 = NewPointer(universeByte);
+        x.typ = new PointerжType(evalᴛ45);
+        if (check.recordTypes()) {
+            var evalᴛ46 = makeSig(x.typ, new BasicжType(Typ[String]));
+            check.recordBuiltinType(call.Fun, evalᴛ46);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == _Assert: {
+        // assert(pred) causes a typechecker error if pred is false.
+        // The result of assert is the value of pred if there is no error.
+        // Note: assert is only available in self-test mode.
+        if (x.mode != constant_ || !isBoolean(x.typ)) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), Test, invalidArg + "%s is not a boolean constant", Ꮡx.OrTypedNil());
+            return default;
+        }
+        if (x.val.Kind() != constant.Bool) {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), Test, "internal error: value of %s should be a boolean constant", Ꮡx.OrTypedNil());
+            return default;
+        }
+        if (!constant.BoolVal(x.val)) {
+            Ꮡcheck.errorf(new ast_CallExprжpositioner(Ꮡcall), Test, "%v failed", Ꮡcall.OrTypedNil());
+            // compile-time assertion failure - safe to continue
+        }
+        // result is constant - no need to record signature
+        break;
+    }
+    case var ᴛ when ᴛ == _Trace: {
+        // trace(x, y, z, ...) dumps the positions, expressions, and
+        // values of its arguments. The result of trace is the value
+        // of the first argument.
+        // Note: trace is only available in self-test mode.
+        // (no argument evaluated yet)
+        if (nargs == 0) {
+            var evalᴛ47 = call.Pos();
+            Ꮡcheck.dump(vTraceWithoutArgumentsˢ, evalᴛ47);
+            x.mode = novalue;
+            break;
+        }
+        ref var t = ref heap(new operand(), out var Ꮡt);
+        var x1 = Ꮡx;
+        foreach (var (_, arg) in range(argList)) {
+            Ꮡcheck.rawExpr(nil, x1, arg, default, false); // permit trace for types, e.g.: new(trace(T))
+            var evalᴛ48 = x1.Pos();
+            Ꮡcheck.dump("%v: %s", evalᴛ48, x1.OrTypedNil());
+            x1 = Ꮡt; // use incoming x only for first argument
+        }
+        if (x.mode == invalid) {
+            return default;
+        }
+        // trace is only available in test mode - no need to record signature
+        break;
+    }
+    default: {
+        throw panic("unreachable");
+        break;
+    }}
+
+    assert(x.mode != invalid);
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // sliceElem returns the slice element type for a slice operand x
 // or a type error if x is not a slice (or a type set of slices).
@@ -1199,58 +1194,51 @@ internal static (Type, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
 // hasVarSize reports if the size of type t is variable due to type parameters
 // or if the type is infinitely-sized due to a cycle for which the type has not
 // yet been checked.
-internal static bool /*varSized*/ hasVarSize(Type t, map<ж<Named>, bool> seen) {
-    bool varSized = default;
-    GoFrame ᒐ = default;
-    try {
-        // Cycles are only possible through *Named types.
-        // The seen map is used to detect cycles and track
-        // the results of previously seen types.
-        {
-            var named = asNamed(t); if (named != nil) {
-                var (v, ok) = seen[named, ꟷ]; if (ok) {
-                    varSized = v; goto ᒐdone;
-                }
-                if (seen == nil) {
-                    seen = new map<ж<Named>, bool>();
-                }
-                seen[named] = true; // possibly cyclic until proven otherwise
-                var namedʗ1 = named;
-                var seenʗ1 = seen;
-                defer([GoFunc("hasVarSize.func1")] () => {
-                    seenʗ1[namedʗ1] = varSized; // record final determination for named
-                }, ref ᒐ);
+internal static bool /*varSized*/ hasVarSize(Type t, map<ж<Named>, bool> seen) { bool varSized = default; GoFrame ᒐ = default; try {
+    // Cycles are only possible through *Named types.
+    // The seen map is used to detect cycles and track
+    // the results of previously seen types.
+    {
+        var named = asNamed(t); if (named != nil) {
+            var (v, ok) = seen[named, ꟷ]; if (ok) {
+                varSized = v; goto ᒐdone;
             }
-        }
-
-        var switchᴛ3 = t.Underlying();
-        switch (switchᴛ3.type()) {
-        case ж<Array> u: {
-            varSized = hasVarSize(u.elem, seen); goto ᒐdone;
-        }
-        case ж<Struct> u: {
-            foreach (var (_, f) in range(u.fields)) {
-                if (hasVarSize(f.typ, seen)) {
-                    varSized = true; goto ᒐdone;
-                }
+            if (seen == nil) {
+                seen = new map<ж<Named>, bool>();
             }
-            break;
+            seen[named] = true; // possibly cyclic until proven otherwise
+            var namedʗ1 = named;
+            var seenʗ1 = seen;
+            defer([GoFunc("hasVarSize.func1")] () => {
+                seenʗ1[namedʗ1] = varSized; // record final determination for named
+            }, ref ᒐ);
         }
-        case ж<Interface> u: {
-            varSized = isTypeParam(t); goto ᒐdone;
-        }
-        case ж<Named> _:
-        case ж<Union> _: {
-            var u = switchᴛ3;
-            throw panic("unreachable");
-            break;
-        }}
-        varSized = false;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return varSized;
-}
+
+    var switchᴛ3 = t.Underlying();
+    switch (switchᴛ3.type()) {
+    case ж<Array> u: {
+        varSized = hasVarSize(u.elem, seen); goto ᒐdone;
+    }
+    case ж<Struct> u: {
+        foreach (var (_, f) in range(u.fields)) {
+            if (hasVarSize(f.typ, seen)) {
+                varSized = true; goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case ж<Interface> u: {
+        varSized = isTypeParam(t); goto ᒐdone;
+    }
+    case ж<Named> _:
+    case ж<Union> _: {
+        var u = switchᴛ3;
+        throw panic("unreachable");
+        break;
+    }}
+    varSized = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return varSized; }
 
 // applyTypeFunc applies f to x. If x is a type parameter,
 // the result is a type parameter constrained by a new

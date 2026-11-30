@@ -64,8 +64,8 @@ using static go.net.@internal.socktest_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/internal/socktest/switch.go", "switch.cs", "ABc0goKCqLKCgoKClIKosoKCgpSCAAYQgJaAloCUggAJFIIAEyyCyoKCgoKUABc0goKUAAsYgoKUqLKCgoI=")]
 [assembly: GoPositionMap("net/internal/socktest/switch_posix.go", "switch_posix.cs", "ABMcgpSkpKQADQiCgpS0tLS0pIKUAAoGgpSkpKQ=")]
-[assembly: GoPositionMap("net/internal/socktest/switch_unix.go", "switch_unix.cs", "AAsY0oKCkoKU2sKCgoI=")]
-[assembly: GoPositionMap("net/internal/socktest/sys_unix.go", "sys_unix.cs", "AAoY8pSCgoKUgoKUgoKClKaCgoKClIKC6OKCgpSCgpSCgpSCgqaCgoKClIKC6OKCgpSCgpSCgpSCgqaCgoKClILo4oKClIKClIKClIKCpoKCgoKUgugACAKCgpSCgpSCgpSCgoKUpoKCgoKUgoLo0oKClIKClIKClIKCgqaClIKCgpQ=")]
+[assembly: GoPositionMap("net/internal/socktest/switch_unix.go", "switch_unix.cs", "AAsYooKCkoKUqsKCgoI=")]
+[assembly: GoPositionMap("net/internal/socktest/sys_unix.go", "sys_unix.cs", "AAoYspSCgoKUgoKUgoKClKaCgoKClIKCqLKCgpSCgpSCgpSCgqaCgoKClIKCqLKCgpSCgpSCgpSCgqaCgoKClIKosoKClIKClIKClIKCpoKCgoKUgqiygoKUgoKUgoKUgoKClKaCgoKClIKCqNKCgpSCgpSCgpSCgoKmgpSCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go.net.@internal;

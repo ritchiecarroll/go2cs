@@ -35,462 +35,455 @@ private static readonly @string inferSSSˢᵇ = "== infer : %s%s ➞ %s"u8;
 // If successful, infer returns the complete list of given and inferred type arguments, one for each
 // type parameter. Otherwise the result is nil. Errors are reported through the err parameter.
 // Note: infer may fail (return nil) due to invalid args operands without reporting additional errors.
-internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck, positioner posn, slice<ж<TypeParam>> tparams, slice<Type> targs, ж<Tuple> Ꮡparams, slice<ж<operand>> args, bool reverse, ж<error_> Ꮡerr) {
-    slice<Type> inferred = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var @params = ref Ꮡparams.DerefOrNull();
-        ref var err = ref Ꮡerr.DerefOrNull();
-        var untypedᴷ = new stackAppend<nint>(moves: true, capacityUsed: true);
-        var dirtyᴷ = new stackAppend<nint>();
+internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck, positioner posn, slice<ж<TypeParam>> tparams, slice<Type> targs, ж<Tuple> Ꮡparams, slice<ж<operand>> args, bool reverse, ж<error_> Ꮡerr) { slice<Type> inferred = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var @params = ref Ꮡparams.DerefOrNull();
+    ref var err = ref Ꮡerr.DerefOrNull();
+    var untypedᴷ = new stackAppend<nint>(moves: true, capacityUsed: true);
+    var dirtyᴷ = new stackAppend<nint>();
 
-        // Don't verify result conditions if there's no error handler installed:
-        // in that case, an error leads to an exit panic and the result value may
-        // be incorrect. But in that case it doesn't matter because callers won't
-        // be able to use it either.
-        if (check.conf.Error != nil) {
-            var tparamsʗ1 = tparams;
-            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Checker).infer.func1")] () => {
-                assert(inferred == nil || len(inferred) == len(tparamsʗ1) && !slices.Contains(inferred, (Type)(default)));
-            }, ref ᒐ);
+    // Don't verify result conditions if there's no error handler installed:
+    // in that case, an error leads to an exit panic and the result value may
+    // be incorrect. But in that case it doesn't matter because callers won't
+    // be able to use it either.
+    if (check.conf.Error != nil) {
+        var tparamsʗ1 = tparams;
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Checker).infer.func1")] () => {
+            assert(inferred == nil || len(inferred) == len(tparamsʗ1) && !slices.Contains(inferred, (Type)(default)));
+        }, ref ᒐ);
+    }
+
+    if (traceInference) {
+        Ꮡcheck.dump(inferSSSˢ, tparams, Ꮡparams.OrTypedNil(), targs); // aligned with rename print below
+        var tparamsʗ2 = tparams;
+        defer([GoFunc("(*Checker).infer.func2")] () => {
+            Ꮡcheck.dump("=> %s ➞ %s\n", tparamsʗ2, inferred);
+        }, ref ᒐ);
+    }
+
+    // There must be at least one type parameter, and no more type arguments than type parameters.
+    nint n = len(tparams);
+    assert(n > 0 && len(targs) <= n);
+
+    // Parameters and arguments must match in number.
+    assert(Ꮡparams.Len() == len(args));
+
+    // If we already have all type arguments, we're done.
+    if (len(targs) == n && !slices.Contains(targs, (Type)(default))) {
+        inferred = targs; goto ᒐdone;
+    }
+
+    // If we have invalid (ordinary) arguments, an error was reported before.
+    // Avoid additional inference errors and exit early (go.dev/issue/60434).
+    foreach (var (_, arg) in range(args)) {
+        if (arg.mode == invalid) {
+            inferred = default; goto ᒐdone;
         }
+    }
 
-        if (traceInference) {
-            Ꮡcheck.dump(inferSSSˢ, tparams, Ꮡparams.OrTypedNil(), targs); // aligned with rename print below
-            var tparamsʗ2 = tparams;
-            defer([GoFunc("(*Checker).infer.func2")] () => {
-                Ꮡcheck.dump("=> %s ➞ %s\n", tparamsʗ2, inferred);
-            }, ref ᒐ);
-        }
+    // Make sure we have a "full" list of type arguments, some of which may
+    // be nil (unknown). Make a copy so as to not clobber the incoming slice.
+    if (len(targs) < n) {
+        var targs2 = new slice<Type>(n);
+        copy(targs2, targs);
+        targs = targs2;
+    }
+    // len(targs) == n
 
-        // There must be at least one type parameter, and no more type arguments than type parameters.
-        nint n = len(tparams);
-        assert(n > 0 && len(targs) <= n);
+    // Continue with the type arguments we have. Avoid matching generic
+    // parameters that already have type arguments against function arguments:
+    // It may fail because matching uses type identity while parameter passing
+    // uses assignment rules. Instantiate the parameter list with the type
+    // arguments we have, and continue with that parameter list.
 
-        // Parameters and arguments must match in number.
-        assert(Ꮡparams.Len() == len(args));
+    // Substitute type arguments for their respective type parameters in params,
+    // if any. Note that nil targs entries are ignored by check.subst.
+    // We do this for better error messages; it's not needed for correctness.
+    // For instance, given:
+    //
+    //   func f[P, Q any](P, Q) {}
+    //
+    //   func _(s string) {
+    //           f[int](s, s) // ERROR
+    //   }
+    //
+    // With substitution, we get the error:
+    //   "cannot use s (variable of type string) as int value in argument to f[int]"
+    //
+    // Without substitution we get the (worse) error:
+    //   "type string of s does not match inferred type int for P"
+    // even though the type int was provided (not inferred) for P.
+    //
+    // TODO(gri) We might be able to finesse this in the error message reporting
+    //           (which only happens in case of an error) and then avoid doing
+    //           the substitution (which always happens).
+    if (Ꮡparams.Len() > 0) {
+        var smap = makeSubstMap(tparams, targs);
+        var evalᴛ1 = check.context();
+        Ꮡparams = Ꮡcheck.subst(nopos, new TupleжType(Ꮡparams), smap, nil, evalᴛ1)._<ж<Tuple>>(); @params = ref Ꮡparams.DerefOrNull();
+    }
 
-        // If we already have all type arguments, we're done.
-        if (len(targs) == n && !slices.Contains(targs, (Type)(default))) {
-            inferred = targs; goto ᒐdone;
-        }
+    // Unify parameter and argument types for generic parameters with typed arguments
+    // and collect the indices of generic parameters with untyped arguments.
+    // Terminology: generic parameter = function parameter with a type-parameterized type
+    var evalᴛ2 = check.allowVersion(go1_21);
+    var u = newUnifier(tparams, targs, evalᴛ2);
 
-        // If we have invalid (ordinary) arguments, an error was reported before.
-        // Avoid additional inference errors and exit early (go.dev/issue/60434).
-        foreach (var (_, arg) in range(args)) {
-            if (arg.mode == invalid) {
-                inferred = default; goto ᒐdone;
-            }
-        }
-
-        // Make sure we have a "full" list of type arguments, some of which may
-        // be nil (unknown). Make a copy so as to not clobber the incoming slice.
-        if (len(targs) < n) {
-            var targs2 = new slice<Type>(n);
-            copy(targs2, targs);
-            targs = targs2;
-        }
-        // len(targs) == n
-
-        // Continue with the type arguments we have. Avoid matching generic
-        // parameters that already have type arguments against function arguments:
-        // It may fail because matching uses type identity while parameter passing
-        // uses assignment rules. Instantiate the parameter list with the type
-        // arguments we have, and continue with that parameter list.
-
-        // Substitute type arguments for their respective type parameters in params,
-        // if any. Note that nil targs entries are ignored by check.subst.
-        // We do this for better error messages; it's not needed for correctness.
-        // For instance, given:
-        //
-        //   func f[P, Q any](P, Q) {}
-        //
-        //   func _(s string) {
-        //           f[int](s, s) // ERROR
-        //   }
-        //
-        // With substitution, we get the error:
-        //   "cannot use s (variable of type string) as int value in argument to f[int]"
-        //
-        // Without substitution we get the (worse) error:
-        //   "type string of s does not match inferred type int for P"
-        // even though the type int was provided (not inferred) for P.
-        //
-        // TODO(gri) We might be able to finesse this in the error message reporting
-        //           (which only happens in case of an error) and then avoid doing
-        //           the substitution (which always happens).
-        if (Ꮡparams.Len() > 0) {
-            var smap = makeSubstMap(tparams, targs);
-            var evalᴛ1 = check.context();
-            Ꮡparams = Ꮡcheck.subst(nopos, new TupleжType(Ꮡparams), smap, nil, evalᴛ1)._<ж<Tuple>>(); @params = ref Ꮡparams.DerefOrNull();
-        }
-
-        // Unify parameter and argument types for generic parameters with typed arguments
-        // and collect the indices of generic parameters with untyped arguments.
-        // Terminology: generic parameter = function parameter with a type-parameterized type
-        var evalᴛ2 = check.allowVersion(go1_21);
-        var u = newUnifier(tparams, targs, evalᴛ2);
-
-        var tparamsʗ3 = tparams;
-        var uʗ1 = u;
-        [GoFunc("(*Checker).infer.func3")] void errorf(Type tpar, Type targ, ж<operand> arg) {
-            // provide a better error message if we can
-            var targsΔ1 = uʗ1.inferred(tparamsʗ3);
-            if (targsΔ1[0] == nil) {
-                // The first type parameter couldn't be inferred.
-                // If none of them could be inferred, don't try
-                // to provide the inferred type in the error msg.
-                var allFailed = true;
-                foreach (var (_, targΔ1) in range(targsΔ1)) {
-                    if (targΔ1 != nil) {
-                        allFailed = false;
-                        break;
-                    }
-                }
-                if (allFailed) {
-                    var evalᴛ3 = typeParamsString(tparamsʗ3);
-                    Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ3);
-                    return;
+    var tparamsʗ3 = tparams;
+    var uʗ1 = u;
+    [GoFunc("(*Checker).infer.func3")] void errorf(Type tpar, Type targ, ж<operand> arg) {
+        // provide a better error message if we can
+        var targsΔ1 = uʗ1.inferred(tparamsʗ3);
+        if (targsΔ1[0] == nil) {
+            // The first type parameter couldn't be inferred.
+            // If none of them could be inferred, don't try
+            // to provide the inferred type in the error msg.
+            var allFailed = true;
+            foreach (var (_, targΔ1) in range(targsΔ1)) {
+                if (targΔ1 != nil) {
+                    allFailed = false;
+                    break;
                 }
             }
-            var smap = makeSubstMap(tparamsʗ3, targsΔ1);
-            // TODO(gri): pass a poser here, rather than arg.Pos().
-            var evalᴛ4 = arg.Pos();
-            var evalᴛ5 = Ꮡcheck.Value.context();
-            var inferredΔ1 = Ꮡcheck.subst(evalᴛ4, tpar, smap, nil, evalᴛ5);
-            // CannotInferTypeArgs indicates a failure of inference, though the actual
-            // error may be better attributed to a user-provided type argument (hence
-            // InvalidTypeArg). We can't differentiate these cases, so fall back on
-            // the more general CannotInferTypeArgs.
-            if (!AreEqual(inferredΔ1, tpar)) {
-                if (reverse) {
-                    Ꮡerr.Value.addf(new operandжpositioner(arg), "inferred type %s for %s does not match type %s of %s", inferredΔ1, tpar, targ, arg.expr);
-                } else {
-                    Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match inferred type %s for %s", targ, arg.expr, inferredΔ1, tpar);
-                }
+            if (allFailed) {
+                var evalᴛ3 = typeParamsString(tparamsʗ3);
+                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ3);
+                return;
+            }
+        }
+        var smap = makeSubstMap(tparamsʗ3, targsΔ1);
+        // TODO(gri): pass a poser here, rather than arg.Pos().
+        var evalᴛ4 = arg.Pos();
+        var evalᴛ5 = Ꮡcheck.Value.context();
+        var inferredΔ1 = Ꮡcheck.subst(evalᴛ4, tpar, smap, nil, evalᴛ5);
+        // CannotInferTypeArgs indicates a failure of inference, though the actual
+        // error may be better attributed to a user-provided type argument (hence
+        // InvalidTypeArg). We can't differentiate these cases, so fall back on
+        // the more general CannotInferTypeArgs.
+        if (!AreEqual(inferredΔ1, tpar)) {
+            if (reverse) {
+                Ꮡerr.Value.addf(new operandжpositioner(arg), "inferred type %s for %s does not match type %s of %s", inferredΔ1, tpar, targ, arg.expr);
             } else {
-                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s", targ, arg.expr, tpar);
+                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match inferred type %s for %s", targ, arg.expr, inferredΔ1, tpar);
             }
+        } else {
+            Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s", targ, arg.expr, tpar);
         }
+    }
 
-        // indices of generic parameters with untyped arguments, for later use
-        slice<nint> untyped = default;
+    // indices of generic parameters with untyped arguments, for later use
+    slice<nint> untyped = default;
 
-        // --- 1 ---
-        // use information from function arguments
+    // --- 1 ---
+    // use information from function arguments
 
-        if (traceInference) {
-            u.tracef("== function parameters: %s", Ꮡparams.OrTypedNil());
-            u.tracef("-- function arguments : %s", args);
+    if (traceInference) {
+        u.tracef("== function parameters: %s", Ꮡparams.OrTypedNil());
+        u.tracef("-- function arguments : %s", args);
+    }
+
+    foreach (var (i, arg) in range(args)) {
+        if (arg.mode == invalid) {
+            // An error was reported earlier. Ignore this arg
+            // and continue, we may still be able to infer all
+            // targs resulting in fewer follow-on errors.
+            // TODO(gri) determine if we still need this check
+            continue;
         }
-
-        foreach (var (i, arg) in range(args)) {
-            if (arg.mode == invalid) {
-                // An error was reported earlier. Ignore this arg
-                // and continue, we may still be able to infer all
-                // targs resulting in fewer follow-on errors.
-                // TODO(gri) determine if we still need this check
-                continue;
-            }
-            var par = @params.At(i);
-            if (isParameterized(tparams, par.typ) || isParameterized(tparams, arg.typ)) {
-                // Function parameters are always typed. Arguments may be untyped.
-                // Collect the indices of untyped arguments and handle them later.
-                if (isTyped(arg.typ)) {
-                    if (!u.unify(par.typ, arg.typ, assign)) {
-                        errorf(par.typ, arg.typ, arg);
-                        inferred = default; goto ᒐdone;
-                    }
-                } else if (par.typ._<ж<TypeParam>>(ᐧ) is var (_, ok) && ok && !arg.isNil()) {
-                    // Since default types are all basic (i.e., non-composite) types, an
-                    // untyped argument will never match a composite parameter type; the
-                    // only parameter type it can possibly match against is a *TypeParam.
-                    // Thus, for untyped arguments we only need to look at parameter types
-                    // that are single type parameters.
-                    // Also, untyped nils don't have a default type and can be ignored.
-                    // Finally, it's not possible to have an alias type denoting a type
-                    // parameter declared by the current function and use it in the same
-                    // function signature; hence we don't need to Unalias before the
-                    // .(*TypeParam) type assertion above.
-                    untyped = append(untypedᴷ, untyped, i);
+        var par = @params.At(i);
+        if (isParameterized(tparams, par.typ) || isParameterized(tparams, arg.typ)) {
+            // Function parameters are always typed. Arguments may be untyped.
+            // Collect the indices of untyped arguments and handle them later.
+            if (isTyped(arg.typ)) {
+                if (!u.unify(par.typ, arg.typ, assign)) {
+                    errorf(par.typ, arg.typ, arg);
+                    inferred = default; goto ᒐdone;
                 }
-            }
-        }
-
-        if (traceInference) {
-            var inferredΔ2 = u.inferred(tparams);
-            u.tracef("=> %s ➞ %s\n", tparams, inferredΔ2);
-        }
-
-        // --- 2 ---
-        // use information from type parameter constraints
-
-        if (traceInference) {
-            u.tracef("== type parameters: %s", tparams);
-        }
-
-        // Unify type parameters with their constraints as long
-        // as progress is being made.
-        //
-        // This is an O(n^2) algorithm where n is the number of
-        // type parameters: if there is progress, at least one
-        // type argument is inferred per iteration, and we have
-        // a doubly nested loop.
-        //
-        // In practice this is not a problem because the number
-        // of type parameters tends to be very small (< 5 or so).
-        // (It should be possible for unification to efficiently
-        // signal newly inferred type arguments; then the loops
-        // here could handle the respective type parameters only,
-        // but that will come at a cost of extra complexity which
-        // may not be worth it.)
-        for (nint i = 0; ; i++) {
-            nint nn = u.unknowns();
-            if (traceInference) {
-                if (i > 0) {
-                    fmt.Println();
-                }
-                u.tracef("-- iteration %d", i);
-            }
-
-            foreach (var (_, tpar) in range(tparams)) {
-                var tx = u.at(tpar);
-                var (core, single) = coreTerm(tpar);
-                if (traceInference) {
-                    u.tracef("-- type parameter %s = %s: core(%s) = %s, single = %v", tpar.OrTypedNil(), tx, tpar.OrTypedNil(), core.OrTypedNil(), single);
-                }
-
-                // If the type parameter's constraint has a core term (i.e., a core type with tilde information)
-                // try to unify the type parameter with that core type.
-                if (core != nil) {
-                    // A type parameter can be unified with its constraint's core type in two cases.
-                    switch (ᐧ) {
-                    case {} when tx != nil: {
-                        if (traceInference) {
-                            u.tracef("-> unify type parameter %s (type %s) with constraint core type %s", tpar.OrTypedNil(), tx, core.typ);
-                        }
-                        // The corresponding type argument tx is known. There are 2 cases:
-                        // 1) If the core type has a tilde, per spec requirement for tilde
-                        //    elements, the core type is an underlying (literal) type.
-                        //    And because of the tilde, the underlying type of tx must match
-                        //    against the core type.
-                        //    But because unify automatically matches a defined type against
-                        //    an underlying literal type, we can simply unify tx with the
-                        //    core type.
-                        // 2) If the core type doesn't have a tilde, we also must unify tx
-                        //    with the core type.
-                        if (!u.unify(tx, core.typ, 0)) {
-                            // TODO(gri) Type parameters that appear in the constraint and
-                            //           for which we have type arguments inferred should
-                            //           use those type arguments for a better error message.
-                            var evalᴛ6 = tpar.Constraint();
-                            err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, evalᴛ6);
-                            inferred = default; goto ᒐdone;
-                        }
-                        break;
-                    }
-                    case {} when single && !core.tilde: {
-                        if (traceInference) {
-                            u.tracef("-> set type parameter %s to constraint's common underlying type %s", tpar.OrTypedNil(), core.typ);
-                        }
-                        // The corresponding type argument tx is unknown and the core term
-                        // describes a single specific type and no tilde.
-                        // In this case the type argument must be that single type; set it.
-                        u.set(tpar, core.typ);
-                        break;
-                    }}
-                }
-
-                // Independent of whether there is a core term, if the type argument tx is known
-                // it must implement the methods of the type constraint, possibly after unification
-                // of the relevant method signatures, otherwise tx cannot satisfy the constraint.
-                // This unification step may provide additional type arguments.
-                //
-                // Note: The type argument tx may be known but contain references to other type
-                // parameters (i.e., tx may still be parameterized).
-                // In this case the methods of tx don't correctly reflect the final method set
-                // and we may get a missing method error below. Skip this step in this case.
-                //
-                // TODO(gri) We should be able continue even with a parameterized tx if we add
-                // a simplify step beforehand (see below). This will require factoring out the
-                // simplify phase so we can call it from here.
-                if (tx != nil && !isParameterized(tparams, tx)) {
-                    if (traceInference) {
-                        u.tracef("-> unify type parameter %s (type %s) methods with constraint methods", tpar.OrTypedNil(), tx);
-                    }
-                    // TODO(gri) Now that unification handles interfaces, this code can
-                    //           be reduced to calling u.unify(tx, tpar.iface(), assign)
-                    //           (which will compare signatures exactly as we do below).
-                    //           We leave it as is for now because missingMethod provides
-                    //           a failure cause which allows for a better error message.
-                    //           Eventually, unify should return an error with cause.
-                    ref var cause = ref heap(new @string(), out var Ꮡcause);
-                    var constraint = tpar.iface();
-                    var uʗ2 = u;
-                    if (!Ꮡcheck.hasAllMethods(tx, new InterfaceжType(constraint), true, [GoFunc("(*Checker).infer.func4")] (Type x, Type y) => uʗ2.unify(x, y, exact), Ꮡcause)) {
-                        // TODO(gri) better error message (see TODO above)
-                        var evalᴛ7 = tpar.Constraint();
-                        err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, evalᴛ7, cause);
-                        inferred = default; goto ᒐdone;
-                    }
-                }
-            }
-
-            if (u.unknowns() == nn) {
-                break; // no progress
-            }
-        }
-
-        if (traceInference) {
-            var inferredΔ3 = u.inferred(tparams);
-            u.tracef("=> %s ➞ %s\n", tparams, inferredΔ3);
-        }
-
-        // --- 3 ---
-        // use information from untyped constants
-
-        if (traceInference) {
-            u.tracef("== untyped arguments: %v", untyped);
-        }
-
-        // Some generic parameters with untyped arguments may have been given a type by now.
-        // Collect all remaining parameters that don't have a type yet and determine the
-        // maximum untyped type for each of those parameters, if possible.
-        map<ж<TypeParam>, Type> maxUntyped = default; // lazily allocated (we may not need it)
-        untyped = builtin.move2heap(untypedᴷ, untyped);
-        foreach (var (_, index) in range(untyped)) {
-            var tpar = @params.At(index).typ._<ж<TypeParam>>(); // is type parameter (no alias) by construction of untyped
-            if (u.at(tpar) == nil) {
-                var arg = args[index]; // arg corresponding to tpar
-                if (maxUntyped == nil) {
-                    maxUntyped = new map<ж<TypeParam>, Type>();
-                }
-                var max = maxUntyped[tpar];
-                if (max == nil) {
-                    max = arg.typ;
-                } else {
-                    var m = maxType(max, arg.typ);
-                    if (m == nil) {
-                        err.addf(new operandжpositioner(arg), "mismatched types %s and %s (cannot infer %s)", max, arg.typ, tpar.OrTypedNil());
-                        inferred = default; goto ᒐdone;
-                    }
-                    max = m;
-                }
-                maxUntyped[tpar] = max;
-            }
-        }
-        // maxUntyped contains the maximum untyped type for each type parameter
-        // which doesn't have a type yet. Set the respective default types.
-        foreach (var (tpar, typ) in maxUntyped) {
-            var d = Default(typ);
-            assert(isTyped(d));
-            u.set(tpar, d);
-        }
-
-        // --- simplify ---
-
-        // u.inferred(tparams) now contains the incoming type arguments plus any additional type
-        // arguments which were inferred. The inferred non-nil entries may still contain
-        // references to other type parameters found in constraints.
-        // For instance, for [A any, B interface{ []C }, C interface{ *A }], if A == int
-        // was given, unification produced the type list [int, []C, *A]. We eliminate the
-        // remaining type parameters by substituting the type parameters in this type list
-        // until nothing changes anymore.
-        inferred = u.inferred(tparams);
-        if (debug) {
-            foreach (var (i, targ) in range(targs)) {
-                assert(targ == nil || AreEqual(inferred[i], targ));
-            }
-        }
-
-        // The data structure of each (provided or inferred) type represents a graph, where
-        // each node corresponds to a type and each (directed) vertex points to a component
-        // type. The substitution process described above repeatedly replaces type parameter
-        // nodes in these graphs with the graphs of the types the type parameters stand for,
-        // which creates a new (possibly bigger) graph for each type.
-        // The substitution process will not stop if the replacement graph for a type parameter
-        // also contains that type parameter.
-        // For instance, for [A interface{ *A }], without any type argument provided for A,
-        // unification produces the type list [*A]. Substituting A in *A with the value for
-        // A will lead to infinite expansion by producing [**A], [****A], [********A], etc.,
-        // because the graph A -> *A has a cycle through A.
-        // Generally, cycles may occur across multiple type parameters and inferred types
-        // (for instance, consider [P interface{ *Q }, Q interface{ func(P) }]).
-        // We eliminate cycles by walking the graphs for all type parameters. If a cycle
-        // through a type parameter is detected, killCycles nils out the respective type
-        // (in the inferred list) which kills the cycle, and marks the corresponding type
-        // parameter as not inferred.
-        //
-        // TODO(gri) If useful, we could report the respective cycle as an error. We don't
-        //           do this now because type inference will fail anyway, and furthermore,
-        //           constraints with cycles of this kind cannot currently be satisfied by
-        //           any user-supplied type. But should that change, reporting an error
-        //           would be wrong.
-        killCycles(tparams, inferred);
-
-        // dirty tracks the indices of all types that may still contain type parameters.
-        // We know that nil type entries and entries corresponding to provided (non-nil)
-        // type arguments are clean, so exclude them from the start.
-        slice<nint> dirty = default;
-        foreach (var (i, typ) in range(inferred)) {
-            if (typ != nil && (i >= len(targs) || targs[i] == nil)) {
-                dirty = append(dirtyᴷ, dirty, i);
-            }
-        }
-
-        while (len(dirty) > 0) {
-            if (traceInference) {
-                u.tracef("-- simplify %s ➞ %s", tparams, inferred);
-            }
-            // TODO(gri) Instead of creating a new substMap for each iteration,
-            // provide an update operation for substMaps and only change when
-            // needed. Optimization.
-            var smap = makeSubstMap(tparams, inferred);
-            nint nΔ1 = 0;
-            foreach (var (_, index) in range(dirty)) {
-                var t0 = inferred[index];
-                var evalᴛ8 = check.context();
-                var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, evalᴛ8); if (!AreEqual(t1, t0)) {
-                    // t0 was simplified to t1.
-                    // If t0 was a generic function, but the simplified signature t1 does
-                    // not contain any type parameters anymore, the function is not generic
-                    // anymore. Remove its type parameters. (go.dev/issue/59953)
-                    // Note that if t0 was a signature, t1 must be a signature, and t1
-                    // can only be a generic signature if it originated from a generic
-                    // function argument. Those signatures are never defined types and
-                    // thus there is no need to call Underlying below.
-                    // TODO(gri) Consider doing this in Checker.subst.
-                    //           Then this would fall out automatically here and also
-                    //           in instantiation (where we also explicitly nil out
-                    //           type parameters). See the *Signature TODO in subst.
-                    var (sig, _) = t1._<ж<Signature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0 && !isParameterized(tparams, new SignatureжType(sig))) {
-                        sig.tparams = default;
-                    }
-                    inferred[index] = t1;
-                    dirty[nΔ1] = index;
-                    nΔ1++;
-                }
-            }
-            dirty = dirty.slice(0, nΔ1);
-        }
-
-        // Once nothing changes anymore, we may still have type parameters left;
-        // e.g., a constraint with core type *P may match a type parameter Q but
-        // we don't have any type arguments to fill in for *P or Q (go.dev/issue/45548).
-        // Don't let such inferences escape; instead treat them as unresolved.
-        foreach (var (i, typ) in range(inferred)) {
-            if (typ == nil || isParameterized(tparams, typ)) {
-                var obj = tparams[i].obj;
-                err.addf(posn, "cannot infer %s (declared at %v)", obj.name, obj.pos);
-                inferred = default; goto ᒐdone;
+            } else if (par.typ._<ж<TypeParam>>(ᐧ) is var (_, ok) && ok && !arg.isNil()) {
+                // Since default types are all basic (i.e., non-composite) types, an
+                // untyped argument will never match a composite parameter type; the
+                // only parameter type it can possibly match against is a *TypeParam.
+                // Thus, for untyped arguments we only need to look at parameter types
+                // that are single type parameters.
+                // Also, untyped nils don't have a default type and can be ignored.
+                // Finally, it's not possible to have an alias type denoting a type
+                // parameter declared by the current function and use it in the same
+                // function signature; hence we don't need to Unalias before the
+                // .(*TypeParam) type assertion above.
+                untyped = append(untypedᴷ, untyped, i);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return inferred;
-}
+
+    if (traceInference) {
+        var inferredΔ2 = u.inferred(tparams);
+        u.tracef("=> %s ➞ %s\n", tparams, inferredΔ2);
+    }
+
+    // --- 2 ---
+    // use information from type parameter constraints
+
+    if (traceInference) {
+        u.tracef("== type parameters: %s", tparams);
+    }
+
+    // Unify type parameters with their constraints as long
+    // as progress is being made.
+    //
+    // This is an O(n^2) algorithm where n is the number of
+    // type parameters: if there is progress, at least one
+    // type argument is inferred per iteration, and we have
+    // a doubly nested loop.
+    //
+    // In practice this is not a problem because the number
+    // of type parameters tends to be very small (< 5 or so).
+    // (It should be possible for unification to efficiently
+    // signal newly inferred type arguments; then the loops
+    // here could handle the respective type parameters only,
+    // but that will come at a cost of extra complexity which
+    // may not be worth it.)
+    for (nint i = 0; ; i++) {
+        nint nn = u.unknowns();
+        if (traceInference) {
+            if (i > 0) {
+                fmt.Println();
+            }
+            u.tracef("-- iteration %d", i);
+        }
+
+        foreach (var (_, tpar) in range(tparams)) {
+            var tx = u.at(tpar);
+            var (core, single) = coreTerm(tpar);
+            if (traceInference) {
+                u.tracef("-- type parameter %s = %s: core(%s) = %s, single = %v", tpar.OrTypedNil(), tx, tpar.OrTypedNil(), core.OrTypedNil(), single);
+            }
+
+            // If the type parameter's constraint has a core term (i.e., a core type with tilde information)
+            // try to unify the type parameter with that core type.
+            if (core != nil) {
+                // A type parameter can be unified with its constraint's core type in two cases.
+                switch (ᐧ) {
+                case {} when tx != nil: {
+                    if (traceInference) {
+                        u.tracef("-> unify type parameter %s (type %s) with constraint core type %s", tpar.OrTypedNil(), tx, core.typ);
+                    }
+                    // The corresponding type argument tx is known. There are 2 cases:
+                    // 1) If the core type has a tilde, per spec requirement for tilde
+                    //    elements, the core type is an underlying (literal) type.
+                    //    And because of the tilde, the underlying type of tx must match
+                    //    against the core type.
+                    //    But because unify automatically matches a defined type against
+                    //    an underlying literal type, we can simply unify tx with the
+                    //    core type.
+                    // 2) If the core type doesn't have a tilde, we also must unify tx
+                    //    with the core type.
+                    if (!u.unify(tx, core.typ, 0)) {
+                        // TODO(gri) Type parameters that appear in the constraint and
+                        //           for which we have type arguments inferred should
+                        //           use those type arguments for a better error message.
+                        var evalᴛ6 = tpar.Constraint();
+                        err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, evalᴛ6);
+                        inferred = default; goto ᒐdone;
+                    }
+                    break;
+                }
+                case {} when single && !core.tilde: {
+                    if (traceInference) {
+                        u.tracef("-> set type parameter %s to constraint's common underlying type %s", tpar.OrTypedNil(), core.typ);
+                    }
+                    // The corresponding type argument tx is unknown and the core term
+                    // describes a single specific type and no tilde.
+                    // In this case the type argument must be that single type; set it.
+                    u.set(tpar, core.typ);
+                    break;
+                }}
+            }
+
+            // Independent of whether there is a core term, if the type argument tx is known
+            // it must implement the methods of the type constraint, possibly after unification
+            // of the relevant method signatures, otherwise tx cannot satisfy the constraint.
+            // This unification step may provide additional type arguments.
+            //
+            // Note: The type argument tx may be known but contain references to other type
+            // parameters (i.e., tx may still be parameterized).
+            // In this case the methods of tx don't correctly reflect the final method set
+            // and we may get a missing method error below. Skip this step in this case.
+            //
+            // TODO(gri) We should be able continue even with a parameterized tx if we add
+            // a simplify step beforehand (see below). This will require factoring out the
+            // simplify phase so we can call it from here.
+            if (tx != nil && !isParameterized(tparams, tx)) {
+                if (traceInference) {
+                    u.tracef("-> unify type parameter %s (type %s) methods with constraint methods", tpar.OrTypedNil(), tx);
+                }
+                // TODO(gri) Now that unification handles interfaces, this code can
+                //           be reduced to calling u.unify(tx, tpar.iface(), assign)
+                //           (which will compare signatures exactly as we do below).
+                //           We leave it as is for now because missingMethod provides
+                //           a failure cause which allows for a better error message.
+                //           Eventually, unify should return an error with cause.
+                ref var cause = ref heap(new @string(), out var Ꮡcause);
+                var constraint = tpar.iface();
+                var uʗ2 = u;
+                if (!Ꮡcheck.hasAllMethods(tx, new InterfaceжType(constraint), true, [GoFunc("(*Checker).infer.func4")] (Type x, Type y) => uʗ2.unify(x, y, exact), Ꮡcause)) {
+                    // TODO(gri) better error message (see TODO above)
+                    var evalᴛ7 = tpar.Constraint();
+                    err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, evalᴛ7, cause);
+                    inferred = default; goto ᒐdone;
+                }
+            }
+        }
+
+        if (u.unknowns() == nn) {
+            break; // no progress
+        }
+    }
+
+    if (traceInference) {
+        var inferredΔ3 = u.inferred(tparams);
+        u.tracef("=> %s ➞ %s\n", tparams, inferredΔ3);
+    }
+
+    // --- 3 ---
+    // use information from untyped constants
+
+    if (traceInference) {
+        u.tracef("== untyped arguments: %v", untyped);
+    }
+
+    // Some generic parameters with untyped arguments may have been given a type by now.
+    // Collect all remaining parameters that don't have a type yet and determine the
+    // maximum untyped type for each of those parameters, if possible.
+    map<ж<TypeParam>, Type> maxUntyped = default; // lazily allocated (we may not need it)
+    untyped = builtin.move2heap(untypedᴷ, untyped);
+    foreach (var (_, index) in range(untyped)) {
+        var tpar = @params.At(index).typ._<ж<TypeParam>>(); // is type parameter (no alias) by construction of untyped
+        if (u.at(tpar) == nil) {
+            var arg = args[index]; // arg corresponding to tpar
+            if (maxUntyped == nil) {
+                maxUntyped = new map<ж<TypeParam>, Type>();
+            }
+            var max = maxUntyped[tpar];
+            if (max == nil) {
+                max = arg.typ;
+            } else {
+                var m = maxType(max, arg.typ);
+                if (m == nil) {
+                    err.addf(new operandжpositioner(arg), "mismatched types %s and %s (cannot infer %s)", max, arg.typ, tpar.OrTypedNil());
+                    inferred = default; goto ᒐdone;
+                }
+                max = m;
+            }
+            maxUntyped[tpar] = max;
+        }
+    }
+    // maxUntyped contains the maximum untyped type for each type parameter
+    // which doesn't have a type yet. Set the respective default types.
+    foreach (var (tpar, typ) in maxUntyped) {
+        var d = Default(typ);
+        assert(isTyped(d));
+        u.set(tpar, d);
+    }
+
+    // --- simplify ---
+
+    // u.inferred(tparams) now contains the incoming type arguments plus any additional type
+    // arguments which were inferred. The inferred non-nil entries may still contain
+    // references to other type parameters found in constraints.
+    // For instance, for [A any, B interface{ []C }, C interface{ *A }], if A == int
+    // was given, unification produced the type list [int, []C, *A]. We eliminate the
+    // remaining type parameters by substituting the type parameters in this type list
+    // until nothing changes anymore.
+    inferred = u.inferred(tparams);
+    if (debug) {
+        foreach (var (i, targ) in range(targs)) {
+            assert(targ == nil || AreEqual(inferred[i], targ));
+        }
+    }
+
+    // The data structure of each (provided or inferred) type represents a graph, where
+    // each node corresponds to a type and each (directed) vertex points to a component
+    // type. The substitution process described above repeatedly replaces type parameter
+    // nodes in these graphs with the graphs of the types the type parameters stand for,
+    // which creates a new (possibly bigger) graph for each type.
+    // The substitution process will not stop if the replacement graph for a type parameter
+    // also contains that type parameter.
+    // For instance, for [A interface{ *A }], without any type argument provided for A,
+    // unification produces the type list [*A]. Substituting A in *A with the value for
+    // A will lead to infinite expansion by producing [**A], [****A], [********A], etc.,
+    // because the graph A -> *A has a cycle through A.
+    // Generally, cycles may occur across multiple type parameters and inferred types
+    // (for instance, consider [P interface{ *Q }, Q interface{ func(P) }]).
+    // We eliminate cycles by walking the graphs for all type parameters. If a cycle
+    // through a type parameter is detected, killCycles nils out the respective type
+    // (in the inferred list) which kills the cycle, and marks the corresponding type
+    // parameter as not inferred.
+    //
+    // TODO(gri) If useful, we could report the respective cycle as an error. We don't
+    //           do this now because type inference will fail anyway, and furthermore,
+    //           constraints with cycles of this kind cannot currently be satisfied by
+    //           any user-supplied type. But should that change, reporting an error
+    //           would be wrong.
+    killCycles(tparams, inferred);
+
+    // dirty tracks the indices of all types that may still contain type parameters.
+    // We know that nil type entries and entries corresponding to provided (non-nil)
+    // type arguments are clean, so exclude them from the start.
+    slice<nint> dirty = default;
+    foreach (var (i, typ) in range(inferred)) {
+        if (typ != nil && (i >= len(targs) || targs[i] == nil)) {
+            dirty = append(dirtyᴷ, dirty, i);
+        }
+    }
+
+    while (len(dirty) > 0) {
+        if (traceInference) {
+            u.tracef("-- simplify %s ➞ %s", tparams, inferred);
+        }
+        // TODO(gri) Instead of creating a new substMap for each iteration,
+        // provide an update operation for substMaps and only change when
+        // needed. Optimization.
+        var smap = makeSubstMap(tparams, inferred);
+        nint nΔ1 = 0;
+        foreach (var (_, index) in range(dirty)) {
+            var t0 = inferred[index];
+            var evalᴛ8 = check.context();
+            var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, evalᴛ8); if (!AreEqual(t1, t0)) {
+                // t0 was simplified to t1.
+                // If t0 was a generic function, but the simplified signature t1 does
+                // not contain any type parameters anymore, the function is not generic
+                // anymore. Remove its type parameters. (go.dev/issue/59953)
+                // Note that if t0 was a signature, t1 must be a signature, and t1
+                // can only be a generic signature if it originated from a generic
+                // function argument. Those signatures are never defined types and
+                // thus there is no need to call Underlying below.
+                // TODO(gri) Consider doing this in Checker.subst.
+                //           Then this would fall out automatically here and also
+                //           in instantiation (where we also explicitly nil out
+                //           type parameters). See the *Signature TODO in subst.
+                var (sig, _) = t1._<ж<Signature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0 && !isParameterized(tparams, new SignatureжType(sig))) {
+                    sig.tparams = default;
+                }
+                inferred[index] = t1;
+                dirty[nΔ1] = index;
+                nΔ1++;
+            }
+        }
+        dirty = dirty.slice(0, nΔ1);
+    }
+
+    // Once nothing changes anymore, we may still have type parameters left;
+    // e.g., a constraint with core type *P may match a type parameter Q but
+    // we don't have any type arguments to fill in for *P or Q (go.dev/issue/45548).
+    // Don't let such inferences escape; instead treat them as unresolved.
+    foreach (var (i, typ) in range(inferred)) {
+        if (typ == nil || isParameterized(tparams, typ)) {
+            var obj = tparams[i].obj;
+            err.addf(posn, "cannot infer %s (declared at %v)", obj.name, obj.pos);
+            inferred = default; goto ᒐdone;
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return inferred; }
 
 // renameTParams renames the type parameters in the given type such that each type
 // parameter is given a new identity. renameTParams returns the new type parameters
@@ -599,98 +592,91 @@ partial struct tpWalker {
     internal map<Type, bool> seen;
 }
 
-internal static bool /*res*/ isParameterized⁔(/*this*/ ж<tpWalker> Ꮡw, Type typ) {
-    bool res = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static bool /*res*/ isParameterized⁔(/*this*/ ж<tpWalker> Ꮡw, Type typ) { bool res = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        // detect cycles
-        var (x, ok) = w.seen[typ, ꟷ]; if (ok) {
-            res = x; goto ᒐdone;
-        }
-        w.seen[typ] = false;
-        defer([GoFunc("(*tpWalker).isParameterized.func1")] () => {
-            Ꮡw.Value.seen[typ] = res;
-        }, ref ᒐ);
-
-        switch (typ.type()) {
-        case ж<Basic> t: {
-            // nothing to do
-            break;
-        }
-        case ж<Alias> t: {
-            var evalᴛ1 = Unalias(new AliasжType(t));
-            res = Ꮡw.isParameterized(evalᴛ1); goto ᒐdone;
-        }
-        case ж<Array> t: {
-            res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
-        }
-        case ж<Slice> t: {
-            res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
-        }
-        case ж<Struct> t: {
-            res = Ꮡw.varList(t.fields); goto ᒐdone;
-        }
-        case ж<Pointer> t: {
-            res = Ꮡw.isParameterized(t.@base); goto ᒐdone;
-        }
-        case ж<Tuple> t: {
-            // This case does not occur from within isParameterized
-            // because tuples only appear in signatures where they
-            // are handled explicitly. But isParameterized is also
-            // called by Checker.callExpr with a function result tuple
-            // if instantiation failed (go.dev/issue/59890).
-            res = t != nil && Ꮡw.varList(t.vars); goto ᒐdone;
-        }
-        case ж<Signature> t: {
-            // t.tparams may not be nil if we are looking at a signature
-            // of a generic function type (or an interface method) that is
-            // part of the type we're testing. We don't care about these type
-            // parameters.
-            // Similarly, the receiver of a method may declare (rather than
-            // use) type parameters, we don't care about those either.
-            // Thus, we only need to look at the input and result parameters.
-            res = t.@params != nil && Ꮡw.varList(t.@params.vars) || t.results != nil && Ꮡw.varList(t.results.vars); goto ᒐdone;
-        }
-        case ж<Interface> t: {
-            var tset = t.typeSet();
-            foreach (var (_, m) in range(tset.methods)) {
-                if (Ꮡw.isParameterized(m.typ)) {
-                    res = true; goto ᒐdone;
-                }
-            }
-            res = tset.@is([GoFunc("(*tpWalker).isParameterized.func2")] (ж<term> tΔ1) => tΔ1 != nil && Ꮡw.isParameterized(tΔ1.typ)); goto ᒐdone;
-        }
-        case ж<Map> t: {
-            res = Ꮡw.isParameterized(t.key) || Ꮡw.isParameterized(t.elem); goto ᒐdone;
-        }
-        case ж<Chan> t: {
-            res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
-        }
-        case ж<Named> t: {
-            foreach (var (_, tΔ2) in range(t.TypeArgs().list())) {
-                if (Ꮡw.isParameterized(tΔ2)) {
-                    res = true; goto ᒐdone;
-                }
-            }
-            break;
-        }
-        case ж<TypeParam> t: {
-            res = slices.Index(w.tparams, t) >= 0; goto ᒐdone;
-        }
-        default: {
-            var t = typ;
-            throw panic(fmt.Sprintf("unexpected %T"u8, typ));
-            break;
-        }}
-
-        res = false;
+    // detect cycles
+    var (x, ok) = w.seen[typ, ꟷ]; if (ok) {
+        res = x; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return res;
-}
+    w.seen[typ] = false;
+    defer([GoFunc("(*tpWalker).isParameterized.func1")] () => {
+        Ꮡw.Value.seen[typ] = res;
+    }, ref ᒐ);
+
+    switch (typ.type()) {
+    case ж<Basic> t: {
+        // nothing to do
+        break;
+    }
+    case ж<Alias> t: {
+        var evalᴛ1 = Unalias(new AliasжType(t));
+        res = Ꮡw.isParameterized(evalᴛ1); goto ᒐdone;
+    }
+    case ж<Array> t: {
+        res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
+    }
+    case ж<Slice> t: {
+        res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
+    }
+    case ж<Struct> t: {
+        res = Ꮡw.varList(t.fields); goto ᒐdone;
+    }
+    case ж<Pointer> t: {
+        res = Ꮡw.isParameterized(t.@base); goto ᒐdone;
+    }
+    case ж<Tuple> t: {
+        // This case does not occur from within isParameterized
+        // because tuples only appear in signatures where they
+        // are handled explicitly. But isParameterized is also
+        // called by Checker.callExpr with a function result tuple
+        // if instantiation failed (go.dev/issue/59890).
+        res = t != nil && Ꮡw.varList(t.vars); goto ᒐdone;
+    }
+    case ж<Signature> t: {
+        // t.tparams may not be nil if we are looking at a signature
+        // of a generic function type (or an interface method) that is
+        // part of the type we're testing. We don't care about these type
+        // parameters.
+        // Similarly, the receiver of a method may declare (rather than
+        // use) type parameters, we don't care about those either.
+        // Thus, we only need to look at the input and result parameters.
+        res = t.@params != nil && Ꮡw.varList(t.@params.vars) || t.results != nil && Ꮡw.varList(t.results.vars); goto ᒐdone;
+    }
+    case ж<Interface> t: {
+        var tset = t.typeSet();
+        foreach (var (_, m) in range(tset.methods)) {
+            if (Ꮡw.isParameterized(m.typ)) {
+                res = true; goto ᒐdone;
+            }
+        }
+        res = tset.@is([GoFunc("(*tpWalker).isParameterized.func2")] (ж<term> tΔ1) => tΔ1 != nil && Ꮡw.isParameterized(tΔ1.typ)); goto ᒐdone;
+    }
+    case ж<Map> t: {
+        res = Ꮡw.isParameterized(t.key) || Ꮡw.isParameterized(t.elem); goto ᒐdone;
+    }
+    case ж<Chan> t: {
+        res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
+    }
+    case ж<Named> t: {
+        foreach (var (_, tΔ2) in range(t.TypeArgs().list())) {
+            if (Ꮡw.isParameterized(tΔ2)) {
+                res = true; goto ᒐdone;
+            }
+        }
+        break;
+    }
+    case ж<TypeParam> t: {
+        res = slices.Index(w.tparams, t) >= 0; goto ᒐdone;
+    }
+    default: {
+        var t = typ;
+        throw panic(fmt.Sprintf("unexpected %T"u8, typ));
+        break;
+    }}
+
+    res = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return res; }
 
 internal static bool varList⁔(/*this*/ ж<tpWalker> Ꮡw, slice<ж<Var>> list) {
     foreach (var (_, v) in range(list)) {
@@ -760,110 +746,105 @@ partial struct cycleFinder {
     internal map<Type, bool> seen;
 }
 
-internal static void typ⁔(/*this*/ ж<cycleFinder> Ꮡw, Type typ) {
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static void typ⁔(/*this*/ ж<cycleFinder> Ꮡw, Type typ) { GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        typ = Unalias(typ);
-        if (w.seen[typ]) {
-            // We have seen typ before. If it is one of the type parameters
-            // in w.tparams, iterative substitution will lead to infinite expansion.
-            // Nil out the corresponding type which effectively kills the cycle.
-            var (tpar, _) = typ._<ж<TypeParam>>(ᐧ); if (tpar != nil) {
-                nint i = slices.Index(w.tparams, tpar); if (i >= 0) {
-                    // cycle through tpar
-                    w.inferred[i] = default;
-                }
+    typ = Unalias(typ);
+    if (w.seen[typ]) {
+        // We have seen typ before. If it is one of the type parameters
+        // in w.tparams, iterative substitution will lead to infinite expansion.
+        // Nil out the corresponding type which effectively kills the cycle.
+        var (tpar, _) = typ._<ж<TypeParam>>(ᐧ); if (tpar != nil) {
+            nint i = slices.Index(w.tparams, tpar); if (i >= 0) {
+                // cycle through tpar
+                w.inferred[i] = default;
             }
-            // If we don't have one of our type parameters, the cycle is due
-            // to an ordinary recursive type and we can just stop walking it.
-            return;
         }
-        w.seen[typ] = true;
-        defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡw.Value.seen, typ, ref ᒐ);
-
-        switch (typ.type()) {
-        case ж<Basic> t: {
-            // nothing to do
-
-            // *Alias:
-            //      This case should not occur because of Unalias(typ) at the top.
-            break;
-        }
-        case ж<Array> t: {
-            Ꮡw.typ(t.elem);
-            break;
-        }
-        case ж<Slice> t: {
-            Ꮡw.typ(t.elem);
-            break;
-        }
-        case ж<Struct> t: {
-            Ꮡw.varList(t.fields);
-            break;
-        }
-        case ж<Pointer> t: {
-            Ꮡw.typ(t.@base);
-            break;
-        }
-        // case *Tuple:
-        //      This case should not occur because tuples only appear
-        //      in signatures where they are handled explicitly.
-        case ж<Signature> t: {
-            if (t.@params != nil) {
-                Ꮡw.varList(t.@params.vars);
-            }
-            if (t.results != nil) {
-                Ꮡw.varList(t.results.vars);
-            }
-            break;
-        }
-        case ж<Union> t: {
-            foreach (var (_, tΔ1) in range(t.terms)) {
-                Ꮡw.typ((~tΔ1).typ);
-            }
-            break;
-        }
-        case ж<Interface> t: {
-            foreach (var (_, m) in range(t.methods)) {
-                Ꮡw.typ(m.typ);
-            }
-            foreach (var (_, tΔ2) in range(t.embeddeds)) {
-                Ꮡw.typ(tΔ2);
-            }
-            break;
-        }
-        case ж<Map> t: {
-            Ꮡw.typ(t.key);
-            Ꮡw.typ(t.elem);
-            break;
-        }
-        case ж<Chan> t: {
-            Ꮡw.typ(t.elem);
-            break;
-        }
-        case ж<Named> t: {
-            foreach (var (_, tpar) in range(t.TypeArgs().list())) {
-                Ꮡw.typ(tpar);
-            }
-            break;
-        }
-        case ж<TypeParam> t: {
-            nint i = slices.Index(w.tparams, t); if (i >= 0 && w.inferred[i] != nil) {
-                Ꮡw.typ(w.inferred[i]);
-            }
-            break;
-        }
-        default: {
-            var t = typ;
-            throw panic(fmt.Sprintf("unexpected %T"u8, typ));
-            break;
-        }}
+        // If we don't have one of our type parameters, the cycle is due
+        // to an ordinary recursive type and we can just stop walking it.
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    w.seen[typ] = true;
+    defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡw.Value.seen, typ, ref ᒐ);
+
+    switch (typ.type()) {
+    case ж<Basic> t: {
+        // nothing to do
+
+        // *Alias:
+        //      This case should not occur because of Unalias(typ) at the top.
+        break;
+    }
+    case ж<Array> t: {
+        Ꮡw.typ(t.elem);
+        break;
+    }
+    case ж<Slice> t: {
+        Ꮡw.typ(t.elem);
+        break;
+    }
+    case ж<Struct> t: {
+        Ꮡw.varList(t.fields);
+        break;
+    }
+    case ж<Pointer> t: {
+        Ꮡw.typ(t.@base);
+        break;
+    }
+    // case *Tuple:
+    //      This case should not occur because tuples only appear
+    //      in signatures where they are handled explicitly.
+    case ж<Signature> t: {
+        if (t.@params != nil) {
+            Ꮡw.varList(t.@params.vars);
+        }
+        if (t.results != nil) {
+            Ꮡw.varList(t.results.vars);
+        }
+        break;
+    }
+    case ж<Union> t: {
+        foreach (var (_, tΔ1) in range(t.terms)) {
+            Ꮡw.typ((~tΔ1).typ);
+        }
+        break;
+    }
+    case ж<Interface> t: {
+        foreach (var (_, m) in range(t.methods)) {
+            Ꮡw.typ(m.typ);
+        }
+        foreach (var (_, tΔ2) in range(t.embeddeds)) {
+            Ꮡw.typ(tΔ2);
+        }
+        break;
+    }
+    case ж<Map> t: {
+        Ꮡw.typ(t.key);
+        Ꮡw.typ(t.elem);
+        break;
+    }
+    case ж<Chan> t: {
+        Ꮡw.typ(t.elem);
+        break;
+    }
+    case ж<Named> t: {
+        foreach (var (_, tpar) in range(t.TypeArgs().list())) {
+            Ꮡw.typ(tpar);
+        }
+        break;
+    }
+    case ж<TypeParam> t: {
+        nint i = slices.Index(w.tparams, t); if (i >= 0 && w.inferred[i] != nil) {
+            Ꮡw.typ(w.inferred[i]);
+        }
+        break;
+    }
+    default: {
+        var t = typ;
+        throw panic(fmt.Sprintf("unexpected %T"u8, typ));
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void varList⁔(/*this*/ ж<cycleFinder> Ꮡw, slice<ж<Var>> list) {
     foreach (var (_, v) in range(list)) {

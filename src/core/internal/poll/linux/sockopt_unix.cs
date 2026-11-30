@@ -9,20 +9,14 @@ using Δsyscall = syscall_package;
 partial class poll_package {
 
 // SetsockoptByte wraps the setsockopt network call with a byte argument.
-internal static error SetsockoptByte⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, byte arg) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetsockoptByte⁔(/*this*/ ж<FD> Ꮡfd, nint level, nint name, byte arg) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.SetsockoptByte(fd.Sysfd, level, name, arg);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.SetsockoptByte(fd.Sysfd, level, name, arg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

@@ -272,97 +272,92 @@ internal static void cancelIO⁔(/*this*/ ж<FD> Ꮡfd, ж<operation> Ꮡo) {
 
 // execIO executes a single IO operation o.
 // It supports both synchronous and asynchronous IO.
-internal static (nint, error) execIO⁔(/*this*/ ж<FD> Ꮡfd, nint mode, Func<ж<operation>, (uint32, error)> submit) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) execIO⁔(/*this*/ ж<FD> Ꮡfd, nint mode, Func<ж<operation>, (uint32, error)> submit) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (mode == 'r') {
-            defer(Ꮡfd.ᏑreadPinner.Unpin, ref ᒐ);
-        } else {
-            defer(Ꮡfd.ᏑwritePinner.Unpin, ref ᒐ);
-        }
-        // Notify runtime netpoll about starting IO.
-        var err = fd.pd.prepare(mode, fd.isFile);
-        if (err != nil) {
-            return (0, err);
-        }
-        var o = ᏑoperationPool.Get()._<ж<operation>>();
-        defer(ᏑoperationPool.Put, o.OrTypedNil(), ref ᒐ);
-        o.Value = new operation(
-            o: new Δsyscall.Overlapped(
-                OffsetHigh: (uint32)(fd.offset >> 32),
-                Offset: (uint32)fd.offset
-            ),
-            runtimeCtx: fd.pd.runtimeCtx,
-            mode: (int32)mode
-        );
-        // Start IO.
-        if (!fd.isBlocking && !Ꮡfd.pollable()) {
-            // If the handle is opened for overlapped IO but we can't
-            // use the runtime poller, then we need to use an
-            // event to wait for the IO to complete.
-            var (h, errΔ1) = windows.CreateEvent(nil, 0, 0, nil);
-            if (errΔ1 != nil) {
-                // This shouldn't happen when all CreateEvent arguments are zero.
-                throw panic(errΔ1);
-            }
-            // Set the low bit so that the external IOCP doesn't receive the completion packet.
-            o.o.HEvent = (Δsyscall.Handle)(h | 1);
-            defer(Δsyscall.CloseHandle, h, ref ᒐ);
-        }
-        Ꮡfd.pin(mode, o.OrTypedNil());
-        ref var qty = ref heap<uint32>(out var Ꮡqty);
-        (qty, err) = submit(o);
-        error waitErr = default;
-        // Blocking operations shouldn't return ERROR_IO_PENDING.
-        // Continue without waiting if that happens.
-        if (!fd.isBlocking && (AreEqual(err, Δsyscall.ERROR_IO_PENDING) || (err == nil && !fd.skipSyncNotif))) {
-            // IO started asynchronously or completed synchronously but
-            // a sync notification is required. Wait for it to complete.
-            waitErr = Ꮡfd.waitIO(o);
-            if (waitErr != nil) {
-                // IO interrupted by "close" or "timeout".
-                Ꮡfd.cancelIO(o);
-                // We issued a cancellation request, but the IO operation may still succeeded
-                // before the cancellation request runs.
-            }
-            if (fd.isFile) {
-                err = windows.GetOverlappedResult(fd.Sysfd, o.Ꮡo, Ꮡqty, false);
-            } else {
-                ref var flags = ref heap(new uint32(), out var Ꮡflags);
-                err = windows.WSAGetOverlappedResult(fd.Sysfd, o.Ꮡo, Ꮡqty, false, Ꮡflags);
-            }
-        }
-        switch (err) {
-        case var ᴛ when AreEqual(ᴛ, Δsyscall.ERROR_OPERATION_ABORTED): {
-            // ERROR_OPERATION_ABORTED may have been caused by us. In that case,
-            // map it to our own error. Don't do more than that, each submitted
-            // function may have its own meaning for each error.
-            if (waitErr != nil) {
-                // IO canceled by the poller while waiting for completion.
-                err = waitErr;
-            } else if (fd.kind == kindPipe && Ꮡfd.closing()) {
-                // Close uses CancelIoEx to interrupt concurrent I/O for pipes.
-                // If the fd is a pipe and the Write was interrupted by CancelIoEx,
-                // we assume it is interrupted by Close.
-                err = errClosing(fd.isFile);
-            }
-            break;
-        }
-        case var ᴛ when AreEqual(ᴛ, windows.ERROR_IO_INCOMPLETE): {
-            // waitIO couldn't wait for the IO to complete.
-            if (waitErr != nil) {
-                // The wait error will be more informative.
-                err = waitErr;
-            }
-            break;
-        }}
-        return ((nint)qty, err);
+    if (mode == 'r') {
+        defer(Ꮡfd.ᏑreadPinner.Unpin, ref ᒐ);
+    } else {
+        defer(Ꮡfd.ᏑwritePinner.Unpin, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // Notify runtime netpoll about starting IO.
+    var err = fd.pd.prepare(mode, fd.isFile);
+    if (err != nil) {
+        return (0, err);
+    }
+    var o = ᏑoperationPool.Get()._<ж<operation>>();
+    defer(ᏑoperationPool.Put, o.OrTypedNil(), ref ᒐ);
+    o.Value = new operation(
+        o: new Δsyscall.Overlapped(
+            OffsetHigh: (uint32)(fd.offset >> 32),
+            Offset: (uint32)fd.offset
+        ),
+        runtimeCtx: fd.pd.runtimeCtx,
+        mode: (int32)mode
+    );
+    // Start IO.
+    if (!fd.isBlocking && !Ꮡfd.pollable()) {
+        // If the handle is opened for overlapped IO but we can't
+        // use the runtime poller, then we need to use an
+        // event to wait for the IO to complete.
+        var (h, errΔ1) = windows.CreateEvent(nil, 0, 0, nil);
+        if (errΔ1 != nil) {
+            // This shouldn't happen when all CreateEvent arguments are zero.
+            throw panic(errΔ1);
+        }
+        // Set the low bit so that the external IOCP doesn't receive the completion packet.
+        o.o.HEvent = (Δsyscall.Handle)(h | 1);
+        defer(Δsyscall.CloseHandle, h, ref ᒐ);
+    }
+    Ꮡfd.pin(mode, o.OrTypedNil());
+    ref var qty = ref heap<uint32>(out var Ꮡqty);
+    (qty, err) = submit(o);
+    error waitErr = default;
+    // Blocking operations shouldn't return ERROR_IO_PENDING.
+    // Continue without waiting if that happens.
+    if (!fd.isBlocking && (AreEqual(err, Δsyscall.ERROR_IO_PENDING) || (err == nil && !fd.skipSyncNotif))) {
+        // IO started asynchronously or completed synchronously but
+        // a sync notification is required. Wait for it to complete.
+        waitErr = Ꮡfd.waitIO(o);
+        if (waitErr != nil) {
+            // IO interrupted by "close" or "timeout".
+            Ꮡfd.cancelIO(o);
+            // We issued a cancellation request, but the IO operation may still succeeded
+            // before the cancellation request runs.
+        }
+        if (fd.isFile) {
+            err = windows.GetOverlappedResult(fd.Sysfd, o.Ꮡo, Ꮡqty, false);
+        } else {
+            ref var flags = ref heap(new uint32(), out var Ꮡflags);
+            err = windows.WSAGetOverlappedResult(fd.Sysfd, o.Ꮡo, Ꮡqty, false, Ꮡflags);
+        }
+    }
+    switch (err) {
+    case var ᴛ when AreEqual(ᴛ, Δsyscall.ERROR_OPERATION_ABORTED): {
+        // ERROR_OPERATION_ABORTED may have been caused by us. In that case,
+        // map it to our own error. Don't do more than that, each submitted
+        // function may have its own meaning for each error.
+        if (waitErr != nil) {
+            // IO canceled by the poller while waiting for completion.
+            err = waitErr;
+        } else if (fd.kind == kindPipe && Ꮡfd.closing()) {
+            // Close uses CancelIoEx to interrupt concurrent I/O for pipes.
+            // If the fd is a pipe and the Write was interrupted by CancelIoEx,
+            // we assume it is interrupted by Close.
+            err = errClosing(fd.isFile);
+        }
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, windows.ERROR_IO_INCOMPLETE): {
+        // waitIO couldn't wait for the IO to complete.
+        if (waitErr != nil) {
+            // The wait error will be more informative.
+            err = waitErr;
+        }
+        break;
+    }}
+    return ((nint)qty, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // FD is a file descriptor. The net and os packages embed this type in
 // a larger type representing a network connection or OS file.
@@ -574,87 +569,80 @@ internal static error Close⁔(/*this*/ ж<FD> Ꮡfd) {
 internal static UntypedInt maxRW => /* 1 << 30 */ 1073741824; // 1GB is large enough and keeps subsequent reads aligned
 
 // Read implements io.Reader.
-internal static (nint, error) Read⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Read⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (fd.kind == kindFile) {
-            var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
-                return (0, errΔ1);
-            }
-            ᒐd1 = true;
-        } else {
-            var errΔ2 = Ꮡfd.readLock(); if (errΔ2 != nil) {
-                return (0, errΔ2);
-            }
-            ᒐd2 = true;
+    if (fd.kind == kindFile) {
+        var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
+            return (0, errΔ1);
         }
-
-        if (len(buf) > 0) {
-            Ꮡfd.pin('r', Ꮡ(buf, 0));
+        /* defer fd.readWriteUnlock() */ ᒐd1 = true;
+    } else {
+        var errΔ2 = Ꮡfd.readLock(); if (errΔ2 != nil) {
+            return (0, errΔ2);
         }
+        /* defer fd.readUnlock() */ ᒐd2 = true;
+    }
 
-        if (len(buf) > maxRW) {
-            buf = buf[..(int)(maxRW)];
-        }
+    if (len(buf) > 0) {
+        Ꮡfd.pin('r', Ꮡ(buf, 0));
+    }
 
-        nint n = default;
-        error err = default;
-        switch (fd.kind) {
-        case var ᴛ when ᴛ == kindConsole: {
-            (n, err) = fd.readConsole(buf);
+    if (len(buf) > maxRW) {
+        buf = buf[..(int)(maxRW)];
+    }
+
+    nint n = default;
+    error err = default;
+    switch (fd.kind) {
+    case var ᴛ when ᴛ == kindConsole: {
+        (n, err) = fd.readConsole(buf);
+        break;
+    }
+    case var ᴛ when ᴛ == kindFile || ᴛ == kindPipe: {
+        var bufʗ1 = buf;
+        (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Read.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ5 = default;
+            var evalᴛ1 = Ꮡfd.Value.overlapped(o);
+            errΔ5 = Δsyscall.ReadFile(Ꮡfd.Value.Sysfd, bufʗ1, Ꮡqty, evalᴛ1);
+            return (Ꮡqty.Value, errΔ5);
+        });
+        fd.addOffset(n);
+        switch (err) {
+        case var ᴛ2 when AreEqual(ᴛ2, Δsyscall.ERROR_HANDLE_EOF): {
+            err = io.EOF;
             break;
         }
-        case var ᴛ when ᴛ == kindFile || ᴛ == kindPipe: {
-            var bufʗ1 = buf;
-            (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Read.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ5 = default;
-                var evalᴛ1 = Ꮡfd.Value.overlapped(o);
-                errΔ5 = Δsyscall.ReadFile(Ꮡfd.Value.Sysfd, bufʗ1, Ꮡqty, evalᴛ1);
-                return (Ꮡqty.Value, errΔ5);
-            });
-            fd.addOffset(n);
-            switch (err) {
-            case var ᴛ2 when AreEqual(ᴛ2, Δsyscall.ERROR_HANDLE_EOF): {
+        case var ᴛ2 when AreEqual(ᴛ2, Δsyscall.ERROR_BROKEN_PIPE): {
+            // ReadFile only documents ERROR_BROKEN_PIPE for pipes.
+            if (fd.kind == kindPipe) {
                 err = io.EOF;
-                break;
-            }
-            case var ᴛ2 when AreEqual(ᴛ2, Δsyscall.ERROR_BROKEN_PIPE): {
-                // ReadFile only documents ERROR_BROKEN_PIPE for pipes.
-                if (fd.kind == kindPipe) {
-                    err = io.EOF;
-                }
-                break;
-            }}
-            break;
-        }
-        case var ᴛ when ᴛ == kindNet: {
-            var bufʗ2 = buf;
-            (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Read.func2")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ6 = default;
-                ref var flags = ref heap(new uint32(), out var Ꮡflags);
-                var evalᴛ2 = newWsaBuf(bufʗ2);
-                errΔ6 = Δsyscall.WSARecv(Ꮡfd.Value.Sysfd, evalᴛ2, 1, Ꮡqty, Ꮡflags, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ6);
-            });
-            if (race.Enabled) {
-                race.Acquire(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
             }
             break;
         }}
-        if (len(buf) != 0) {
-            err = fd.eofError(n, err);
-        }
-        return (n, err);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd2) Ꮡfd.readUnlock(); if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == kindNet: {
+        var bufʗ2 = buf;
+        (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Read.func2")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ6 = default;
+            ref var flags = ref heap(new uint32(), out var Ꮡflags);
+            var evalᴛ2 = newWsaBuf(bufʗ2);
+            errΔ6 = Δsyscall.WSARecv(Ꮡfd.Value.Sysfd, evalᴛ2, 1, Ꮡqty, Ꮡflags, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ6);
+        });
+        if (race.Enabled) {
+            race.Acquire(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
+        }
+        break;
+    }}
+    if (len(buf) != 0) {
+        err = fd.eofError(n, err);
+    }
+    return (n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡfd.readUnlock(); if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); } }
 
 public static readonly ж<Func<Δsyscall.Handle, ж<uint16>, uint32, ж<uint32>, ж<byte>, error>> ᏑReadConsole = new StaticBox<Func<Δsyscall.Handle, ж<uint16>, uint32, ж<uint32>, ж<byte>, error>>(Δsyscall.ReadConsole);
 public static ref Func<Δsyscall.Handle, ж<uint16>, uint32, ж<uint32>, ж<byte>, error> ReadConsole => ref ((StaticBox<Func<Δsyscall.Handle, ж<uint16>, uint32, ж<uint32>, ж<byte>, error>>)ᏑReadConsole).ValueSlot; // changed for testing
@@ -732,266 +720,239 @@ internal static (nint, error) readConsole⁔(/*this*/ ref FD fd, slice<byte> b) 
 }
 
 // Pread emulates the Unix pread system call.
-internal static (nint, error) Pread⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, int64 off) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Pread⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, int64 off) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (fd.kind == kindPipe) {
-            // Pread does not work with pipes
-            return (0, Δsyscall.ESPIPE);
-        }
-
-        var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
-            return (0, errΔ1);
-        }
-        defer(Ꮡfd.readWriteUnlock, ref ᒐ);
-
-        if (len(buf) > 0) {
-            Ꮡfd.pin('r', Ꮡ(buf, 0));
-        }
-
-        if (len(buf) > maxRW) {
-            buf = buf[..(int)(maxRW)];
-        }
-
-        if (fd.isBlocking) {
-            var (curoffset, errΔ2) = Δsyscall.Seek(fd.Sysfd, 0, io.SeekCurrent);
-            if (errΔ2 != nil) {
-                return (0, errΔ2);
-            }
-            defer(Δsyscall.Seek, Ꮡfd.Value.Sysfd, curoffset, (nint)(io.SeekStart), ref ᒐ);
-            defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
-        } else {
-            // Overlapped handles don't have the file pointer updated
-            // when performing I/O operations, so there is no need to
-            // call Seek to reset the file pointer.
-            // Also, some overlapped file handles don't support seeking.
-            // See https://go.dev/issues/74951.
-            var curoffset = fd.offset;
-            defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
-        }
-        fd.setOffset(off);
-        var bufʗ1 = buf;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Pread.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ3 = default;
-            errΔ3 = Δsyscall.ReadFile(Ꮡfd.Value.Sysfd, bufʗ1, Ꮡqty, o.Ꮡo);
-            return (Ꮡqty.Value, errΔ3);
-        });
-        if (AreEqual(err, Δsyscall.ERROR_HANDLE_EOF)) {
-            err = io.EOF;
-        }
-        if (len(buf) != 0) {
-            err = fd.eofError(n, err);
-        }
-        return (n, err);
+    if (fd.kind == kindPipe) {
+        // Pread does not work with pipes
+        return (0, Δsyscall.ESPIPE);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+    defer(Ꮡfd.readWriteUnlock, ref ᒐ);
+
+    if (len(buf) > 0) {
+        Ꮡfd.pin('r', Ꮡ(buf, 0));
+    }
+
+    if (len(buf) > maxRW) {
+        buf = buf[..(int)(maxRW)];
+    }
+
+    if (fd.isBlocking) {
+        var (curoffset, errΔ2) = Δsyscall.Seek(fd.Sysfd, 0, io.SeekCurrent);
+        if (errΔ2 != nil) {
+            return (0, errΔ2);
+        }
+        defer(Δsyscall.Seek, Ꮡfd.Value.Sysfd, curoffset, (nint)(io.SeekStart), ref ᒐ);
+        defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
+    } else {
+        // Overlapped handles don't have the file pointer updated
+        // when performing I/O operations, so there is no need to
+        // call Seek to reset the file pointer.
+        // Also, some overlapped file handles don't support seeking.
+        // See https://go.dev/issues/74951.
+        var curoffset = fd.offset;
+        defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
+    }
+    fd.setOffset(off);
+    var bufʗ1 = buf;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Pread.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ3 = default;
+        errΔ3 = Δsyscall.ReadFile(Ꮡfd.Value.Sysfd, bufʗ1, Ꮡqty, o.Ꮡo);
+        return (Ꮡqty.Value, errΔ3);
+    });
+    if (AreEqual(err, Δsyscall.ERROR_HANDLE_EOF)) {
+        err = io.EOF;
+    }
+    if (len(buf) != 0) {
+        err = fd.eofError(n, err);
+    }
+    return (n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ReadFrom wraps the recvfrom network call.
-internal static (nint, Δsyscall.Sockaddr, error) ReadFrom⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, Δsyscall.Sockaddr, error) ReadFrom⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (len(buf) == 0) {
-            return (0, default, default);
-        }
-        if (len(buf) > maxRW) {
-            buf = buf[..(int)(maxRW)];
-        }
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, default, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
-
-        Ꮡfd.pin('r', Ꮡ(buf, 0));
-
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var bufʗ1 = buf;
-        var rsaʗ1 = rsa;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFrom.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            ref var flags = ref heap(new uint32(), out var Ꮡflags);
-            var evalᴛ1 = newWsaBuf(bufʗ1);
-            errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        if (err != nil) {
-            return (n, default, err);
-        }
-        var (sa, _) = rsa.Ꮡname.Sockaddr();
-        return (n, sa, default);
+    if (len(buf) == 0) {
+        return (0, default, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (len(buf) > maxRW) {
+        buf = buf[..(int)(maxRW)];
+    }
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, default, errΔ1);
+    }
+    defer(Ꮡfd.readUnlock, ref ᒐ);
+
+    Ꮡfd.pin('r', Ꮡ(buf, 0));
+
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var bufʗ1 = buf;
+    var rsaʗ1 = rsa;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFrom.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        ref var flags = ref heap(new uint32(), out var Ꮡflags);
+        var evalᴛ1 = newWsaBuf(bufʗ1);
+        errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    if (err != nil) {
+        return (n, default, err);
+    }
+    var (sa, _) = rsa.Ꮡname.Sockaddr();
+    return (n, sa, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ReadFromInet4 wraps the recvfrom network call for IPv4.
-internal static (nint, error) ReadFromInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet4> sa4) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) ReadFromInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet4> sa4) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (len(buf) == 0) {
-            return (0, default);
-        }
-        if (len(buf) > maxRW) {
-            buf = buf[..(int)(maxRW)];
-        }
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
+    if (len(buf) == 0) {
+        return (0, default);
+    }
+    if (len(buf) > maxRW) {
+        buf = buf[..(int)(maxRW)];
+    }
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+    defer(Ꮡfd.readUnlock, ref ᒐ);
 
-        Ꮡfd.pin('r', Ꮡ(buf, 0));
+    Ꮡfd.pin('r', Ꮡ(buf, 0));
 
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var bufʗ1 = buf;
-        var rsaʗ1 = rsa;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFromInet4.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            ref var flags = ref heap(new uint32(), out var Ꮡflags);
-            var evalᴛ1 = newWsaBuf(bufʗ1);
-            errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        if (err != nil) {
-            return (n, err);
-        }
-        rawToSockaddrInet4(rsa.Ꮡname, ref (sa4).DerefOrNull());
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var bufʗ1 = buf;
+    var rsaʗ1 = rsa;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFromInet4.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        ref var flags = ref heap(new uint32(), out var Ꮡflags);
+        var evalᴛ1 = newWsaBuf(bufʗ1);
+        errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    if (err != nil) {
         return (n, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    rawToSockaddrInet4(rsa.Ꮡname, ref (sa4).DerefOrNull());
+    return (n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ReadFromInet6 wraps the recvfrom network call for IPv6.
-internal static (nint, error) ReadFromInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet6> sa6) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) ReadFromInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet6> sa6) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (len(buf) == 0) {
-            return (0, default);
-        }
-        if (len(buf) > maxRW) {
-            buf = buf[..(int)(maxRW)];
-        }
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
+    if (len(buf) == 0) {
+        return (0, default);
+    }
+    if (len(buf) > maxRW) {
+        buf = buf[..(int)(maxRW)];
+    }
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+    defer(Ꮡfd.readUnlock, ref ᒐ);
 
-        Ꮡfd.pin('r', Ꮡ(buf, 0));
+    Ꮡfd.pin('r', Ꮡ(buf, 0));
 
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var bufʗ1 = buf;
-        var rsaʗ1 = rsa;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFromInet6.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            ref var flags = ref heap(new uint32(), out var Ꮡflags);
-            var evalᴛ1 = newWsaBuf(bufʗ1);
-            errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        if (err != nil) {
-            return (n, err);
-        }
-        rawToSockaddrInet6(rsa.Ꮡname, ref (sa6).DerefOrNull());
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var bufʗ1 = buf;
+    var rsaʗ1 = rsa;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadFromInet6.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        ref var flags = ref heap(new uint32(), out var Ꮡflags);
+        var evalᴛ1 = newWsaBuf(bufʗ1);
+        errΔ2 = Δsyscall.WSARecvFrom(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, Ꮡflags, rsaʗ1.Ꮡname, rsaʗ1.Ꮡnamelen, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    if (err != nil) {
         return (n, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    rawToSockaddrInet6(rsa.Ꮡname, ref (sa6).DerefOrNull());
+    return (n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Write implements io.Writer.
-internal static (nint, error) Write⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Write⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (fd.kind == kindFile) {
-            var err = Ꮡfd.readWriteLock(); if (err != nil) {
-                return (0, err);
-            }
-            ᒐd1 = true;
-        } else {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
-            ᒐd2 = true;
+    if (fd.kind == kindFile) {
+        var err = Ꮡfd.readWriteLock(); if (err != nil) {
+            return (0, err);
         }
+        /* defer fd.readWriteUnlock() */ ᒐd1 = true;
+    } else {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
+        }
+        /* defer fd.writeUnlock() */ ᒐd2 = true;
+    }
 
-        if (len(buf) > 0) {
-            Ꮡfd.pin('w', Ꮡ(buf, 0));
+    if (len(buf) > 0) {
+        Ꮡfd.pin('w', Ꮡ(buf, 0));
+    }
+    nint ntotal = default;
+    for (;;) {
+        nint max = len(buf);
+        if (max - ntotal > maxRW) {
+            max = ntotal + (nint)maxRW;
         }
-        nint ntotal = default;
-        for (;;) {
-            nint max = len(buf);
-            if (max - ntotal > maxRW) {
-                max = ntotal + (nint)maxRW;
+        var b = buf.slice(ntotal, max);
+        nint n = default;
+        error err = default;
+        switch (fd.kind) {
+        case var ᴛ when ᴛ == kindConsole: {
+            (n, err) = fd.writeConsole(b);
+            break;
+        }
+        case var ᴛ when ᴛ == kindPipe || ᴛ == kindFile: {
+            var bʗ1 = b;
+            (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Write.func1")] (ж<operation> o) => {
+                ref var qty = ref heap(new uint32(), out var Ꮡqty);
+                error errΔ3 = default;
+                var evalᴛ1 = Ꮡfd.Value.overlapped(o);
+                errΔ3 = Δsyscall.WriteFile(Ꮡfd.Value.Sysfd, bʗ1, Ꮡqty, evalᴛ1);
+                return (Ꮡqty.Value, errΔ3);
+            });
+            fd.addOffset(n);
+            break;
+        }
+        case var ᴛ when ᴛ == kindNet: {
+            if (race.Enabled) {
+                race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
             }
-            var b = buf.slice(ntotal, max);
-            nint n = default;
-            error err = default;
-            switch (fd.kind) {
-            case var ᴛ when ᴛ == kindConsole: {
-                (n, err) = fd.writeConsole(b);
-                break;
-            }
-            case var ᴛ when ᴛ == kindPipe || ᴛ == kindFile: {
-                var bʗ1 = b;
-                (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Write.func1")] (ж<operation> o) => {
-                    ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                    error errΔ3 = default;
-                    var evalᴛ1 = Ꮡfd.Value.overlapped(o);
-                    errΔ3 = Δsyscall.WriteFile(Ꮡfd.Value.Sysfd, bʗ1, Ꮡqty, evalᴛ1);
-                    return (Ꮡqty.Value, errΔ3);
-                });
-                fd.addOffset(n);
-                break;
-            }
-            case var ᴛ when ᴛ == kindNet: {
-                if (race.Enabled) {
-                    race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
-                }
-                var bʗ2 = b;
-                (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Write.func2")] (ж<operation> o) => {
-                    ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                    error errΔ4 = default;
-                    var evalᴛ2 = newWsaBuf(bʗ2);
-                    errΔ4 = Δsyscall.WSASend(Ꮡfd.Value.Sysfd, evalᴛ2, 1, Ꮡqty, 0, o.Ꮡo, nil);
-                    return (Ꮡqty.Value, errΔ4);
-                });
-                break;
-            }}
-            ntotal += n;
-            if (ntotal == len(buf) || err != nil) {
-                return (ntotal, err);
-            }
-            if (n == 0) {
-                return (ntotal, io.ErrUnexpectedEOF);
-            }
+            var bʗ2 = b;
+            (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Write.func2")] (ж<operation> o) => {
+                ref var qty = ref heap(new uint32(), out var Ꮡqty);
+                error errΔ4 = default;
+                var evalᴛ2 = newWsaBuf(bʗ2);
+                errΔ4 = Δsyscall.WSASend(Ꮡfd.Value.Sysfd, evalᴛ2, 1, Ꮡqty, 0, o.Ꮡo, nil);
+                return (Ꮡqty.Value, errΔ4);
+            });
+            break;
+        }}
+        ntotal += n;
+        if (ntotal == len(buf) || err != nil) {
+            return (ntotal, err);
+        }
+        if (n == 0) {
+            return (ntotal, io.ErrUnexpectedEOF);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd2) Ꮡfd.writeUnlock(); if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡfd.writeUnlock(); if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); } }
 
 // writeConsole writes len(b) bytes to the console File.
 // It returns the number of bytes written and an error, if any.
@@ -1038,255 +999,227 @@ internal static (nint, error) writeConsole⁔(/*this*/ ref FD fd, slice<byte> b)
 }
 
 // Pwrite emulates the Unix pwrite system call.
-internal static (nint, error) Pwrite⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, int64 off) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Pwrite⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, int64 off) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (fd.kind == kindPipe) {
-            // Pwrite does not work with pipes
-            return (0, Δsyscall.ESPIPE);
-        }
+    if (fd.kind == kindPipe) {
+        // Pwrite does not work with pipes
+        return (0, Δsyscall.ESPIPE);
+    }
 
-        {
-            var err = Ꮡfd.readWriteLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        defer(Ꮡfd.readWriteUnlock, ref ᒐ);
-
-        if (len(buf) > 0) {
-            Ꮡfd.pin('w', Ꮡ(buf, 0));
-        }
-
-        if (fd.isBlocking) {
-            var (curoffset, err) = Δsyscall.Seek(fd.Sysfd, 0, io.SeekCurrent);
-            if (err != nil) {
-                return (0, err);
-            }
-            defer(Δsyscall.Seek, Ꮡfd.Value.Sysfd, curoffset, (nint)(io.SeekStart), ref ᒐ);
-            defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
-        } else {
-            // Overlapped handles don't have the file pointer updated
-            // when performing I/O operations, so there is no need to
-            // call Seek to reset the file pointer.
-            // Also, some overlapped file handles don't support seeking.
-            // See https://go.dev/issues/74951.
-            var curoffset = fd.offset;
-            defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
-        }
-
-        nint ntotal = default;
-        for (;;) {
-            nint max = len(buf);
-            if (max - ntotal > maxRW) {
-                max = ntotal + (nint)maxRW;
-            }
-            fd.setOffset(off + (int64)ntotal);
-            var bufʗ1 = buf;
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Pwrite.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                errΔ1 = Δsyscall.WriteFile(Ꮡfd.Value.Sysfd, bufʗ1.slice(ntotal, max), Ꮡqty, o.Ꮡo);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            if (n > 0) {
-                ntotal += n;
-            }
-            if (ntotal == len(buf) || err != nil) {
-                return (ntotal, err);
-            }
-            if (n == 0) {
-                return (ntotal, io.ErrUnexpectedEOF);
-            }
+    {
+        var err = Ꮡfd.readWriteLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡfd.readWriteUnlock, ref ᒐ);
+
+    if (len(buf) > 0) {
+        Ꮡfd.pin('w', Ꮡ(buf, 0));
+    }
+
+    if (fd.isBlocking) {
+        var (curoffset, err) = Δsyscall.Seek(fd.Sysfd, 0, io.SeekCurrent);
+        if (err != nil) {
+            return (0, err);
+        }
+        defer(Δsyscall.Seek, Ꮡfd.Value.Sysfd, curoffset, (nint)(io.SeekStart), ref ᒐ);
+        defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
+    } else {
+        // Overlapped handles don't have the file pointer updated
+        // when performing I/O operations, so there is no need to
+        // call Seek to reset the file pointer.
+        // Also, some overlapped file handles don't support seeking.
+        // See https://go.dev/issues/74951.
+        var curoffset = fd.offset;
+        defer(Ꮡfd.setOffset, curoffset, ref ᒐ);
+    }
+
+    nint ntotal = default;
+    for (;;) {
+        nint max = len(buf);
+        if (max - ntotal > maxRW) {
+            max = ntotal + (nint)maxRW;
+        }
+        fd.setOffset(off + (int64)ntotal);
+        var bufʗ1 = buf;
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Pwrite.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            errΔ1 = Δsyscall.WriteFile(Ꮡfd.Value.Sysfd, bufʗ1.slice(ntotal, max), Ꮡqty, o.Ꮡo);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        if (n > 0) {
+            ntotal += n;
+        }
+        if (ntotal == len(buf) || err != nil) {
+            return (ntotal, err);
+        }
+        if (n == 0) {
+            return (ntotal, io.ErrUnexpectedEOF);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Writev emulates the Unix writev system call.
-internal static (int64, error) Writev⁔(/*this*/ ж<FD> Ꮡfd, ж<slice<slice<byte>>> Ꮡbuf) {
-    GoFrame ᒐ = default;
-    try {
-        ref var buf = ref Ꮡbuf.DerefOrNull();
+internal static (int64, error) Writev⁔(/*this*/ ж<FD> Ꮡfd, ж<slice<slice<byte>>> Ꮡbuf) { GoFrame ᒐ = default; try {
+    ref var buf = ref Ꮡbuf.DerefOrNull();
 
-        if (len(buf) == 0) {
-            return (0, default);
-        }
-        var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
-            return (0, errΔ1);
-        }
-        defer(Ꮡfd.writeUnlock, ref ᒐ);
-        if (race.Enabled) {
-            race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
-        }
-        var bufs = newWSABufs(ref (Ꮡbuf).DerefOrNull());
-        defer(freeWSABufs, bufs, ref ᒐ);
-        var bufsʗ1 = bufs;
-        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Writev.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            errΔ2 = Δsyscall.WSASend(Ꮡfd.Value.Sysfd, Ꮡ((bufsʗ1.ValueSlot), 0), (uint32)len(bufsʗ1.ValueSlot), Ꮡqty, 0, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        TestHookDidWritev(n);
-        consume(ref (Ꮡbuf).DerefOrNull(), (int64)n);
-        return ((int64)n, err);
+    if (len(buf) == 0) {
+        return (0, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+    defer(Ꮡfd.writeUnlock, ref ᒐ);
+    if (race.Enabled) {
+        race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(ᏑioSync));
+    }
+    var bufs = newWSABufs(ref (Ꮡbuf).DerefOrNull());
+    defer(freeWSABufs, bufs, ref ᒐ);
+    var bufsʗ1 = bufs;
+    var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Writev.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        errΔ2 = Δsyscall.WSASend(Ꮡfd.Value.Sysfd, Ꮡ((bufsʗ1.ValueSlot), 0), (uint32)len(bufsʗ1.ValueSlot), Ꮡqty, 0, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    TestHookDidWritev(n);
+    consume(ref (Ꮡbuf).DerefOrNull(), (int64)n);
+    return ((int64)n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // WriteTo wraps the sendto network call.
-internal static (nint, error) WriteTo⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, Δsyscall.Sockaddr sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
+internal static (nint, error) WriteTo⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, Δsyscall.Sockaddr sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
-        ᒐd1 = true;
-
-        if (len(buf) == 0) {
-            // handle zero-byte payload
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteTo.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                errΔ1 = Δsyscall.WSASendto(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            return (n, err);
-        }
-
-        Ꮡfd.pin('w', Ꮡ(buf, 0));
-
-        nint ntotal = 0;
-        while (len(buf) > 0) {
-            ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
-            if (len(b) > maxRW) {
-                b = b[..(int)(maxRW)];
-            }
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteTo.func2")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
-                errΔ1 = Δsyscall.WSASendto(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            ntotal += (nint)n;
-            if (err != nil) {
-                return (ntotal, err);
-            }
-            buf = buf.slice(n);
-        }
-        return (ntotal, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+
+    if (len(buf) == 0) {
+        // handle zero-byte payload
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteTo.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            errΔ1 = Δsyscall.WSASendto(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        return (n, err);
+    }
+
+    Ꮡfd.pin('w', Ꮡ(buf, 0));
+
+    nint ntotal = 0;
+    while (len(buf) > 0) {
+        ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
+        if (len(b) > maxRW) {
+            b = b[..(int)(maxRW)];
+        }
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteTo.func2")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
+            errΔ1 = Δsyscall.WSASendto(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        ntotal += (nint)n;
+        if (err != nil) {
+            return (ntotal, err);
+        }
+        buf = buf.slice(n);
+    }
+    return (ntotal, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteToInet4 is WriteTo, specialized for syscall.SockaddrInet4.
-internal static (nint, error) WriteToInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet4> sa4) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
+internal static (nint, error) WriteToInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet4> sa4) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
-        ᒐd1 = true;
-
-        if (len(buf) == 0) {
-            // handle zero-byte payload
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet4.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                errΔ1 = windows.WSASendtoInet4(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa4, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            return (n, err);
-        }
-
-        Ꮡfd.pin('w', Ꮡ(buf, 0));
-
-        nint ntotal = 0;
-        while (len(buf) > 0) {
-            ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
-            if (len(b) > maxRW) {
-                b = b[..(int)(maxRW)];
-            }
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet4.func2")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
-                errΔ1 = windows.WSASendtoInet4(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa4, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            ntotal += (nint)n;
-            if (err != nil) {
-                return (ntotal, err);
-            }
-            buf = buf.slice(n);
-        }
-        return (ntotal, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+
+    if (len(buf) == 0) {
+        // handle zero-byte payload
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet4.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            errΔ1 = windows.WSASendtoInet4(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa4, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        return (n, err);
+    }
+
+    Ꮡfd.pin('w', Ꮡ(buf, 0));
+
+    nint ntotal = 0;
+    while (len(buf) > 0) {
+        ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
+        if (len(b) > maxRW) {
+            b = b[..(int)(maxRW)];
+        }
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet4.func2")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
+            errΔ1 = windows.WSASendtoInet4(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa4, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        ntotal += (nint)n;
+        if (err != nil) {
+            return (ntotal, err);
+        }
+        buf = buf.slice(n);
+    }
+    return (ntotal, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteToInet6 is WriteTo, specialized for syscall.SockaddrInet6.
-internal static (nint, error) WriteToInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet6> sa6) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
+internal static (nint, error) WriteToInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf, ж<Δsyscall.SockaddrInet6> sa6) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
-        ᒐd1 = true;
-
-        if (len(buf) == 0) {
-            // handle zero-byte payload
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet6.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                errΔ1 = windows.WSASendtoInet6(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa6, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            return (n, err);
-        }
-
-        Ꮡfd.pin('w', Ꮡ(buf, 0));
-
-        nint ntotal = 0;
-        while (len(buf) > 0) {
-            ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
-            if (len(b) > maxRW) {
-                b = b[..(int)(maxRW)];
-            }
-            var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet6.func2")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
-                errΔ1 = windows.WSASendtoInet6(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa6, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            ntotal += (nint)n;
-            if (err != nil) {
-                return (ntotal, err);
-            }
-            buf = buf.slice(n);
-        }
-        return (ntotal, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+
+    if (len(buf) == 0) {
+        // handle zero-byte payload
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet6.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            errΔ1 = windows.WSASendtoInet6(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, 0, sa6, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        return (n, err);
+    }
+
+    Ꮡfd.pin('w', Ꮡ(buf, 0));
+
+    nint ntotal = 0;
+    while (len(buf) > 0) {
+        ref var b = ref heap<slice<byte>>(buf, out var Ꮡb);
+        if (len(b) > maxRW) {
+            b = b[..(int)(maxRW)];
+        }
+        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteToInet6.func2")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            var evalᴛ1 = newWsaBuf(Ꮡb.ValueSlot);
+            errΔ1 = windows.WSASendtoInet6(Ꮡfd.Value.Sysfd, evalᴛ1, 1, Ꮡqty, 0, sa6, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        ntotal += (nint)n;
+        if (err != nil) {
+            return (ntotal, err);
+        }
+        buf = buf.slice(n);
+    }
+    return (ntotal, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // Call ConnectEx. This doesn't need any locking, since it is only
 // called when the descriptor is first created. This is here rather
@@ -1329,257 +1262,209 @@ internal static (@string, error) acceptOne⁔(/*this*/ ж<FD> Ꮡfd, Δsyscall.H
 
 // Accept handles accepting a socket. The sysSocket parameter is used
 // to allocate the net socket.
-internal static (Δsyscall.Handle, slice<Δsyscall.RawSockaddrAny>, uint32, @string, error) Accept⁔(/*this*/ ж<FD> Ꮡfd, Func<(Δsyscall.Handle, error)> sysSocket) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (Δsyscall.InvalidHandle, default, 0, "", err);
-            }
-        }
-        ᒐd1 = true;
-
-        array<Δsyscall.RawSockaddrAny> rawsa = new(2, () => new());
-        for (;;) {
-            var (s, err) = sysSocket();
-            if (err != nil) {
-                return (Δsyscall.InvalidHandle, default, 0, "", err);
-            }
-
-            (var errcall, err) = Ꮡfd.acceptOne(s, rawsa[..]);
-            if (err == nil) {
-                return (s, rawsa[..], (uint32)/* unsafe.Sizeof(rawsa[0]) */ (uintptr)116, "", default);
-            }
-
-            // Sometimes we see WSAECONNRESET and ERROR_NETNAME_DELETED is
-            // returned here. These happen if connection reset is received
-            // before AcceptEx could complete. These errors relate to new
-            // connection, not to AcceptEx, so ignore broken connection and
-            // try AcceptEx again for more connections.
-            var (errno, ok) = err._<Δsyscall.Errno>(ᐧ);
-            if (!ok) {
-                return (Δsyscall.InvalidHandle, default, 0, errcall, err);
-            }
-            switch (errno) {
-            case var ᴛ when ᴛ == Δsyscall.ERROR_NETNAME_DELETED || ᴛ == Δsyscall.WSAECONNRESET: {
-                // ignore these and try again
-                break;
-            }
-            default: {
-                return (Δsyscall.InvalidHandle, default, 0, errcall, err);
-            }}
+internal static (Δsyscall.Handle, slice<Δsyscall.RawSockaddrAny>, uint32, @string, error) Accept⁔(/*this*/ ж<FD> Ꮡfd, Func<(Δsyscall.Handle, error)> sysSocket) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (Δsyscall.InvalidHandle, default, 0, "", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+
+    array<Δsyscall.RawSockaddrAny> rawsa = new(2, () => new());
+    for (;;) {
+        var (s, err) = sysSocket();
+        if (err != nil) {
+            return (Δsyscall.InvalidHandle, default, 0, "", err);
+        }
+
+        (var errcall, err) = Ꮡfd.acceptOne(s, rawsa[..]);
+        if (err == nil) {
+            return (s, rawsa[..], (uint32)/* unsafe.Sizeof(rawsa[0]) */ (uintptr)116, "", default);
+        }
+
+        // Sometimes we see WSAECONNRESET and ERROR_NETNAME_DELETED is
+        // returned here. These happen if connection reset is received
+        // before AcceptEx could complete. These errors relate to new
+        // connection, not to AcceptEx, so ignore broken connection and
+        // try AcceptEx again for more connections.
+        var (errno, ok) = err._<Δsyscall.Errno>(ᐧ);
+        if (!ok) {
+            return (Δsyscall.InvalidHandle, default, 0, errcall, err);
+        }
+        switch (errno) {
+        case var ᴛ when ᴛ == Δsyscall.ERROR_NETNAME_DELETED || ᴛ == Δsyscall.WSAECONNRESET: {
+            // ignore these and try again
+            break;
+        }
+        default: {
+            return (Δsyscall.InvalidHandle, default, 0, errcall, err);
+        }}
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // Seek wraps syscall.Seek.
-internal static (int64, error) Seek⁔(/*this*/ ж<FD> Ꮡfd, int64 offset, nint whence) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (int64, error) Seek⁔(/*this*/ ж<FD> Ꮡfd, int64 offset, nint whence) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        if (fd.kind == kindPipe) {
-            return (0, Δsyscall.ESPIPE);
-        }
-        var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
-            return (0, errΔ1);
-        }
-        ᒐd1 = true;
-
-        if (!fd.isBlocking) {
-            // Windows doesn't use the file pointer for overlapped file handles,
-            // there is no point on calling syscall.Seek.
-            int64 newOffset = default;
-            switch (whence) {
-            case var ᴛ when ᴛ == io.SeekStart: {
-                newOffset = offset;
-                break;
-            }
-            case var ᴛ when ᴛ == io.SeekCurrent: {
-                newOffset = fd.offset + offset;
-                break;
-            }
-            case var ᴛ when ᴛ == io.SeekEnd: {
-                ref var size = ref heap(new int64(), out var Ꮡsize);
-                var errΔ3 = windows.GetFileSizeEx(fd.Sysfd, Ꮡsize); if (errΔ3 != nil) {
-                    return (0, errΔ3);
-                }
-                newOffset = size + offset;
-                break;
-            }
-            default: {
-                return (0, windows.ERROR_INVALID_PARAMETER);
-            }}
-            if (newOffset < 0) {
-                return (0, windows.ERROR_NEGATIVE_SEEK);
-            }
-            fd.setOffset(newOffset);
-            return (newOffset, default);
-        }
-        var (n, err) = Δsyscall.Seek(fd.Sysfd, offset, whence);
-        fd.setOffset(n);
-        return (n, err);
+    if (fd.kind == kindPipe) {
+        return (0, Δsyscall.ESPIPE);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); }
-}
+    var errΔ1 = Ꮡfd.readWriteLock(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+    /* defer fd.readWriteUnlock() */ ᒐd1 = true;
+
+    if (!fd.isBlocking) {
+        // Windows doesn't use the file pointer for overlapped file handles,
+        // there is no point on calling syscall.Seek.
+        int64 newOffset = default;
+        switch (whence) {
+        case var ᴛ when ᴛ == io.SeekStart: {
+            newOffset = offset;
+            break;
+        }
+        case var ᴛ when ᴛ == io.SeekCurrent: {
+            newOffset = fd.offset + offset;
+            break;
+        }
+        case var ᴛ when ᴛ == io.SeekEnd: {
+            ref var size = ref heap(new int64(), out var Ꮡsize);
+            var errΔ3 = windows.GetFileSizeEx(fd.Sysfd, Ꮡsize); if (errΔ3 != nil) {
+                return (0, errΔ3);
+            }
+            newOffset = size + offset;
+            break;
+        }
+        default: {
+            return (0, windows.ERROR_INVALID_PARAMETER);
+        }}
+        if (newOffset < 0) {
+            return (0, windows.ERROR_NEGATIVE_SEEK);
+        }
+        fd.setOffset(newOffset);
+        return (newOffset, default);
+    }
+    var (n, err) = Δsyscall.Seek(fd.Sysfd, offset, whence);
+    fd.setOffset(n);
+    return (n, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readWriteUnlock(); ᒐ.Run(); } }
 
 // Fchmod updates syscall.ByHandleFileInformation.Fileattributes when needed.
-internal static error Fchmod⁔(/*this*/ ж<FD> Ꮡfd, uint32 mode) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error Fchmod⁔(/*this*/ ж<FD> Ꮡfd, uint32 mode) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.incref(); if (err != nil) {
-                return err;
-            }
+    {
+        var err = Ꮡfd.incref(); if (err != nil) {
+            return err;
         }
-        ᒐd1 = true;
-
-        ref var d = ref heap(new Δsyscall.ByHandleFileInformation(), out var Ꮡd);
-        {
-            var err = Δsyscall.GetFileInformationByHandle(fd.Sysfd, Ꮡd); if (err != nil) {
-                return err;
-            }
-        }
-        var attrs = d.FileAttributes;
-        if ((mode & (uint32)Δsyscall.S_IWRITE) != 0) {
-            attrs &= unchecked((uint32)~(uint32)(Δsyscall.FILE_ATTRIBUTE_READONLY));
-        } else {
-            attrs |= (uint32)(Δsyscall.FILE_ATTRIBUTE_READONLY);
-        }
-        if (attrs == d.FileAttributes) {
-            return default;
-        }
-
-        ref var du = ref heap(new windows.FILE_BASIC_INFO(), out var Ꮡdu);
-        du.FileAttributes = attrs;
-        return windows.SetFileInformationByHandle(fd.Sysfd, windows.FileBasicInfo, @unsafe.Pointer.FromPinnedBox(Ꮡdu), (uint32)/* unsafe.Sizeof(du) */ (uintptr)40);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+
+    ref var d = ref heap(new Δsyscall.ByHandleFileInformation(), out var Ꮡd);
+    {
+        var err = Δsyscall.GetFileInformationByHandle(fd.Sysfd, Ꮡd); if (err != nil) {
+            return err;
+        }
+    }
+    var attrs = d.FileAttributes;
+    if ((mode & (uint32)Δsyscall.S_IWRITE) != 0) {
+        attrs &= unchecked((uint32)~(uint32)(Δsyscall.FILE_ATTRIBUTE_READONLY));
+    } else {
+        attrs |= (uint32)(Δsyscall.FILE_ATTRIBUTE_READONLY);
+    }
+    if (attrs == d.FileAttributes) {
+        return default;
+    }
+
+    ref var du = ref heap(new windows.FILE_BASIC_INFO(), out var Ꮡdu);
+    du.FileAttributes = attrs;
+    return windows.SetFileInformationByHandle(fd.Sysfd, windows.FileBasicInfo, @unsafe.Pointer.FromPinnedBox(Ꮡdu), (uint32)/* unsafe.Sizeof(du) */ (uintptr)40);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // Fchdir wraps syscall.Fchdir.
-internal static error Fchdir⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error Fchdir⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.Fchdir(fd.Sysfd);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.Fchdir(fd.Sysfd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // GetFileType wraps syscall.GetFileType.
-internal static (uint32, error) GetFileType⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (uint32, error) GetFileType⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return (0, err);
-        }
-        ᒐd1 = true;
-        return Δsyscall.GetFileType(fd.Sysfd);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return (0, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.GetFileType(fd.Sysfd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // GetFileInformationByHandle wraps GetFileInformationByHandle.
-internal static error GetFileInformationByHandle⁔(/*this*/ ж<FD> Ꮡfd, ж<Δsyscall.ByHandleFileInformation> data) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error GetFileInformationByHandle⁔(/*this*/ ж<FD> Ꮡfd, ж<Δsyscall.ByHandleFileInformation> data) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.GetFileInformationByHandle(fd.Sysfd, data);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.GetFileInformationByHandle(fd.Sysfd, data);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // RawRead invokes the user-defined function f for a read operation.
-internal static error RawRead⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error RawRead⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return err;
-            }
-        }
-        ᒐd1 = true;
-        for (;;) {
-            if (f((uintptr)fd.Sysfd)) {
-                return default;
-            }
-
-            // Use a zero-byte read as a way to get notified when this
-            // socket is readable. h/t https://stackoverflow.com/a/42019668/332798
-            var (_, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).RawRead.func1")] (ж<operation> o) => {
-                ref var qty = ref heap(new uint32(), out var Ꮡqty);
-                error errΔ1 = default;
-                ref var flags = ref heap(new uint32(), out var Ꮡflags);
-                if (!Ꮡfd.Value.IsStream) {
-                    flags |= (uint32)(windows.MSG_PEEK);
-                }
-                errΔ1 = Δsyscall.WSARecv(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, Ꮡflags, o.Ꮡo, nil);
-                return (Ꮡqty.Value, errΔ1);
-            });
-            if (AreEqual(err, windows.WSAEMSGSIZE)) {
-                // expected with a 0-byte peek, ignore.
-            } else if (err != nil) {
-                return err;
-            }
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
-
-// RawWrite invokes the user-defined function f for a write operation.
-internal static error RawWrite⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
-
-        var err = Ꮡfd.writeLock(); if (err != nil) {
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
             return err;
         }
-        ᒐd1 = true;
-
+    }
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    for (;;) {
         if (f((uintptr)fd.Sysfd)) {
             return default;
         }
 
-        // TODO(tmm1): find a way to detect socket writability
-        return Δsyscall.EWINDOWS;
+        // Use a zero-byte read as a way to get notified when this
+        // socket is readable. h/t https://stackoverflow.com/a/42019668/332798
+        var (_, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).RawRead.func1")] (ж<operation> o) => {
+            ref var qty = ref heap(new uint32(), out var Ꮡqty);
+            error errΔ1 = default;
+            ref var flags = ref heap(new uint32(), out var Ꮡflags);
+            if (!Ꮡfd.Value.IsStream) {
+                flags |= (uint32)(windows.MSG_PEEK);
+            }
+            errΔ1 = Δsyscall.WSARecv(Ꮡfd.Value.Sysfd, Ꮡ(new Δsyscall.WSABuf()), 1, Ꮡqty, Ꮡflags, o.Ꮡo, nil);
+            return (Ꮡqty.Value, errΔ1);
+        });
+        if (AreEqual(err, windows.WSAEMSGSIZE)) {
+            // expected with a 0-byte peek, ignore.
+        } else if (err != nil) {
+            return err;
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
+
+// RawWrite invokes the user-defined function f for a write operation.
+internal static error RawWrite⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
+
+    var err = Ꮡfd.writeLock(); if (err != nil) {
+        return err;
+    }
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+
+    if (f((uintptr)fd.Sysfd)) {
+        return default;
+    }
+
+    // TODO(tmm1): find a way to detect socket writability
+    return Δsyscall.EWINDOWS;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // go2cs generated this placeholder — func sockaddrInet4ToRaw is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
@@ -1606,223 +1491,193 @@ internal static (int32, error) sockaddrToRaw(ж<Δsyscall.RawSockaddrAny> rsa, �
 }
 
 // ReadMsg wraps the WSARecvMsg network call.
-internal static (nint, nint, nint, Δsyscall.Sockaddr, error) ReadMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, Δsyscall.Sockaddr, error) ReadMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, 0, 0, default, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
-
-        if (len(p) > maxRW) {
-            p = p[..(int)(maxRW)];
-        }
-
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var msg = newWSAMsg(p, oob, flags, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsg.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        Δsyscall.Sockaddr sa = default;
-        if (err == nil) {
-            (sa, err) = msg.Name.Sockaddr();
-        }
-        return (n, (nint)msg.Control.Len, (nint)msg.Flags, sa, err);
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, 0, 0, default, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡfd.readUnlock, ref ᒐ);
+
+    if (len(p) > maxRW) {
+        p = p[..(int)(maxRW)];
+    }
+
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var msg = newWSAMsg(p, oob, flags, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsg.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    Δsyscall.Sockaddr sa = default;
+    if (err == nil) {
+        (sa, err) = msg.Name.Sockaddr();
+    }
+    return (n, (nint)msg.Control.Len, (nint)msg.Flags, sa, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ReadMsgInet4 is ReadMsg, but specialized to return a syscall.SockaddrInet4.
-internal static (nint, nint, nint, error) ReadMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet4> sa4) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, error) ReadMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet4> sa4) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, 0, 0, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
-
-        if (len(p) > maxRW) {
-            p = p[..(int)(maxRW)];
-        }
-
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var msg = newWSAMsg(p, oob, flags, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsgInet4.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        if (err == nil) {
-            rawToSockaddrInet4(msg.Name, ref (sa4).DerefOrNull());
-        }
-        return (n, (nint)msg.Control.Len, (nint)msg.Flags, err);
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, 0, 0, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡfd.readUnlock, ref ᒐ);
+
+    if (len(p) > maxRW) {
+        p = p[..(int)(maxRW)];
+    }
+
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var msg = newWSAMsg(p, oob, flags, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsgInet4.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    if (err == nil) {
+        rawToSockaddrInet4(msg.Name, ref (sa4).DerefOrNull());
+    }
+    return (n, (nint)msg.Control.Len, (nint)msg.Flags, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ReadMsgInet6 is ReadMsg, but specialized to return a syscall.SockaddrInet6.
-internal static (nint, nint, nint, error) ReadMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet6> sa6) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, error) ReadMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet6> sa6) { GoFrame ᒐ = default; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
-            return (0, 0, 0, errΔ1);
-        }
-        defer(Ꮡfd.readUnlock, ref ᒐ);
-
-        if (len(p) > maxRW) {
-            p = p[..(int)(maxRW)];
-        }
-
-        var rsa = newWSARsa();
-        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-        var msg = newWSAMsg(p, oob, flags, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsgInet6.func1")] (ж<operation> o) => {
-            ref var qty = ref heap(new uint32(), out var Ꮡqty);
-            error errΔ2 = default;
-            errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
-            return (Ꮡqty.Value, errΔ2);
-        });
-        err = fd.eofError(n, err);
-        if (err == nil) {
-            rawToSockaddrInet6(msg.Name, ref (sa6).DerefOrNull());
-        }
-        return (n, (nint)msg.Control.Len, (nint)msg.Flags, err);
+    var errΔ1 = Ꮡfd.readLock(); if (errΔ1 != nil) {
+        return (0, 0, 0, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡfd.readUnlock, ref ᒐ);
+
+    if (len(p) > maxRW) {
+        p = p[..(int)(maxRW)];
+    }
+
+    var rsa = newWSARsa();
+    defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+    var msg = newWSAMsg(p, oob, flags, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).ReadMsgInet6.func1")] (ж<operation> o) => {
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
+        error errΔ2 = default;
+        errΔ2 = windows.WSARecvMsg(Ꮡfd.Value.Sysfd, msgʗ1, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
+    });
+    err = fd.eofError(n, err);
+    if (err == nil) {
+        rawToSockaddrInet6(msg.Name, ref (sa6).DerefOrNull());
+    }
+    return (n, (nint)msg.Control.Len, (nint)msg.Flags, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string packetIsTooLargeOnly1gbˢ => ref packetIsTooLargeOnly1gbˢᵇ;
 private static readonly @string packetIsTooLargeOnly1gbˢᵇ = "packet is too large (only 1GB is allowed)"u8;
 
 // WriteMsg wraps the WSASendMsg network call.
-internal static (nint, nint, error) WriteMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, Δsyscall.Sockaddr sa) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(p) > maxRW) {
-            return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
-        }
-
-        var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
-            return (0, 0, errΔ1);
-        }
-        defer(Ꮡfd.writeUnlock, ref ᒐ);
-
-        ж<wsaRsa> rsa = default;
-        if (sa != nil) {
-            rsa = newWSARsa();
-            defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-            error errΔ2 = default;
-            (rsa.namelen, errΔ2) = sockaddrToRaw(rsa.Ꮡname, sa);
-            if (errΔ2 != nil) {
-                return (0, 0, errΔ2);
-            }
-        }
-        var msg = newWSAMsg(p, oob, 0, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsg.func1")] (ж<operation> o) => {
-            uint32 qty = default;
-            error errΔ3 = default;
-            errΔ3 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-            return (qty, errΔ3);
-        });
-        return (n, (nint)msg.Control.Len, err);
+internal static (nint, nint, error) WriteMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, Δsyscall.Sockaddr sa) { GoFrame ᒐ = default; try {
+    if (len(p) > maxRW) {
+        return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
+        return (0, 0, errΔ1);
+    }
+    defer(Ꮡfd.writeUnlock, ref ᒐ);
+
+    ж<wsaRsa> rsa = default;
+    if (sa != nil) {
+        rsa = newWSARsa();
+        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+        error errΔ2 = default;
+        (rsa.namelen, errΔ2) = sockaddrToRaw(rsa.Ꮡname, sa);
+        if (errΔ2 != nil) {
+            return (0, 0, errΔ2);
+        }
+    }
+    var msg = newWSAMsg(p, oob, 0, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsg.func1")] (ж<operation> o) => {
+        uint32 qty = default;
+        error errΔ3 = default;
+        errΔ3 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
+        return (qty, errΔ3);
+    });
+    return (n, (nint)msg.Control.Len, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // WriteMsgInet4 is WriteMsg specialized for syscall.SockaddrInet4.
-internal static (nint, nint, error) WriteMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet4> sa) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(p) > maxRW) {
-            return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
-        }
-
-        var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
-            return (0, 0, errΔ1);
-        }
-        defer(Ꮡfd.writeUnlock, ref ᒐ);
-
-        ж<wsaRsa> rsa = default;
-        if (sa != nil) {
-            rsa = newWSARsa();
-            defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-            rsa.namelen = sockaddrInet4ToRaw(rsa.Ꮡname, ref (sa).DerefOrNull());
-        }
-        var msg = newWSAMsg(p, oob, 0, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet4.func1")] (ж<operation> o) => {
-            uint32 qty = default;
-            error errΔ2 = default;
-            errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-            return (qty, errΔ2);
-        });
-        return (n, (nint)msg.Control.Len, err);
+internal static (nint, nint, error) WriteMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet4> sa) { GoFrame ᒐ = default; try {
+    if (len(p) > maxRW) {
+        return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
+        return (0, 0, errΔ1);
+    }
+    defer(Ꮡfd.writeUnlock, ref ᒐ);
+
+    ж<wsaRsa> rsa = default;
+    if (sa != nil) {
+        rsa = newWSARsa();
+        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+        rsa.namelen = sockaddrInet4ToRaw(rsa.Ꮡname, ref (sa).DerefOrNull());
+    }
+    var msg = newWSAMsg(p, oob, 0, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet4.func1")] (ж<operation> o) => {
+        uint32 qty = default;
+        error errΔ2 = default;
+        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
+        return (qty, errΔ2);
+    });
+    return (n, (nint)msg.Control.Len, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // WriteMsgInet6 is WriteMsg specialized for syscall.SockaddrInet6.
-internal static (nint, nint, error) WriteMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet6> sa) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(p) > maxRW) {
-            return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
-        }
-
-        var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
-            return (0, 0, errΔ1);
-        }
-        defer(Ꮡfd.writeUnlock, ref ᒐ);
-
-        ж<wsaRsa> rsa = default;
-        if (sa != nil) {
-            rsa = newWSARsa();
-            defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
-            rsa.namelen = sockaddrInet6ToRaw(rsa.Ꮡname, ref (sa).DerefOrNull());
-        }
-        var msg = newWSAMsg(p, oob, 0, rsa);
-        defer(freeWSAMsg, msg, ref ᒐ);
-        var msgʗ1 = msg;
-        var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet6.func1")] (ж<operation> o) => {
-            uint32 qty = default;
-            error errΔ2 = default;
-            errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-            return (qty, errΔ2);
-        });
-        return (n, (nint)msg.Control.Len, err);
+internal static (nint, nint, error) WriteMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet6> sa) { GoFrame ᒐ = default; try {
+    if (len(p) > maxRW) {
+        return (0, 0, errors.New(packetIsTooLargeOnly1gbˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = Ꮡfd.writeLock(); if (errΔ1 != nil) {
+        return (0, 0, errΔ1);
+    }
+    defer(Ꮡfd.writeUnlock, ref ᒐ);
+
+    ж<wsaRsa> rsa = default;
+    if (sa != nil) {
+        rsa = newWSARsa();
+        defer(ᏑwsaRsaPool.Put, rsa.OrTypedNil(), ref ᒐ);
+        rsa.namelen = sockaddrInet6ToRaw(rsa.Ꮡname, ref (sa).DerefOrNull());
+    }
+    var msg = newWSAMsg(p, oob, 0, rsa);
+    defer(freeWSAMsg, msg, ref ᒐ);
+    var msgʗ1 = msg;
+    var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet6.func1")] (ж<operation> o) => {
+        uint32 qty = default;
+        error errΔ2 = default;
+        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
+        return (qty, errΔ2);
+    });
+    return (n, (nint)msg.Control.Len, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getCurrentProcessˢ => ref getCurrentProcessˢᵇ;

@@ -100,20 +100,15 @@ internal static (slice<@string>, error) listGroupsFromReader(ref User u, io.Read
     return (groups, default);
 }
 
-internal static (slice<@string>, error) listGroups(ref User u) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(groupFile);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        return listGroupsFromReader(ref u, new os_FileжReader(f));
+internal static (slice<@string>, error) listGroups(ref User u) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(groupFile);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    return listGroupsFromReader(ref u, new os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end user_package

@@ -59,60 +59,53 @@ public static (TypeAndValue, error err) Eval(ж<token.FileSet> fset, ж<Package>
 // functions ignore the context in which an expression is used (e.g., an
 // assignment). Thus, top-level untyped constants will return an
 // untyped type rather than the respective context-specific type.
-public static error /*err*/ CheckExpr(ж<token.FileSet> fset, ж<Package> Ꮡpkg, token.Pos pos, ast.Expr expr, ж<Info> info) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var pkg = ref Ꮡpkg.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+public static error /*err*/ CheckExpr(ж<token.FileSet> fset, ж<Package> Ꮡpkg, token.Pos pos, ast.Expr expr, ж<Info> info) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var pkg = ref Ꮡpkg.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        // determine scope
-        ж<Scope> scope = default;
-        if (Ꮡpkg == nil) {
-            scope = Universe;
-            pos = nopos;
-        } else if (!pos.IsValid()) {
-            scope = pkg.scope;
-        } else {
-            // The package scope extent (position information) may be
-            // incorrect (files spread across a wide range of fset
-            // positions) - ignore it and just consider its children
-            // (file scopes).
-            foreach (var (_, fscope) in range(pkg.scope.children)) {
-                scope = fscope.Innermost(pos); if (scope != nil) {
-                    break;
-                }
-            }
-            if (scope == nil || debug) {
-                var s = scope;
-                while (s != nil && s != pkg.scope) {
-                    s = s.parent;
-                }
-                // s == nil || s == pkg.scope
-                if (s == nil) {
-                    err = fmt.Errorf("no position %s found in package %s"u8, fset.Position(pos), pkg.name); goto ᒐdone;
-                }
+    // determine scope
+    ж<Scope> scope = default;
+    if (Ꮡpkg == nil) {
+        scope = Universe;
+        pos = nopos;
+    } else if (!pos.IsValid()) {
+        scope = pkg.scope;
+    } else {
+        // The package scope extent (position information) may be
+        // incorrect (files spread across a wide range of fset
+        // positions) - ignore it and just consider its children
+        // (file scopes).
+        foreach (var (_, fscope) in range(pkg.scope.children)) {
+            scope = fscope.Innermost(pos); if (scope != nil) {
+                break;
             }
         }
-
-        // initialize checker
-        var check = NewChecker(nil, fset, Ꮡpkg, info);
-        check.scope = scope;
-        check.exprPos = pos;
-        var checkʗ1 = check;
-        defer(checkʗ1.handleBailout, Ꮡerr, ref ᒐ, recovers: true);
-
-        // evaluate node
-        ref var x = ref heap(new operand(), out var Ꮡx);
-        check.rawExpr(nil, Ꮡx, expr, default, true); // allow generic expressions
-        check.processDelayed(0);                     // incl. all functions
-        check.recordUntyped();
-
-        err = default;
+        if (scope == nil || debug) {
+            var s = scope;
+            while (s != nil && s != pkg.scope) {
+                s = s.parent;
+            }
+            // s == nil || s == pkg.scope
+            if (s == nil) {
+                err = fmt.Errorf("no position %s found in package %s"u8, fset.Position(pos), pkg.name); goto ᒐdone;
+            }
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+
+    // initialize checker
+    var check = NewChecker(nil, fset, Ꮡpkg, info);
+    check.scope = scope;
+    check.exprPos = pos;
+    var checkʗ1 = check;
+    defer(checkʗ1.handleBailout, Ꮡerr, ref ᒐ, recovers: true);
+
+    // evaluate node
+    ref var x = ref heap(new operand(), out var Ꮡx);
+    check.rawExpr(nil, Ꮡx, expr, default, true); // allow generic expressions
+    check.processDelayed(0);                     // incl. all functions
+    check.recordUntyped();
+
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 } // end types_package

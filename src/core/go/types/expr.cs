@@ -1057,42 +1057,37 @@ private static readonly @string exprSˢᵇ = "-- expr %s"u8;
 // If hint != nil, it is the type of a composite literal element.
 // If allowGeneric is set, the operand type may be an uninstantiated
 // parameterized type or function value.
-internal static exprKind rawExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e, Type hint, bool allowGeneric) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static exprKind rawExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e, Type hint, bool allowGeneric) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        if (check.conf._Trace) {
-            var evalᴛ1 = e.Pos();
-            Ꮡcheck.trace(evalᴛ1, exprSˢ, e);
-            check.indent++;
-            defer([GoFunc("(*Checker).rawExpr.func1")] () => {
-                Ꮡcheck.Value.indent--;
-                var evalᴛ2 = e.Pos();
-                Ꮡcheck.trace(evalᴛ2, "=> %s", x.OrTypedNil());
-            }, ref ᒐ);
-        }
-
-        exprKind kind = Ꮡcheck.exprInternal(T, x, e, hint);
-
-        if (!allowGeneric) {
-            Ꮡcheck.nonGeneric(T, x);
-        }
-
-        // Here, x is a value, meaning it has a type. If that type is pending, then we have
-        // a cycle. As an example:
-        //
-        //  type T [unsafe.Sizeof(T{})]int
-        //
-        // has a cycle T->T which is deemed valid (by decl.go), but which is in fact invalid.
-        Ꮡcheck.pendingType(x);
-        check.record(x);
-
-        return kind;
+    if (check.conf._Trace) {
+        var evalᴛ1 = e.Pos();
+        Ꮡcheck.trace(evalᴛ1, exprSˢ, e);
+        check.indent++;
+        defer([GoFunc("(*Checker).rawExpr.func1")] () => {
+            Ꮡcheck.Value.indent--;
+            var evalᴛ2 = e.Pos();
+            Ꮡcheck.trace(evalᴛ2, "=> %s", x.OrTypedNil());
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    exprKind kind = Ꮡcheck.exprInternal(T, x, e, hint);
+
+    if (!allowGeneric) {
+        Ꮡcheck.nonGeneric(T, x);
+    }
+
+    // Here, x is a value, meaning it has a type. If that type is pending, then we have
+    // a cycle. As an example:
+    //
+    //  type T [unsafe.Sizeof(T{})]int
+    //
+    // has a cycle T->T which is deemed valid (by decl.go), but which is in fact invalid.
+    Ꮡcheck.pendingType(x);
+    check.record(x);
+
+    return kind;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string typeˢ => ref typeˢᵇ;

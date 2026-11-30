@@ -48,41 +48,35 @@ partial struct muxEntry {
 }
 
 // Formerly ServeMux.Handle.
-internal static void handle⁔(/*this*/ ж<serveMux121> Ꮡmux, @string pattern, Handler handler) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var mux = ref Ꮡmux.DerefOrNull();
+internal static void handle⁔(/*this*/ ж<serveMux121> Ꮡmux, @string pattern, Handler handler) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var mux = ref Ꮡmux.DerefOrNull();
 
-        Ꮡmux.Ꮡmu.Lock();
-        ᒐd1 = true;
+    Ꮡmux.Ꮡmu.Lock();
+    /* defer mux.mu.Unlock() */ ᒐd1 = true;
 
-        if (pattern == ""u8) {
-            throw panic("http: invalid pattern");
-        }
-        if (handler == nil) {
-            throw panic("http: nil handler");
-        }
-        var (_, exist) = mux.m[pattern, ꟷ]; if (exist) {
-            throw panic("http: multiple registrations for " + pattern);
-        }
-
-        if (mux.m == nil) {
-            mux.m = new map<@string, muxEntry>();
-        }
-        var e = new muxEntry(h: handler, pattern: pattern);
-        mux.m[pattern] = e;
-        if (pattern[len(pattern) - 1] == '/') {
-            mux.es = appendSorted(mux.es, e);
-        }
-
-        if (pattern[0] != '/') {
-            mux.hosts = true;
-        }
+    if (pattern == ""u8) {
+        throw panic("http: invalid pattern");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡmux.Ꮡmu.Unlock(); ᒐ.Run(); }
-}
+    if (handler == nil) {
+        throw panic("http: nil handler");
+    }
+    var (_, exist) = mux.m[pattern, ꟷ]; if (exist) {
+        throw panic("http: multiple registrations for " + pattern);
+    }
+
+    if (mux.m == nil) {
+        mux.m = new map<@string, muxEntry>();
+    }
+    var e = new muxEntry(h: handler, pattern: pattern);
+    mux.m[pattern] = e;
+    if (pattern[len(pattern) - 1] == '/') {
+        mux.es = appendSorted(mux.es, e);
+    }
+
+    if (pattern[0] != '/') {
+        mux.hosts = true;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡmux.Ꮡmu.Unlock(); ᒐ.Run(); } }
 
 internal static slice<muxEntry> appendSorted(slice<muxEntry> es, muxEntry e) {
     nint n = len(es);
@@ -147,31 +141,23 @@ internal static (Handler h, @string pattern) findHandler⁔(/*this*/ ж<serveMux
 
 // handler is the main implementation of findHandler.
 // The path is known to be in canonical form, except for CONNECT methods.
-internal static (Handler h, @string pattern) handler⁔(/*this*/ ж<serveMux121> Ꮡmux, @string host, @string path) {
-    Handler h = default;
-    @string pattern = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var mux = ref Ꮡmux.DerefOrNull();
+internal static (Handler h, @string pattern) handler⁔(/*this*/ ж<serveMux121> Ꮡmux, @string host, @string path) { Handler h = default; @string pattern = default; GoFrame ᒐ = default; try {
+    ref var mux = ref Ꮡmux.DerefOrNull();
 
-        Ꮡmux.Ꮡmu.RLock();
-        defer(Ꮡmux.Ꮡmu.RUnlock, ref ᒐ);
+    Ꮡmux.Ꮡmu.RLock();
+    defer(Ꮡmux.Ꮡmu.RUnlock, ref ᒐ);
 
-        // Host-specific pattern takes precedence over generic ones
-        if (mux.hosts) {
-            (h, pattern) = mux.match(host + path);
-        }
-        if (h == nil) {
-            (h, pattern) = mux.match(path);
-        }
-        if (h == nil) {
-            (h, pattern) = (NotFoundHandler(), "");
-        }
+    // Host-specific pattern takes precedence over generic ones
+    if (mux.hosts) {
+        (h, pattern) = mux.match(host + path);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (h, pattern);
-}
+    if (h == nil) {
+        (h, pattern) = mux.match(path);
+    }
+    if (h == nil) {
+        (h, pattern) = (NotFoundHandler(), "");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (h, pattern); }
 
 // Find a handler on a handler map given a path string.
 // Most-specific (longest) pattern wins.

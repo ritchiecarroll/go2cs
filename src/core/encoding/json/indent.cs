@@ -52,51 +52,46 @@ public static error Compact(ж<bytes.Buffer> Ꮡdst, slice<byte> src) {
     return err;
 }
 
-internal static (slice<byte>, error) appendCompact(slice<byte> dst, slice<byte> src, bool escape) {
-    GoFrame ᒐ = default;
-    try {
-        nint origLen = len(dst);
-        var scan = newScanner();
-        defer(freeScanner, scan, ref ᒐ);
-        nint start = 0;
-        foreach (var (i, c) in range(src)) {
-            if (escape && (c == '<' || c == '>' || c == '&')) {
-                if (start < i) {
-                    dst = appendꓸꓸꓸ(dst, src.slice(start, i));
-                }
-                dst = append(dst, (byte)'\\', (byte)'u', (byte)'0', (byte)'0', hex[(c >> 4)], hex[(byte)(c & 0xF)]);
-                start = i + 1;
+internal static (slice<byte>, error) appendCompact(slice<byte> dst, slice<byte> src, bool escape) { GoFrame ᒐ = default; try {
+    nint origLen = len(dst);
+    var scan = newScanner();
+    defer(freeScanner, scan, ref ᒐ);
+    nint start = 0;
+    foreach (var (i, c) in range(src)) {
+        if (escape && (c == '<' || c == '>' || c == '&')) {
+            if (start < i) {
+                dst = appendꓸꓸꓸ(dst, src.slice(start, i));
             }
-            // Convert U+2028 and U+2029 (E2 80 A8 and E2 80 A9).
-            if (escape && c == 0xE2 && i + 2 < len(src) && src[i + 1] == 0x80 && (byte)(src[i + 2] & ~1) == 0xA8) {
-                if (start < i) {
-                    dst = appendꓸꓸꓸ(dst, src.slice(start, i));
-                }
-                dst = append(dst, (byte)'\\', (byte)'u', (byte)'2', (byte)'0', (byte)'2', hex[(byte)(src[i + 2] & 0xF)]);
-                start = i + 3;
+            dst = append(dst, (byte)'\\', (byte)'u', (byte)'0', (byte)'0', hex[(c >> 4)], hex[(byte)(c & 0xF)]);
+            start = i + 1;
+        }
+        // Convert U+2028 and U+2029 (E2 80 A8 and E2 80 A9).
+        if (escape && c == 0xE2 && i + 2 < len(src) && src[i + 1] == 0x80 && (byte)(src[i + 2] & ~1) == 0xA8) {
+            if (start < i) {
+                dst = appendꓸꓸꓸ(dst, src.slice(start, i));
             }
-            nint v = scan.step(scan, c);
-            if (v >= scanSkipSpace) {
-                if (v == scanError) {
-                    break;
-                }
-                if (start < i) {
-                    dst = appendꓸꓸꓸ(dst, src.slice(start, i));
-                }
-                start = i + 1;
+            dst = append(dst, (byte)'\\', (byte)'u', (byte)'2', (byte)'0', (byte)'2', hex[(byte)(src[i + 2] & 0xF)]);
+            start = i + 3;
+        }
+        nint v = scan.step(scan, c);
+        if (v >= scanSkipSpace) {
+            if (v == scanError) {
+                break;
             }
+            if (start < i) {
+                dst = appendꓸꓸꓸ(dst, src.slice(start, i));
+            }
+            start = i + 1;
         }
-        if (scan.eof() == scanError) {
-            return (dst.slice(0, origLen), scan.err);
-        }
-        if (start < len(src)) {
-            dst = appendꓸꓸꓸ(dst, src.slice(start));
-        }
-        return (dst, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (scan.eof() == scanError) {
+        return (dst.slice(0, origLen), scan.err);
+    }
+    if (start < len(src)) {
+        dst = appendꓸꓸꓸ(dst, src.slice(start));
+    }
+    return (dst, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static slice<byte> appendNewline(slice<byte> dst, @string prefix, @string indent, nint depth) {
     dst = append(dst, (byte)'\n');
@@ -136,76 +131,71 @@ public static error Indent(ж<bytes.Buffer> Ꮡdst, slice<byte> src, @string pre
     return err;
 }
 
-internal static (slice<byte>, error) appendIndent(slice<byte> dst, slice<byte> src, @string prefix, @string indent) {
-    GoFrame ᒐ = default;
-    try {
-        nint origLen = len(dst);
-        var scan = newScanner();
-        defer(freeScanner, scan, ref ᒐ);
-        var needIndent = false;
-        nint depth = 0;
-        foreach (var (_, c) in range(src)) {
-            scan.bytes++;
-            nint v = scan.step(scan, c);
-            if (v == scanSkipSpace) {
-                continue;
-            }
-            if (v == scanError) {
-                break;
-            }
-            if (needIndent && v != scanEndObject && v != scanEndArray) {
+internal static (slice<byte>, error) appendIndent(slice<byte> dst, slice<byte> src, @string prefix, @string indent) { GoFrame ᒐ = default; try {
+    nint origLen = len(dst);
+    var scan = newScanner();
+    defer(freeScanner, scan, ref ᒐ);
+    var needIndent = false;
+    nint depth = 0;
+    foreach (var (_, c) in range(src)) {
+        scan.bytes++;
+        nint v = scan.step(scan, c);
+        if (v == scanSkipSpace) {
+            continue;
+        }
+        if (v == scanError) {
+            break;
+        }
+        if (needIndent && v != scanEndObject && v != scanEndArray) {
+            needIndent = false;
+            depth++;
+            dst = appendNewline(dst, prefix, indent, depth);
+        }
+
+        // Emit semantically uninteresting bytes
+        // (in particular, punctuation in strings) unmodified.
+        if (v == scanContinue) {
+            dst = append(dst, c);
+            continue;
+        }
+
+        // Add spacing around real punctuation.
+        switch (c) {
+        case (byte)'{' or (byte)'[': {
+            // delay indent so that empty object and array are formatted as {} and [].
+            needIndent = true;
+            dst = append(dst, c);
+            break;
+        }
+        case (byte)',': {
+            dst = append(dst, c);
+            dst = appendNewline(dst, prefix, indent, depth);
+            break;
+        }
+        case (byte)':': {
+            dst = append(dst, c, (byte)' ');
+            break;
+        }
+        case (byte)'}' or (byte)']': {
+            if (needIndent) {
+                // suppress indent in empty object/array
                 needIndent = false;
-                depth++;
+            } else {
+                depth--;
                 dst = appendNewline(dst, prefix, indent, depth);
             }
-
-            // Emit semantically uninteresting bytes
-            // (in particular, punctuation in strings) unmodified.
-            if (v == scanContinue) {
-                dst = append(dst, c);
-                continue;
-            }
-
-            // Add spacing around real punctuation.
-            switch (c) {
-            case (byte)'{' or (byte)'[': {
-                // delay indent so that empty object and array are formatted as {} and [].
-                needIndent = true;
-                dst = append(dst, c);
-                break;
-            }
-            case (byte)',': {
-                dst = append(dst, c);
-                dst = appendNewline(dst, prefix, indent, depth);
-                break;
-            }
-            case (byte)':': {
-                dst = append(dst, c, (byte)' ');
-                break;
-            }
-            case (byte)'}' or (byte)']': {
-                if (needIndent) {
-                    // suppress indent in empty object/array
-                    needIndent = false;
-                } else {
-                    depth--;
-                    dst = appendNewline(dst, prefix, indent, depth);
-                }
-                dst = append(dst, c);
-                break;
-            }
-            default: {
-                dst = append(dst, c);
-                break;
-            }}
+            dst = append(dst, c);
+            break;
         }
-        if (scan.eof() == scanError) {
-            return (dst.slice(0, origLen), scan.err);
-        }
-        return (dst, default);
+        default: {
+            dst = append(dst, c);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (scan.eof() == scanError) {
+        return (dst.slice(0, origLen), scan.err);
+    }
+    return (dst, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end json_package

@@ -16,35 +16,23 @@ partial struct onceError {
     internal error err;
 }
 
-internal static void Store⁔(/*this*/ ж<onceError> Ꮡa, error err) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+internal static void Store⁔(/*this*/ ж<onceError> Ꮡa, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        Ꮡa.of(onceError.ᏑMutex).Lock();
-        ᒐd1 = true;
-        if (a.err != nil) {
-            return;
-        }
-        a.err = err;
+    Ꮡa.of(onceError.ᏑMutex).Lock();
+    /* defer a.Unlock() */ ᒐd1 = true;
+    if (a.err != nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡa.of(onceError.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
-internal static error Load⁔(/*this*/ ж<onceError> Ꮡa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+    a.err = err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡa.of(onceError.ᏑMutex).Unlock(); ᒐ.Run(); } }
+internal static error Load⁔(/*this*/ ж<onceError> Ꮡa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        Ꮡa.of(onceError.ᏑMutex).Lock();
-        ᒐd1 = true;
-        return a.err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡa.of(onceError.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    Ꮡa.of(onceError.ᏑMutex).Lock();
+    /* defer a.Unlock() */ ᒐd1 = true;
+    return a.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡa.of(onceError.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // ErrClosedPipe is the error used for read or write operations on a closed pipe.
 public static error ErrClosedPipe = errors.New("io: read/write on closed pipe");
@@ -97,44 +85,36 @@ internal static error closeRead⁔(/*this*/ ж<pipe> Ꮡp, error err) {
     return default;
 }
 
-internal static (nint n, error err) write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (nint n, error err) write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        var selᴛ4 = p.done;
-        switch (builtin.trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-        case 0 when selᴛ4.ꟷᐳ(out _): {
-            (n, err) = (0, Ꮡp.writeCloseError()); goto ᒐdone;
-        }
-        default: {
-            p.wrMu.Lock();
-            defer(Ꮡp.ᏑwrMu.Unlock, ref ᒐ);
-            break;
-        }}
-
-        for (var once = true; once || len(b) > 0; once = false) {
-            var selᴛ5 = p.wrCh.ᐸꟷ(b, ꓸꓸꓸ);
-            var selᴛ6 = p.done;
-            switch (select(selᴛ5, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
-            case 0: {
-                nint nw = ᐸꟷ(p.rdCh);
-                b = b.slice(nw);
-                n += nw;
-                break;
-            }
-            case 1 when selᴛ6.ꟷᐳ(out _): {
-                (n, err) = (n, Ꮡp.writeCloseError()); goto ᒐdone;
-            }}
-        }
-        (n, err) = (n, default);
+    var selᴛ4 = p.done;
+    switch (builtin.trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+    case 0 when selᴛ4.ꟷᐳ(out _): {
+        (n, err) = (0, Ꮡp.writeCloseError()); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    default: {
+        p.wrMu.Lock();
+        defer(Ꮡp.ᏑwrMu.Unlock, ref ᒐ);
+        break;
+    }}
+
+    for (var once = true; once || len(b) > 0; once = false) {
+        var selᴛ5 = p.wrCh.ᐸꟷ(b, ꓸꓸꓸ);
+        var selᴛ6 = p.done;
+        switch (select(selᴛ5, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+        case 0: {
+            nint nw = ᐸꟷ(p.rdCh);
+            b = b.slice(nw);
+            n += nw;
+            break;
+        }
+        case 1 when selᴛ6.ꟷᐳ(out _): {
+            (n, err) = (n, Ꮡp.writeCloseError()); goto ᒐdone;
+        }}
+    }
+    (n, err) = (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 internal static error closeWrite⁔(/*this*/ ж<pipe> Ꮡp, error err) {
     if (err == nil) {

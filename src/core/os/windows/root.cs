@@ -23,20 +23,15 @@ partial class os_package {
 // references a location outside of dir.
 //
 // See [Root] for details and limitations.
-public static (ж<File>, error) OpenInRoot(@string dir, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (r, err) = OpenRoot(dir);
-        if (err != nil) {
-            return (default, err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        return r.Open(name);
+public static (ж<File>, error) OpenInRoot(@string dir, @string name) { GoFrame ᒐ = default; try {
+    var (r, err) = OpenRoot(dir);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    return r.Open(name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Root may be used to only access files within a single directory tree.
 //
@@ -267,20 +262,15 @@ internal static error Symlink⁔(/*this*/ ж<Root> Ꮡr, @string oldname, @strin
 
 // ReadFile reads the named file in the root and returns its contents.
 // See [ReadFile] for more details.
-internal static (slice<byte>, error) ReadFile⁔(/*this*/ ж<Root> Ꮡr, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Ꮡr.Open(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return readFileContents(statOrZero(f), f.Read);
+internal static (slice<byte>, error) ReadFile⁔(/*this*/ ж<Root> Ꮡr, @string name) { GoFrame ᒐ = default; try {
+    var (f, err) = Ꮡr.Open(name);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return readFileContents(statOrZero(f), f.Read);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // WriteFile writes data to the named file in the root, creating it if necessary.
 // See [WriteFile] for more details.
@@ -405,52 +395,42 @@ internal static (fs.File, error) Open⁔(/*this*/ ж<rootFS> Ꮡrfs, @string nam
     return (new FileжFile(f), default);
 }
 
-internal static (slice<DirEntry>, error) ReadDir⁔(/*this*/ ж<rootFS> Ꮡrfs, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var r = Ꮡrfs.Reinterpret<rootFS, Root>();
-        if (!isValidRootFSPath(name)) {
-            return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readdir", Path: name, Err: ErrInvalid))));
-        }
-
-        // This isn't efficient: We just open a regular file and ReadDir it.
-        // Ideally, we would skip creating a *File entirely and operate directly
-        // on the file descriptor, but that will require some extensive reworking
-        // of directory reading in general.
-        //
-        // This suffices for the moment.
-        var (f, err) = r.Open(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var dirs, err) = f.ReadDir(-1);
-        slices.SortFunc(dirs, [GoFunc("(*rootFS).ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
-        return (dirs, err);
+internal static (slice<DirEntry>, error) ReadDir⁔(/*this*/ ж<rootFS> Ꮡrfs, @string name) { GoFrame ᒐ = default; try {
+    var r = Ꮡrfs.Reinterpret<rootFS, Root>();
+    if (!isValidRootFSPath(name)) {
+        return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readdir", Path: name, Err: ErrInvalid))));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-internal static (slice<byte>, error) ReadFile⁔(/*this*/ ж<rootFS> Ꮡrfs, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var r = Ꮡrfs.Reinterpret<rootFS, Root>();
-        if (!isValidRootFSPath(name)) {
-            return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readfile", Path: name, Err: ErrInvalid))));
-        }
-        var (f, err) = r.Open(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return readFileContents(statOrZero(f), f.Read);
+    // This isn't efficient: We just open a regular file and ReadDir it.
+    // Ideally, we would skip creating a *File entirely and operate directly
+    // on the file descriptor, but that will require some extensive reworking
+    // of directory reading in general.
+    //
+    // This suffices for the moment.
+    var (f, err) = r.Open(name);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var dirs, err) = f.ReadDir(-1);
+    slices.SortFunc(dirs, [GoFunc("(*rootFS).ReadDir.func1")] (DirEntry a, DirEntry b) => bytealg.CompareString(a.Name(), b.Name()));
+    return (dirs, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static (slice<byte>, error) ReadFile⁔(/*this*/ ж<rootFS> Ꮡrfs, @string name) { GoFrame ᒐ = default; try {
+    var r = Ꮡrfs.Reinterpret<rootFS, Root>();
+    if (!isValidRootFSPath(name)) {
+        return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readfile", Path: name, Err: ErrInvalid))));
+    }
+    var (f, err) = r.Open(name);
+    if (err != nil) {
+        return (default, err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return readFileContents(statOrZero(f), f.Read);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (@string, error) ReadLink⁔(/*this*/ ж<rootFS> Ꮡrfs, @string name) {
     var r = Ꮡrfs.Reinterpret<rootFS, Root>();

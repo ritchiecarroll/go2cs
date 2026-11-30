@@ -101,24 +101,19 @@ partial struct SID {
 
 // StringToSid converts a string-format security identifier
 // sid into a valid, functional sid.
-public static (ж<SID>, error) StringToSid(@string s) {
-    GoFrame ᒐ = default;
-    try {
-        ref var sid = ref heap<ж<SID>>(out var Ꮡsid);
-        var (p, e) = UTF16PtrFromString(s);
-        if (e != nil) {
-            return (default, e);
-        }
-        e = ConvertStringSidToSid(p, Ꮡsid);
-        if (e != nil) {
-            return (default, e);
-        }
-        defer(LocalFree, (Handle)(uintptr)sid, ref ᒐ);
-        return sid.Copy();
+public static (ж<SID>, error) StringToSid(@string s) { GoFrame ᒐ = default; try {
+    ref var sid = ref heap<ж<SID>>(out var Ꮡsid);
+    var (p, e) = UTF16PtrFromString(s);
+    if (e != nil) {
+        return (default, e);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    e = ConvertStringSidToSid(p, Ꮡsid);
+    if (e != nil) {
+        return (default, e);
+    }
+    defer(LocalFree, (Handle)(uintptr)sid, ref ᒐ);
+    return sid.Copy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // LookupSID retrieves a security identifier sid for the account
 // and the name of the domain on which the account was found.
@@ -162,20 +157,15 @@ public static (ж<SID> sid, @string domain, uint32 accType, error err) LookupSID
 
 // String converts sid to a string format
 // suitable for display, storage, or transmission.
-internal static (@string, error) String⁔(/*this*/ ж<SID> Ꮡsid) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap<ж<uint16>>(out var Ꮡs);
-        var e = ConvertSidToStringSid(Ꮡsid, Ꮡs);
-        if (e != nil) {
-            return ("", e);
-        }
-        defer(LocalFree, (Handle)(uintptr)s, ref ᒐ);
-        return (utf16PtrToString(s), default);
+internal static (@string, error) String⁔(/*this*/ ж<SID> Ꮡsid) { GoFrame ᒐ = default; try {
+    ref var s = ref heap<ж<uint16>>(out var Ꮡs);
+    var e = ConvertSidToStringSid(Ꮡsid, Ꮡs);
+    if (e != nil) {
+        return ("", e);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(LocalFree, (Handle)(uintptr)s, ref ᒐ);
+    return (utf16PtrToString(s), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Len returns the length, in bytes, of a valid security identifier sid.
 internal static nint Len⁔(/*this*/ ж<SID> Ꮡsid) {

@@ -32,168 +32,160 @@ private static readonly @string fqdnTooLongˢᵇ = "FQDN too long"u8;
 internal static ref readonly @string nonZeroReservedFieldˢ => ref nonZeroReservedFieldˢᵇ;
 private static readonly @string nonZeroReservedFieldˢᵇ = "non-zero reserved field"u8;
 
-internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) {
-    net.Addr _ᴛ1 = default;
-    error ctxErr = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) { net.Addr _ᴛ1 = default; error ctxErr = default; GoFrame ᒐ = default; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        var (host, port, err) = sockssplitHostPort(address);
-        if (err != nil) {
-            (_ᴛ1, ctxErr) = (default, err); goto ᒐdone;
-        }
-        {
-            var (deadline, ok) = ctx.Deadline(); if (ok && !deadline.IsZero()) {
-                c.SetDeadline(deadline);
-                defer(c.SetDeadline, socksnoDeadline, ref ᒐ);
-            }
-        }
-        var evalᴛ1 = context.Background();
-        if (!AreEqual(ctx, evalᴛ1)) {
-            var errCh = new channel<error>(1);
-            var done = new channel<EmptyStruct>(0);
-            var doneʗ1 = done;
-            var errChʗ1 = errCh;
-            defer([GoFunc("(*socksDialer).connect.func1")] () => {
-                close(doneʗ1);
-                if (ctxErr == nil) {
-                    ctxErr = ᐸꟷ(errChʗ1);
-                }
-            }, ref ᒐ);
-            var doneʗ2 = done;
-            var errChʗ2 = errCh;
-            goǃ([GoFunc("(*socksDialer).connect.func2")] () => {
-                var selᴛ94 = ctx.Done();
-                var doneᴛ1 = doneʗ2;
-                switch (select(ᐸꟷ(selᴛ94, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0 when selᴛ94.ꟷᐳ(out _): {
-                    c.SetDeadline(socksaLongTimeAgo);
-                    var evalᴛ2 = ctx.Err();
-                    errChʗ2.ᐸꟷ(evalᴛ2);
-                    break;
-                }
-                case 1 when doneᴛ1.ꟷᐳ(out _): {
-                    errChʗ2.ᐸꟷ(default);
-                    break;
-                }}
-            });
-        }
-
-        var b = new slice<byte>(0, 6 + len(host)); // the size here is just an estimate
-        b = append(b, (byte)(socksVersion5));
-        if (len(d.AuthMethods) == 0 || d.Authenticate == nil) {
-            b = append(b, (byte)1, (byte)socksAuthMethodNotRequired);
-        } else {
-            var ams = d.AuthMethods;
-            if (len(ams) > 255) {
-                (_ᴛ1, ctxErr) = (default, errors.New(tooManyAuthenticationˢ)); goto ᒐdone;
-            }
-            b = append(b, (byte)len(ams));
-            foreach (var (_, amΔ1) in range(ams)) {
-                b = append(b, (byte)amΔ1);
-            }
-        }
-        (_, ctxErr) = c.Write(b); if (ctxErr != nil) {
-            goto ᒐdone;
-        }
-
-        (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..2]); if (ctxErr != nil) {
-            goto ᒐdone;
-        }
-        if (b[0] != socksVersion5) {
-            (_ᴛ1, ctxErr) = (default, errors.New("unexpected protocol version "u8 + strconv.Itoa((nint)b[0]))); goto ᒐdone;
-        }
-        socksAuthMethod am = (socksAuthMethod)(nint)b[1];
-        if (am == socksAuthMethodNoAcceptableMethods) {
-            (_ᴛ1, ctxErr) = (default, errors.New(noAcceptableˢ)); goto ᒐdone;
-        }
-        if (d.Authenticate != nil) {
-            ctxErr = d.Authenticate(ctx, new net_ConnᴠReadWriter(c), am); if (ctxErr != nil) {
-                goto ᒐdone;
-            }
-        }
-
-        b = b[..0];
-        b = append(b, (byte)(socksVersion5), (byte)d.cmd, (byte)0);
-        var ip = net.ParseIP(host); if (ip != nil) {
-            var ip4 = ip.To4(); if (ip4 != nil) {
-                b = append(b, (byte)(socksAddrTypeIPv4));
-                b = appendꓸꓸꓸ(b, ip4);
-            } else if (ip.To16() is var ip6 && ip6 != nil) {
-                b = append(b, (byte)(socksAddrTypeIPv6));
-                b = appendꓸꓸꓸ(b, ip6);
-            } else {
-                (_ᴛ1, ctxErr) = (default, errors.New(unknownAddressTypeˢ)); goto ᒐdone;
-            }
-        } else {
-            if (len(host) > 255) {
-                (_ᴛ1, ctxErr) = (default, errors.New(fqdnTooLongˢ)); goto ᒐdone;
-            }
-            b = append(b, (byte)(socksAddrTypeFQDN));
-            b = append(b, (byte)len(host));
-            b = append(b, host.ꓸꓸꓸ);
-        }
-        b = append(b, (byte)(port >> 8), (byte)port);
-        (_, ctxErr) = c.Write(b); if (ctxErr != nil) {
-            goto ᒐdone;
-        }
-
-        (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..4]); if (ctxErr != nil) {
-            goto ᒐdone;
-        }
-        if (b[0] != socksVersion5) {
-            (_ᴛ1, ctxErr) = (default, errors.New("unexpected protocol version "u8 + strconv.Itoa((nint)b[0]))); goto ᒐdone;
-        }
-        socksReply cmdErr = (socksReply)(nint)b[1]; if (cmdErr != socksStatusSucceeded) {
-            (_ᴛ1, ctxErr) = (default, errors.New("unknown error "u8 + cmdErr.String())); goto ᒐdone;
-        }
-        if (b[2] != 0) {
-            (_ᴛ1, ctxErr) = (default, errors.New(nonZeroReservedFieldˢ)); goto ᒐdone;
-        }
-        nint l = 2;
-        ref var a = ref heap(new socksAddr(), out var Ꮡa);
-        switch (b[3]) {
-        case var ᴛ when ᴛ == socksAddrTypeIPv4: {
-            l += net.IPv4len;
-            a.IP = new net.IP(net.IPv4len);
-            break;
-        }
-        case var ᴛ when ᴛ == socksAddrTypeIPv6: {
-            l += net.IPv6len;
-            a.IP = new net.IP(net.IPv6len);
-            break;
-        }
-        case var ᴛ when ᴛ == socksAddrTypeFQDN: {
-            var (_, errΔ2) = io.ReadFull(new net_ConnᴠReader(c), b[..1]); if (errΔ2 != nil) {
-                (_ᴛ1, ctxErr) = (default, errΔ2); goto ᒐdone;
-            }
-            l += (nint)b[0];
-            break;
-        }
-        default: {
-            (_ᴛ1, ctxErr) = (default, errors.New("unknown address type "u8 + strconv.Itoa((nint)b[3]))); goto ᒐdone;
-        }}
-        if (cap(b) < l) {
-            b = new slice<byte>(l);
-        } else {
-            b = b.slice(0, l);
-        }
-        (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b); if (ctxErr != nil) {
-            goto ᒐdone;
-        }
-        if (a.IP != nil) {
-            copy(a.IP, b);
-        } else {
-            a.Name = (@string)(b.slice(0, len(b) - 2));
-        }
-        a.Port = (nint)b[len(b) - 2] << 8 | (nint)b[len(b) - 1];
-        (_ᴛ1, ctxErr) = (new socksAddrжAddr(Ꮡa), default);
+    var (host, port, err) = sockssplitHostPort(address);
+    if (err != nil) {
+        (_ᴛ1, ctxErr) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, ctxErr);
-}
+    {
+        var (deadline, ok) = ctx.Deadline(); if (ok && !deadline.IsZero()) {
+            c.SetDeadline(deadline);
+            defer(c.SetDeadline, socksnoDeadline, ref ᒐ);
+        }
+    }
+    var evalᴛ1 = context.Background();
+    if (!AreEqual(ctx, evalᴛ1)) {
+        var errCh = new channel<error>(1);
+        var done = new channel<EmptyStruct>(0);
+        var doneʗ1 = done;
+        var errChʗ1 = errCh;
+        defer([GoFunc("(*socksDialer).connect.func1")] () => {
+            close(doneʗ1);
+            if (ctxErr == nil) {
+                ctxErr = ᐸꟷ(errChʗ1);
+            }
+        }, ref ᒐ);
+        var doneʗ2 = done;
+        var errChʗ2 = errCh;
+        goǃ([GoFunc("(*socksDialer).connect.func2")] () => {
+            var selᴛ94 = ctx.Done();
+            var doneᴛ1 = doneʗ2;
+            switch (select(ᐸꟷ(selᴛ94, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0 when selᴛ94.ꟷᐳ(out _): {
+                c.SetDeadline(socksaLongTimeAgo);
+                var evalᴛ2 = ctx.Err();
+                errChʗ2.ᐸꟷ(evalᴛ2);
+                break;
+            }
+            case 1 when doneᴛ1.ꟷᐳ(out _): {
+                errChʗ2.ᐸꟷ(default);
+                break;
+            }}
+        });
+    }
+
+    var b = new slice<byte>(0, 6 + len(host)); // the size here is just an estimate
+    b = append(b, (byte)(socksVersion5));
+    if (len(d.AuthMethods) == 0 || d.Authenticate == nil) {
+        b = append(b, (byte)1, (byte)socksAuthMethodNotRequired);
+    } else {
+        var ams = d.AuthMethods;
+        if (len(ams) > 255) {
+            (_ᴛ1, ctxErr) = (default, errors.New(tooManyAuthenticationˢ)); goto ᒐdone;
+        }
+        b = append(b, (byte)len(ams));
+        foreach (var (_, amΔ1) in range(ams)) {
+            b = append(b, (byte)amΔ1);
+        }
+    }
+    (_, ctxErr) = c.Write(b); if (ctxErr != nil) {
+        goto ᒐdone;
+    }
+
+    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..2]); if (ctxErr != nil) {
+        goto ᒐdone;
+    }
+    if (b[0] != socksVersion5) {
+        (_ᴛ1, ctxErr) = (default, errors.New("unexpected protocol version "u8 + strconv.Itoa((nint)b[0]))); goto ᒐdone;
+    }
+    socksAuthMethod am = (socksAuthMethod)(nint)b[1];
+    if (am == socksAuthMethodNoAcceptableMethods) {
+        (_ᴛ1, ctxErr) = (default, errors.New(noAcceptableˢ)); goto ᒐdone;
+    }
+    if (d.Authenticate != nil) {
+        ctxErr = d.Authenticate(ctx, new net_ConnᴠReadWriter(c), am); if (ctxErr != nil) {
+            goto ᒐdone;
+        }
+    }
+
+    b = b[..0];
+    b = append(b, (byte)(socksVersion5), (byte)d.cmd, (byte)0);
+    var ip = net.ParseIP(host); if (ip != nil) {
+        var ip4 = ip.To4(); if (ip4 != nil) {
+            b = append(b, (byte)(socksAddrTypeIPv4));
+            b = appendꓸꓸꓸ(b, ip4);
+        } else if (ip.To16() is var ip6 && ip6 != nil) {
+            b = append(b, (byte)(socksAddrTypeIPv6));
+            b = appendꓸꓸꓸ(b, ip6);
+        } else {
+            (_ᴛ1, ctxErr) = (default, errors.New(unknownAddressTypeˢ)); goto ᒐdone;
+        }
+    } else {
+        if (len(host) > 255) {
+            (_ᴛ1, ctxErr) = (default, errors.New(fqdnTooLongˢ)); goto ᒐdone;
+        }
+        b = append(b, (byte)(socksAddrTypeFQDN));
+        b = append(b, (byte)len(host));
+        b = append(b, host.ꓸꓸꓸ);
+    }
+    b = append(b, (byte)(port >> 8), (byte)port);
+    (_, ctxErr) = c.Write(b); if (ctxErr != nil) {
+        goto ᒐdone;
+    }
+
+    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..4]); if (ctxErr != nil) {
+        goto ᒐdone;
+    }
+    if (b[0] != socksVersion5) {
+        (_ᴛ1, ctxErr) = (default, errors.New("unexpected protocol version "u8 + strconv.Itoa((nint)b[0]))); goto ᒐdone;
+    }
+    socksReply cmdErr = (socksReply)(nint)b[1]; if (cmdErr != socksStatusSucceeded) {
+        (_ᴛ1, ctxErr) = (default, errors.New("unknown error "u8 + cmdErr.String())); goto ᒐdone;
+    }
+    if (b[2] != 0) {
+        (_ᴛ1, ctxErr) = (default, errors.New(nonZeroReservedFieldˢ)); goto ᒐdone;
+    }
+    nint l = 2;
+    ref var a = ref heap(new socksAddr(), out var Ꮡa);
+    switch (b[3]) {
+    case var ᴛ when ᴛ == socksAddrTypeIPv4: {
+        l += net.IPv4len;
+        a.IP = new net.IP(net.IPv4len);
+        break;
+    }
+    case var ᴛ when ᴛ == socksAddrTypeIPv6: {
+        l += net.IPv6len;
+        a.IP = new net.IP(net.IPv6len);
+        break;
+    }
+    case var ᴛ when ᴛ == socksAddrTypeFQDN: {
+        var (_, errΔ2) = io.ReadFull(new net_ConnᴠReader(c), b[..1]); if (errΔ2 != nil) {
+            (_ᴛ1, ctxErr) = (default, errΔ2); goto ᒐdone;
+        }
+        l += (nint)b[0];
+        break;
+    }
+    default: {
+        (_ᴛ1, ctxErr) = (default, errors.New("unknown address type "u8 + strconv.Itoa((nint)b[3]))); goto ᒐdone;
+    }}
+    if (cap(b) < l) {
+        b = new slice<byte>(l);
+    } else {
+        b = b.slice(0, l);
+    }
+    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b); if (ctxErr != nil) {
+        goto ᒐdone;
+    }
+    if (a.IP != nil) {
+        copy(a.IP, b);
+    } else {
+        a.Name = (@string)(b.slice(0, len(b) - 2));
+    }
+    a.Port = (nint)b[len(b) - 2] << 8 | (nint)b[len(b) - 1];
+    (_ᴛ1, ctxErr) = (new socksAddrжAddr(Ꮡa), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, ctxErr); }
 
 internal static (@string, nint, error) sockssplitHostPort(@string address) {
     var (host, port, err) = net.SplitHostPort(address);

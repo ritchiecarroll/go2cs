@@ -452,55 +452,50 @@ private static readonly @string tarCannotAddNonRegularˢᵇ = "tar: cannot add n
 // It walks the directory tree starting at the root of the filesystem
 // adding each file to the tar archive while maintaining the directory structure.
 internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡtw, fs.FS fsys) {
-    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => {
-        GoFrame ᒐ = default;
-        try {
-            if (err != nil) {
-                return err;
-            }
-            if (name == "."u8) {
-                return default;
-            }
-            (var info, err) = d.Info();
-            if (err != nil) {
-                return err;
-            }
-            @string linkTarget = ""u8;
-            var typ = d.Type(); if (typ == fs.ModeSymlink) {
-                error errΔ1 = default;
-                (linkTarget, errΔ1) = fs.ReadLink(fsys, name);
-                if (errΔ1 != nil) {
-                    return errΔ1;
-                }
-            } else if (!typ.IsRegular() && typ != fs.ModeDir) {
-                return errors.New(tarCannotAddNonRegularˢ);
-            }
-            (var h, err) = FileInfoHeader(info, linkTarget);
-            if (err != nil) {
-                return err;
-            }
-            h.Name = name;
-            if (d.IsDir()) {
-                h.Name += "/"u8;
-            }
-            var errΔ2 = Ꮡtw.WriteHeader(h); if (errΔ2 != nil) {
-                return errΔ2;
-            }
-            if (!d.Type().IsRegular()) {
-                return default;
-            }
-            (var f, err) = fsys.Open(name);
-            if (err != nil) {
-                return err;
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-            (_, err) = io.Copy(new WriterжWriter(Ꮡtw), new fs_FileᴠReader(f));
+    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => { GoFrame ᒐ = default; try {
+        if (err != nil) {
             return err;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        if (name == "."u8) {
+            return default;
+        }
+        (var info, err) = d.Info();
+        if (err != nil) {
+            return err;
+        }
+        @string linkTarget = ""u8;
+        var typ = d.Type(); if (typ == fs.ModeSymlink) {
+            error errΔ1 = default;
+            (linkTarget, errΔ1) = fs.ReadLink(fsys, name);
+            if (errΔ1 != nil) {
+                return errΔ1;
+            }
+        } else if (!typ.IsRegular() && typ != fs.ModeDir) {
+            return errors.New(tarCannotAddNonRegularˢ);
+        }
+        (var h, err) = FileInfoHeader(info, linkTarget);
+        if (err != nil) {
+            return err;
+        }
+        h.Name = name;
+        if (d.IsDir()) {
+            h.Name += "/"u8;
+        }
+        var errΔ2 = Ꮡtw.WriteHeader(h); if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        if (!d.Type().IsRegular()) {
+            return default;
+        }
+        (var f, err) = fsys.Open(name);
+        if (err != nil) {
+            return err;
+        }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+        (_, err) = io.Copy(new WriterжWriter(Ꮡtw), new fs_FileᴠReader(f));
+        return err;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 // splitUSTARPath splits a path according to USTAR prefix and suffix rules.

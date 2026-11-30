@@ -42,30 +42,25 @@ private static readonly @string testingSimulatedFailureˢᵇ = "testing simulate
 //
 // Note that Read is not affected by [testing/cryptotest.SetGlobalRand], and it
 // should not be used directly by algorithm implementations.
-public static void Read(slice<byte> b) {
-    GoFrame ᒐ = default;
-    try {
-        if (ᏑfirstUse.CompareAndSwap(false, true)) {
-            // First use of randomness. Start timer to warn about
-            // being blocked on entropy not being available.
-            var t = time.AfterFunc(time.Minute, warnBlocked);
-            var tʗ1 = t;
-            defer(() => tʗ1.Stop(), ref ᒐ);
-        }
-        var err = read(b); if (err != nil || testingOnlyFailRead) {
-            @string errStr = default;
-            if (!testingOnlyFailRead) {
-                errStr = err.Error();
-            } else {
-                errStr = testingSimulatedFailureˢ;
-            }
-            fatal("crypto/rand: failed to read random data (see https://go.dev/issue/66821): "u8 + errStr);
-            throw panic("unreachable"); // To be sure.
-        }
+public static void Read(slice<byte> b) { GoFrame ᒐ = default; try {
+    if (ᏑfirstUse.CompareAndSwap(false, true)) {
+        // First use of randomness. Start timer to warn about
+        // being blocked on entropy not being available.
+        var t = time.AfterFunc(time.Minute, warnBlocked);
+        var tʗ1 = t;
+        defer(() => tʗ1.Stop(), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var err = read(b); if (err != nil || testingOnlyFailRead) {
+        @string errStr = default;
+        if (!testingOnlyFailRead) {
+            errStr = err.Error();
+        } else {
+            errStr = testingSimulatedFailureˢ;
+        }
+        fatal("crypto/rand: failed to read random data (see https://go.dev/issue/66821): "u8 + errStr);
+        throw panic("unreachable"); // To be sure.
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // The urandom fallback is only used on Linux kernels before 3.17 and on AIX.
 internal static readonly ж<sync.Once> ᏑurandomOnce = new StaticBox<sync.Once>(default(sync.Once));

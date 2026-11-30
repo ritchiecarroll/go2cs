@@ -234,56 +234,51 @@ public static (slice<byte>, error) EncryptOAEPWithOptions(io.Reader random, ж<P
     return encryptOAEP(opts.Hash.New(), opts.MGFHash.New(), random, pub, msg, opts.Label);
 }
 
-internal static (slice<byte>, error) encryptOAEP(hash.Hash hashΔ1, hash.Hash mgfHash, io.Reader random, ж<PublicKey> Ꮡpub, slice<byte> msg, slice<byte> label) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pub = ref Ꮡpub.DerefOrNull();
+internal static (slice<byte>, error) encryptOAEP(hash.Hash hashΔ1, hash.Hash mgfHash, io.Reader random, ж<PublicKey> Ꮡpub, slice<byte> msg, slice<byte> label) { GoFrame ᒐ = default; try {
+    ref var pub = ref Ꮡpub.DerefOrNull();
 
-        var errΔ1 = checkPublicKeySize(ref (Ꮡpub).DerefOrNull()); if (errΔ1 != nil) {
-            return (default, errΔ1);
-        }
-
-        defer(hashΔ1.Reset, ref ᒐ);
-        defer(mgfHash.Reset, ref ᒐ);
-
-        if (boring.Enabled && rand.IsDefaultReader(random)) {
-            nint kΔ1 = pub.Size();
-            if (len(msg) > kΔ1 - 2 * hashΔ1.Size() - 2) {
-                return (default, ErrMessageTooLong);
-            }
-            var (bkey, errΔ2) = boringPublicKey(Ꮡpub);
-            if (errΔ2 != nil) {
-                return (default, errΔ2);
-            }
-            return boring.EncryptRSAOAEP(hashΔ1, mgfHash, bkey, msg, label);
-        }
-        boring.UnreachableExceptTests();
-
-        hashΔ1 = fips140hash.Unwrap(hashΔ1);
-        mgfHash = fips140hash.Unwrap(mgfHash);
-
-        var errΔ3 = checkFIPS140OnlyPublicKey(ref (Ꮡpub).DerefOrNull()); if (errΔ3 != nil) {
-            return (default, errΔ3);
-        }
-        if (fips140only.Enforced()) {
-            if (!fips140only.ApprovedHash(hashΔ1) || !fips140only.ApprovedHash(mgfHash)) {
-                return (default, errors.New(cryptoRsaUseOfHashˢ));
-            }
-            if (!fips140only.ApprovedRandomReader(random)) {
-                return (default, errors.New(cryptoRsaOnlyCryptoRandˢ));
-            }
-        }
-
-        var (k, err) = fipsPublicKey(ref (Ꮡpub).DerefOrNull());
-        if (err != nil) {
-            return (default, err);
-        }
-        var (ᴛ3, ᴛ4) = rsa.EncryptOAEP(hashΔ1, mgfHash, random, k, msg, label);
-        return fipsError2(ᴛ3, ᴛ4);
+    var errΔ1 = checkPublicKeySize(ref (Ꮡpub).DerefOrNull()); if (errΔ1 != nil) {
+        return (default, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    defer(hashΔ1.Reset, ref ᒐ);
+    defer(mgfHash.Reset, ref ᒐ);
+
+    if (boring.Enabled && rand.IsDefaultReader(random)) {
+        nint kΔ1 = pub.Size();
+        if (len(msg) > kΔ1 - 2 * hashΔ1.Size() - 2) {
+            return (default, ErrMessageTooLong);
+        }
+        var (bkey, errΔ2) = boringPublicKey(Ꮡpub);
+        if (errΔ2 != nil) {
+            return (default, errΔ2);
+        }
+        return boring.EncryptRSAOAEP(hashΔ1, mgfHash, bkey, msg, label);
+    }
+    boring.UnreachableExceptTests();
+
+    hashΔ1 = fips140hash.Unwrap(hashΔ1);
+    mgfHash = fips140hash.Unwrap(mgfHash);
+
+    var errΔ3 = checkFIPS140OnlyPublicKey(ref (Ꮡpub).DerefOrNull()); if (errΔ3 != nil) {
+        return (default, errΔ3);
+    }
+    if (fips140only.Enforced()) {
+        if (!fips140only.ApprovedHash(hashΔ1) || !fips140only.ApprovedHash(mgfHash)) {
+            return (default, errors.New(cryptoRsaUseOfHashˢ));
+        }
+        if (!fips140only.ApprovedRandomReader(random)) {
+            return (default, errors.New(cryptoRsaOnlyCryptoRandˢ));
+        }
+    }
+
+    var (k, err) = fipsPublicKey(ref (Ꮡpub).DerefOrNull());
+    if (err != nil) {
+        return (default, err);
+    }
+    var (ᴛ3, ᴛ4) = rsa.EncryptOAEP(hashΔ1, mgfHash, random, k, msg, label);
+    return fipsError2(ᴛ3, ᴛ4);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // DecryptOAEP decrypts ciphertext using RSA-OAEP.
 //
@@ -295,15 +290,10 @@ internal static (slice<byte>, error) encryptOAEP(hash.Hash hashΔ1, hash.Hash mg
 //
 // The label parameter must match the value given when encrypting. See
 // [EncryptOAEP] for details.
-public static (slice<byte>, error) DecryptOAEP(hash.Hash hashΔ1, io.Reader random, ж<PrivateKey> priv, slice<byte> ciphertext, slice<byte> label) {
-    GoFrame ᒐ = default;
-    try {
-        defer(hashΔ1.Reset, ref ᒐ);
-        return decryptOAEP(hashΔ1, hashΔ1, priv, ciphertext, label);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+public static (slice<byte>, error) DecryptOAEP(hash.Hash hashΔ1, io.Reader random, ж<PrivateKey> priv, slice<byte> ciphertext, slice<byte> label) { GoFrame ᒐ = default; try {
+    defer(hashΔ1.Reset, ref ᒐ);
+    return decryptOAEP(hashΔ1, hashΔ1, priv, ciphertext, label);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (slice<byte>, error) decryptOAEP(hash.Hash hashΔ1, hash.Hash mgfHash, ж<PrivateKey> Ꮡpriv, slice<byte> ciphertext, slice<byte> label) {
     ref var priv = ref Ꮡpriv.DerefOrNull();

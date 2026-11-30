@@ -55,7 +55,7 @@ using static go.@internal.syscall.execenv_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/syscall/execenv/execenv_windows.go", "execenv_windows.cs", "AA0uAA4CgpSCgoKUlIKUgoKmgoKU")]
+[assembly: GoPositionMap("internal/syscall/execenv/execenv_windows.go", "execenv_windows.cs", "AA0uAAoCgpSCgoKUlIKUgoKmgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.syscall;

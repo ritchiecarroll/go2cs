@@ -315,35 +315,30 @@ partial struct bailout {
     internal @string msg;
 }
 
-internal static void error⁔(/*this*/ ж<parser> Ꮡp, token.Pos pos, @string msg) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void error⁔(/*this*/ ж<parser> Ꮡp, token.Pos pos, @string msg) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, "error: "u8 + msg), ref ᒐ);
-        }
-
-        var epos = p.@file.Position(pos);
-
-        // If AllErrors is not set, discard errors reported on the same line
-        // as the last recorded error and stop parsing if there are more than
-        // 10 errors.
-        if ((Mode)(p.mode & AllErrors) == 0) {
-            nint n = len(p.errors);
-            if (n > 0 && p.errors[n - 1].Pos.Line == epos.Line) {
-                return; // discard - likely a spurious error
-            }
-            if (n > 10) {
-                throw panic(new bailout());
-            }
-        }
-
-        p.errors.Add(epos, msg);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, "error: "u8 + msg), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var epos = p.@file.Position(pos);
+
+    // If AllErrors is not set, discard errors reported on the same line
+    // as the last recorded error and stop parsing if there are more than
+    // 10 errors.
+    if ((Mode)(p.mode & AllErrors) == 0) {
+        nint n = len(p.errors);
+        if (n > 0 && p.errors[n - 1].Pos.Line == epos.Line) {
+            return; // discard - likely a spurious error
+        }
+        if (n > 10) {
+            throw panic(new bailout());
+        }
+    }
+
+    p.errors.Add(epos, msg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void errorExpected⁔(/*this*/ ж<parser> Ꮡp, token.Pos pos, @string msg) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -556,26 +551,19 @@ internal static ж<ast.Ident> parseIdent⁔(/*this*/ ж<parser> Ꮡp) {
 internal static ref readonly @string identListˢ => ref identListˢᵇ;
 private static readonly @string identListˢᵇ = "IdentList"u8;
 
-internal static slice<ж<ast.Ident>> /*list*/ parseIdentList⁔(/*this*/ ж<parser> Ꮡp) {
-    slice<ж<ast.Ident>> list = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static slice<ж<ast.Ident>> /*list*/ parseIdentList⁔(/*this*/ ж<parser> Ꮡp) { slice<ж<ast.Ident>> list = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, identListˢ), ref ᒐ);
-        }
-
-        list = append(list, Ꮡp.parseIdent());
-        while (p.tok == token.COMMA) {
-            Ꮡp.next();
-            list = append(list, Ꮡp.parseIdent());
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, identListˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return list;
-}
+
+    list = append(list, Ꮡp.parseIdent());
+    while (p.tok == token.COMMA) {
+        Ꮡp.next();
+        list = append(list, Ꮡp.parseIdent());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return list; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string expressionListˢ => ref expressionListˢᵇ;
@@ -585,26 +573,19 @@ private static readonly @string expressionListˢᵇ = "ExpressionList"u8;
 // Common productions
 
 // If lhs is set, result list elements which are identifiers are not resolved.
-internal static slice<ast.Expr> /*list*/ parseExprList⁔(/*this*/ ж<parser> Ꮡp) {
-    slice<ast.Expr> list = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static slice<ast.Expr> /*list*/ parseExprList⁔(/*this*/ ж<parser> Ꮡp) { slice<ast.Expr> list = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, expressionListˢ), ref ᒐ);
-        }
-
-        list = append(list, Ꮡp.parseExpr());
-        while (p.tok == token.COMMA) {
-            Ꮡp.next();
-            list = append(list, Ꮡp.parseExpr());
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, expressionListˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return list;
-}
+
+    list = append(list, Ꮡp.parseExpr());
+    while (p.tok == token.COMMA) {
+        Ꮡp.next();
+        list = append(list, Ꮡp.parseExpr());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return list; }
 
 internal static slice<ast.Expr> parseList⁔(/*this*/ ж<parser> Ꮡp, bool inRhs) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -624,85 +605,70 @@ private static readonly @string typeˢ2ᵇ = "type"u8;
 
 // ----------------------------------------------------------------------------
 // Types
-internal static ast.Expr parseType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeˢ), ref ᒐ);
-        }
-
-        var typ = Ꮡp.tryIdentOrType();
-
-        if (typ == nil) {
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.errorExpected(pos, typeˢ2);
-            Ꮡp.advance(exprEnd);
-            return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
-        }
-
-        return typ;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var typ = Ꮡp.tryIdentOrType();
+
+    if (typ == nil) {
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.errorExpected(pos, typeˢ2);
+        Ꮡp.advance(exprEnd);
+        return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
+    }
+
+    return typ;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string qualifiedIdentˢ => ref qualifiedIdentˢᵇ;
 private static readonly @string qualifiedIdentˢᵇ = "QualifiedIdent"u8;
 
-internal static ast.Expr parseQualifiedIdent⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> ident) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseQualifiedIdent⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> ident) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, qualifiedIdentˢ), ref ᒐ);
-        }
-
-        var typ = Ꮡp.parseTypeName(ident);
-        if (p.tok == token.LBRACK) {
-            typ = Ꮡp.parseTypeInstance(typ);
-        }
-
-        return typ;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, qualifiedIdentˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var typ = Ꮡp.parseTypeName(ident);
+    if (p.tok == token.LBRACK) {
+        typ = Ꮡp.parseTypeInstance(typ);
+    }
+
+    return typ;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string typeNameˢ => ref typeNameˢᵇ;
 private static readonly @string typeNameˢᵇ = "TypeName"u8;
 
 // If the result is an identifier, it is not resolved.
-internal static ast.Expr parseTypeName⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡident) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var ident = ref Ꮡident.DerefOrNull();
+internal static ast.Expr parseTypeName⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡident) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var ident = ref Ꮡident.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeNameˢ), ref ᒐ);
-        }
-
-        if (Ꮡident == nil) {
-            Ꮡident = Ꮡp.parseIdent(); ident = ref Ꮡident.DerefOrNull();
-        }
-
-        if (p.tok == token.PERIOD) {
-            // ident is a package name
-            Ꮡp.next();
-            var sel = Ꮡp.parseIdent();
-            return new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: new ast.IdentжExpr(Ꮡident), Sel: sel)));
-        }
-
-        return new ast.IdentжExpr(Ꮡident);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeNameˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (Ꮡident == nil) {
+        Ꮡident = Ꮡp.parseIdent(); ident = ref Ꮡident.DerefOrNull();
+    }
+
+    if (p.tok == token.PERIOD) {
+        // ident is a package name
+        Ꮡp.next();
+        var sel = Ꮡp.parseIdent();
+        return new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: new ast.IdentжExpr(Ꮡident), Sel: sel)));
+    }
+
+    return new ast.IdentжExpr(Ꮡident);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string arrayTypeˢ => ref arrayTypeˢᵇ;
@@ -712,98 +678,88 @@ private static readonly @string unexpectedCommaExpectingˢᵇ = "unexpected comm
 
 // "[" has already been consumed, and lbrack is its position.
 // If len != nil it is the already consumed array length.
-internal static ж<ast.ArrayType> parseArrayType⁔(/*this*/ ж<parser> Ꮡp, token.Pos lbrack, ast.Expr len) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.ArrayType> parseArrayType⁔(/*this*/ ж<parser> Ꮡp, token.Pos lbrack, ast.Expr len) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, arrayTypeˢ), ref ᒐ);
-        }
-
-        if (len == nil) {
-            p.exprLev++;
-            // always permit ellipsis for more fault-tolerant parsing
-            if (p.tok == token.ELLIPSIS) {
-                len = new ast.EllipsisжExpr(Ꮡ(new ast.Ellipsis(ΔEllipsis: p.pos)));
-                Ꮡp.next();
-            } else if (p.tok != token.RBRACK) {
-                len = Ꮡp.parseRhs();
-            }
-            p.exprLev--;
-        }
-        if (p.tok == token.COMMA) {
-            // Trailing commas are accepted in type parameter
-            // lists but not in array type declarations.
-            // Accept for better error handling but complain.
-            Ꮡp.error(p.pos, unexpectedCommaExpectingˢ);
-            Ꮡp.next();
-        }
-        Ꮡp.expect(token.RBRACK);
-        var elt = Ꮡp.parseType();
-        return Ꮡ(new ast.ArrayType(Lbrack: lbrack, Len: len, Elt: elt));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, arrayTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (len == nil) {
+        p.exprLev++;
+        // always permit ellipsis for more fault-tolerant parsing
+        if (p.tok == token.ELLIPSIS) {
+            len = new ast.EllipsisжExpr(Ꮡ(new ast.Ellipsis(ΔEllipsis: p.pos)));
+            Ꮡp.next();
+        } else if (p.tok != token.RBRACK) {
+            len = Ꮡp.parseRhs();
+        }
+        p.exprLev--;
+    }
+    if (p.tok == token.COMMA) {
+        // Trailing commas are accepted in type parameter
+        // lists but not in array type declarations.
+        // Accept for better error handling but complain.
+        Ꮡp.error(p.pos, unexpectedCommaExpectingˢ);
+        Ꮡp.next();
+    }
+    Ꮡp.expect(token.RBRACK);
+    var elt = Ꮡp.parseType();
+    return Ꮡ(new ast.ArrayType(Lbrack: lbrack, Len: len, Elt: elt));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string arrayFieldOrTypeInstanceˢ => ref arrayFieldOrTypeInstanceˢᵇ;
 private static readonly @string arrayFieldOrTypeInstanceˢᵇ = "ArrayFieldOrTypeInstance"u8;
 
-internal static (ж<ast.Ident>, ast.Expr) parseArrayFieldOrTypeInstance⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (ж<ast.Ident>, ast.Expr) parseArrayFieldOrTypeInstance⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, arrayFieldOrTypeInstanceˢ), ref ᒐ);
-        }
-
-        ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
-        token.Pos trailingComma = token.NoPos; // if valid, the position of a trailing comma preceding the ']'
-        slice<ast.Expr> args = default;
-        if (p.tok != token.RBRACK) {
-            p.exprLev++;
-            args = append(args, Ꮡp.parseRhs());
-            while (p.tok == token.COMMA) {
-                token.Pos comma = p.pos;
-                Ꮡp.next();
-                if (p.tok == token.RBRACK) {
-                    trailingComma = comma;
-                    break;
-                }
-                args = append(args, Ꮡp.parseRhs());
-            }
-            p.exprLev--;
-        }
-        token.Pos rbrack = Ꮡp.expect(token.RBRACK);
-
-        if (len(args) == 0) {
-            // x []E
-            var elt = Ꮡp.parseType();
-            return (x, new ast.ArrayTypeжExpr(Ꮡ(new ast.ArrayType(Lbrack: lbrack, Elt: elt))));
-        }
-
-        // x [P]E or x[P]
-        if (len(args) == 1) {
-            var elt = Ꮡp.tryIdentOrType();
-            if (elt != nil) {
-                // x [P]E
-                if (trailingComma.IsValid()) {
-                    // Trailing commas are invalid in array type fields.
-                    Ꮡp.error(trailingComma, unexpectedCommaExpectingˢ);
-                }
-                return (x, new ast.ArrayTypeжExpr(Ꮡ(new ast.ArrayType(Lbrack: lbrack, Len: args[0], Elt: elt))));
-            }
-        }
-
-        // x[P], x[P1, P2], ...
-        return (default, packIndexExpr(new ast.IdentжExpr(x), lbrack, args, rbrack));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, arrayFieldOrTypeInstanceˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
+    token.Pos trailingComma = token.NoPos; // if valid, the position of a trailing comma preceding the ']'
+    slice<ast.Expr> args = default;
+    if (p.tok != token.RBRACK) {
+        p.exprLev++;
+        args = append(args, Ꮡp.parseRhs());
+        while (p.tok == token.COMMA) {
+            token.Pos comma = p.pos;
+            Ꮡp.next();
+            if (p.tok == token.RBRACK) {
+                trailingComma = comma;
+                break;
+            }
+            args = append(args, Ꮡp.parseRhs());
+        }
+        p.exprLev--;
+    }
+    token.Pos rbrack = Ꮡp.expect(token.RBRACK);
+
+    if (len(args) == 0) {
+        // x []E
+        var elt = Ꮡp.parseType();
+        return (x, new ast.ArrayTypeжExpr(Ꮡ(new ast.ArrayType(Lbrack: lbrack, Elt: elt))));
+    }
+
+    // x [P]E or x[P]
+    if (len(args) == 1) {
+        var elt = Ꮡp.tryIdentOrType();
+        if (elt != nil) {
+            // x [P]E
+            if (trailingComma.IsValid()) {
+                // Trailing commas are invalid in array type fields.
+                Ꮡp.error(trailingComma, unexpectedCommaExpectingˢ);
+            }
+            return (x, new ast.ArrayTypeжExpr(Ꮡ(new ast.ArrayType(Lbrack: lbrack, Len: args[0], Elt: elt))));
+        }
+    }
+
+    // x[P], x[P1, P2], ...
+    return (default, packIndexExpr(new ast.IdentжExpr(x), lbrack, args, rbrack));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fieldDeclˢ => ref fieldDeclˢᵇ;
@@ -813,189 +769,169 @@ private static readonly @string cannotParenthesizeˢᵇ = "cannot parenthesize e
 internal static ref readonly @string fieldNameOrEmbeddedTypeˢ => ref fieldNameOrEmbeddedTypeˢᵇ;
 private static readonly @string fieldNameOrEmbeddedTypeˢᵇ = "field name or embedded type"u8;
 
-internal static ж<ast.Field> parseFieldDecl⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.Field> parseFieldDecl⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, fieldDeclˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, fieldDeclˢ), ref ᒐ);
+    }
 
-        var doc = p.leadComment;
+    var doc = p.leadComment;
 
-        slice<ж<ast.Ident>> names = default;
-        ast.Expr typ = default;
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.IDENT: {
-            var name = Ꮡp.parseIdent();
-            if (p.tok == token.PERIOD || p.tok == token.STRING || p.tok == token.SEMICOLON || p.tok == token.RBRACE) {
-                // embedded type
-                typ = new ast.IdentжExpr(name);
-                if (p.tok == token.PERIOD) {
-                    typ = Ꮡp.parseQualifiedIdent(name);
-                }
-            } else {
-                // name1, name2, ... T
-                names = [name];
-                while (p.tok == token.COMMA) {
-                    Ꮡp.next();
-                    names = append(names, Ꮡp.parseIdent());
-                }
-                // Careful dance: We don't know if we have an embedded instantiated
-                // type T[P1, P2, ...] or a field T of array type []E or [P]E.
-                if (len(names) == 1 && p.tok == token.LBRACK) {
-                    (name, typ) = Ꮡp.parseArrayFieldOrTypeInstance(name);
-                    if (name == nil) {
-                        names = default;
-                    }
-                } else {
-                    // T P
-                    typ = Ꮡp.parseType();
-                }
+    slice<ж<ast.Ident>> names = default;
+    ast.Expr typ = default;
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IDENT: {
+        var name = Ꮡp.parseIdent();
+        if (p.tok == token.PERIOD || p.tok == token.STRING || p.tok == token.SEMICOLON || p.tok == token.RBRACE) {
+            // embedded type
+            typ = new ast.IdentжExpr(name);
+            if (p.tok == token.PERIOD) {
+                typ = Ꮡp.parseQualifiedIdent(name);
             }
-            break;
-        }
-        case var ᴛ when ᴛ == token.MUL: {
-            ref var star = ref heap<token.Pos>(p.pos, out var Ꮡstar);
-            Ꮡp.next();
-            if (p.tok == token.LPAREN) {
-                // *(T)
-                Ꮡp.error(p.pos, cannotParenthesizeˢ);
+        } else {
+            // name1, name2, ... T
+            names = [name];
+            while (p.tok == token.COMMA) {
                 Ꮡp.next();
-                typ = Ꮡp.parseQualifiedIdent(nil);
-                // expect closing ')' but no need to complain if missing
-                if (p.tok == token.RPAREN) {
-                    Ꮡp.next();
+                names = append(names, Ꮡp.parseIdent());
+            }
+            // Careful dance: We don't know if we have an embedded instantiated
+            // type T[P1, P2, ...] or a field T of array type []E or [P]E.
+            if (len(names) == 1 && p.tok == token.LBRACK) {
+                (name, typ) = Ꮡp.parseArrayFieldOrTypeInstance(name);
+                if (name == nil) {
+                    names = default;
                 }
             } else {
-                // *T
-                typ = Ꮡp.parseQualifiedIdent(nil);
+                // T P
+                typ = Ꮡp.parseType();
             }
-            typ = new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: star, X: typ)));
-            break;
         }
-        case var ᴛ when ᴛ == token.LPAREN: {
+        break;
+    }
+    case var ᴛ when ᴛ == token.MUL: {
+        ref var star = ref heap<token.Pos>(p.pos, out var Ꮡstar);
+        Ꮡp.next();
+        if (p.tok == token.LPAREN) {
+            // *(T)
             Ꮡp.error(p.pos, cannotParenthesizeˢ);
             Ꮡp.next();
-            if (p.tok == token.MUL) {
-                // (*T)
-                ref var star = ref heap<token.Pos>(p.pos, out var Ꮡstar);
-                Ꮡp.next();
-                typ = new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: star, X: Ꮡp.parseQualifiedIdent(nil))));
-            } else {
-                // (T)
-                typ = Ꮡp.parseQualifiedIdent(nil);
-            }
+            typ = Ꮡp.parseQualifiedIdent(nil);
             // expect closing ')' but no need to complain if missing
             if (p.tok == token.RPAREN) {
                 Ꮡp.next();
             }
-            break;
+        } else {
+            // *T
+            typ = Ꮡp.parseQualifiedIdent(nil);
         }
-        default: {
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.errorExpected(pos, fieldNameOrEmbeddedTypeˢ);
-            Ꮡp.advance(exprEnd);
-            typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
-            break;
-        }}
-
-        ж<ast.BasicLit> tag = default;
-        if (p.tok == token.STRING) {
-            tag = Ꮡ(new ast.BasicLit(ValuePos: p.pos, ValueEnd: p.stringEnd, Kind: p.tok, Value: p.lit));
+        typ = new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: star, X: typ)));
+        break;
+    }
+    case var ᴛ when ᴛ == token.LPAREN: {
+        Ꮡp.error(p.pos, cannotParenthesizeˢ);
+        Ꮡp.next();
+        if (p.tok == token.MUL) {
+            // (*T)
+            ref var star = ref heap<token.Pos>(p.pos, out var Ꮡstar);
+            Ꮡp.next();
+            typ = new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: star, X: Ꮡp.parseQualifiedIdent(nil))));
+        } else {
+            // (T)
+            typ = Ꮡp.parseQualifiedIdent(nil);
+        }
+        // expect closing ')' but no need to complain if missing
+        if (p.tok == token.RPAREN) {
             Ꮡp.next();
         }
-
-        var comment = Ꮡp.expectSemi();
-
-        var field = Ꮡ(new ast.Field(Doc: doc, Names: names, Type: typ, Tag: tag, Comment: comment));
-        return field;
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    default: {
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.errorExpected(pos, fieldNameOrEmbeddedTypeˢ);
+        Ꮡp.advance(exprEnd);
+        typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
+        break;
+    }}
+
+    ж<ast.BasicLit> tag = default;
+    if (p.tok == token.STRING) {
+        tag = Ꮡ(new ast.BasicLit(ValuePos: p.pos, ValueEnd: p.stringEnd, Kind: p.tok, Value: p.lit));
+        Ꮡp.next();
+    }
+
+    var comment = Ꮡp.expectSemi();
+
+    var field = Ꮡ(new ast.Field(Doc: doc, Names: names, Type: typ, Tag: tag, Comment: comment));
+    return field;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string structTypeˢ => ref structTypeˢᵇ;
 private static readonly @string structTypeˢᵇ = "StructType"u8;
 
-internal static ж<ast.StructType> parseStructType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.StructType> parseStructType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, structTypeˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.STRUCT), out var Ꮡpos);
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        slice<ж<ast.Field>> list = default;
-        while (p.tok == token.IDENT || p.tok == token.MUL || p.tok == token.LPAREN) {
-            // a field declaration cannot start with a '(' but we accept
-            // it here for more robust parsing and better error messages
-            // (parseFieldDecl will check and complain if necessary)
-            list = append(list, Ꮡp.parseFieldDecl());
-        }
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
-
-        return Ꮡ(new ast.StructType(
-            Struct: pos,
-            Fields: Ꮡ(new ast.FieldList(
-                Opening: lbrace,
-                List: list,
-                Closing: rbrace
-            ))
-        ));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, structTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.STRUCT), out var Ꮡpos);
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    slice<ж<ast.Field>> list = default;
+    while (p.tok == token.IDENT || p.tok == token.MUL || p.tok == token.LPAREN) {
+        // a field declaration cannot start with a '(' but we accept
+        // it here for more robust parsing and better error messages
+        // (parseFieldDecl will check and complain if necessary)
+        list = append(list, Ꮡp.parseFieldDecl());
+    }
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
+
+    return Ꮡ(new ast.StructType(
+        Struct: pos,
+        Fields: Ꮡ(new ast.FieldList(
+            Opening: lbrace,
+            List: list,
+            Closing: rbrace
+        ))
+    ));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string pointerTypeˢ => ref pointerTypeˢᵇ;
 private static readonly @string pointerTypeˢᵇ = "PointerType"u8;
 
-internal static ж<ast.StarExpr> parsePointerType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.StarExpr> parsePointerType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, pointerTypeˢ), ref ᒐ);
-        }
-
-        ref var star = ref heap<token.Pos>(Ꮡp.expect(token.MUL), out var Ꮡstar);
-        var @base = Ꮡp.parseType();
-
-        return Ꮡ(new ast.StarExpr(Star: star, X: @base));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, pointerTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var star = ref heap<token.Pos>(Ꮡp.expect(token.MUL), out var Ꮡstar);
+    var @base = Ꮡp.parseType();
+
+    return Ꮡ(new ast.StarExpr(Star: star, X: @base));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string dotsTypeˢ => ref dotsTypeˢᵇ;
 private static readonly @string dotsTypeˢᵇ = "DotsType"u8;
 
-internal static ж<ast.Ellipsis> parseDotsType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.Ellipsis> parseDotsType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, dotsTypeˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.ELLIPSIS), out var Ꮡpos);
-        var elt = Ꮡp.parseType();
-
-        return Ꮡ(new ast.Ellipsis(ΔEllipsis: pos, Elt: elt));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, dotsTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.ELLIPSIS), out var Ꮡpos);
+    var elt = Ꮡp.parseType();
+
+    return Ꮡ(new ast.Ellipsis(ΔEllipsis: pos, Elt: elt));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 partial struct field {
     internal ж<ast.Ident> name;
@@ -1006,104 +942,97 @@ partial struct field {
 internal static ref readonly @string paramDeclˢ => ref paramDeclˢᵇ;
 private static readonly @string paramDeclˢᵇ = "ParamDecl"u8;
 
-internal static field /*f*/ parseParamDecl⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡname, bool typeSetsOK) {
-    field f = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var name = ref Ꮡname.DerefOrNull();
+internal static field /*f*/ parseParamDecl⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡname, bool typeSetsOK) { field f = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var name = ref Ꮡname.DerefOrNull();
 
-        // TODO(rFindley) refactor to be more similar to paramDeclOrNil in the syntax
-        // package
-        if (p.trace) {
-            defer(un, trace(Ꮡp, paramDeclˢ), ref ᒐ);
-        }
+    // TODO(rFindley) refactor to be more similar to paramDeclOrNil in the syntax
+    // package
+    if (p.trace) {
+        defer(un, trace(Ꮡp, paramDeclˢ), ref ᒐ);
+    }
 
-        token.Token ptok = p.tok;
+    token.Token ptok = p.tok;
+    if (Ꮡname != nil) {
+        p.tok = token.IDENT; // force token.IDENT case in switch below
+    } else if (typeSetsOK && p.tok == token.TILDE) {
+        // "~" ...
+        f = new field(nil, Ꮡp.embeddedElem(default)); goto ᒐdone;
+    }
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IDENT: {
+        // name
         if (Ꮡname != nil) {
-            p.tok = token.IDENT; // force token.IDENT case in switch below
-        } else if (typeSetsOK && p.tok == token.TILDE) {
-            // "~" ...
-            f = new field(nil, Ꮡp.embeddedElem(default)); goto ᒐdone;
+            f.name = Ꮡname;
+            p.tok = ptok;
+        } else {
+            f.name = Ꮡp.parseIdent();
         }
-
         switch (p.tok) {
-        case var ᴛ when ᴛ == token.IDENT: {
-            // name
-            if (Ꮡname != nil) {
-                f.name = Ꮡname;
-                p.tok = ptok;
-            } else {
-                f.name = Ꮡp.parseIdent();
-            }
-            switch (p.tok) {
-            case var ᴛ2 when ᴛ2 == token.IDENT || ᴛ2 == token.MUL || ᴛ2 == token.ARROW || ᴛ2 == token.FUNC || ᴛ2 == token.CHAN || ᴛ2 == token.MAP || ᴛ2 == token.STRUCT || ᴛ2 == token.INTERFACE || ᴛ2 == token.LPAREN: {
-                // name type
-                f.typ = Ꮡp.parseType();
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == token.LBRACK: {
-                // name "[" type1, ..., typeN "]" or name "[" n "]" type
-                (f.name, f.typ) = Ꮡp.parseArrayFieldOrTypeInstance(f.name);
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == token.ELLIPSIS: {
-                // name "..." type
-                f.typ = new ast.EllipsisжExpr(Ꮡp.parseDotsType());
-                goto ᒐdone; // don't allow ...type "|" ...
-            }
-            case var ᴛ2 when ᴛ2 == token.PERIOD: {
-                // name "." ...
-                f.typ = Ꮡp.parseQualifiedIdent(f.name);
-                f.name = default;
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == token.TILDE: {
-                if (typeSetsOK) {
-                    f.typ = Ꮡp.embeddedElem(default);
-                    goto ᒐdone;
-                }
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == token.OR: {
-                if (typeSetsOK) {
-                    // name "|" typeset
-                    f.typ = Ꮡp.embeddedElem(new ast.IdentжExpr(f.name));
-                    f.name = default;
-                    goto ᒐdone;
-                }
-                break;
-            }}
-            break;
-        }
-        case var ᴛ when ᴛ == token.MUL || ᴛ == token.ARROW || ᴛ == token.FUNC || ᴛ == token.LBRACK || ᴛ == token.CHAN || ᴛ == token.MAP || ᴛ == token.STRUCT || ᴛ == token.INTERFACE || ᴛ == token.LPAREN: {
-            // type
+        case var ᴛ2 when ᴛ2 == token.IDENT || ᴛ2 == token.MUL || ᴛ2 == token.ARROW || ᴛ2 == token.FUNC || ᴛ2 == token.CHAN || ᴛ2 == token.MAP || ᴛ2 == token.STRUCT || ᴛ2 == token.INTERFACE || ᴛ2 == token.LPAREN: {
+            // name type
             f.typ = Ꮡp.parseType();
             break;
         }
-        case var ᴛ when ᴛ == token.ELLIPSIS: {
-            // "..." type
-            // (always accepted)
+        case var ᴛ2 when ᴛ2 == token.LBRACK: {
+            // name "[" type1, ..., typeN "]" or name "[" n "]" type
+            (f.name, f.typ) = Ꮡp.parseArrayFieldOrTypeInstance(f.name);
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == token.ELLIPSIS: {
+            // name "..." type
             f.typ = new ast.EllipsisжExpr(Ꮡp.parseDotsType());
             goto ᒐdone; // don't allow ...type "|" ...
         }
-        default: {
-            // TODO(rfindley): this is incorrect in the case of type parameter lists
-            //                 (should be "']'" in that case)
-            Ꮡp.errorExpected(p.pos, "')'");
-            Ꮡp.advance(exprEnd);
+        case var ᴛ2 when ᴛ2 == token.PERIOD: {
+            // name "." ...
+            f.typ = Ꮡp.parseQualifiedIdent(f.name);
+            f.name = default;
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == token.TILDE: {
+            if (typeSetsOK) {
+                f.typ = Ꮡp.embeddedElem(default);
+                goto ᒐdone;
+            }
+            break;
+        }
+        case var ᴛ2 when ᴛ2 == token.OR: {
+            if (typeSetsOK) {
+                // name "|" typeset
+                f.typ = Ꮡp.embeddedElem(new ast.IdentжExpr(f.name));
+                f.name = default;
+                goto ᒐdone;
+            }
             break;
         }}
-
-        // [name] type "|"
-        if (typeSetsOK && p.tok == token.OR && f.typ != nil) {
-            f.typ = Ꮡp.embeddedElem(f.typ);
-        }
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return f;
-}
+    case var ᴛ when ᴛ == token.MUL || ᴛ == token.ARROW || ᴛ == token.FUNC || ᴛ == token.LBRACK || ᴛ == token.CHAN || ᴛ == token.MAP || ᴛ == token.STRUCT || ᴛ == token.INTERFACE || ᴛ == token.LPAREN: {
+        // type
+        f.typ = Ꮡp.parseType();
+        break;
+    }
+    case var ᴛ when ᴛ == token.ELLIPSIS: {
+        // "..." type
+        // (always accepted)
+        f.typ = new ast.EllipsisжExpr(Ꮡp.parseDotsType());
+        goto ᒐdone; // don't allow ...type "|" ...
+    }
+    default: {
+        // TODO(rfindley): this is incorrect in the case of type parameter lists
+        //                 (should be "']'" in that case)
+        Ꮡp.errorExpected(p.pos, "')'");
+        Ꮡp.advance(exprEnd);
+        break;
+    }}
+
+    // [name] type "|"
+    if (typeSetsOK && p.tok == token.OR && f.typ != nil) {
+        f.typ = Ꮡp.embeddedElem(f.typ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return f; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string parameterListˢ => ref parameterListˢᵇ;
@@ -1127,206 +1056,199 @@ private static readonly @string nilTypeInUnnamedˢᵇ = "nil type in unnamed par
 internal static ref readonly @string nilTypeInNamedParameterˢ => ref nilTypeInNamedParameterˢᵇ;
 private static readonly @string nilTypeInNamedParameterˢᵇ = "nil type in named parameter list"u8;
 
-internal static slice<ж<ast.Field>> /*params*/ parseParameterList⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡname0, ast.Expr typ0, token.Token closing, bool dddok) {
-    slice<ж<ast.Field>> @params = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var name0 = ref Ꮡname0.DerefOrNull();
-        var listᴷ = new stackAppend<field>();
+internal static slice<ж<ast.Field>> /*params*/ parseParameterList⁔(/*this*/ ж<parser> Ꮡp, ж<ast.Ident> Ꮡname0, ast.Expr typ0, token.Token closing, bool dddok) { slice<ж<ast.Field>> @params = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var name0 = ref Ꮡname0.DerefOrNull();
+    var listᴷ = new stackAppend<field>();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, parameterListˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, parameterListˢ), ref ᒐ);
+    }
 
-        // Type parameters are the only parameter list closed by ']'.
-        var tparams = closing == token.RBRACK;
+    // Type parameters are the only parameter list closed by ']'.
+    var tparams = closing == token.RBRACK;
 
-        token.Pos pos0 = p.pos;
-        if (Ꮡname0 != nil) {
-            pos0 = name0.Pos();
-        } else if (typ0 != nil) {
-            pos0 = typ0.Pos();
-        }
+    token.Pos pos0 = p.pos;
+    if (Ꮡname0 != nil) {
+        pos0 = name0.Pos();
+    } else if (typ0 != nil) {
+        pos0 = typ0.Pos();
+    }
 
-        // Note: The code below matches the corresponding code in the syntax
-        //       parser closely. Changes must be reflected in either parser.
-        //       For the code to match, we use the local []field list that
-        //       corresponds to []syntax.Field. At the end, the list must be
-        //       converted into an []*ast.Field.
+    // Note: The code below matches the corresponding code in the syntax
+    //       parser closely. Changes must be reflected in either parser.
+    //       For the code to match, we use the local []field list that
+    //       corresponds to []syntax.Field. At the end, the list must be
+    //       converted into an []*ast.Field.
 
-        slice<field> list = default;
-        nint named = default; // number of parameters that have an explicit name and type
-        nint typed = default; // number of parameters that have an explicit type
+    slice<field> list = default;
+    nint named = default; // number of parameters that have an explicit name and type
+    nint typed = default; // number of parameters that have an explicit type
 
-        while (Ꮡname0 != nil || p.tok != closing && p.tok != token.EOF) {
-            field par = default;
-            if (typ0 != nil) {
-                if (tparams) {
-                    typ0 = Ꮡp.embeddedElem(typ0);
-                }
-                par = new field(Ꮡname0, typ0);
-            } else {
-                par = Ꮡp.parseParamDecl(Ꮡname0, tparams);
-            }
-            Ꮡname0 = default; name0 = ref Ꮡname0.DerefOrNull(); // 1st name was consumed if present
-            typ0 = default;                                     // 1st typ was consumed if present
-            if (par.name != nil || par.typ != nil) {
-                list = append(listᴷ, list, par);
-                if (par.name != nil && par.typ != nil) {
-                    named++;
-                }
-                if (par.typ != nil) {
-                    typed++;
-                }
-            }
-            if (!Ꮡp.atComma(parameterListˢ2, closing)) {
-                break;
-            }
-            Ꮡp.next();
-        }
-
-        if (len(list) == 0) {
-            goto ᒐdone; // not uncommon
-        }
-
-        // distribute parameter types (len(list) > 0)
-        if (named == 0) {
-            // all unnamed => found names are type names
-            foreach (var i in range(len(list))) {
-                var par = Ꮡ(list, i);
-                var typΔ1 = par.name; if (typΔ1 != nil) {
-                    par.typ = new ast.IdentжExpr(typΔ1);
-                    par.name = default;
-                }
-            }
+    while (Ꮡname0 != nil || p.tok != closing && p.tok != token.EOF) {
+        field par = default;
+        if (typ0 != nil) {
             if (tparams) {
-                // This is the same error handling as below, adjusted for type parameters only.
-                // See comment below for details. (go.dev/issue/64534)
-                token.Pos errPos = default;
-                @string msg = default;
-                if (named == typed) {
-                    /* same as typed == 0 */
-                    errPos = p.pos; // position error at closing ]
+                typ0 = Ꮡp.embeddedElem(typ0);
+            }
+            par = new field(Ꮡname0, typ0);
+        } else {
+            par = Ꮡp.parseParamDecl(Ꮡname0, tparams);
+        }
+        Ꮡname0 = default; name0 = ref Ꮡname0.DerefOrNull(); // 1st name was consumed if present
+        typ0 = default;                                     // 1st typ was consumed if present
+        if (par.name != nil || par.typ != nil) {
+            list = append(listᴷ, list, par);
+            if (par.name != nil && par.typ != nil) {
+                named++;
+            }
+            if (par.typ != nil) {
+                typed++;
+            }
+        }
+        if (!Ꮡp.atComma(parameterListˢ2, closing)) {
+            break;
+        }
+        Ꮡp.next();
+    }
+
+    if (len(list) == 0) {
+        goto ᒐdone; // not uncommon
+    }
+
+    // distribute parameter types (len(list) > 0)
+    if (named == 0) {
+        // all unnamed => found names are type names
+        foreach (var i in range(len(list))) {
+            var par = Ꮡ(list, i);
+            var typΔ1 = par.name; if (typΔ1 != nil) {
+                par.typ = new ast.IdentжExpr(typΔ1);
+                par.name = default;
+            }
+        }
+        if (tparams) {
+            // This is the same error handling as below, adjusted for type parameters only.
+            // See comment below for details. (go.dev/issue/64534)
+            token.Pos errPos = default;
+            @string msg = default;
+            if (named == typed) {
+                /* same as typed == 0 */
+                errPos = p.pos; // position error at closing ]
+                msg = missingTypeConstraintˢ;
+            } else {
+                errPos = pos0; // position at opening [ or first name
+                msg = missingTypeParameterNameˢ;
+                if (len(list) == 1) {
+                    msg += " or invalid array length"u8;
+                }
+            }
+            Ꮡp.error(errPos, msg);
+        }
+    } else if (named != len(list)) {
+        // some named or we're in a type parameter list => all must be named
+        ref var errPos = ref heap(new token.Pos(), out var ᏑerrPos); // left-most error position (or invalid)
+        ast.Expr typΔ2 = default;                                    // current type (from right to left)
+        foreach (var i in range(len(list))) {
+            var par = Ꮡ(list, len(list) - i - 1); if (par.typ != nil) {
+                typΔ2 = par.typ;
+                if (par.name == nil) {
+                    errPos = typΔ2.Pos();
+                    var n = ast.NewIdent("_");
+                    n.NamePos = errPos; // correct position
+                    par.name = n;
+                }
+            } else if (typΔ2 != nil) {
+                par.typ = typΔ2;
+            } else {
+                // par.typ == nil && typ == nil => we only have a par.name
+                errPos = par.name.Pos();
+                par.typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: errPos, To: p.pos)));
+            }
+        }
+        if (errPos.IsValid()) {
+            // Not all parameters are named because named != len(list).
+            // If named == typed, there must be parameters that have no types.
+            // They must be at the end of the parameter list, otherwise types
+            // would have been filled in by the right-to-left sweep above and
+            // there would be no error.
+            // If tparams is set, the parameter list is a type parameter list.
+            @string msg = default;
+            if (named == typed) {
+                errPos = p.pos; // position error at closing token ) or ]
+                if (tparams) {
                     msg = missingTypeConstraintˢ;
                 } else {
-                    errPos = pos0; // position at opening [ or first name
+                    msg = missingParameterTypeˢ;
+                }
+            } else {
+                if (tparams) {
                     msg = missingTypeParameterNameˢ;
+                    // go.dev/issue/60812
                     if (len(list) == 1) {
                         msg += " or invalid array length"u8;
                     }
-                }
-                Ꮡp.error(errPos, msg);
-            }
-        } else if (named != len(list)) {
-            // some named or we're in a type parameter list => all must be named
-            ref var errPos = ref heap(new token.Pos(), out var ᏑerrPos); // left-most error position (or invalid)
-            ast.Expr typΔ2 = default;                                    // current type (from right to left)
-            foreach (var i in range(len(list))) {
-                var par = Ꮡ(list, len(list) - i - 1); if (par.typ != nil) {
-                    typΔ2 = par.typ;
-                    if (par.name == nil) {
-                        errPos = typΔ2.Pos();
-                        var n = ast.NewIdent("_");
-                        n.NamePos = errPos; // correct position
-                        par.name = n;
-                    }
-                } else if (typΔ2 != nil) {
-                    par.typ = typΔ2;
                 } else {
-                    // par.typ == nil && typ == nil => we only have a par.name
-                    errPos = par.name.Pos();
-                    par.typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: errPos, To: p.pos)));
+                    msg = missingParameterNameˢ;
                 }
             }
-            if (errPos.IsValid()) {
-                // Not all parameters are named because named != len(list).
-                // If named == typed, there must be parameters that have no types.
-                // They must be at the end of the parameter list, otherwise types
-                // would have been filled in by the right-to-left sweep above and
-                // there would be no error.
-                // If tparams is set, the parameter list is a type parameter list.
-                @string msg = default;
-                if (named == typed) {
-                    errPos = p.pos; // position error at closing token ) or ]
-                    if (tparams) {
-                        msg = missingTypeConstraintˢ;
-                    } else {
-                        msg = missingParameterTypeˢ;
-                    }
-                } else {
-                    if (tparams) {
-                        msg = missingTypeParameterNameˢ;
-                        // go.dev/issue/60812
-                        if (len(list) == 1) {
-                            msg += " or invalid array length"u8;
-                        }
-                    } else {
-                        msg = missingParameterNameˢ;
-                    }
-                }
-                Ꮡp.error(errPos, msg);
-            }
-        }
-
-        // check use of ...
-        var first = true; // only report first occurrence
-        foreach (var i in range(len(list))) {
-            var f = Ꮡ(list, i);
-            var (t, _) = f.typ._<ж<ast.Ellipsis>>(ᐧ); if (t != nil && (!dddok || i + 1 < len(list))) {
-                if (first) {
-                    first = false;
-                    if (dddok) {
-                        Ꮡp.error(t.ΔEllipsis, canOnlyUseWithFinalˢ);
-                    } else {
-                        Ꮡp.error(t.ΔEllipsis, invalidUseOfˢ);
-                    }
-                }
-                // use T instead of invalid ...T
-                // TODO(gri) would like to use `f.typ = t.Elt` but that causes problems
-                //           with the resolver in cases of reuse of the same identifier
-                f.typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: t.Pos(), To: t.End())));
-            }
-        }
-
-        // Convert list to []*ast.Field.
-        // If list contains types only, each type gets its own ast.Field.
-        if (named == 0) {
-            // parameter list consists of types only
-            foreach (var (_, par) in range(list)) {
-                assert(par.typ != nil, nilTypeInUnnamedˢ);
-                @params = append(@params, Ꮡ(new ast.Field(Type: par.typ)));
-            }
-            goto ᒐdone;
-        }
-
-        // If the parameter list consists of named parameters with types,
-        // collect all names with the same types into a single ast.Field.
-        ref var names = ref heap<slice<ж<ast.Ident>>>(out var Ꮡnames);
-        ref var typ = ref heap<ast.Expr>(out var Ꮡtyp);
-        [GoFunc("(*parser).parseParameterList.func1")] void addParams() {
-            assert(Ꮡtyp.ValueSlot != nil, nilTypeInNamedParameterˢ);
-            var field = Ꮡ(new ast.Field(Names: Ꮡnames.ValueSlot, Type: Ꮡtyp.ValueSlot));
-            @params = append(@params, field);
-            Ꮡnames.ValueSlot = default;
-        }
-        foreach (var (_, par) in range(list)) {
-            if (!AreEqual(par.typ, typ)) {
-                if (len(names) > 0) {
-                    addParams();
-                }
-                typ = par.typ;
-            }
-            names = append(names, par.name);
-        }
-        if (len(names) > 0) {
-            addParams();
+            Ꮡp.error(errPos, msg);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return @params;
-}
+
+    // check use of ...
+    var first = true; // only report first occurrence
+    foreach (var i in range(len(list))) {
+        var f = Ꮡ(list, i);
+        var (t, _) = f.typ._<ж<ast.Ellipsis>>(ᐧ); if (t != nil && (!dddok || i + 1 < len(list))) {
+            if (first) {
+                first = false;
+                if (dddok) {
+                    Ꮡp.error(t.ΔEllipsis, canOnlyUseWithFinalˢ);
+                } else {
+                    Ꮡp.error(t.ΔEllipsis, invalidUseOfˢ);
+                }
+            }
+            // use T instead of invalid ...T
+            // TODO(gri) would like to use `f.typ = t.Elt` but that causes problems
+            //           with the resolver in cases of reuse of the same identifier
+            f.typ = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: t.Pos(), To: t.End())));
+        }
+    }
+
+    // Convert list to []*ast.Field.
+    // If list contains types only, each type gets its own ast.Field.
+    if (named == 0) {
+        // parameter list consists of types only
+        foreach (var (_, par) in range(list)) {
+            assert(par.typ != nil, nilTypeInUnnamedˢ);
+            @params = append(@params, Ꮡ(new ast.Field(Type: par.typ)));
+        }
+        goto ᒐdone;
+    }
+
+    // If the parameter list consists of named parameters with types,
+    // collect all names with the same types into a single ast.Field.
+    ref var names = ref heap<slice<ж<ast.Ident>>>(out var Ꮡnames);
+    ref var typ = ref heap<ast.Expr>(out var Ꮡtyp);
+    [GoFunc("(*parser).parseParameterList.func1")] void addParams() {
+        assert(Ꮡtyp.ValueSlot != nil, nilTypeInNamedParameterˢ);
+        var field = Ꮡ(new ast.Field(Names: Ꮡnames.ValueSlot, Type: Ꮡtyp.ValueSlot));
+        @params = append(@params, field);
+        Ꮡnames.ValueSlot = default;
+    }
+    foreach (var (_, par) in range(list)) {
+        if (!AreEqual(par.typ, typ)) {
+            if (len(names) > 0) {
+                addParams();
+            }
+            typ = par.typ;
+        }
+        names = append(names, par.name);
+    }
+    if (len(names) > 0) {
+        addParams();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return @params; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string typeParametersˢ => ref typeParametersˢᵇ;
@@ -1334,67 +1256,57 @@ private static readonly @string typeParametersˢᵇ = "TypeParameters"u8;
 internal static ref readonly @string emptyTypeParameterListˢ => ref emptyTypeParameterListˢᵇ;
 private static readonly @string emptyTypeParameterListˢᵇ = "empty type parameter list"u8;
 
-internal static ж<ast.FieldList> parseTypeParameters⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.FieldList> parseTypeParameters⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeParametersˢ), ref ᒐ);
-        }
-
-        ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
-        slice<ж<ast.Field>> list = default;
-        if (p.tok != token.RBRACK) {
-            list = Ꮡp.parseParameterList(nil, default, token.RBRACK, false);
-        }
-        ref var rbrack = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var Ꮡrbrack);
-
-        if (len(list) == 0) {
-            Ꮡp.error(rbrack, emptyTypeParameterListˢ);
-            return default; // avoid follow-on errors
-        }
-
-        return Ꮡ(new ast.FieldList(Opening: lbrack, List: list, Closing: rbrack));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeParametersˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
+    slice<ж<ast.Field>> list = default;
+    if (p.tok != token.RBRACK) {
+        list = Ꮡp.parseParameterList(nil, default, token.RBRACK, false);
+    }
+    ref var rbrack = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var Ꮡrbrack);
+
+    if (len(list) == 0) {
+        Ꮡp.error(rbrack, emptyTypeParameterListˢ);
+        return default; // avoid follow-on errors
+    }
+
+    return Ꮡ(new ast.FieldList(Opening: lbrack, List: list, Closing: rbrack));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string parametersˢ => ref parametersˢᵇ;
 private static readonly @string parametersˢᵇ = "Parameters"u8;
 
-internal static ж<ast.FieldList> parseParameters⁔(/*this*/ ж<parser> Ꮡp, bool result) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.FieldList> parseParameters⁔(/*this*/ ж<parser> Ꮡp, bool result) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, parametersˢ), ref ᒐ);
-        }
-
-        if (!result || p.tok == token.LPAREN) {
-            ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
-            slice<ж<ast.Field>> list = default;
-            if (p.tok != token.RPAREN) {
-                list = Ꮡp.parseParameterList(nil, default, token.RPAREN, !result);
-            }
-            ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
-            return Ꮡ(new ast.FieldList(Opening: lparen, List: list, Closing: rparen));
-        }
-
-        var typ = Ꮡp.tryIdentOrType(); if (typ != nil) {
-            var list = new slice<ж<ast.Field>>(1);
-            list[0] = Ꮡ(new ast.Field(Type: typ));
-            return Ꮡ(new ast.FieldList(List: list));
-        }
-
-        return default;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, parametersˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (!result || p.tok == token.LPAREN) {
+        ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
+        slice<ж<ast.Field>> list = default;
+        if (p.tok != token.RPAREN) {
+            list = Ꮡp.parseParameterList(nil, default, token.RPAREN, !result);
+        }
+        ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
+        return Ꮡ(new ast.FieldList(Opening: lparen, List: list, Closing: rparen));
+    }
+
+    var typ = Ꮡp.tryIdentOrType(); if (typ != nil) {
+        var list = new slice<ж<ast.Field>>(1);
+        list[0] = Ꮡ(new ast.Field(Type: typ));
+        return Ꮡ(new ast.FieldList(List: list));
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string funcTypeˢ => ref funcTypeˢᵇ;
@@ -1402,31 +1314,26 @@ private static readonly @string funcTypeˢᵇ = "FuncType"u8;
 internal static ref readonly @string functionTypeMustHaveNoˢ => ref functionTypeMustHaveNoˢᵇ;
 private static readonly @string functionTypeMustHaveNoˢᵇ = "function type must have no type parameters"u8;
 
-internal static ж<ast.FuncType> parseFuncType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.FuncType> parseFuncType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, funcTypeˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FUNC), out var Ꮡpos);
-        // accept type parameters for more tolerant parsing but complain
-        if (p.tok == token.LBRACK) {
-            var tparams = Ꮡp.parseTypeParameters();
-            if (tparams != nil) {
-                Ꮡp.error(tparams.Opening, functionTypeMustHaveNoˢ);
-            }
-        }
-        var @params = Ꮡp.parseParameters(false);
-        var results = Ꮡp.parseParameters(true);
-
-        return Ꮡ(new ast.FuncType(Func: pos, Params: @params, Results: results));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, funcTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FUNC), out var Ꮡpos);
+    // accept type parameters for more tolerant parsing but complain
+    if (p.tok == token.LBRACK) {
+        var tparams = Ꮡp.parseTypeParameters();
+        if (tparams != nil) {
+            Ꮡp.error(tparams.Opening, functionTypeMustHaveNoˢ);
+        }
+    }
+    var @params = Ꮡp.parseParameters(false);
+    var results = Ꮡp.parseParameters(true);
+
+    return Ꮡ(new ast.FuncType(Func: pos, Params: @params, Results: results));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string methodSpecˢ => ref methodSpecˢᵇ;
@@ -1436,129 +1343,119 @@ private static readonly @string interfaceMethodMustHaveˢᵇ = "interface method
 internal static ref readonly @string typeArgumentListˢ => ref typeArgumentListˢᵇ;
 private static readonly @string typeArgumentListˢᵇ = "type argument list"u8;
 
-internal static ж<ast.Field> parseMethodSpec⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.Field> parseMethodSpec⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, methodSpecˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, methodSpecˢ), ref ᒐ);
+    }
 
-        var doc = p.leadComment;
-        slice<ж<ast.Ident>> idents = default;
-        ast.Expr typ = default;
-        var x = Ꮡp.parseTypeName(nil);
-        var (ident, _) = x._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
-            switch (ᐧ) {
-            case {} when p.tok == token.LBRACK: {
-                // generic method or embedded instantiated type
-                token.Pos lbrack = p.pos;
-                Ꮡp.next();
-                p.exprLev++;
-                var xΔ2 = Ꮡp.parseExpr();
-                p.exprLev--;
-                var (name0, _) = xΔ2._<ж<ast.Ident>>(ᐧ); if (name0 != nil && p.tok != token.COMMA && p.tok != token.RBRACK) {
-                    // generic method m[T any]
-                    //
-                    // Interface methods do not have type parameters. We parse them for a
-                    // better error message and improved error recovery.
-                    _ = Ꮡp.parseParameterList(name0, default, token.RBRACK, false);
-                    _ = Ꮡp.expect(token.RBRACK);
-                    Ꮡp.error(lbrack, interfaceMethodMustHaveˢ);
+    var doc = p.leadComment;
+    slice<ж<ast.Ident>> idents = default;
+    ast.Expr typ = default;
+    var x = Ꮡp.parseTypeName(nil);
+    var (ident, _) = x._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
+        switch (ᐧ) {
+        case {} when p.tok == token.LBRACK: {
+            // generic method or embedded instantiated type
+            token.Pos lbrack = p.pos;
+            Ꮡp.next();
+            p.exprLev++;
+            var xΔ2 = Ꮡp.parseExpr();
+            p.exprLev--;
+            var (name0, _) = xΔ2._<ж<ast.Ident>>(ᐧ); if (name0 != nil && p.tok != token.COMMA && p.tok != token.RBRACK) {
+                // generic method m[T any]
+                //
+                // Interface methods do not have type parameters. We parse them for a
+                // better error message and improved error recovery.
+                _ = Ꮡp.parseParameterList(name0, default, token.RBRACK, false);
+                _ = Ꮡp.expect(token.RBRACK);
+                Ꮡp.error(lbrack, interfaceMethodMustHaveˢ);
 
-                    // TODO(rfindley) refactor to share code with parseFuncType.
-                    var @params = Ꮡp.parseParameters(false);
-                    var results = Ꮡp.parseParameters(true);
-                    idents = [ident];
-                    typ = new ast.FuncTypeжExpr(Ꮡ(new ast.FuncType(
-                        Func: token.NoPos,
-                        Params: @params,
-                        Results: results
-                    )));
-                } else {
-                    // embedded instantiated type
-                    // TODO(rfindley) should resolve all identifiers in x.
-                    var list = slice<ast.Expr>([xΔ2]);
-                    if (Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
-                        p.exprLev++;
-                        Ꮡp.next();
-                        while (p.tok != token.RBRACK && p.tok != token.EOF) {
-                            list = append(list, Ꮡp.parseType());
-                            if (!Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
-                                break;
-                            }
-                            Ꮡp.next();
-                        }
-                        p.exprLev--;
-                    }
-                    token.Pos rbrack = Ꮡp.expectClosing(token.RBRACK, typeArgumentListˢ);
-                    typ = packIndexExpr(new ast.IdentжExpr(ident), lbrack, list, rbrack);
-                }
-                break;
-            }
-            case {} when p.tok == token.LPAREN: {
-                // ordinary method
                 // TODO(rfindley) refactor to share code with parseFuncType.
                 var @params = Ꮡp.parseParameters(false);
                 var results = Ꮡp.parseParameters(true);
                 idents = [ident];
-                typ = new ast.FuncTypeжExpr(Ꮡ(new ast.FuncType(Func: token.NoPos, Params: @params, Results: results)));
-                break;
+                typ = new ast.FuncTypeжExpr(Ꮡ(new ast.FuncType(
+                    Func: token.NoPos,
+                    Params: @params,
+                    Results: results
+                )));
+            } else {
+                // embedded instantiated type
+                // TODO(rfindley) should resolve all identifiers in x.
+                var list = slice<ast.Expr>([xΔ2]);
+                if (Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
+                    p.exprLev++;
+                    Ꮡp.next();
+                    while (p.tok != token.RBRACK && p.tok != token.EOF) {
+                        list = append(list, Ꮡp.parseType());
+                        if (!Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
+                            break;
+                        }
+                        Ꮡp.next();
+                    }
+                    p.exprLev--;
+                }
+                token.Pos rbrack = Ꮡp.expectClosing(token.RBRACK, typeArgumentListˢ);
+                typ = packIndexExpr(new ast.IdentжExpr(ident), lbrack, list, rbrack);
             }
-            default: {
-                // embedded type
-                typ = x;
-                break;
-            }}
-        } else {
-            // embedded, possibly instantiated type
-            typ = x;
-            if (p.tok == token.LBRACK) {
-                // embedded instantiated interface
-                typ = Ꮡp.parseTypeInstance(typ);
-            }
+            break;
         }
-
-        // Comment is added at the callsite: the field below may joined with
-        // additional type specs using '|'.
-        // TODO(rfindley) this should be refactored.
-        // TODO(rfindley) add more tests for comment handling.
-        return Ꮡ(new ast.Field(Doc: doc, Names: idents, Type: typ));
+        case {} when p.tok == token.LPAREN: {
+            // ordinary method
+            // TODO(rfindley) refactor to share code with parseFuncType.
+            var @params = Ꮡp.parseParameters(false);
+            var results = Ꮡp.parseParameters(true);
+            idents = [ident];
+            typ = new ast.FuncTypeжExpr(Ꮡ(new ast.FuncType(Func: token.NoPos, Params: @params, Results: results)));
+            break;
+        }
+        default: {
+            // embedded type
+            typ = x;
+            break;
+        }}
+    } else {
+        // embedded, possibly instantiated type
+        typ = x;
+        if (p.tok == token.LBRACK) {
+            // embedded instantiated interface
+            typ = Ꮡp.parseTypeInstance(typ);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Comment is added at the callsite: the field below may joined with
+    // additional type specs using '|'.
+    // TODO(rfindley) this should be refactored.
+    // TODO(rfindley) add more tests for comment handling.
+    return Ꮡ(new ast.Field(Doc: doc, Names: idents, Type: typ));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string embeddedElemˢ => ref embeddedElemˢᵇ;
 private static readonly @string embeddedElemˢᵇ = "EmbeddedElem"u8;
 
-internal static ast.Expr embeddedElem⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr embeddedElem⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, embeddedElemˢ), ref ᒐ);
-        }
-        if (x == nil) {
-            x = Ꮡp.embeddedTerm();
-        }
-        while (p.tok == token.OR) {
-            var t = @new<ast.BinaryExpr>();
-            t.OpPos = p.pos;
-            t.Op = token.OR;
-            Ꮡp.next();
-            t.X = x;
-            t.Y = Ꮡp.embeddedTerm();
-            x = new ast.BinaryExprжExpr(t);
-        }
-        return x;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, embeddedElemˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (x == nil) {
+        x = Ꮡp.embeddedTerm();
+    }
+    while (p.tok == token.OR) {
+        var t = @new<ast.BinaryExpr>();
+        t.OpPos = p.pos;
+        t.Op = token.OR;
+        Ꮡp.next();
+        t.X = x;
+        t.Y = Ꮡp.embeddedTerm();
+        x = new ast.BinaryExprжExpr(t);
+    }
+    return x;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string embeddedTermˢ => ref embeddedTermˢᵇ;
@@ -1566,259 +1463,229 @@ private static readonly @string embeddedTermˢᵇ = "EmbeddedTerm"u8;
 internal static ref readonly @string termOrTypeˢ => ref termOrTypeˢᵇ;
 private static readonly @string termOrTypeˢᵇ = "~ term or type"u8;
 
-internal static ast.Expr embeddedTerm⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr embeddedTerm⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, embeddedTermˢ), ref ᒐ);
-        }
-        if (p.tok == token.TILDE) {
-            var tΔ1 = @new<ast.UnaryExpr>();
-            tΔ1.OpPos = p.pos;
-            tΔ1.Op = token.TILDE;
-            Ꮡp.next();
-            tΔ1.X = Ꮡp.parseType();
-            return new ast.UnaryExprжExpr(tΔ1);
-        }
-
-        var t = Ꮡp.tryIdentOrType();
-        if (t == nil) {
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.errorExpected(pos, termOrTypeˢ);
-            Ꮡp.advance(exprEnd);
-            return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
-        }
-
-        return t;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, embeddedTermˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (p.tok == token.TILDE) {
+        var tΔ1 = @new<ast.UnaryExpr>();
+        tΔ1.OpPos = p.pos;
+        tΔ1.Op = token.TILDE;
+        Ꮡp.next();
+        tΔ1.X = Ꮡp.parseType();
+        return new ast.UnaryExprжExpr(tΔ1);
+    }
+
+    var t = Ꮡp.tryIdentOrType();
+    if (t == nil) {
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.errorExpected(pos, termOrTypeˢ);
+        Ꮡp.advance(exprEnd);
+        return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
+    }
+
+    return t;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string interfaceTypeˢ => ref interfaceTypeˢᵇ;
 private static readonly @string interfaceTypeˢᵇ = "InterfaceType"u8;
 
-internal static ж<ast.InterfaceType> parseInterfaceType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.InterfaceType> parseInterfaceType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, interfaceTypeˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, interfaceTypeˢ), ref ᒐ);
+    }
 
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.INTERFACE), out var Ꮡpos);
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.INTERFACE), out var Ꮡpos);
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
 
-        slice<ж<ast.Field>> list = default;
+    slice<ж<ast.Field>> list = default;
 
 parseElements:
-        for (;;) {
-            switch (ᐧ) {
-            case {} when p.tok == token.IDENT: {
-                var f = Ꮡp.parseMethodSpec();
-                if (f.Names == nil) {
-                    f.Type = Ꮡp.embeddedElem(f.Type);
-                }
-                f.Comment = Ꮡp.expectSemi();
-                list = append(list, f);
-                break;
+    for (;;) {
+        switch (ᐧ) {
+        case {} when p.tok == token.IDENT: {
+            var f = Ꮡp.parseMethodSpec();
+            if (f.Names == nil) {
+                f.Type = Ꮡp.embeddedElem(f.Type);
             }
-            case {} when p.tok == token.TILDE: {
-                var typ = Ꮡp.embeddedElem(default);
+            f.Comment = Ꮡp.expectSemi();
+            list = append(list, f);
+            break;
+        }
+        case {} when p.tok == token.TILDE: {
+            var typ = Ꮡp.embeddedElem(default);
+            var comment = Ꮡp.expectSemi();
+            list = append(list, Ꮡ(new ast.Field(Type: typ, Comment: comment)));
+            break;
+        }
+        default: {
+            var t = Ꮡp.tryIdentOrType(); if (t != nil) {
+                var typ = Ꮡp.embeddedElem(t);
                 var comment = Ꮡp.expectSemi();
                 list = append(list, Ꮡ(new ast.Field(Type: typ, Comment: comment)));
-                break;
+            } else {
+                goto break_parseElements;
             }
-            default: {
-                var t = Ꮡp.tryIdentOrType(); if (t != nil) {
-                    var typ = Ꮡp.embeddedElem(t);
-                    var comment = Ꮡp.expectSemi();
-                    list = append(list, Ꮡ(new ast.Field(Type: typ, Comment: comment)));
-                } else {
-                    goto break_parseElements;
-                }
-                break;
-            }}
+            break;
+        }}
 continue_parseElements:;
-        }
+    }
 break_parseElements:;
 
-        // TODO(rfindley): the error produced here could be improved, since we could
-        // accept an identifier, 'type', or a '}' at this point.
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
+    // TODO(rfindley): the error produced here could be improved, since we could
+    // accept an identifier, 'type', or a '}' at this point.
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
 
-        return Ꮡ(new ast.InterfaceType(
-            Interface: pos,
-            Methods: Ꮡ(new ast.FieldList(
-                Opening: lbrace,
-                List: list,
-                Closing: rbrace
-            ))
-        ));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return Ꮡ(new ast.InterfaceType(
+        Interface: pos,
+        Methods: Ꮡ(new ast.FieldList(
+            Opening: lbrace,
+            List: list,
+            Closing: rbrace
+        ))
+    ));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mapTypeˢ => ref mapTypeˢᵇ;
 private static readonly @string mapTypeˢᵇ = "MapType"u8;
 
-internal static ж<ast.MapType> parseMapType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.MapType> parseMapType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, mapTypeˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.MAP), out var Ꮡpos);
-        Ꮡp.expect(token.LBRACK);
-        var key = Ꮡp.parseType();
-        Ꮡp.expect(token.RBRACK);
-        var value = Ꮡp.parseType();
-
-        return Ꮡ(new ast.MapType(Map: pos, Key: key, Value: value));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, mapTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.MAP), out var Ꮡpos);
+    Ꮡp.expect(token.LBRACK);
+    var key = Ꮡp.parseType();
+    Ꮡp.expect(token.RBRACK);
+    var value = Ꮡp.parseType();
+
+    return Ꮡ(new ast.MapType(Map: pos, Key: key, Value: value));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string chanTypeˢ => ref chanTypeˢᵇ;
 private static readonly @string chanTypeˢᵇ = "ChanType"u8;
 
-internal static ж<ast.ChanType> parseChanType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.ChanType> parseChanType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, chanTypeˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        ref var dir = ref heap<ast.ChanDir>((ast.ChanDir)(ast.SEND | ast.RECV), out var Ꮡdir);
-        ref var arrow = ref heap(new token.Pos(), out var Ꮡarrow);
-        if (p.tok == token.CHAN) {
-            Ꮡp.next();
-            if (p.tok == token.ARROW) {
-                arrow = p.pos;
-                Ꮡp.next();
-                dir = ast.SEND;
-            }
-        } else {
-            arrow = Ꮡp.expect(token.ARROW);
-            Ꮡp.expect(token.CHAN);
-            dir = ast.RECV;
-        }
-        var value = Ꮡp.parseType();
-
-        return Ꮡ(new ast.ChanType(Begin: pos, Arrow: arrow, Dir: dir, Value: value));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, chanTypeˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    ref var dir = ref heap<ast.ChanDir>((ast.ChanDir)(ast.SEND | ast.RECV), out var Ꮡdir);
+    ref var arrow = ref heap(new token.Pos(), out var Ꮡarrow);
+    if (p.tok == token.CHAN) {
+        Ꮡp.next();
+        if (p.tok == token.ARROW) {
+            arrow = p.pos;
+            Ꮡp.next();
+            dir = ast.SEND;
+        }
+    } else {
+        arrow = Ꮡp.expect(token.ARROW);
+        Ꮡp.expect(token.CHAN);
+        dir = ast.RECV;
+    }
+    var value = Ꮡp.parseType();
+
+    return Ꮡ(new ast.ChanType(Begin: pos, Arrow: arrow, Dir: dir, Value: value));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string typeInstanceˢ => ref typeInstanceˢᵇ;
 private static readonly @string typeInstanceˢᵇ = "TypeInstance"u8;
 
-internal static ast.Expr parseTypeInstance⁔(/*this*/ ж<parser> Ꮡp, ast.Expr typ) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseTypeInstance⁔(/*this*/ ж<parser> Ꮡp, ast.Expr typ) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeInstanceˢ), ref ᒐ);
-        }
-
-        ref var opening = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡopening);
-        p.exprLev++;
-        slice<ast.Expr> list = default;
-        while (p.tok != token.RBRACK && p.tok != token.EOF) {
-            list = append(list, Ꮡp.parseType());
-            if (!Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
-                break;
-            }
-            Ꮡp.next();
-        }
-        p.exprLev--;
-
-        ref var closing = ref heap<token.Pos>(Ꮡp.expectClosing(token.RBRACK, typeArgumentListˢ), out var Ꮡclosing);
-
-        if (len(list) == 0) {
-            Ꮡp.errorExpected(closing, typeArgumentListˢ);
-            return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(
-                X: typ,
-                Lbrack: opening,
-                Index: new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: opening + 1, To: closing))),
-                Rbrack: closing
-            )));
-        }
-
-        return packIndexExpr(typ, opening, list, closing);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeInstanceˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-internal static ast.Expr tryIdentOrType⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-
-        defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
-
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.IDENT: {
-            var typ = Ꮡp.parseTypeName(nil);
-            if (p.tok == token.LBRACK) {
-                typ = Ꮡp.parseTypeInstance(typ);
-            }
-            return typ;
+    ref var opening = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡopening);
+    p.exprLev++;
+    slice<ast.Expr> list = default;
+    while (p.tok != token.RBRACK && p.tok != token.EOF) {
+        list = append(list, Ꮡp.parseType());
+        if (!Ꮡp.atComma(typeArgumentListˢ, token.RBRACK)) {
+            break;
         }
-        case var ᴛ when ᴛ == token.LBRACK: {
-            token.Pos lbrack = Ꮡp.expect(token.LBRACK);
-            return new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, default));
-        }
-        case var ᴛ when ᴛ == token.STRUCT: {
-            return new ast.StructTypeжExpr(Ꮡp.parseStructType());
-        }
-        case var ᴛ when ᴛ == token.MUL: {
-            return new ast.StarExprжExpr(Ꮡp.parsePointerType());
-        }
-        case var ᴛ when ᴛ == token.FUNC: {
-            return new ast.FuncTypeжExpr(Ꮡp.parseFuncType());
-        }
-        case var ᴛ when ᴛ == token.INTERFACE: {
-            return new ast.InterfaceTypeжExpr(Ꮡp.parseInterfaceType());
-        }
-        case var ᴛ when ᴛ == token.MAP: {
-            return new ast.MapTypeжExpr(Ꮡp.parseMapType());
-        }
-        case var ᴛ when ᴛ == token.CHAN || ᴛ == token.ARROW: {
-            return new ast.ChanTypeжExpr(Ꮡp.parseChanType());
-        }
-        case var ᴛ when ᴛ == token.LPAREN: {
-            ref var lparen = ref heap<token.Pos>(p.pos, out var Ꮡlparen);
-            Ꮡp.next();
-            var typ = Ꮡp.parseType();
-            ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
-            return new ast.ParenExprжExpr(Ꮡ(new ast.ParenExpr(Lparen: lparen, X: typ, Rparen: rparen)));
-        }}
-
-        // no type found
-        return default;
+        Ꮡp.next();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    p.exprLev--;
+
+    ref var closing = ref heap<token.Pos>(Ꮡp.expectClosing(token.RBRACK, typeArgumentListˢ), out var Ꮡclosing);
+
+    if (len(list) == 0) {
+        Ꮡp.errorExpected(closing, typeArgumentListˢ);
+        return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(
+            X: typ,
+            Lbrack: opening,
+            Index: new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: opening + 1, To: closing))),
+            Rbrack: closing
+        )));
+    }
+
+    return packIndexExpr(typ, opening, list, closing);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static ast.Expr tryIdentOrType⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IDENT: {
+        var typ = Ꮡp.parseTypeName(nil);
+        if (p.tok == token.LBRACK) {
+            typ = Ꮡp.parseTypeInstance(typ);
+        }
+        return typ;
+    }
+    case var ᴛ when ᴛ == token.LBRACK: {
+        token.Pos lbrack = Ꮡp.expect(token.LBRACK);
+        return new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, default));
+    }
+    case var ᴛ when ᴛ == token.STRUCT: {
+        return new ast.StructTypeжExpr(Ꮡp.parseStructType());
+    }
+    case var ᴛ when ᴛ == token.MUL: {
+        return new ast.StarExprжExpr(Ꮡp.parsePointerType());
+    }
+    case var ᴛ when ᴛ == token.FUNC: {
+        return new ast.FuncTypeжExpr(Ꮡp.parseFuncType());
+    }
+    case var ᴛ when ᴛ == token.INTERFACE: {
+        return new ast.InterfaceTypeжExpr(Ꮡp.parseInterfaceType());
+    }
+    case var ᴛ when ᴛ == token.MAP: {
+        return new ast.MapTypeжExpr(Ꮡp.parseMapType());
+    }
+    case var ᴛ when ᴛ == token.CHAN || ᴛ == token.ARROW: {
+        return new ast.ChanTypeжExpr(Ꮡp.parseChanType());
+    }
+    case var ᴛ when ᴛ == token.LPAREN: {
+        ref var lparen = ref heap<token.Pos>(p.pos, out var Ꮡlparen);
+        Ꮡp.next();
+        var typ = Ꮡp.parseType();
+        ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
+        return new ast.ParenExprжExpr(Ꮡ(new ast.ParenExpr(Lparen: lparen, X: typ, Rparen: rparen)));
+    }}
+
+    // no type found
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string statementListˢ => ref statementListˢᵇ;
@@ -1826,70 +1693,53 @@ private static readonly @string statementListˢᵇ = "StatementList"u8;
 
 // ----------------------------------------------------------------------------
 // Blocks
-internal static slice<ast.Stmt> /*list*/ parseStmtList⁔(/*this*/ ж<parser> Ꮡp) {
-    slice<ast.Stmt> list = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static slice<ast.Stmt> /*list*/ parseStmtList⁔(/*this*/ ж<parser> Ꮡp) { slice<ast.Stmt> list = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, statementListˢ), ref ᒐ);
-        }
-
-        while (p.tok != token.CASE && p.tok != token.DEFAULT && p.tok != token.RBRACE && p.tok != token.EOF) {
-            list = append(list, Ꮡp.parseStmt());
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, statementListˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return list;
-}
+
+    while (p.tok != token.CASE && p.tok != token.DEFAULT && p.tok != token.RBRACE && p.tok != token.EOF) {
+        list = append(list, Ꮡp.parseStmt());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return list; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string bodyˢ => ref bodyˢᵇ;
 private static readonly @string bodyˢᵇ = "Body"u8;
 
-internal static ж<ast.BlockStmt> parseBody⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.BlockStmt> parseBody⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, bodyˢ), ref ᒐ);
-        }
-
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        var list = Ꮡp.parseStmtList();
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect2(token.RBRACE), out var Ꮡrbrace);
-
-        return Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, bodyˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    var list = Ꮡp.parseStmtList();
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect2(token.RBRACE), out var Ꮡrbrace);
+
+    return Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string blockStmtˢ => ref blockStmtˢᵇ;
 private static readonly @string blockStmtˢᵇ = "BlockStmt"u8;
 
-internal static ж<ast.BlockStmt> parseBlockStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.BlockStmt> parseBlockStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, blockStmtˢ), ref ᒐ);
-        }
-
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        var list = Ꮡp.parseStmtList();
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect2(token.RBRACE), out var Ꮡrbrace);
-
-        return Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, blockStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    var list = Ꮡp.parseStmtList();
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect2(token.RBRACE), out var Ꮡrbrace);
+
+    return Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string funcTypeOrLitˢ => ref funcTypeOrLitˢᵇ;
@@ -1897,30 +1747,25 @@ private static readonly @string funcTypeOrLitˢᵇ = "FuncTypeOrLit"u8;
 
 // ----------------------------------------------------------------------------
 // Expressions
-internal static ast.Expr parseFuncTypeOrLit⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseFuncTypeOrLit⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, funcTypeOrLitˢ), ref ᒐ);
-        }
-
-        var typ = Ꮡp.parseFuncType();
-        if (p.tok != token.LBRACE) {
-            // function type only
-            return new ast.FuncTypeжExpr(typ);
-        }
-
-        p.exprLev++;
-        var body = Ꮡp.parseBody();
-        p.exprLev--;
-
-        return new ast.FuncLitжExpr(Ꮡ(new ast.FuncLit(Type: typ, Body: body)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, funcTypeOrLitˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var typ = Ꮡp.parseFuncType();
+    if (p.tok != token.LBRACE) {
+        // function type only
+        return new ast.FuncTypeжExpr(typ);
+    }
+
+    p.exprLev++;
+    var body = Ꮡp.parseBody();
+    p.exprLev--;
+
+    return new ast.FuncLitжExpr(Ꮡ(new ast.FuncLit(Type: typ, Body: body)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string operandˢ => ref operandˢᵇ;
@@ -1932,108 +1777,93 @@ private static readonly @string operandˢ2ᵇ = "operand"u8;
 
 // parseOperand may return an expression or a raw type (incl. array
 // types of the form [...]T). Callers must verify the result.
-internal static ast.Expr parseOperand⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseOperand⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, operandˢ), ref ᒐ);
-        }
-
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.IDENT: {
-            var x = Ꮡp.parseIdent();
-            return new ast.IdentжExpr(x);
-        }
-        case var ᴛ when ᴛ == token.INT || ᴛ == token.FLOAT || ᴛ == token.IMAG || ᴛ == token.CHAR || ᴛ == token.STRING: {
-            ref var end = ref heap<token.Pos>(p.pos + ((token.Pos)len(p.lit)), out var Ꮡend);
-            if (p.tok == token.STRING) {
-                end = p.stringEnd;
-            }
-            var x = Ꮡ(new ast.BasicLit(ValuePos: p.pos, ValueEnd: end, Kind: p.tok, Value: p.lit));
-            Ꮡp.next();
-            return new ast.BasicLitжExpr(x);
-        }
-        case var ᴛ when ᴛ == token.LPAREN: {
-            ref var lparen = ref heap<token.Pos>(p.pos, out var Ꮡlparen);
-            Ꮡp.next();
-            p.exprLev++;
-            var x = Ꮡp.parseRhs(); // types may be parenthesized: (some type)
-            p.exprLev--;
-            ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
-            return new ast.ParenExprжExpr(Ꮡ(new ast.ParenExpr(Lparen: lparen, X: x, Rparen: rparen)));
-        }
-        case var ᴛ when ᴛ == token.FUNC: {
-            return Ꮡp.parseFuncTypeOrLit();
-        }}
-
-        var typ = Ꮡp.tryIdentOrType(); if (typ != nil) { // do not consume trailing type parameters
-            // could be type for composite literal or conversion
-            var (_, isIdent) = typ._<ж<ast.Ident>>(ᐧ);
-            assert(!isIdent, typeCannotBeIdentifierˢ);
-            return typ;
-        }
-
-        // we have an error
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        Ꮡp.errorExpected(pos, operandˢ2);
-        Ꮡp.advance(stmtStart);
-        return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, operandˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IDENT: {
+        var x = Ꮡp.parseIdent();
+        return new ast.IdentжExpr(x);
+    }
+    case var ᴛ when ᴛ == token.INT || ᴛ == token.FLOAT || ᴛ == token.IMAG || ᴛ == token.CHAR || ᴛ == token.STRING: {
+        ref var end = ref heap<token.Pos>(p.pos + ((token.Pos)len(p.lit)), out var Ꮡend);
+        if (p.tok == token.STRING) {
+            end = p.stringEnd;
+        }
+        var x = Ꮡ(new ast.BasicLit(ValuePos: p.pos, ValueEnd: end, Kind: p.tok, Value: p.lit));
+        Ꮡp.next();
+        return new ast.BasicLitжExpr(x);
+    }
+    case var ᴛ when ᴛ == token.LPAREN: {
+        ref var lparen = ref heap<token.Pos>(p.pos, out var Ꮡlparen);
+        Ꮡp.next();
+        p.exprLev++;
+        var x = Ꮡp.parseRhs(); // types may be parenthesized: (some type)
+        p.exprLev--;
+        ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
+        return new ast.ParenExprжExpr(Ꮡ(new ast.ParenExpr(Lparen: lparen, X: x, Rparen: rparen)));
+    }
+    case var ᴛ when ᴛ == token.FUNC: {
+        return Ꮡp.parseFuncTypeOrLit();
+    }}
+
+    var typ = Ꮡp.tryIdentOrType(); if (typ != nil) { // do not consume trailing type parameters
+        // could be type for composite literal or conversion
+        var (_, isIdent) = typ._<ж<ast.Ident>>(ᐧ);
+        assert(!isIdent, typeCannotBeIdentifierˢ);
+        return typ;
+    }
+
+    // we have an error
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    Ꮡp.errorExpected(pos, operandˢ2);
+    Ꮡp.advance(stmtStart);
+    return new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: pos, To: p.pos)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string selectorˢ => ref selectorˢᵇ;
 private static readonly @string selectorˢᵇ = "Selector"u8;
 
-internal static ast.Expr parseSelector⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseSelector⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, selectorˢ), ref ᒐ);
-        }
-
-        var sel = Ꮡp.parseIdent();
-
-        return new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: x, Sel: sel)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, selectorˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var sel = Ꮡp.parseIdent();
+
+    return new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: x, Sel: sel)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string typeAssertionˢ => ref typeAssertionˢᵇ;
 private static readonly @string typeAssertionˢᵇ = "TypeAssertion"u8;
 
-internal static ast.Expr parseTypeAssertion⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseTypeAssertion⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeAssertionˢ), ref ᒐ);
-        }
-
-        ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
-        ast.Expr typ = default;
-        if (p.tok == token.TYPE) {
-            // type switch: typ == nil
-            Ꮡp.next();
-        } else {
-            typ = Ꮡp.parseType();
-        }
-        ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
-
-        return new ast.TypeAssertExprжExpr(Ꮡ(new ast.TypeAssertExpr(X: x, Type: typ, Lparen: lparen, Rparen: rparen)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeAssertionˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
+    ast.Expr typ = default;
+    if (p.tok == token.TYPE) {
+        // type switch: typ == nil
+        Ꮡp.next();
+    } else {
+        typ = Ꮡp.parseType();
+    }
+    ref var rparen = ref heap<token.Pos>(Ꮡp.expect(token.RPAREN), out var Ꮡrparen);
+
+    return new ast.TypeAssertExprжExpr(Ꮡ(new ast.TypeAssertExpr(X: x, Type: typ, Lparen: lparen, Rparen: rparen)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string middleIndexRequiredIn3ˢ => ref middleIndexRequiredIn3ˢᵇ;
@@ -2041,99 +1871,94 @@ private static readonly @string middleIndexRequiredIn3ˢᵇ = "middle index requ
 internal static ref readonly @string finalIndexRequiredIn3ˢ => ref finalIndexRequiredIn3ˢᵇ;
 private static readonly @string finalIndexRequiredIn3ˢᵇ = "final index required in 3-index slice"u8;
 
-internal static ast.Expr parseIndexOrSliceOrInstance⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseIndexOrSliceOrInstance⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, "parseIndexOrSliceOrInstance"), ref ᒐ);
-        }
-
-        ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
-        if (p.tok == token.RBRACK) {
-            // empty index, slice or index expressions are not permitted;
-            // accept them for parsing tolerance, but complain
-            Ꮡp.errorExpected(p.pos, operandˢ2);
-            ref var rbrackΔ1 = ref heap<token.Pos>(p.pos, out var ᏑrbrackΔ1);
-            Ꮡp.next();
-            return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(
-                X: x,
-                Lbrack: lbrack,
-                Index: new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: rbrackΔ1, To: rbrackΔ1))),
-                Rbrack: rbrackΔ1
-            )));
-        }
-        p.exprLev++;
-
-        UntypedInt N = 3; // change the 3 to 2 to disable 3-index slices
-        slice<ast.Expr> args = default;
-        array<ast.Expr> index = new(3); /* N */
-        array<token.Pos> colons = new(2); /* N - 1 */
-        if (p.tok != token.COLON) {
-            // We can't know if we have an index expression or a type instantiation;
-            // so even if we see a (named) type we are not going to be in type context.
-            index[0] = Ꮡp.parseRhs();
-        }
-        nint ncolons = 0;
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.COLON: {
-            // slice expression
-            while (p.tok == token.COLON && ncolons < len(colons)) {
-                colons[ncolons] = p.pos;
-                ncolons++;
-                Ꮡp.next();
-                if (p.tok != token.COLON && p.tok != token.RBRACK && p.tok != token.EOF) {
-                    index[ncolons] = Ꮡp.parseRhs();
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == token.COMMA: {
-            // instance expression
-            args = append(args, index[0]);
-            while (p.tok == token.COMMA) {
-                Ꮡp.next();
-                if (p.tok != token.RBRACK && p.tok != token.EOF) {
-                    args = append(args, Ꮡp.parseType());
-                }
-            }
-            break;
-        }}
-
-        p.exprLev--;
-        ref var rbrack = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var Ꮡrbrack);
-
-        if (ncolons > 0) {
-            // slice expression
-            ref var slice3 = ref heap<bool>(false, out var Ꮡslice3);
-            if (ncolons == 2) {
-                slice3 = true;
-                // Check presence of middle and final index here rather than during type-checking
-                // to prevent erroneous programs from passing through gofmt (was go.dev/issue/7305).
-                if (index[1] == nil) {
-                    Ꮡp.error(colons[0], middleIndexRequiredIn3ˢ);
-                    index[1] = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: colons[0] + 1, To: colons[1])));
-                }
-                if (index[2] == nil) {
-                    Ꮡp.error(colons[1], finalIndexRequiredIn3ˢ);
-                    index[2] = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: colons[1] + 1, To: rbrack)));
-                }
-            }
-            return new ast.SliceExprжExpr(Ꮡ(new ast.SliceExpr(X: x, Lbrack: lbrack, Low: index[0], High: index[1], Max: index[2], Slice3: slice3, Rbrack: rbrack)));
-        }
-
-        if (len(args) == 0) {
-            // index expression
-            return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(X: x, Lbrack: lbrack, Index: index[0], Rbrack: rbrack)));
-        }
-
-        // instance expression
-        return packIndexExpr(x, lbrack, args, rbrack);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, "parseIndexOrSliceOrInstance"), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrack = ref heap<token.Pos>(Ꮡp.expect(token.LBRACK), out var Ꮡlbrack);
+    if (p.tok == token.RBRACK) {
+        // empty index, slice or index expressions are not permitted;
+        // accept them for parsing tolerance, but complain
+        Ꮡp.errorExpected(p.pos, operandˢ2);
+        ref var rbrackΔ1 = ref heap<token.Pos>(p.pos, out var ᏑrbrackΔ1);
+        Ꮡp.next();
+        return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(
+            X: x,
+            Lbrack: lbrack,
+            Index: new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: rbrackΔ1, To: rbrackΔ1))),
+            Rbrack: rbrackΔ1
+        )));
+    }
+    p.exprLev++;
+
+    UntypedInt N = 3; // change the 3 to 2 to disable 3-index slices
+    slice<ast.Expr> args = default;
+    array<ast.Expr> index = new(3); /* N */
+    array<token.Pos> colons = new(2); /* N - 1 */
+    if (p.tok != token.COLON) {
+        // We can't know if we have an index expression or a type instantiation;
+        // so even if we see a (named) type we are not going to be in type context.
+        index[0] = Ꮡp.parseRhs();
+    }
+    nint ncolons = 0;
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.COLON: {
+        // slice expression
+        while (p.tok == token.COLON && ncolons < len(colons)) {
+            colons[ncolons] = p.pos;
+            ncolons++;
+            Ꮡp.next();
+            if (p.tok != token.COLON && p.tok != token.RBRACK && p.tok != token.EOF) {
+                index[ncolons] = Ꮡp.parseRhs();
+            }
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == token.COMMA: {
+        // instance expression
+        args = append(args, index[0]);
+        while (p.tok == token.COMMA) {
+            Ꮡp.next();
+            if (p.tok != token.RBRACK && p.tok != token.EOF) {
+                args = append(args, Ꮡp.parseType());
+            }
+        }
+        break;
+    }}
+
+    p.exprLev--;
+    ref var rbrack = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var Ꮡrbrack);
+
+    if (ncolons > 0) {
+        // slice expression
+        ref var slice3 = ref heap<bool>(false, out var Ꮡslice3);
+        if (ncolons == 2) {
+            slice3 = true;
+            // Check presence of middle and final index here rather than during type-checking
+            // to prevent erroneous programs from passing through gofmt (was go.dev/issue/7305).
+            if (index[1] == nil) {
+                Ꮡp.error(colons[0], middleIndexRequiredIn3ˢ);
+                index[1] = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: colons[0] + 1, To: colons[1])));
+            }
+            if (index[2] == nil) {
+                Ꮡp.error(colons[1], finalIndexRequiredIn3ˢ);
+                index[2] = new ast.BadExprжExpr(Ꮡ(new ast.BadExpr(From: colons[1] + 1, To: rbrack)));
+            }
+        }
+        return new ast.SliceExprжExpr(Ꮡ(new ast.SliceExpr(X: x, Lbrack: lbrack, Low: index[0], High: index[1], Max: index[2], Slice3: slice3, Rbrack: rbrack)));
+    }
+
+    if (len(args) == 0) {
+        // index expression
+        return new ast.IndexExprжExpr(Ꮡ(new ast.IndexExpr(X: x, Lbrack: lbrack, Index: index[0], Rbrack: rbrack)));
+    }
+
+    // instance expression
+    return packIndexExpr(x, lbrack, args, rbrack);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string callOrConversionˢ => ref callOrConversionˢᵇ;
@@ -2141,85 +1966,70 @@ private static readonly @string callOrConversionˢᵇ = "CallOrConversion"u8;
 internal static ref readonly @string argumentListˢ => ref argumentListˢᵇ;
 private static readonly @string argumentListˢᵇ = "argument list"u8;
 
-internal static ж<ast.CallExpr> parseCallOrConversion⁔(/*this*/ ж<parser> Ꮡp, ast.Expr fun) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.CallExpr> parseCallOrConversion⁔(/*this*/ ж<parser> Ꮡp, ast.Expr fun) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, callOrConversionˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, callOrConversionˢ), ref ᒐ);
+    }
 
-        ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
-        p.exprLev++;
-        slice<ast.Expr> list = default;
-        ref var ellipsis = ref heap(new token.Pos(), out var Ꮡellipsis);
-        while (p.tok != token.RPAREN && p.tok != token.EOF && !ellipsis.IsValid()) {
-            list = append(list, Ꮡp.parseRhs()); // builtins may expect a type: make(some type, ...)
-            if (p.tok == token.ELLIPSIS) {
-                ellipsis = p.pos;
-                Ꮡp.next();
-            }
-            if (!Ꮡp.atComma(argumentListˢ, token.RPAREN)) {
-                break;
-            }
+    ref var lparen = ref heap<token.Pos>(Ꮡp.expect(token.LPAREN), out var Ꮡlparen);
+    p.exprLev++;
+    slice<ast.Expr> list = default;
+    ref var ellipsis = ref heap(new token.Pos(), out var Ꮡellipsis);
+    while (p.tok != token.RPAREN && p.tok != token.EOF && !ellipsis.IsValid()) {
+        list = append(list, Ꮡp.parseRhs()); // builtins may expect a type: make(some type, ...)
+        if (p.tok == token.ELLIPSIS) {
+            ellipsis = p.pos;
             Ꮡp.next();
         }
-        p.exprLev--;
-        ref var rparen = ref heap<token.Pos>(Ꮡp.expectClosing(token.RPAREN, argumentListˢ), out var Ꮡrparen);
-
-        return Ꮡ(new ast.CallExpr(Fun: fun, Lparen: lparen, Args: list, Ellipsis: ellipsis, Rparen: rparen));
+        if (!Ꮡp.atComma(argumentListˢ, token.RPAREN)) {
+            break;
+        }
+        Ꮡp.next();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    p.exprLev--;
+    ref var rparen = ref heap<token.Pos>(Ꮡp.expectClosing(token.RPAREN, argumentListˢ), out var Ꮡrparen);
+
+    return Ꮡ(new ast.CallExpr(Fun: fun, Lparen: lparen, Args: list, Ellipsis: ellipsis, Rparen: rparen));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string elementˢ => ref elementˢᵇ;
 private static readonly @string elementˢᵇ = "Element"u8;
 
-internal static ast.Expr parseValue⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseValue⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, elementˢ), ref ᒐ);
-        }
-
-        if (p.tok == token.LBRACE) {
-            return Ꮡp.parseLiteralValue(default);
-        }
-
-        var x = Ꮡp.parseExpr();
-
-        return x;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, elementˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-internal static ast.Expr parseElement⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-
-        if (p.trace) {
-            defer(un, trace(Ꮡp, elementˢ), ref ᒐ);
-        }
-
-        var x = Ꮡp.parseValue();
-        if (p.tok == token.COLON) {
-            ref var colon = ref heap<token.Pos>(p.pos, out var Ꮡcolon);
-            Ꮡp.next();
-            x = new ast.KeyValueExprжExpr(Ꮡ(new ast.KeyValueExpr(Key: x, Colon: colon, Value: Ꮡp.parseValue())));
-        }
-
-        return x;
+    if (p.tok == token.LBRACE) {
+        return Ꮡp.parseLiteralValue(default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var x = Ꮡp.parseExpr();
+
+    return x;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static ast.Expr parseElement⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (p.trace) {
+        defer(un, trace(Ꮡp, elementˢ), ref ᒐ);
+    }
+
+    var x = Ꮡp.parseValue();
+    if (p.tok == token.COLON) {
+        ref var colon = ref heap<token.Pos>(p.pos, out var Ꮡcolon);
+        Ꮡp.next();
+        x = new ast.KeyValueExprжExpr(Ꮡ(new ast.KeyValueExpr(Key: x, Colon: colon, Value: Ꮡp.parseValue())));
+    }
+
+    return x;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string elementListˢ => ref elementListˢᵇ;
@@ -2227,57 +2037,45 @@ private static readonly @string elementListˢᵇ = "ElementList"u8;
 internal static ref readonly @string compositeLiteralˢ => ref compositeLiteralˢᵇ;
 private static readonly @string compositeLiteralˢᵇ = "composite literal"u8;
 
-internal static slice<ast.Expr> /*list*/ parseElementList⁔(/*this*/ ж<parser> Ꮡp) {
-    slice<ast.Expr> list = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static slice<ast.Expr> /*list*/ parseElementList⁔(/*this*/ ж<parser> Ꮡp) { slice<ast.Expr> list = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, elementListˢ), ref ᒐ);
-        }
-
-        while (p.tok != token.RBRACE && p.tok != token.EOF) {
-            list = append(list, Ꮡp.parseElement());
-            if (!Ꮡp.atComma(compositeLiteralˢ, token.RBRACE)) {
-                break;
-            }
-            Ꮡp.next();
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, elementListˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return list;
-}
+
+    while (p.tok != token.RBRACE && p.tok != token.EOF) {
+        list = append(list, Ꮡp.parseElement());
+        if (!Ꮡp.atComma(compositeLiteralˢ, token.RBRACE)) {
+            break;
+        }
+        Ꮡp.next();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return list; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string literalValueˢ => ref literalValueˢᵇ;
 private static readonly @string literalValueˢᵇ = "LiteralValue"u8;
 
-internal static ast.Expr parseLiteralValue⁔(/*this*/ ж<parser> Ꮡp, ast.Expr typ) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseLiteralValue⁔(/*this*/ ж<parser> Ꮡp, ast.Expr typ) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
+    defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, literalValueˢ), ref ᒐ);
-        }
-
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        slice<ast.Expr> elts = default;
-        p.exprLev++;
-        if (p.tok != token.RBRACE) {
-            elts = Ꮡp.parseElementList();
-        }
-        p.exprLev--;
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expectClosing(token.RBRACE, compositeLiteralˢ), out var Ꮡrbrace);
-        return new ast.CompositeLitжExpr(Ꮡ(new ast.CompositeLit(Type: typ, Lbrace: lbrace, Elts: elts, Rbrace: rbrace)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, literalValueˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    slice<ast.Expr> elts = default;
+    p.exprLev++;
+    if (p.tok != token.RBRACE) {
+        elts = Ꮡp.parseElementList();
+    }
+    p.exprLev--;
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expectClosing(token.RBRACE, compositeLiteralˢ), out var Ꮡrbrace);
+    return new ast.CompositeLitжExpr(Ꮡ(new ast.CompositeLit(Type: typ, Lbrace: lbrace, Elts: elts, Rbrace: rbrace)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string primaryExprˢ => ref primaryExprˢᵇ;
@@ -2287,112 +2085,107 @@ private static readonly @string selectorOrTypeAssertionˢᵇ = "selector or type
 internal static ref readonly @string cannotParenthesizeTypeInˢ => ref cannotParenthesizeTypeInˢᵇ;
 private static readonly @string cannotParenthesizeTypeInˢᵇ = "cannot parenthesize type in composite literal"u8;
 
-internal static ast.Expr parsePrimaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parsePrimaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, primaryExprˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, primaryExprˢ), ref ᒐ);
+    }
 
-        if (x == nil) {
-            x = Ꮡp.parseOperand();
-        }
-        // We track the nesting here rather than at the entry for the function,
-        // since it can iteratively produce a nested output, and we want to
-        // limit how deep a structure we generate.
-        nint n = default;
-        defer([GoFunc("(*parser).parsePrimaryExpr.func1")] () => {
-            Ꮡp.Value.nestLev -= n;
-        }, ref ᒐ);
-        for (n = 1; ; n++) {
-            incNestLev(Ꮡp);
+    if (x == nil) {
+        x = Ꮡp.parseOperand();
+    }
+    // We track the nesting here rather than at the entry for the function,
+    // since it can iteratively produce a nested output, and we want to
+    // limit how deep a structure we generate.
+    nint n = default;
+    defer([GoFunc("(*parser).parsePrimaryExpr.func1")] () => {
+        Ꮡp.Value.nestLev -= n;
+    }, ref ᒐ);
+    for (n = 1; ; n++) {
+        incNestLev(Ꮡp);
+        switch (p.tok) {
+        case var ᴛ when ᴛ == token.PERIOD: {
+            Ꮡp.next();
             switch (p.tok) {
-            case var ᴛ when ᴛ == token.PERIOD: {
-                Ꮡp.next();
-                switch (p.tok) {
-                case var ᴛ2 when ᴛ2 == token.IDENT: {
-                    x = Ꮡp.parseSelector(x);
-                    break;
-                }
-                case var ᴛ2 when ᴛ2 == token.LPAREN: {
-                    x = Ꮡp.parseTypeAssertion(x);
-                    break;
-                }
-                default: {
-                    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-                    Ꮡp.errorExpected(pos, selectorOrTypeAssertionˢ);
-                    // TODO(rFindley) The check for token.RBRACE below is a targeted fix
-                    //                to error recovery sufficient to make the x/tools tests to
-                    //                pass with the new parsing logic introduced for type
-                    //                parameters. Remove this once error recovery has been
-                    //                more generally reconsidered.
-                    if (p.tok != token.RBRACE) {
-                        Ꮡp.next(); // make progress
-                    }
-                    var sel = Ꮡ(new ast.Ident(NamePos: pos, Name: "_"));
-                    x = new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: x, Sel: sel)));
-                    break;
-                }}
+            case var ᴛ2 when ᴛ2 == token.IDENT: {
+                x = Ꮡp.parseSelector(x);
                 break;
             }
-            case var ᴛ when ᴛ == token.LBRACK: {
-                x = Ꮡp.parseIndexOrSliceOrInstance(x);
+            case var ᴛ2 when ᴛ2 == token.LPAREN: {
+                x = Ꮡp.parseTypeAssertion(x);
                 break;
             }
-            case var ᴛ when ᴛ == token.LPAREN: {
-                x = new ast.CallExprжExpr(Ꮡp.parseCallOrConversion(x));
+            default: {
+                ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+                Ꮡp.errorExpected(pos, selectorOrTypeAssertionˢ);
+                // TODO(rFindley) The check for token.RBRACE below is a targeted fix
+                //                to error recovery sufficient to make the x/tools tests to
+                //                pass with the new parsing logic introduced for type
+                //                parameters. Remove this once error recovery has been
+                //                more generally reconsidered.
+                if (p.tok != token.RBRACE) {
+                    Ꮡp.next(); // make progress
+                }
+                var sel = Ꮡ(new ast.Ident(NamePos: pos, Name: "_"));
+                x = new ast.SelectorExprжExpr(Ꮡ(new ast.SelectorExpr(X: x, Sel: sel)));
                 break;
-            }
-            case var ᴛ when ᴛ == token.LBRACE: {
-                // operand may have returned a parenthesized complit
-                // type; accept it but complain if we have a complit
-                var t = ast.Unparen(x);
-                // determine if '{' belongs to a composite literal or a block statement
-                switch (t.type()) {
-                case ж<ast.BadExpr> _:
-                case ж<ast.Ident> _:
-                case ж<ast.SelectorExpr> _: {
-                    if (p.exprLev < 0) {
-                        return x;
-                    }
-                    // x is possibly a composite literal type
-                    break;
-                }
-                case ж<ast.IndexExpr> _:
-                case ж<ast.IndexListExpr> _: {
-                    if (p.exprLev < 0) {
-                        return x;
-                    }
-                    // x is possibly a composite literal type
-                    break;
-                }
-                case ж<ast.ArrayType> _:
-                case ж<ast.StructType> _:
-                case ж<ast.MapType> _: {
-                    // x is a composite literal type
-                    break;
-                }
-                default: {
+            }}
+            break;
+        }
+        case var ᴛ when ᴛ == token.LBRACK: {
+            x = Ꮡp.parseIndexOrSliceOrInstance(x);
+            break;
+        }
+        case var ᴛ when ᴛ == token.LPAREN: {
+            x = new ast.CallExprжExpr(Ꮡp.parseCallOrConversion(x));
+            break;
+        }
+        case var ᴛ when ᴛ == token.LBRACE: {
+            // operand may have returned a parenthesized complit
+            // type; accept it but complain if we have a complit
+            var t = ast.Unparen(x);
+            // determine if '{' belongs to a composite literal or a block statement
+            switch (t.type()) {
+            case ж<ast.BadExpr> _:
+            case ж<ast.Ident> _:
+            case ж<ast.SelectorExpr> _: {
+                if (p.exprLev < 0) {
                     return x;
-                }}
-                if (!AreEqual(t, x)) {
-                    var evalᴛ1 = t.Pos();
-                    Ꮡp.error(evalᴛ1, cannotParenthesizeTypeInˢ);
-                    // already progressed, no need to advance
                 }
-                x = Ꮡp.parseLiteralValue(x);
+                // x is possibly a composite literal type
+                break;
+            }
+            case ж<ast.IndexExpr> _:
+            case ж<ast.IndexListExpr> _: {
+                if (p.exprLev < 0) {
+                    return x;
+                }
+                // x is possibly a composite literal type
+                break;
+            }
+            case ж<ast.ArrayType> _:
+            case ж<ast.StructType> _:
+            case ж<ast.MapType> _: {
+                // x is a composite literal type
                 break;
             }
             default: {
                 return x;
             }}
+            if (!AreEqual(t, x)) {
+                var evalᴛ1 = t.Pos();
+                Ꮡp.error(evalᴛ1, cannotParenthesizeTypeInˢ);
+                // already progressed, no need to advance
+            }
+            x = Ꮡp.parseLiteralValue(x);
+            break;
         }
+        default: {
+            return x;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unaryExprˢ => ref unaryExprˢᵇ;
@@ -2402,86 +2195,81 @@ private static readonly @string chanˢᵇ = "'chan'"u8;
 internal static ref readonly @string channelTypeˢ => ref channelTypeˢᵇ;
 private static readonly @string channelTypeˢᵇ = "channel type"u8;
 
-internal static ast.Expr parseUnaryExpr⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseUnaryExpr⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
+    defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, unaryExprˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, unaryExprˢ), ref ᒐ);
+    }
 
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.ADD || ᴛ == token.SUB || ᴛ == token.NOT || ᴛ == token.XOR || ᴛ == token.AND || ᴛ == token.TILDE: {
-            ref var pos = ref heap<token.Pos>(out var Ꮡpos);
-            pos = p.pos;
-            ref var op = ref heap<token.Token>(out var Ꮡop);
-            op = p.tok;
-            Ꮡp.next();
-            var x = Ꮡp.parseUnaryExpr();
-            return new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: pos, Op: op, X: x)));
-        }
-        case var ᴛ when ᴛ == token.ARROW: {
-            // channel type or receive expression
-            ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
-            Ꮡp.next();
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.ADD || ᴛ == token.SUB || ᴛ == token.NOT || ᴛ == token.XOR || ᴛ == token.AND || ᴛ == token.TILDE: {
+        ref var pos = ref heap<token.Pos>(out var Ꮡpos);
+        pos = p.pos;
+        ref var op = ref heap<token.Token>(out var Ꮡop);
+        op = p.tok;
+        Ꮡp.next();
+        var x = Ꮡp.parseUnaryExpr();
+        return new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: pos, Op: op, X: x)));
+    }
+    case var ᴛ when ᴛ == token.ARROW: {
+        // channel type or receive expression
+        ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
+        Ꮡp.next();
 
-            // If the next token is token.CHAN we still don't know if it
-            // is a channel type or a receive operation - we only know
-            // once we have found the end of the unary expression. There
-            // are two cases:
-            //
-            //   <- type  => (<-type) must be channel type
-            //   <- expr  => <-(expr) is a receive from an expression
-            //
-            // In the first case, the arrow must be re-associated with
-            // the channel type parsed already:
-            //
-            //   <- (chan type)    =>  (<-chan type)
-            //   <- (chan<- type)  =>  (<-chan (<-type))
+        // If the next token is token.CHAN we still don't know if it
+        // is a channel type or a receive operation - we only know
+        // once we have found the end of the unary expression. There
+        // are two cases:
+        //
+        //   <- type  => (<-type) must be channel type
+        //   <- expr  => <-(expr) is a receive from an expression
+        //
+        // In the first case, the arrow must be re-associated with
+        // the channel type parsed already:
+        //
+        //   <- (chan type)    =>  (<-chan type)
+        //   <- (chan<- type)  =>  (<-chan (<-type))
 
-            var x = Ꮡp.parseUnaryExpr();
+        var x = Ꮡp.parseUnaryExpr();
 
-            // determine which case we have
-            var (typ, ok) = x._<ж<ast.ChanType>>(ᐧ); if (ok) {
-                // (<-type)
+        // determine which case we have
+        var (typ, ok) = x._<ж<ast.ChanType>>(ᐧ); if (ok) {
+            // (<-type)
 
-                // re-associate position info and <-
-                ast.ChanDir dir = ast.SEND;
-                while (ok && dir == ast.SEND) {
-                    if (typ.Dir == ast.RECV) {
-                        // error: (<-type) is (<-(<-chan T))
-                        Ꮡp.errorExpected(typ.Arrow, chanˢ);
-                    }
-                    (arrow, typ.Begin, typ.Arrow) = (typ.Arrow, arrow, arrow);
-                    (dir, typ.Dir) = (typ.Dir, ast.RECV);
-                    (typ, ok) = (~typ).Value._<ж<ast.ChanType>>(ᐧ);
+            // re-associate position info and <-
+            ast.ChanDir dir = ast.SEND;
+            while (ok && dir == ast.SEND) {
+                if (typ.Dir == ast.RECV) {
+                    // error: (<-type) is (<-(<-chan T))
+                    Ꮡp.errorExpected(typ.Arrow, chanˢ);
                 }
-                if (dir == ast.SEND) {
-                    Ꮡp.errorExpected(arrow, channelTypeˢ);
-                }
-
-                return x;
+                (arrow, typ.Begin, typ.Arrow) = (typ.Arrow, arrow, arrow);
+                (dir, typ.Dir) = (typ.Dir, ast.RECV);
+                (typ, ok) = (~typ).Value._<ж<ast.ChanType>>(ᐧ);
+            }
+            if (dir == ast.SEND) {
+                Ꮡp.errorExpected(arrow, channelTypeˢ);
             }
 
-            // <-(expr)
-            return new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: arrow, Op: token.ARROW, X: x)));
+            return x;
         }
-        case var ᴛ when ᴛ == token.MUL: {
-            // pointer type or unary "*" expression
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.next();
-            var x = Ꮡp.parseUnaryExpr();
-            return new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: pos, X: x)));
-        }}
 
-        return Ꮡp.parsePrimaryExpr(default);
+        // <-(expr)
+        return new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: arrow, Op: token.ARROW, X: x)));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == token.MUL: {
+        // pointer type or unary "*" expression
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.next();
+        var x = Ꮡp.parseUnaryExpr();
+        return new ast.StarExprжExpr(Ꮡ(new ast.StarExpr(Star: pos, X: x)));
+    }}
+
+    return Ꮡp.parsePrimaryExpr(default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (token.Token, nint) tokPrec⁔(/*this*/ ref parser p) {
     token.Token tok = p.tok;
@@ -2499,60 +2287,50 @@ private static readonly @string binaryExprˢᵇ = "BinaryExpr"u8;
 // If x is non-nil, it is used as the left operand.
 //
 // TODO(rfindley): parseBinaryExpr has become overloaded. Consider refactoring.
-internal static ast.Expr parseBinaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x, nint prec1) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseBinaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr x, nint prec1) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, binaryExprˢ), ref ᒐ);
-        }
-
-        if (x == nil) {
-            x = Ꮡp.parseUnaryExpr();
-        }
-        // We track the nesting here rather than at the entry for the function,
-        // since it can iteratively produce a nested output, and we want to
-        // limit how deep a structure we generate.
-        nint n = default;
-        defer([GoFunc("(*parser).parseBinaryExpr.func1")] () => {
-            Ꮡp.Value.nestLev -= n;
-        }, ref ᒐ);
-        for (n = 1; ; n++) {
-            incNestLev(Ꮡp);
-            ref var op = ref heap<token.Token>(out var Ꮡop);
-            (op, var oprec) = p.tokPrec();
-            if (oprec < prec1) {
-                return x;
-            }
-            ref var pos = ref heap<token.Pos>(Ꮡp.expect(op), out var Ꮡpos);
-            var y = Ꮡp.parseBinaryExpr(default, oprec + 1);
-            x = new ast.BinaryExprжExpr(Ꮡ(new ast.BinaryExpr(X: x, OpPos: pos, Op: op, Y: y)));
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, binaryExprˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (x == nil) {
+        x = Ꮡp.parseUnaryExpr();
+    }
+    // We track the nesting here rather than at the entry for the function,
+    // since it can iteratively produce a nested output, and we want to
+    // limit how deep a structure we generate.
+    nint n = default;
+    defer([GoFunc("(*parser).parseBinaryExpr.func1")] () => {
+        Ꮡp.Value.nestLev -= n;
+    }, ref ᒐ);
+    for (n = 1; ; n++) {
+        incNestLev(Ꮡp);
+        ref var op = ref heap<token.Token>(out var Ꮡop);
+        (op, var oprec) = p.tokPrec();
+        if (oprec < prec1) {
+            return x;
+        }
+        ref var pos = ref heap<token.Pos>(Ꮡp.expect(op), out var Ꮡpos);
+        var y = Ꮡp.parseBinaryExpr(default, oprec + 1);
+        x = new ast.BinaryExprжExpr(Ꮡ(new ast.BinaryExpr(X: x, OpPos: pos, Op: op, Y: y)));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string expressionˢ => ref expressionˢᵇ;
 private static readonly @string expressionˢᵇ = "Expression"u8;
 
 // The result may be a type or even a raw type ([...]int).
-internal static ast.Expr parseExpr⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Expr parseExpr⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, expressionˢ), ref ᒐ);
-        }
-
-        return Ꮡp.parseBinaryExpr(default, token.LowestPrec + 1);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, expressionˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    return Ꮡp.parseBinaryExpr(default, token.LowestPrec + 1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static ast.Expr parseRhs⁔(/*this*/ ж<parser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -2584,84 +2362,79 @@ private static readonly @string illegalLabelDeclarationˢᵇ = "illegal label de
 // of a range clause (with mode == rangeOk). The returned statement is an
 // assignment with a right-hand side that is a single unary expression of
 // the form "range x". No guarantees are given for the left-hand side.
-internal static (ast.Stmt, bool) parseSimpleStmt⁔(/*this*/ ж<parser> Ꮡp, nint mode) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (ast.Stmt, bool) parseSimpleStmt⁔(/*this*/ ж<parser> Ꮡp, nint mode) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, simpleStmtˢ), ref ᒐ);
-        }
-
-        var x = Ꮡp.parseList(false);
-
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.DEFINE || ᴛ == token.ASSIGN || ᴛ == token.ADD_ASSIGN || ᴛ == token.SUB_ASSIGN || ᴛ == token.MUL_ASSIGN || ᴛ == token.QUO_ASSIGN || ᴛ == token.REM_ASSIGN || ᴛ == token.AND_ASSIGN || ᴛ == token.OR_ASSIGN || ᴛ == token.XOR_ASSIGN || ᴛ == token.SHL_ASSIGN || ᴛ == token.SHR_ASSIGN || ᴛ == token.AND_NOT_ASSIGN: {
-            // assignment statement, possibly part of a range clause
-            ref var pos = ref heap<token.Pos>(out var Ꮡpos);
-            pos = p.pos;
-            ref var tok = ref heap<token.Token>(out var Ꮡtok);
-            tok = p.tok;
-            Ꮡp.next();
-            slice<ast.Expr> y = default;
-            var isRange = false;
-            if (mode == rangeOk && p.tok == token.RANGE && (tok == token.DEFINE || tok == token.ASSIGN)) {
-                ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
-                Ꮡp.next();
-                y = slice<ast.Expr>([new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: posΔ1, Op: token.RANGE, X: Ꮡp.parseRhs())))]);
-                isRange = true;
-            } else {
-                y = Ꮡp.parseList(true);
-            }
-            return (new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Lhs: x, TokPos: pos, Tok: tok, Rhs: y))), isRange);
-        }}
-
-        if (len(x) > 1) {
-            Ꮡp.errorExpected(x[0].Pos(), expressionˢ2);
-            // continue with first expression
-        }
-
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.COLON: {
-            // labeled statement
-            ref var colon = ref heap<token.Pos>(p.pos, out var Ꮡcolon);
-            Ꮡp.next();
-            var (label, isIdent) = x[0]._<ж<ast.Ident>>(ᐧ); if (mode == labelOk && isIdent) {
-                // Go spec: The scope of a label is the body of the function
-                // in which it is declared and excludes the body of any nested
-                // function.
-                var stmt = Ꮡ(new ast.LabeledStmt(Label: label, Colon: colon, Stmt: Ꮡp.parseStmt()));
-                return (new ast.LabeledStmtжStmt(stmt), false);
-            }
-            // The label declaration typically starts at x[0].Pos(), but the label
-            // declaration may be erroneous due to a token after that position (and
-            // before the ':'). If SpuriousErrors is not set, the (only) error
-            // reported for the line is the illegal label error instead of the token
-            // before the ':' that caused the problem. Thus, use the (latest) colon
-            // position for error reporting.
-            Ꮡp.error(colon, illegalLabelDeclarationˢ);
-            return (new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: x[0].Pos(), To: colon + 1))), false);
-        }
-        case var ᴛ when ᴛ == token.ARROW: {
-            // send statement
-            ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
-            Ꮡp.next();
-            var y = Ꮡp.parseRhs();
-            return (new ast.SendStmtжStmt(Ꮡ(new ast.SendStmt(Chan: x[0], Arrow: arrow, Value: y))), false);
-        }
-        case var ᴛ when ᴛ == token.INC || ᴛ == token.DEC: {
-            // increment or decrement
-            var s = Ꮡ(new ast.IncDecStmt(X: x[0], TokPos: p.pos, Tok: p.tok));
-            Ꮡp.next();
-            return (new ast.IncDecStmtжStmt(s), false);
-        }}
-
-        // expression
-        return (new ast.ExprStmtжStmt(Ꮡ(new ast.ExprStmt(X: x[0]))), false);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, simpleStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var x = Ꮡp.parseList(false);
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.DEFINE || ᴛ == token.ASSIGN || ᴛ == token.ADD_ASSIGN || ᴛ == token.SUB_ASSIGN || ᴛ == token.MUL_ASSIGN || ᴛ == token.QUO_ASSIGN || ᴛ == token.REM_ASSIGN || ᴛ == token.AND_ASSIGN || ᴛ == token.OR_ASSIGN || ᴛ == token.XOR_ASSIGN || ᴛ == token.SHL_ASSIGN || ᴛ == token.SHR_ASSIGN || ᴛ == token.AND_NOT_ASSIGN: {
+        // assignment statement, possibly part of a range clause
+        ref var pos = ref heap<token.Pos>(out var Ꮡpos);
+        pos = p.pos;
+        ref var tok = ref heap<token.Token>(out var Ꮡtok);
+        tok = p.tok;
+        Ꮡp.next();
+        slice<ast.Expr> y = default;
+        var isRange = false;
+        if (mode == rangeOk && p.tok == token.RANGE && (tok == token.DEFINE || tok == token.ASSIGN)) {
+            ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
+            Ꮡp.next();
+            y = slice<ast.Expr>([new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: posΔ1, Op: token.RANGE, X: Ꮡp.parseRhs())))]);
+            isRange = true;
+        } else {
+            y = Ꮡp.parseList(true);
+        }
+        return (new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Lhs: x, TokPos: pos, Tok: tok, Rhs: y))), isRange);
+    }}
+
+    if (len(x) > 1) {
+        Ꮡp.errorExpected(x[0].Pos(), expressionˢ2);
+        // continue with first expression
+    }
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.COLON: {
+        // labeled statement
+        ref var colon = ref heap<token.Pos>(p.pos, out var Ꮡcolon);
+        Ꮡp.next();
+        var (label, isIdent) = x[0]._<ж<ast.Ident>>(ᐧ); if (mode == labelOk && isIdent) {
+            // Go spec: The scope of a label is the body of the function
+            // in which it is declared and excludes the body of any nested
+            // function.
+            var stmt = Ꮡ(new ast.LabeledStmt(Label: label, Colon: colon, Stmt: Ꮡp.parseStmt()));
+            return (new ast.LabeledStmtжStmt(stmt), false);
+        }
+        // The label declaration typically starts at x[0].Pos(), but the label
+        // declaration may be erroneous due to a token after that position (and
+        // before the ':'). If SpuriousErrors is not set, the (only) error
+        // reported for the line is the illegal label error instead of the token
+        // before the ':' that caused the problem. Thus, use the (latest) colon
+        // position for error reporting.
+        Ꮡp.error(colon, illegalLabelDeclarationˢ);
+        return (new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: x[0].Pos(), To: colon + 1))), false);
+    }
+    case var ᴛ when ᴛ == token.ARROW: {
+        // send statement
+        ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
+        Ꮡp.next();
+        var y = Ꮡp.parseRhs();
+        return (new ast.SendStmtжStmt(Ꮡ(new ast.SendStmt(Chan: x[0], Arrow: arrow, Value: y))), false);
+    }
+    case var ᴛ when ᴛ == token.INC || ᴛ == token.DEC: {
+        // increment or decrement
+        var s = Ꮡ(new ast.IncDecStmt(X: x[0], TokPos: p.pos, Tok: p.tok));
+        Ꮡp.next();
+        return (new ast.IncDecStmtжStmt(s), false);
+    }}
+
+    // expression
+    return (new ast.ExprStmtжStmt(Ꮡ(new ast.ExprStmt(X: x[0]))), false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static ж<ast.CallExpr> parseCallExpr⁔(/*this*/ ж<parser> Ꮡp, @string callType) {
     var x = Ꮡp.parseRhs(); // could be a conversion: (some type)(x)
@@ -2683,27 +2456,22 @@ internal static ж<ast.CallExpr> parseCallExpr⁔(/*this*/ ж<parser> Ꮡp, @str
 internal static ref readonly @string goStmtˢ => ref goStmtˢᵇ;
 private static readonly @string goStmtˢᵇ = "GoStmt"u8;
 
-internal static ast.Stmt parseGoStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Stmt parseGoStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, goStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.GO), out var Ꮡpos);
-        var call = Ꮡp.parseCallExpr("go");
-        Ꮡp.expectSemi();
-        if (call == nil) {
-            return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: pos + 2))); // len("go")
-        }
-
-        return new ast.GoStmtжStmt(Ꮡ(new ast.GoStmt(Go: pos, Call: call)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, goStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.GO), out var Ꮡpos);
+    var call = Ꮡp.parseCallExpr("go");
+    Ꮡp.expectSemi();
+    if (call == nil) {
+        return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: pos + 2))); // len("go")
+    }
+
+    return new ast.GoStmtжStmt(Ꮡ(new ast.GoStmt(Go: pos, Call: call)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string deferStmtˢ => ref deferStmtˢᵇ;
@@ -2711,80 +2479,65 @@ private static readonly @string deferStmtˢᵇ = "DeferStmt"u8;
 internal static ref readonly @string deferˢ => ref deferˢᵇ;
 private static readonly @string deferˢᵇ = "defer"u8;
 
-internal static ast.Stmt parseDeferStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Stmt parseDeferStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, deferStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.DEFER), out var Ꮡpos);
-        var call = Ꮡp.parseCallExpr(deferˢ);
-        Ꮡp.expectSemi();
-        if (call == nil) {
-            return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: pos + 5))); // len("defer")
-        }
-
-        return new ast.DeferStmtжStmt(Ꮡ(new ast.DeferStmt(Defer: pos, Call: call)));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, deferStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.DEFER), out var Ꮡpos);
+    var call = Ꮡp.parseCallExpr(deferˢ);
+    Ꮡp.expectSemi();
+    if (call == nil) {
+        return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: pos + 5))); // len("defer")
+    }
+
+    return new ast.DeferStmtжStmt(Ꮡ(new ast.DeferStmt(Defer: pos, Call: call)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string returnStmtˢ => ref returnStmtˢᵇ;
 private static readonly @string returnStmtˢᵇ = "ReturnStmt"u8;
 
-internal static ж<ast.ReturnStmt> parseReturnStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.ReturnStmt> parseReturnStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, returnStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        Ꮡp.expect(token.RETURN);
-        slice<ast.Expr> x = default;
-        if (p.tok != token.SEMICOLON && p.tok != token.RBRACE) {
-            x = Ꮡp.parseList(true);
-        }
-        Ꮡp.expectSemi();
-
-        return Ꮡ(new ast.ReturnStmt(Return: pos, Results: x));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, returnStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    Ꮡp.expect(token.RETURN);
+    slice<ast.Expr> x = default;
+    if (p.tok != token.SEMICOLON && p.tok != token.RBRACE) {
+        x = Ꮡp.parseList(true);
+    }
+    Ꮡp.expectSemi();
+
+    return Ꮡ(new ast.ReturnStmt(Return: pos, Results: x));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string branchStmtˢ => ref branchStmtˢᵇ;
 private static readonly @string branchStmtˢᵇ = "BranchStmt"u8;
 
-internal static ж<ast.BranchStmt> parseBranchStmt⁔(/*this*/ ж<parser> Ꮡp, token.Token tok) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.BranchStmt> parseBranchStmt⁔(/*this*/ ж<parser> Ꮡp, token.Token tok) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, branchStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(tok), out var Ꮡpos);
-        ж<ast.Ident> label = default;
-        if (tok == token.GOTO || ((tok == token.CONTINUE || tok == token.BREAK) && p.tok == token.IDENT)) {
-            label = Ꮡp.parseIdent();
-        }
-        Ꮡp.expectSemi();
-
-        return Ꮡ(new ast.BranchStmt(TokPos: pos, Tok: tok, Label: label));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, branchStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(tok), out var Ꮡpos);
+    ж<ast.Ident> label = default;
+    if (tok == token.GOTO || ((tok == token.CONTINUE || tok == token.BREAK) && p.tok == token.IDENT)) {
+        label = Ꮡp.parseIdent();
+    }
+    Ꮡp.expectSemi();
+
+    return Ꮡ(new ast.BranchStmt(TokPos: pos, Tok: tok, Label: label));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string simpleStatementˢ => ref simpleStatementˢᵇ;
@@ -2892,80 +2645,70 @@ private static readonly @string ifStmtˢᵇ = "IfStmt"u8;
 internal static ref readonly @string ifStatementOrBlockˢ => ref ifStatementOrBlockˢᵇ;
 private static readonly @string ifStatementOrBlockˢᵇ = "if statement or block"u8;
 
-internal static ж<ast.IfStmt> parseIfStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.IfStmt> parseIfStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
+    defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, ifStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.IF), out var Ꮡpos);
-
-        var (init, cond) = Ꮡp.parseIfHeader();
-        var body = Ꮡp.parseBlockStmt();
-
-        ast.Stmt else_ = default;
-        if (p.tok == token.ELSE) {
-            Ꮡp.next();
-            switch (p.tok) {
-            case var ᴛ when ᴛ == token.IF: {
-                else_ = new ast.IfStmtжStmt(Ꮡp.parseIfStmt());
-                break;
-            }
-            case var ᴛ when ᴛ == token.LBRACE: {
-                else_ = new ast.BlockStmtжStmt(Ꮡp.parseBlockStmt());
-                Ꮡp.expectSemi();
-                break;
-            }
-            default: {
-                Ꮡp.errorExpected(p.pos, ifStatementOrBlockˢ);
-                else_ = new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: p.pos, To: p.pos)));
-                break;
-            }}
-        } else {
-            Ꮡp.expectSemi();
-        }
-
-        return Ꮡ(new ast.IfStmt(If: pos, Init: init, Cond: cond, Body: body, Else: else_));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, ifStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.IF), out var Ꮡpos);
+
+    var (init, cond) = Ꮡp.parseIfHeader();
+    var body = Ꮡp.parseBlockStmt();
+
+    ast.Stmt else_ = default;
+    if (p.tok == token.ELSE) {
+        Ꮡp.next();
+        switch (p.tok) {
+        case var ᴛ when ᴛ == token.IF: {
+            else_ = new ast.IfStmtжStmt(Ꮡp.parseIfStmt());
+            break;
+        }
+        case var ᴛ when ᴛ == token.LBRACE: {
+            else_ = new ast.BlockStmtжStmt(Ꮡp.parseBlockStmt());
+            Ꮡp.expectSemi();
+            break;
+        }
+        default: {
+            Ꮡp.errorExpected(p.pos, ifStatementOrBlockˢ);
+            else_ = new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: p.pos, To: p.pos)));
+            break;
+        }}
+    } else {
+        Ꮡp.expectSemi();
+    }
+
+    return Ꮡ(new ast.IfStmt(If: pos, Init: init, Cond: cond, Body: body, Else: else_));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string caseClauseˢ => ref caseClauseˢᵇ;
 private static readonly @string caseClauseˢᵇ = "CaseClause"u8;
 
-internal static ж<ast.CaseClause> parseCaseClause⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.CaseClause> parseCaseClause⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, caseClauseˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        slice<ast.Expr> list = default;
-        if (p.tok == token.CASE) {
-            Ꮡp.next();
-            list = Ꮡp.parseList(true);
-        } else {
-            Ꮡp.expect(token.DEFAULT);
-        }
-
-        ref var colon = ref heap<token.Pos>(Ꮡp.expect(token.COLON), out var Ꮡcolon);
-        var body = Ꮡp.parseStmtList();
-
-        return Ꮡ(new ast.CaseClause(Case: pos, List: list, Colon: colon, Body: body));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, caseClauseˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    slice<ast.Expr> list = default;
+    if (p.tok == token.CASE) {
+        Ꮡp.next();
+        list = Ꮡp.parseList(true);
+    } else {
+        Ꮡp.expect(token.DEFAULT);
+    }
+
+    ref var colon = ref heap<token.Pos>(Ꮡp.expect(token.COLON), out var Ꮡcolon);
+    var body = Ꮡp.parseStmtList();
+
+    return Ꮡ(new ast.CaseClause(Case: pos, List: list, Colon: colon, Body: body));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static bool isTypeSwitchAssert(ast.Expr x) {
     var (a, ok) = x._<ж<ast.TypeAssertExpr>>(ᐧ);
@@ -3007,67 +2750,62 @@ private static readonly @string switchStmtˢᵇ = "SwitchStmt"u8;
 internal static ref readonly @string switchExpressionˢ => ref switchExpressionˢᵇ;
 private static readonly @string switchExpressionˢᵇ = "switch expression"u8;
 
-internal static ast.Stmt parseSwitchStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Stmt parseSwitchStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, switchStmtˢ), ref ᒐ);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, switchStmtˢ), ref ᒐ);
+    }
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.SWITCH), out var Ꮡpos);
+
+    ast.Stmt s1 = default;
+    ast.Stmt s2 = default;
+    if (p.tok != token.LBRACE) {
+        nint prevLev = p.exprLev;
+        p.exprLev = -1;
+        if (p.tok != token.SEMICOLON) {
+            (s2, _) = Ꮡp.parseSimpleStmt(basic);
         }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.SWITCH), out var Ꮡpos);
-
-        ast.Stmt s1 = default;
-        ast.Stmt s2 = default;
-        if (p.tok != token.LBRACE) {
-            nint prevLev = p.exprLev;
-            p.exprLev = -1;
-            if (p.tok != token.SEMICOLON) {
+        if (p.tok == token.SEMICOLON) {
+            Ꮡp.next();
+            s1 = s2;
+            s2 = default;
+            if (p.tok != token.LBRACE) {
+                // A TypeSwitchGuard may declare a variable in addition
+                // to the variable declared in the initial SimpleStmt.
+                // Introduce extra scope to avoid redeclaration errors:
+                //
+                //	switch t := 0; t := x.(T) { ... }
+                //
+                // (this code is not valid Go because the first t
+                // cannot be accessed and thus is never used, the extra
+                // scope is needed for the correct error message).
+                //
+                // If we don't have a type switch, s2 must be an expression.
+                // Having the extra nested but empty scope won't affect it.
                 (s2, _) = Ꮡp.parseSimpleStmt(basic);
             }
-            if (p.tok == token.SEMICOLON) {
-                Ꮡp.next();
-                s1 = s2;
-                s2 = default;
-                if (p.tok != token.LBRACE) {
-                    // A TypeSwitchGuard may declare a variable in addition
-                    // to the variable declared in the initial SimpleStmt.
-                    // Introduce extra scope to avoid redeclaration errors:
-                    //
-                    //	switch t := 0; t := x.(T) { ... }
-                    //
-                    // (this code is not valid Go because the first t
-                    // cannot be accessed and thus is never used, the extra
-                    // scope is needed for the correct error message).
-                    //
-                    // If we don't have a type switch, s2 must be an expression.
-                    // Having the extra nested but empty scope won't affect it.
-                    (s2, _) = Ꮡp.parseSimpleStmt(basic);
-                }
-            }
-            p.exprLev = prevLev;
         }
-
-        var typeSwitch = Ꮡp.isTypeSwitchGuard(s2);
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        slice<ast.Stmt> list = default;
-        while (p.tok == token.CASE || p.tok == token.DEFAULT) {
-            list = append(list, (ast.Stmt)(new ast.CaseClauseжStmt(Ꮡp.parseCaseClause())));
-        }
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
-        Ꮡp.expectSemi();
-        var body = Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
-
-        if (typeSwitch) {
-            return new ast.TypeSwitchStmtжStmt(Ꮡ(new ast.TypeSwitchStmt(Switch: pos, Init: s1, Assign: s2, Body: body)));
-        }
-
-        return new ast.SwitchStmtжStmt(Ꮡ(new ast.SwitchStmt(Switch: pos, Init: s1, Tag: Ꮡp.makeExpr(s2, switchExpressionˢ), Body: body)));
+        p.exprLev = prevLev;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var typeSwitch = Ꮡp.isTypeSwitchGuard(s2);
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    slice<ast.Stmt> list = default;
+    while (p.tok == token.CASE || p.tok == token.DEFAULT) {
+        list = append(list, (ast.Stmt)(new ast.CaseClauseжStmt(Ꮡp.parseCaseClause())));
+    }
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
+    Ꮡp.expectSemi();
+    var body = Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+
+    if (typeSwitch) {
+        return new ast.TypeSwitchStmtжStmt(Ꮡ(new ast.TypeSwitchStmt(Switch: pos, Init: s1, Assign: s2, Body: body)));
+    }
+
+    return new ast.SwitchStmtжStmt(Ꮡ(new ast.SwitchStmt(Switch: pos, Init: s1, Tag: Ꮡp.makeExpr(s2, switchExpressionˢ), Body: body)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string commClauseˢ => ref commClauseˢᵇ;
@@ -3075,93 +2813,83 @@ private static readonly @string commClauseˢᵇ = "CommClause"u8;
 internal static ref readonly @string or2Expressionsˢ => ref or2Expressionsˢᵇ;
 private static readonly @string or2Expressionsˢᵇ = "1 or 2 expressions"u8;
 
-internal static ж<ast.CommClause> parseCommClause⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.CommClause> parseCommClause⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, commClauseˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, commClauseˢ), ref ᒐ);
+    }
 
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        ast.Stmt comm = default;
-        if (p.tok == token.CASE) {
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    ast.Stmt comm = default;
+    if (p.tok == token.CASE) {
+        Ꮡp.next();
+        var lhs = Ꮡp.parseList(false);
+        if (p.tok == token.ARROW) {
+            // SendStmt
+            if (len(lhs) > 1) {
+                Ꮡp.errorExpected(lhs[0].Pos(), expressionˢ2);
+                // continue with first expression
+            }
+            ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
             Ꮡp.next();
-            var lhs = Ꮡp.parseList(false);
-            if (p.tok == token.ARROW) {
-                // SendStmt
+            var rhs = Ꮡp.parseRhs();
+            comm = new ast.SendStmtжStmt(Ꮡ(new ast.SendStmt(Chan: lhs[0], Arrow: arrow, Value: rhs)));
+        } else {
+            // RecvStmt
+            ref var tok = ref heap<token.Token>(p.tok, out var Ꮡtok); if (tok == token.ASSIGN || tok == token.DEFINE) {
+                // RecvStmt with assignment
+                if (len(lhs) > 2) {
+                    Ꮡp.errorExpected(lhs[0].Pos(), or2Expressionsˢ);
+                    // continue with first two expressions
+                    lhs = lhs[0..2];
+                }
+                ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
+                Ꮡp.next();
+                var rhs = Ꮡp.parseRhs();
+                comm = new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Lhs: lhs, TokPos: posΔ1, Tok: tok, Rhs: [rhs])));
+            } else {
+                // lhs must be single receive operation
                 if (len(lhs) > 1) {
                     Ꮡp.errorExpected(lhs[0].Pos(), expressionˢ2);
                     // continue with first expression
                 }
-                ref var arrow = ref heap<token.Pos>(p.pos, out var Ꮡarrow);
-                Ꮡp.next();
-                var rhs = Ꮡp.parseRhs();
-                comm = new ast.SendStmtжStmt(Ꮡ(new ast.SendStmt(Chan: lhs[0], Arrow: arrow, Value: rhs)));
-            } else {
-                // RecvStmt
-                ref var tok = ref heap<token.Token>(p.tok, out var Ꮡtok); if (tok == token.ASSIGN || tok == token.DEFINE) {
-                    // RecvStmt with assignment
-                    if (len(lhs) > 2) {
-                        Ꮡp.errorExpected(lhs[0].Pos(), or2Expressionsˢ);
-                        // continue with first two expressions
-                        lhs = lhs[0..2];
-                    }
-                    ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
-                    Ꮡp.next();
-                    var rhs = Ꮡp.parseRhs();
-                    comm = new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Lhs: lhs, TokPos: posΔ1, Tok: tok, Rhs: [rhs])));
-                } else {
-                    // lhs must be single receive operation
-                    if (len(lhs) > 1) {
-                        Ꮡp.errorExpected(lhs[0].Pos(), expressionˢ2);
-                        // continue with first expression
-                    }
-                    comm = new ast.ExprStmtжStmt(Ꮡ(new ast.ExprStmt(X: lhs[0])));
-                }
+                comm = new ast.ExprStmtжStmt(Ꮡ(new ast.ExprStmt(X: lhs[0])));
             }
-        } else {
-            Ꮡp.expect(token.DEFAULT);
         }
-
-        ref var colon = ref heap<token.Pos>(Ꮡp.expect(token.COLON), out var Ꮡcolon);
-        var body = Ꮡp.parseStmtList();
-
-        return Ꮡ(new ast.CommClause(Case: pos, Comm: comm, Colon: colon, Body: body));
+    } else {
+        Ꮡp.expect(token.DEFAULT);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var colon = ref heap<token.Pos>(Ꮡp.expect(token.COLON), out var Ꮡcolon);
+    var body = Ꮡp.parseStmtList();
+
+    return Ꮡ(new ast.CommClause(Case: pos, Comm: comm, Colon: colon, Body: body));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string selectStmtˢ => ref selectStmtˢᵇ;
 private static readonly @string selectStmtˢᵇ = "SelectStmt"u8;
 
-internal static ж<ast.SelectStmt> parseSelectStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.SelectStmt> parseSelectStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, selectStmtˢ), ref ᒐ);
-        }
-
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.SELECT), out var Ꮡpos);
-        ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
-        slice<ast.Stmt> list = default;
-        while (p.tok == token.CASE || p.tok == token.DEFAULT) {
-            list = append(list, (ast.Stmt)(new ast.CommClauseжStmt(Ꮡp.parseCommClause())));
-        }
-        ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
-        Ꮡp.expectSemi();
-        var body = Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
-
-        return Ꮡ(new ast.SelectStmt(Select: pos, Body: body));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, selectStmtˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.SELECT), out var Ꮡpos);
+    ref var lbrace = ref heap<token.Pos>(Ꮡp.expect(token.LBRACE), out var Ꮡlbrace);
+    slice<ast.Stmt> list = default;
+    while (p.tok == token.CASE || p.tok == token.DEFAULT) {
+        list = append(list, (ast.Stmt)(new ast.CommClauseжStmt(Ꮡp.parseCommClause())));
+    }
+    ref var rbrace = ref heap<token.Pos>(Ꮡp.expect(token.RBRACE), out var Ꮡrbrace);
+    Ꮡp.expectSemi();
+    var body = Ꮡ(new ast.BlockStmt(Lbrace: lbrace, List: list, Rbrace: rbrace));
+
+    return Ꮡ(new ast.SelectStmt(Select: pos, Body: body));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string forStmtˢ => ref forStmtˢᵇ;
@@ -3171,104 +2899,99 @@ private static readonly @string atMost2Expressionsˢᵇ = "at most 2 expressions
 internal static ref readonly @string booleanOrRangeExpressionˢ => ref booleanOrRangeExpressionˢᵇ;
 private static readonly @string booleanOrRangeExpressionˢᵇ = "boolean or range expression"u8;
 
-internal static ast.Stmt parseForStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Stmt parseForStmt⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, forStmtˢ), ref ᒐ);
-        }
+    if (p.trace) {
+        defer(un, trace(Ꮡp, forStmtˢ), ref ᒐ);
+    }
 
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FOR), out var Ꮡpos);
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FOR), out var Ꮡpos);
 
-        ast.Stmt s1 = default;
-        ast.Stmt s2 = default;
-        ast.Stmt s3 = default;
-        bool isRange = default;
-        if (p.tok != token.LBRACE) {
-            nint prevLev = p.exprLev;
-            p.exprLev = -1;
-            if (p.tok != token.SEMICOLON) {
-                if (p.tok == token.RANGE) {
-                    // "for range x" (nil lhs in assignment)
-                    ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
-                    Ꮡp.next();
-                    var y = slice<ast.Expr>([new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: posΔ1, Op: token.RANGE, X: Ꮡp.parseRhs())))]);
-                    s2 = new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Rhs: y)));
-                    isRange = true;
-                } else {
-                    (s2, isRange) = Ꮡp.parseSimpleStmt(rangeOk);
-                }
-            }
-            if (!isRange && p.tok == token.SEMICOLON) {
+    ast.Stmt s1 = default;
+    ast.Stmt s2 = default;
+    ast.Stmt s3 = default;
+    bool isRange = default;
+    if (p.tok != token.LBRACE) {
+        nint prevLev = p.exprLev;
+        p.exprLev = -1;
+        if (p.tok != token.SEMICOLON) {
+            if (p.tok == token.RANGE) {
+                // "for range x" (nil lhs in assignment)
+                ref var posΔ1 = ref heap<token.Pos>(p.pos, out var ᏑposΔ1);
                 Ꮡp.next();
-                s1 = s2;
-                s2 = default;
-                if (p.tok != token.SEMICOLON) {
-                    (s2, _) = Ꮡp.parseSimpleStmt(basic);
-                }
-                Ꮡp.expectSemi();
-                if (p.tok != token.LBRACE) {
-                    (s3, _) = Ꮡp.parseSimpleStmt(basic);
-                }
+                var y = slice<ast.Expr>([new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(OpPos: posΔ1, Op: token.RANGE, X: Ꮡp.parseRhs())))]);
+                s2 = new ast.AssignStmtжStmt(Ꮡ(new ast.AssignStmt(Rhs: y)));
+                isRange = true;
+            } else {
+                (s2, isRange) = Ꮡp.parseSimpleStmt(rangeOk);
             }
-            p.exprLev = prevLev;
         }
-
-        var body = Ꮡp.parseBlockStmt();
-        Ꮡp.expectSemi();
-
-        if (isRange) {
-            var @as = s2._<ж<ast.AssignStmt>>();
-            // check lhs
-            ast.Expr key = default;
-            ast.Expr value = default;
-            switch (len(@as.Lhs)) {
-            case 0: {
-                // nothing to do
-                break;
+        if (!isRange && p.tok == token.SEMICOLON) {
+            Ꮡp.next();
+            s1 = s2;
+            s2 = default;
+            if (p.tok != token.SEMICOLON) {
+                (s2, _) = Ꮡp.parseSimpleStmt(basic);
             }
-            case 1: {
-                key = @as.Lhs[0];
-                break;
+            Ꮡp.expectSemi();
+            if (p.tok != token.LBRACE) {
+                (s3, _) = Ꮡp.parseSimpleStmt(basic);
             }
-            case 2: {
-                (key, value) = (@as.Lhs[0], @as.Lhs[1]);
-                break;
-            }
-            default: {
-                Ꮡp.errorExpected(@as.Lhs[len(@as.Lhs) - 1].Pos(), atMost2Expressionsˢ);
-                return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: body.End())));
-            }}
-            // parseSimpleStmt returned a right-hand side that
-            // is a single unary expression of the form "range x"
-            var x = @as.Rhs[0]._<ж<ast.UnaryExpr>>().X;
-            var evalᴛ1 = @as.Rhs[0].Pos();
-            return new ast.RangeStmtжStmt(Ꮡ(new ast.RangeStmt(
-                For: pos,
-                Key: key,
-                Value: value,
-                TokPos: @as.TokPos,
-                Tok: @as.Tok,
-                Range: evalᴛ1,
-                X: x,
-                Body: body
-            )));
         }
+        p.exprLev = prevLev;
+    }
 
-        // regular for statement
-        return new ast.ForStmtжStmt(Ꮡ(new ast.ForStmt(
+    var body = Ꮡp.parseBlockStmt();
+    Ꮡp.expectSemi();
+
+    if (isRange) {
+        var @as = s2._<ж<ast.AssignStmt>>();
+        // check lhs
+        ast.Expr key = default;
+        ast.Expr value = default;
+        switch (len(@as.Lhs)) {
+        case 0: {
+            // nothing to do
+            break;
+        }
+        case 1: {
+            key = @as.Lhs[0];
+            break;
+        }
+        case 2: {
+            (key, value) = (@as.Lhs[0], @as.Lhs[1]);
+            break;
+        }
+        default: {
+            Ꮡp.errorExpected(@as.Lhs[len(@as.Lhs) - 1].Pos(), atMost2Expressionsˢ);
+            return new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: body.End())));
+        }}
+        // parseSimpleStmt returned a right-hand side that
+        // is a single unary expression of the form "range x"
+        var x = @as.Rhs[0]._<ж<ast.UnaryExpr>>().X;
+        var evalᴛ1 = @as.Rhs[0].Pos();
+        return new ast.RangeStmtжStmt(Ꮡ(new ast.RangeStmt(
             For: pos,
-            Init: s1,
-            Cond: Ꮡp.makeExpr(s2, booleanOrRangeExpressionˢ),
-            Post: s3,
+            Key: key,
+            Value: value,
+            TokPos: @as.TokPos,
+            Tok: @as.Tok,
+            Range: evalᴛ1,
+            X: x,
             Body: body
         )));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // regular for statement
+    return new ast.ForStmtжStmt(Ꮡ(new ast.ForStmt(
+        For: pos,
+        Init: s1,
+        Cond: Ꮡp.makeExpr(s2, booleanOrRangeExpressionˢ),
+        Post: s3,
+        Body: body
+    )));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string statementˢ => ref statementˢᵇ;
@@ -3276,99 +2999,92 @@ private static readonly @string statementˢᵇ = "Statement"u8;
 internal static ref readonly @string statementˢ2 => ref statementˢ2ᵇ;
 private static readonly @string statementˢ2ᵇ = "statement"u8;
 
-internal static ast.Stmt /*s*/ parseStmt⁔(/*this*/ ж<parser> Ꮡp) {
-    ast.Stmt s = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Stmt /*s*/ parseStmt⁔(/*this*/ ж<parser> Ꮡp) { ast.Stmt s = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
+    defer(ᴛ1 => decNestLev(ref ᴛ1.DerefOrNull()), incNestLev(Ꮡp), ref ᒐ);
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, statementˢ), ref ᒐ);
-        }
-
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.CONST || ᴛ == token.TYPE || ᴛ == token.VAR: {
-            s = new ast.DeclStmtжStmt(Ꮡ(new ast.DeclStmt(Decl: Ꮡp.parseDecl(stmtStart))));
-            break;
-        }
-        case var ᴛ when ᴛ == token.IDENT || ᴛ == token.INT || ᴛ == token.FLOAT || ᴛ == token.IMAG || ᴛ == token.CHAR || ᴛ == token.STRING || ᴛ == token.FUNC || ᴛ == token.LPAREN || ᴛ == token.LBRACK || ᴛ == token.STRUCT || ᴛ == token.MAP || ᴛ == token.CHAN || ᴛ == token.INTERFACE || ᴛ == token.ADD || ᴛ == token.SUB || ᴛ == token.MUL || ᴛ == token.AND || ᴛ == token.XOR || ᴛ == token.ARROW || ᴛ == token.NOT: { // unary operators
-            // tokens that may start an expression
-            // operands
-            // composite types
-            (s, _) = Ꮡp.parseSimpleStmt(labelOk);
-            // because of the required look-ahead, labeled statements are
-            // parsed by parseSimpleStmt - don't expect a semicolon after
-            // them
-            var (_, isLabeledStmt) = s._<ж<ast.LabeledStmt>>(ᐧ); if (!isLabeledStmt) {
-                Ꮡp.expectSemi();
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == token.GO: {
-            s = Ꮡp.parseGoStmt();
-            break;
-        }
-        case var ᴛ when ᴛ == token.DEFER: {
-            s = Ꮡp.parseDeferStmt();
-            break;
-        }
-        case var ᴛ when ᴛ == token.RETURN: {
-            s = new ast.ReturnStmtжStmt(Ꮡp.parseReturnStmt());
-            break;
-        }
-        case var ᴛ when ᴛ == token.BREAK || ᴛ == token.CONTINUE || ᴛ == token.GOTO || ᴛ == token.FALLTHROUGH: {
-            s = new ast.BranchStmtжStmt(Ꮡp.parseBranchStmt(p.tok));
-            break;
-        }
-        case var ᴛ when ᴛ == token.LBRACE: {
-            s = new ast.BlockStmtжStmt(Ꮡp.parseBlockStmt());
-            Ꮡp.expectSemi();
-            break;
-        }
-        case var ᴛ when ᴛ == token.IF: {
-            s = new ast.IfStmtжStmt(Ꮡp.parseIfStmt());
-            break;
-        }
-        case var ᴛ when ᴛ == token.SWITCH: {
-            s = Ꮡp.parseSwitchStmt();
-            break;
-        }
-        case var ᴛ when ᴛ == token.SELECT: {
-            s = new ast.SelectStmtжStmt(Ꮡp.parseSelectStmt());
-            break;
-        }
-        case var ᴛ when ᴛ == token.FOR: {
-            s = Ꮡp.parseForStmt();
-            break;
-        }
-        case var ᴛ when ᴛ == token.SEMICOLON: {
-            // Is it ever possible to have an implicit semicolon
-            // producing an empty statement in a valid program?
-            // (handle correctly anyway)
-            s = new ast.EmptyStmtжStmt(Ꮡ(new ast.EmptyStmt(Semicolon: p.pos, Implicit: p.lit == "\n"u8)));
-            Ꮡp.next();
-            break;
-        }
-        case var ᴛ when ᴛ == token.RBRACE: {
-            // a semicolon may be omitted before a closing "}"
-            s = new ast.EmptyStmtжStmt(Ꮡ(new ast.EmptyStmt(Semicolon: p.pos, Implicit: true)));
-            break;
-        }
-        default: {
-            // no statement found
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.errorExpected(pos, statementˢ2);
-            Ꮡp.advance(stmtStart);
-            s = new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: p.pos)));
-            break;
-        }}
+    if (p.trace) {
+        defer(un, trace(Ꮡp, statementˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return s;
-}
+
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.CONST || ᴛ == token.TYPE || ᴛ == token.VAR: {
+        s = new ast.DeclStmtжStmt(Ꮡ(new ast.DeclStmt(Decl: Ꮡp.parseDecl(stmtStart))));
+        break;
+    }
+    case var ᴛ when ᴛ == token.IDENT || ᴛ == token.INT || ᴛ == token.FLOAT || ᴛ == token.IMAG || ᴛ == token.CHAR || ᴛ == token.STRING || ᴛ == token.FUNC || ᴛ == token.LPAREN || ᴛ == token.LBRACK || ᴛ == token.STRUCT || ᴛ == token.MAP || ᴛ == token.CHAN || ᴛ == token.INTERFACE || ᴛ == token.ADD || ᴛ == token.SUB || ᴛ == token.MUL || ᴛ == token.AND || ᴛ == token.XOR || ᴛ == token.ARROW || ᴛ == token.NOT: { // unary operators
+        // tokens that may start an expression
+        // operands
+        // composite types
+        (s, _) = Ꮡp.parseSimpleStmt(labelOk);
+        // because of the required look-ahead, labeled statements are
+        // parsed by parseSimpleStmt - don't expect a semicolon after
+        // them
+        var (_, isLabeledStmt) = s._<ж<ast.LabeledStmt>>(ᐧ); if (!isLabeledStmt) {
+            Ꮡp.expectSemi();
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == token.GO: {
+        s = Ꮡp.parseGoStmt();
+        break;
+    }
+    case var ᴛ when ᴛ == token.DEFER: {
+        s = Ꮡp.parseDeferStmt();
+        break;
+    }
+    case var ᴛ when ᴛ == token.RETURN: {
+        s = new ast.ReturnStmtжStmt(Ꮡp.parseReturnStmt());
+        break;
+    }
+    case var ᴛ when ᴛ == token.BREAK || ᴛ == token.CONTINUE || ᴛ == token.GOTO || ᴛ == token.FALLTHROUGH: {
+        s = new ast.BranchStmtжStmt(Ꮡp.parseBranchStmt(p.tok));
+        break;
+    }
+    case var ᴛ when ᴛ == token.LBRACE: {
+        s = new ast.BlockStmtжStmt(Ꮡp.parseBlockStmt());
+        Ꮡp.expectSemi();
+        break;
+    }
+    case var ᴛ when ᴛ == token.IF: {
+        s = new ast.IfStmtжStmt(Ꮡp.parseIfStmt());
+        break;
+    }
+    case var ᴛ when ᴛ == token.SWITCH: {
+        s = Ꮡp.parseSwitchStmt();
+        break;
+    }
+    case var ᴛ when ᴛ == token.SELECT: {
+        s = new ast.SelectStmtжStmt(Ꮡp.parseSelectStmt());
+        break;
+    }
+    case var ᴛ when ᴛ == token.FOR: {
+        s = Ꮡp.parseForStmt();
+        break;
+    }
+    case var ᴛ when ᴛ == token.SEMICOLON: {
+        // Is it ever possible to have an implicit semicolon
+        // producing an empty statement in a valid program?
+        // (handle correctly anyway)
+        s = new ast.EmptyStmtжStmt(Ꮡ(new ast.EmptyStmt(Semicolon: p.pos, Implicit: p.lit == "\n"u8)));
+        Ꮡp.next();
+        break;
+    }
+    case var ᴛ when ᴛ == token.RBRACE: {
+        // a semicolon may be omitted before a closing "}"
+        s = new ast.EmptyStmtжStmt(Ꮡ(new ast.EmptyStmt(Semicolon: p.pos, Implicit: true)));
+        break;
+    }
+    default: {
+        // no statement found
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.errorExpected(pos, statementˢ2);
+        Ꮡp.advance(stmtStart);
+        s = new ast.BadStmtжStmt(Ꮡ(new ast.BadStmt(From: pos, To: p.pos)));
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
 internal delegate ast.Spec parseSpecFunction(ж<ast.CommentGroup> doc, token.Token keyword, nint iota);
 
@@ -3382,128 +3098,192 @@ private static readonly @string missingImportPathˢᵇ = "missing import path"u8
 
 // ----------------------------------------------------------------------------
 // Declarations
-internal static ast.Spec parseImportSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token _Δp2, nint _Δp3) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Spec parseImportSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token _Δp2, nint _Δp3) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, importSpecˢ), ref ᒐ);
-        }
-
-        ж<ast.Ident> ident = default;
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.IDENT: {
-            ident = Ꮡp.parseIdent();
-            break;
-        }
-        case var ᴛ when ᴛ == token.PERIOD: {
-            ident = Ꮡ(new ast.Ident(NamePos: p.pos, Name: "."));
-            Ꮡp.next();
-            break;
-        }}
-
-        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-        ref var end = ref heap<token.Pos>(p.pos, out var Ꮡend);
-        ref var path = ref heap(new @string(), out var Ꮡpath);
-        if (p.tok == token.STRING) {
-            path = p.lit;
-            end = p.stringEnd;
-            Ꮡp.next();
-        } else if (p.tok.IsLiteral()) {
-            Ꮡp.error(pos, importPathMustBeAStringˢ);
-            Ꮡp.next();
-        } else {
-            Ꮡp.error(pos, missingImportPathˢ);
-            Ꮡp.advance(exprEnd);
-        }
-        var comment = Ꮡp.expectSemi();
-
-        // collect imports
-        var spec = Ꮡ(new ast.ImportSpec(
-            Doc: doc,
-            Name: ident,
-            Path: Ꮡ(new ast.BasicLit(ValuePos: pos, ValueEnd: end, Kind: token.STRING, Value: path)),
-            Comment: comment
-        ));
-        p.imports = append(p.imports, spec);
-
-        return new ast.ImportSpecжSpec(spec);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, importSpecˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-internal static ast.Spec parseValueSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token keyword, nint iota) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+    ж<ast.Ident> ident = default;
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IDENT: {
+        ident = Ꮡp.parseIdent();
+        break;
+    }
+    case var ᴛ when ᴛ == token.PERIOD: {
+        ident = Ꮡ(new ast.Ident(NamePos: p.pos, Name: "."));
+        Ꮡp.next();
+        break;
+    }}
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, keyword.String() + "Spec"u8), ref ᒐ);
-        }
+    ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+    ref var end = ref heap<token.Pos>(p.pos, out var Ꮡend);
+    ref var path = ref heap(new @string(), out var Ꮡpath);
+    if (p.tok == token.STRING) {
+        path = p.lit;
+        end = p.stringEnd;
+        Ꮡp.next();
+    } else if (p.tok.IsLiteral()) {
+        Ꮡp.error(pos, importPathMustBeAStringˢ);
+        Ꮡp.next();
+    } else {
+        Ꮡp.error(pos, missingImportPathˢ);
+        Ꮡp.advance(exprEnd);
+    }
+    var comment = Ꮡp.expectSemi();
 
-        var idents = Ꮡp.parseIdentList();
-        ast.Expr typ = default;
-        slice<ast.Expr> values = default;
-        switch (keyword) {
-        case var ᴛ when ᴛ == token.CONST: {
-            // always permit optional type and initialization for more tolerant parsing
-            if (p.tok != token.EOF && p.tok != token.SEMICOLON && p.tok != token.RPAREN) {
-                typ = Ꮡp.tryIdentOrType();
-                if (p.tok == token.ASSIGN) {
-                    Ꮡp.next();
-                    values = Ꮡp.parseList(true);
-                }
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == token.VAR: {
-            if (p.tok != token.ASSIGN) {
-                typ = Ꮡp.parseType();
-            }
+    // collect imports
+    var spec = Ꮡ(new ast.ImportSpec(
+        Doc: doc,
+        Name: ident,
+        Path: Ꮡ(new ast.BasicLit(ValuePos: pos, ValueEnd: end, Kind: token.STRING, Value: path)),
+        Comment: comment
+    ));
+    p.imports = append(p.imports, spec);
+
+    return new ast.ImportSpecжSpec(spec);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static ast.Spec parseValueSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token keyword, nint iota) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (p.trace) {
+        defer(un, trace(Ꮡp, keyword.String() + "Spec"u8), ref ᒐ);
+    }
+
+    var idents = Ꮡp.parseIdentList();
+    ast.Expr typ = default;
+    slice<ast.Expr> values = default;
+    switch (keyword) {
+    case var ᴛ when ᴛ == token.CONST: {
+        // always permit optional type and initialization for more tolerant parsing
+        if (p.tok != token.EOF && p.tok != token.SEMICOLON && p.tok != token.RPAREN) {
+            typ = Ꮡp.tryIdentOrType();
             if (p.tok == token.ASSIGN) {
                 Ꮡp.next();
                 values = Ꮡp.parseList(true);
             }
-            break;
         }
-        default: {
-            throw panic("unreachable");
-            break;
-        }}
-        var comment = Ꮡp.expectSemi();
-
-        var spec = Ꮡ(new ast.ValueSpec(
-            Doc: doc,
-            Names: idents,
-            Type: typ,
-            Values: values,
-            Comment: comment
-        ));
-        return new ast.ValueSpecжSpec(spec);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == token.VAR: {
+        if (p.tok != token.ASSIGN) {
+            typ = Ꮡp.parseType();
+        }
+        if (p.tok == token.ASSIGN) {
+            Ꮡp.next();
+            values = Ꮡp.parseList(true);
+        }
+        break;
+    }
+    default: {
+        throw panic("unreachable");
+        break;
+    }}
+    var comment = Ꮡp.expectSemi();
+
+    var spec = Ꮡ(new ast.ValueSpec(
+        Doc: doc,
+        Names: idents,
+        Type: typ,
+        Values: values,
+        Comment: comment
+    ));
+    return new ast.ValueSpecжSpec(spec);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string parseGenericTypeˢ => ref parseGenericTypeˢᵇ;
 private static readonly @string parseGenericTypeˢᵇ = "parseGenericType"u8;
 
-internal static void parseGenericType⁔(/*this*/ ж<parser> Ꮡp, ж<ast.TypeSpec> Ꮡspec, token.Pos openPos, ж<ast.Ident> name0, ast.Expr typ0) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var spec = ref Ꮡspec.DerefOrNull();
+internal static void parseGenericType⁔(/*this*/ ж<parser> Ꮡp, ж<ast.TypeSpec> Ꮡspec, token.Pos openPos, ж<ast.Ident> name0, ast.Expr typ0) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var spec = ref Ꮡspec.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, parseGenericTypeˢ), ref ᒐ);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, parseGenericTypeˢ), ref ᒐ);
+    }
+
+    var list = Ꮡp.parseParameterList(name0, typ0, token.RBRACK, false);
+    ref var closePos = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var ᏑclosePos);
+    spec.TypeParams = Ꮡ(new ast.FieldList(Opening: openPos, List: list, Closing: closePos));
+    if (p.tok == token.ASSIGN) {
+        // type alias
+        spec.Assign = p.pos;
+        Ꮡp.next();
+    }
+    spec.Type = Ꮡp.parseType();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string typeSpecˢ => ref typeSpecˢᵇ;
+private static readonly @string typeSpecˢᵇ = "TypeSpec"u8;
+
+internal static ast.Spec parseTypeSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token _Δp2, nint _Δp3) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (p.trace) {
+        defer(un, trace(Ꮡp, typeSpecˢ), ref ᒐ);
+    }
+
+    var name = Ꮡp.parseIdent();
+    var spec = Ꮡ(new ast.TypeSpec(Doc: doc, Name: name));
+
+    if (p.tok == token.LBRACK) {
+        // spec.Name "[" ...
+        // array/slice type or type parameter list
+        token.Pos lbrack = p.pos;
+        Ꮡp.next();
+        if (p.tok == token.IDENT) {
+            // We may have an array type or a type parameter list.
+            // In either case we expect an expression x (which may
+            // just be a name, or a more complex expression) which
+            // we can analyze further.
+            //
+            // A type parameter list may have a type bound starting
+            // with a "[" as in: P []E. In that case, simply parsing
+            // an expression would lead to an error: P[] is invalid.
+            // But since index or slice expressions are never constant
+            // and thus invalid array length expressions, if the name
+            // is followed by "[" it must be the start of an array or
+            // slice constraint. Only if we don't see a "[" do we
+            // need to parse a full expression. Notably, name <- x
+            // is not a concern because name <- x is a statement and
+            // not an expression.
+            ast.Expr x = new ast.IdentжExpr(Ꮡp.parseIdent());
+            if (p.tok != token.LBRACK) {
+                // To parse the expression starting with name, expand
+                // the call sequence we would get by passing in name
+                // to parser.expr, and pass in name to parsePrimaryExpr.
+                p.exprLev++;
+                var lhs = Ꮡp.parsePrimaryExpr(x);
+                x = Ꮡp.parseBinaryExpr(lhs, token.LowestPrec + 1);
+                p.exprLev--;
+            }
+            // Analyze expression x. If we can split x into a type parameter
+            // name, possibly followed by a type parameter type, we consider
+            // this the start of a type parameter list, with some caveats:
+            // a single name followed by "]" tilts the decision towards an
+            // array declaration; a type parameter type that could also be
+            // an ordinary expression but which is followed by a comma tilts
+            // the decision towards a type parameter list.
+            var (pname, ptype) = extractName(x, p.tok == token.COMMA); if (pname != nil && (ptype != nil || p.tok != token.RBRACK)) {
+                // spec.Name "[" pname ...
+                // spec.Name "[" pname ptype ...
+                // spec.Name "[" pname ptype "," ...
+                Ꮡp.parseGenericType(spec, lbrack, pname, ptype); // ptype may be nil
+            } else {
+                // spec.Name "[" pname "]" ...
+                // spec.Name "[" x ...
+                spec.Type = new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, x));
+            }
+        } else {
+            // array type
+            spec.Type = new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, default));
         }
-
-        var list = Ꮡp.parseParameterList(name0, typ0, token.RBRACK, false);
-        ref var closePos = ref heap<token.Pos>(Ꮡp.expect(token.RBRACK), out var ᏑclosePos);
-        spec.TypeParams = Ꮡ(new ast.FieldList(Opening: openPos, List: list, Closing: closePos));
+    } else {
+        // no type parameters
         if (p.tok == token.ASSIGN) {
             // type alias
             spec.Assign = p.pos;
@@ -3511,95 +3291,11 @@ internal static void parseGenericType⁔(/*this*/ ж<parser> Ꮡp, ж<ast.TypeSp
         }
         spec.Type = Ꮡp.parseType();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string typeSpecˢ => ref typeSpecˢᵇ;
-private static readonly @string typeSpecˢᵇ = "TypeSpec"u8;
+    spec.Comment = Ꮡp.expectSemi();
 
-internal static ast.Spec parseTypeSpec⁔(/*this*/ ж<parser> Ꮡp, ж<ast.CommentGroup> doc, token.Token _Δp2, nint _Δp3) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-
-        if (p.trace) {
-            defer(un, trace(Ꮡp, typeSpecˢ), ref ᒐ);
-        }
-
-        var name = Ꮡp.parseIdent();
-        var spec = Ꮡ(new ast.TypeSpec(Doc: doc, Name: name));
-
-        if (p.tok == token.LBRACK) {
-            // spec.Name "[" ...
-            // array/slice type or type parameter list
-            token.Pos lbrack = p.pos;
-            Ꮡp.next();
-            if (p.tok == token.IDENT) {
-                // We may have an array type or a type parameter list.
-                // In either case we expect an expression x (which may
-                // just be a name, or a more complex expression) which
-                // we can analyze further.
-                //
-                // A type parameter list may have a type bound starting
-                // with a "[" as in: P []E. In that case, simply parsing
-                // an expression would lead to an error: P[] is invalid.
-                // But since index or slice expressions are never constant
-                // and thus invalid array length expressions, if the name
-                // is followed by "[" it must be the start of an array or
-                // slice constraint. Only if we don't see a "[" do we
-                // need to parse a full expression. Notably, name <- x
-                // is not a concern because name <- x is a statement and
-                // not an expression.
-                ast.Expr x = new ast.IdentжExpr(Ꮡp.parseIdent());
-                if (p.tok != token.LBRACK) {
-                    // To parse the expression starting with name, expand
-                    // the call sequence we would get by passing in name
-                    // to parser.expr, and pass in name to parsePrimaryExpr.
-                    p.exprLev++;
-                    var lhs = Ꮡp.parsePrimaryExpr(x);
-                    x = Ꮡp.parseBinaryExpr(lhs, token.LowestPrec + 1);
-                    p.exprLev--;
-                }
-                // Analyze expression x. If we can split x into a type parameter
-                // name, possibly followed by a type parameter type, we consider
-                // this the start of a type parameter list, with some caveats:
-                // a single name followed by "]" tilts the decision towards an
-                // array declaration; a type parameter type that could also be
-                // an ordinary expression but which is followed by a comma tilts
-                // the decision towards a type parameter list.
-                var (pname, ptype) = extractName(x, p.tok == token.COMMA); if (pname != nil && (ptype != nil || p.tok != token.RBRACK)) {
-                    // spec.Name "[" pname ...
-                    // spec.Name "[" pname ptype ...
-                    // spec.Name "[" pname ptype "," ...
-                    Ꮡp.parseGenericType(spec, lbrack, pname, ptype); // ptype may be nil
-                } else {
-                    // spec.Name "[" pname "]" ...
-                    // spec.Name "[" x ...
-                    spec.Type = new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, x));
-                }
-            } else {
-                // array type
-                spec.Type = new ast.ArrayTypeжExpr(Ꮡp.parseArrayType(lbrack, default));
-            }
-        } else {
-            // no type parameters
-            if (p.tok == token.ASSIGN) {
-                // type alias
-                spec.Assign = p.pos;
-                Ꮡp.next();
-            }
-            spec.Type = Ꮡp.parseType();
-        }
-
-        spec.Comment = Ꮡp.expectSemi();
-
-        return new ast.TypeSpecжSpec(spec);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return new ast.TypeSpecжSpec(spec);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // extractName splits the expression x into (name, expr) if syntactically
 // x can be written as name expr. The split only happens if expr is a type
@@ -3693,44 +3389,39 @@ internal static bool isTypeElem(ast.Expr x) {
     return false;
 }
 
-internal static ж<ast.GenDecl> parseGenDecl⁔(/*this*/ ж<parser> Ꮡp, token.Token keyword, parseSpecFunction f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.GenDecl> parseGenDecl⁔(/*this*/ ж<parser> Ꮡp, token.Token keyword, parseSpecFunction f) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, "GenDecl("u8 + keyword.String() + ")"u8), ref ᒐ);
-        }
-
-        var doc = p.leadComment;
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(keyword), out var Ꮡpos);
-        ref var lparen = ref heap(new token.Pos(), out var Ꮡlparen);
-        ref var rparen = ref heap(new token.Pos(), out var Ꮡrparen);
-        slice<ast.Spec> list = default;
-        if (p.tok == token.LPAREN) {
-            lparen = p.pos;
-            Ꮡp.next();
-            for (nint iota = 0; p.tok != token.RPAREN && p.tok != token.EOF; iota++) {
-                list = append(list, f(p.leadComment, keyword, iota));
-            }
-            rparen = Ꮡp.expect(token.RPAREN);
-            Ꮡp.expectSemi();
-        } else {
-            list = append(list, f(nil, keyword, 0));
-        }
-
-        return Ꮡ(new ast.GenDecl(
-            Doc: doc,
-            TokPos: pos,
-            Tok: keyword,
-            Lparen: lparen,
-            Specs: list,
-            Rparen: rparen
-        ));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, "GenDecl("u8 + keyword.String() + ")"u8), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var doc = p.leadComment;
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(keyword), out var Ꮡpos);
+    ref var lparen = ref heap(new token.Pos(), out var Ꮡlparen);
+    ref var rparen = ref heap(new token.Pos(), out var Ꮡrparen);
+    slice<ast.Spec> list = default;
+    if (p.tok == token.LPAREN) {
+        lparen = p.pos;
+        Ꮡp.next();
+        for (nint iota = 0; p.tok != token.RPAREN && p.tok != token.EOF; iota++) {
+            list = append(list, f(p.leadComment, keyword, iota));
+        }
+        rparen = Ꮡp.expect(token.RPAREN);
+        Ꮡp.expectSemi();
+    } else {
+        list = append(list, f(nil, keyword, 0));
+    }
+
+    return Ꮡ(new ast.GenDecl(
+        Doc: doc,
+        TokPos: pos,
+        Tok: keyword,
+        Lparen: lparen,
+        Specs: list,
+        Rparen: rparen
+    ));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string functionDeclˢ => ref functionDeclˢᵇ;
@@ -3740,77 +3431,72 @@ private static readonly @string methodMustHaveNoTypeˢᵇ = "method must have no
 internal static ref readonly @string unexpectedSemicolonOrˢ => ref unexpectedSemicolonOrˢᵇ;
 private static readonly @string unexpectedSemicolonOrˢᵇ = "unexpected semicolon or newline before {"u8;
 
-internal static ж<ast.FuncDecl> parseFuncDecl⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.FuncDecl> parseFuncDecl⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, functionDeclˢ), ref ᒐ);
+    if (p.trace) {
+        defer(un, trace(Ꮡp, functionDeclˢ), ref ᒐ);
+    }
+
+    var doc = p.leadComment;
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FUNC), out var Ꮡpos);
+
+    ж<ast.FieldList> recv = default;
+    if (p.tok == token.LPAREN) {
+        recv = Ꮡp.parseParameters(false);
+    }
+
+    var ident = Ꮡp.parseIdent();
+
+    ж<ast.FieldList> tparams = default;
+    if (p.tok == token.LBRACK) {
+        tparams = Ꮡp.parseTypeParameters();
+        if (recv != nil && tparams != nil) {
+            // Method declarations do not have type parameters. We parse them for a
+            // better error message and improved error recovery.
+            Ꮡp.error(tparams.Opening, methodMustHaveNoTypeˢ);
+            tparams = default;
         }
+    }
+    var @params = Ꮡp.parseParameters(false);
+    var results = Ꮡp.parseParameters(true);
 
-        var doc = p.leadComment;
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FUNC), out var Ꮡpos);
-
-        ж<ast.FieldList> recv = default;
-        if (p.tok == token.LPAREN) {
-            recv = Ꮡp.parseParameters(false);
-        }
-
-        var ident = Ꮡp.parseIdent();
-
-        ж<ast.FieldList> tparams = default;
-        if (p.tok == token.LBRACK) {
-            tparams = Ꮡp.parseTypeParameters();
-            if (recv != nil && tparams != nil) {
-                // Method declarations do not have type parameters. We parse them for a
-                // better error message and improved error recovery.
-                Ꮡp.error(tparams.Opening, methodMustHaveNoTypeˢ);
-                tparams = default;
-            }
-        }
-        var @params = Ꮡp.parseParameters(false);
-        var results = Ꮡp.parseParameters(true);
-
-        ж<ast.BlockStmt> body = default;
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.LBRACE: {
+    ж<ast.BlockStmt> body = default;
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.LBRACE: {
+        body = Ꮡp.parseBody();
+        Ꮡp.expectSemi();
+        break;
+    }
+    case var ᴛ when ᴛ == token.SEMICOLON: {
+        Ꮡp.next();
+        if (p.tok == token.LBRACE) {
+            // opening { of function declaration on next line
+            Ꮡp.error(p.pos, unexpectedSemicolonOrˢ);
             body = Ꮡp.parseBody();
             Ꮡp.expectSemi();
-            break;
         }
-        case var ᴛ when ᴛ == token.SEMICOLON: {
-            Ꮡp.next();
-            if (p.tok == token.LBRACE) {
-                // opening { of function declaration on next line
-                Ꮡp.error(p.pos, unexpectedSemicolonOrˢ);
-                body = Ꮡp.parseBody();
-                Ꮡp.expectSemi();
-            }
-            break;
-        }
-        default: {
-            Ꮡp.expectSemi();
-            break;
-        }}
-
-        var decl = Ꮡ(new ast.FuncDecl(
-            Doc: doc,
-            Recv: recv,
-            Name: ident,
-            Type: Ꮡ(new ast.FuncType(
-                Func: pos,
-                TypeParams: tparams,
-                Params: @params,
-                Results: results
-            )),
-            Body: body
-        ));
-        return decl;
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    default: {
+        Ꮡp.expectSemi();
+        break;
+    }}
+
+    var decl = Ꮡ(new ast.FuncDecl(
+        Doc: doc,
+        Recv: recv,
+        Name: ident,
+        Type: Ꮡ(new ast.FuncType(
+            Func: pos,
+            TypeParams: tparams,
+            Params: @params,
+            Results: results
+        )),
+        Body: body
+    ));
+    return decl;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string declarationˢ => ref declarationˢᵇ;
@@ -3818,44 +3504,39 @@ private static readonly @string declarationˢᵇ = "Declaration"u8;
 internal static ref readonly @string declarationˢ2 => ref declarationˢ2ᵇ;
 private static readonly @string declarationˢ2ᵇ = "declaration"u8;
 
-internal static ast.Decl parseDecl⁔(/*this*/ ж<parser> Ꮡp, map<token.Token, bool> sync) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ast.Decl parseDecl⁔(/*this*/ ж<parser> Ꮡp, map<token.Token, bool> sync) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, declarationˢ), ref ᒐ);
-        }
-
-        parseSpecFunction f = default;
-        switch (p.tok) {
-        case var ᴛ when ᴛ == token.IMPORT: {
-            f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseImportSpec(p1, p2, p3);
-            break;
-        }
-        case var ᴛ when ᴛ == token.CONST || ᴛ == token.VAR: {
-            f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseValueSpec(p1, p2, p3);
-            break;
-        }
-        case var ᴛ when ᴛ == token.TYPE: {
-            f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseTypeSpec(p1, p2, p3);
-            break;
-        }
-        case var ᴛ when ᴛ == token.FUNC: {
-            return new ast.FuncDeclжDecl(Ꮡp.parseFuncDecl());
-        }
-        default: {
-            ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
-            Ꮡp.errorExpected(pos, declarationˢ2);
-            Ꮡp.advance(sync);
-            return new ast.BadDeclжDecl(Ꮡ(new ast.BadDecl(From: pos, To: p.pos)));
-        }}
-
-        return new ast.GenDeclжDecl(Ꮡp.parseGenDecl(p.tok, f));
+    if (p.trace) {
+        defer(un, trace(Ꮡp, declarationˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    parseSpecFunction f = default;
+    switch (p.tok) {
+    case var ᴛ when ᴛ == token.IMPORT: {
+        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseImportSpec(p1, p2, p3);
+        break;
+    }
+    case var ᴛ when ᴛ == token.CONST || ᴛ == token.VAR: {
+        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseValueSpec(p1, p2, p3);
+        break;
+    }
+    case var ᴛ when ᴛ == token.TYPE: {
+        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseTypeSpec(p1, p2, p3);
+        break;
+    }
+    case var ᴛ when ᴛ == token.FUNC: {
+        return new ast.FuncDeclжDecl(Ꮡp.parseFuncDecl());
+    }
+    default: {
+        ref var pos = ref heap<token.Pos>(p.pos, out var Ꮡpos);
+        Ꮡp.errorExpected(pos, declarationˢ2);
+        Ꮡp.advance(sync);
+        return new ast.BadDeclжDecl(Ꮡ(new ast.BadDecl(From: pos, To: p.pos)));
+    }}
+
+    return new ast.GenDeclжDecl(Ꮡp.parseGenDecl(p.tok, f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fileˢ => ref fileˢᵇ;
@@ -3867,83 +3548,78 @@ private static readonly @string importsMustAppearBeforeˢᵇ = "imports must app
 
 // ----------------------------------------------------------------------------
 // Source files
-internal static ж<ast.File> parseFile⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static ж<ast.File> parseFile⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.trace) {
-            defer(un, trace(Ꮡp, fileˢ), ref ᒐ);
-        }
-
-        // Don't bother parsing the rest if we had errors scanning the first token.
-        // Likely not a Go source file at all.
-        if (p.errors.Len() != 0) {
-            return default;
-        }
-
-        // package clause
-        var doc = p.leadComment;
-        ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.PACKAGE), out var Ꮡpos);
-        // Go spec: The package clause is not a declaration;
-        // the package name does not appear in any scope.
-        var ident = Ꮡp.parseIdent();
-        if (ident.Name == "_"u8 && (Mode)(p.mode & DeclarationErrors) != 0) {
-            Ꮡp.error(p.pos, invalidPackageNameˢ);
-        }
-        Ꮡp.expectSemi();
-
-        // Don't bother parsing the rest if we had errors parsing the package clause.
-        // Likely not a Go source file at all.
-        if (p.errors.Len() != 0) {
-            return default;
-        }
-
-        slice<ast.Decl> decls = default;
-        if ((Mode)(p.mode & PackageClauseOnly) == 0) {
-            // import decls
-            while (p.tok == token.IMPORT) {
-                decls = append(decls, (ast.Decl)(new ast.GenDeclжDecl(Ꮡp.parseGenDecl(token.IMPORT, new parseSpecFunction(Ꮡp.parseImportSpec)))));
-            }
-
-            if ((Mode)(p.mode & ImportsOnly) == 0) {
-                // rest of package body
-                token.Token prev = token.IMPORT;
-                while (p.tok != token.EOF) {
-                    // Continue to accept import declarations for error tolerance, but complain.
-                    if (p.tok == token.IMPORT && prev != token.IMPORT) {
-                        Ꮡp.error(p.pos, importsMustAppearBeforeˢ);
-                    }
-                    prev = p.tok;
-
-                    decls = append(decls, Ꮡp.parseDecl(declStart));
-                }
-            }
-        }
-
-        var f = Ꮡ(new ast.File(
-            Doc: doc,
-            Package: pos,
-            Name: ident,
-            Decls: decls,
-            // File{Start,End} are set by the defer in the caller.
-            Imports: p.imports,
-            Comments: p.comments,
-            GoVersion: p.goVersion
-        ));
-        Action<token.Pos, @string> declErr = default;
-        if ((Mode)(p.mode & DeclarationErrors) != 0) {
-            declErr = (token.Pos p1, @string p2) => Ꮡp.error(p1, p2);
-        }
-        if ((Mode)(p.mode & SkipObjectResolution) == 0) {
-            resolveFile(ref (f).DerefOrNull(), p.@file, declErr);
-        }
-
-        return f;
+    if (p.trace) {
+        defer(un, trace(Ꮡp, fileˢ), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Don't bother parsing the rest if we had errors scanning the first token.
+    // Likely not a Go source file at all.
+    if (p.errors.Len() != 0) {
+        return default;
+    }
+
+    // package clause
+    var doc = p.leadComment;
+    ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.PACKAGE), out var Ꮡpos);
+    // Go spec: The package clause is not a declaration;
+    // the package name does not appear in any scope.
+    var ident = Ꮡp.parseIdent();
+    if (ident.Name == "_"u8 && (Mode)(p.mode & DeclarationErrors) != 0) {
+        Ꮡp.error(p.pos, invalidPackageNameˢ);
+    }
+    Ꮡp.expectSemi();
+
+    // Don't bother parsing the rest if we had errors parsing the package clause.
+    // Likely not a Go source file at all.
+    if (p.errors.Len() != 0) {
+        return default;
+    }
+
+    slice<ast.Decl> decls = default;
+    if ((Mode)(p.mode & PackageClauseOnly) == 0) {
+        // import decls
+        while (p.tok == token.IMPORT) {
+            decls = append(decls, (ast.Decl)(new ast.GenDeclжDecl(Ꮡp.parseGenDecl(token.IMPORT, new parseSpecFunction(Ꮡp.parseImportSpec)))));
+        }
+
+        if ((Mode)(p.mode & ImportsOnly) == 0) {
+            // rest of package body
+            token.Token prev = token.IMPORT;
+            while (p.tok != token.EOF) {
+                // Continue to accept import declarations for error tolerance, but complain.
+                if (p.tok == token.IMPORT && prev != token.IMPORT) {
+                    Ꮡp.error(p.pos, importsMustAppearBeforeˢ);
+                }
+                prev = p.tok;
+
+                decls = append(decls, Ꮡp.parseDecl(declStart));
+            }
+        }
+    }
+
+    var f = Ꮡ(new ast.File(
+        Doc: doc,
+        Package: pos,
+        Name: ident,
+        Decls: decls,
+        // File{Start,End} are set by the defer in the caller.
+        Imports: p.imports,
+        Comments: p.comments,
+        GoVersion: p.goVersion
+    ));
+    Action<token.Pos, @string> declErr = default;
+    if ((Mode)(p.mode & DeclarationErrors) != 0) {
+        declErr = (token.Pos p1, @string p2) => Ꮡp.error(p1, p2);
+    }
+    if ((Mode)(p.mode & SkipObjectResolution) == 0) {
+        resolveFile(ref (f).DerefOrNull(), p.@file, declErr);
+    }
+
+    return f;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // packIndexExpr returns an IndexExpr x[expr0] or IndexListExpr x[expr0, ...].
 internal static ast.Expr packIndexExpr(ast.Expr x, token.Pos lbrack, slice<ast.Expr> exprs, token.Pos rbrack) {

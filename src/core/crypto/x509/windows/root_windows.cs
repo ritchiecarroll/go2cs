@@ -24,54 +24,49 @@ internal static (ж<CertPool>, error) loadSystemRoots() {
 // A pointer to the in-memory store is available in the returned CertContext's Store field.
 // The store is automatically freed when the CertContext is freed using
 // syscall.CertFreeCertificateContext.
-internal static (ж<syscall.CertContext>, error) createStoreContext(ж<Certificate> Ꮡleaf, ref VerifyOptions opts) {
-    GoFrame ᒐ = default;
-    try {
-        ref var leaf = ref Ꮡleaf.DerefOrNull();
+internal static (ж<syscall.CertContext>, error) createStoreContext(ж<Certificate> Ꮡleaf, ref VerifyOptions opts) { GoFrame ᒐ = default; try {
+    ref var leaf = ref Ꮡleaf.DerefOrNull();
 
-        ref var storeCtx = ref heap<ж<syscall.CertContext>>(out var ᏑstoreCtx);
+    ref var storeCtx = ref heap<ж<syscall.CertContext>>(out var ᏑstoreCtx);
 
-        var (leafCtx, err) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(leaf.Raw, 0), (uint32)len(leaf.Raw));
-        if (err != nil) {
-            return (default, err);
-        }
-        defer(syscall.CertFreeCertificateContext, leafCtx, ref ᒐ);
+    var (leafCtx, err) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(leaf.Raw, 0), (uint32)len(leaf.Raw));
+    if (err != nil) {
+        return (default, err);
+    }
+    defer(syscall.CertFreeCertificateContext, leafCtx, ref ᒐ);
 
-        (var handle, err) = syscall.CertOpenStore(syscall.CERT_STORE_PROV_MEMORY, 0, 0, syscall.CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0);
-        if (err != nil) {
-            return (default, err);
-        }
-        defer(syscall.CertCloseStore, handle, (uint32)0, ref ᒐ);
+    (var handle, err) = syscall.CertOpenStore(syscall.CERT_STORE_PROV_MEMORY, 0, 0, syscall.CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0);
+    if (err != nil) {
+        return (default, err);
+    }
+    defer(syscall.CertCloseStore, handle, (uint32)0, ref ᒐ);
 
-        err = syscall.CertAddCertificateContextToStore(handle, leafCtx, syscall.CERT_STORE_ADD_ALWAYS, ᏑstoreCtx);
-        if (err != nil) {
-            return (default, err);
-        }
+    err = syscall.CertAddCertificateContextToStore(handle, leafCtx, syscall.CERT_STORE_ADD_ALWAYS, ᏑstoreCtx);
+    if (err != nil) {
+        return (default, err);
+    }
 
-        if (opts.Intermediates != nil) {
-            for (nint i = 0; i < opts.Intermediates.len(); i++) {
-                var (intermediate, _, errΔ1) = opts.Intermediates.cert(i);
-                if (errΔ1 != nil) {
-                    return (default, errΔ1);
-                }
-                (var ctx, errΔ1) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(intermediate.Raw, 0), (uint32)len(intermediate.Raw));
-                if (errΔ1 != nil) {
-                    return (default, errΔ1);
-                }
+    if (opts.Intermediates != nil) {
+        for (nint i = 0; i < opts.Intermediates.len(); i++) {
+            var (intermediate, _, errΔ1) = opts.Intermediates.cert(i);
+            if (errΔ1 != nil) {
+                return (default, errΔ1);
+            }
+            (var ctx, errΔ1) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(intermediate.Raw, 0), (uint32)len(intermediate.Raw));
+            if (errΔ1 != nil) {
+                return (default, errΔ1);
+            }
 
-                errΔ1 = syscall.CertAddCertificateContextToStore(handle, ctx, syscall.CERT_STORE_ADD_ALWAYS, nil);
-                syscall.CertFreeCertificateContext(ctx);
-                if (errΔ1 != nil) {
-                    return (default, errΔ1);
-                }
+            errΔ1 = syscall.CertAddCertificateContextToStore(handle, ctx, syscall.CERT_STORE_ADD_ALWAYS, nil);
+            syscall.CertFreeCertificateContext(ctx);
+            if (errΔ1 != nil) {
+                return (default, errΔ1);
             }
         }
-
-        return (storeCtx, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    return (storeCtx, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string x509InvalidSimpleChainˢ => ref x509InvalidSimpleChainˢᵇ;
@@ -232,95 +227,87 @@ internal static (slice<ж<Certificate>> chain, error err) verifyChain(ж<Certifi
 
 // systemVerify is like Verify, except that it uses CryptoAPI calls
 // to build certificate chains and verify them.
-internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify⁔(/*this*/ ж<Certificate> Ꮡc, ж<VerifyOptions> Ꮡopts) {
-    slice<slice<ж<Certificate>>> chains = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var opts = ref Ꮡopts.DerefOrNull();
+internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify⁔(/*this*/ ж<Certificate> Ꮡc, ж<VerifyOptions> Ꮡopts) { slice<slice<ж<Certificate>>> chains = default; error err = default; GoFrame ᒐ = default; try {
+    ref var opts = ref Ꮡopts.DerefOrNull();
 
-        (var storeCtx, err) = createStoreContext(Ꮡc, ref (Ꮡopts).DerefOrNull());
-        if (err != nil) {
-            (chains, err) = (default, err); goto ᒐdone;
-        }
-        defer(syscall.CertFreeCertificateContext, storeCtx, ref ᒐ);
-
-        var para = @new<syscall.CertChainPara>();
-        para.Size = (uint32)/* unsafe.Sizeof(*para) */ (uintptr)80;
-
-        var keyUsages = opts.KeyUsages;
-        if (len(keyUsages) == 0) {
-            keyUsages = [ExtKeyUsageServerAuth];
-        }
-        var oids = new slice<ж<byte>>(0, len(keyUsages));
-        foreach (var (_, eku) in range(keyUsages)) {
-            if (eku == ExtKeyUsageAny) {
-                oids = default;
-                break;
-            }
-            var (oid, ok) = windowsExtKeyUsageOIDs[eku, ꟷ]; if (ok) {
-                oids = append(oids, Ꮡ(oid, 0));
-            }
-        }
-        if (oids != nil) {
-            para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_OR;
-            para.RequestedUsage.Usage.Length = (uint32)len(oids);
-            para.RequestedUsage.Usage.UsageIdentifiers = Ꮡ(oids, 0);
-        } else {
-            para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_AND;
-            para.RequestedUsage.Usage.Length = 0;
-            para.RequestedUsage.Usage.UsageIdentifiers = default;
-        }
-
-        ж<syscall.Filetime> verifyTime = default;
-        if (Ꮡopts != nil && !opts.CurrentTime.IsZero()) {
-            ref var ft = ref heap<syscall.Filetime>(syscall.NsecToFiletime(opts.CurrentTime.UnixNano()), out var Ꮡft);
-            verifyTime = Ꮡft;
-        }
-
-        // The default is to return only the highest quality chain,
-        // setting this flag will add additional lower quality contexts.
-        // These are returned in the LowerQualityChains field.
-        const uint32 CERT_CHAIN_RETURN_LOWER_QUALITY_CONTEXTS = 0x00000080;
-
-        // CertGetCertificateChain will traverse Windows's root stores in an attempt to build a verified certificate chain
-        ref var topCtx = ref heap<ж<syscall.CertChainContext>>(out var ᏑtopCtx);
-        err = syscall.CertGetCertificateChain((syscall.Handle)0, storeCtx, verifyTime, storeCtx.Store, para, CERT_CHAIN_RETURN_LOWER_QUALITY_CONTEXTS, 0, ᏑtopCtx);
-        if (err != nil) {
-            (chains, err) = (default, err); goto ᒐdone;
-        }
-        defer(syscall.CertFreeCertificateChain, topCtx, ref ᒐ);
-
-        var (chain, topErr) = verifyChain(Ꮡc, topCtx, Ꮡopts);
-        if (topErr == nil) {
-            chains = append(chains, chain);
-        }
-
-        var lqCtxCount = topCtx.LowerQualityChainCount; if (lqCtxCount > 0) {
-            var lqCtxs = @unsafe.Slice(topCtx.LowerQualityChains, lqCtxCount);
-            foreach (var (_, ctx) in range(lqCtxs)) {
-                var (chainΔ1, errΔ1) = verifyChain(Ꮡc, ctx, Ꮡopts);
-                if (errΔ1 == nil) {
-                    chains = append(chains, chainΔ1);
-                }
-            }
-        }
-
-        chains = slices.DeleteFunc<slice<slice<ж<Certificate>>>, slice<ж<Certificate>>>(chains, containsDistrustedSPKIHash);
-
-        if (len(chains) == 0) {
-            if (topErr == nil) {
-                (chains, err) = (default, new CertificateInvalidError(Ꮡc, NoValidChains, "")); goto ᒐdone;
-            }
-            // Return the error from the highest quality context.
-            (chains, err) = (default, topErr); goto ᒐdone;
-        }
-
-        (chains, err) = (chains, default);
+    (var storeCtx, err) = createStoreContext(Ꮡc, ref (Ꮡopts).DerefOrNull());
+    if (err != nil) {
+        (chains, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (chains, err);
-}
+    defer(syscall.CertFreeCertificateContext, storeCtx, ref ᒐ);
+
+    var para = @new<syscall.CertChainPara>();
+    para.Size = (uint32)/* unsafe.Sizeof(*para) */ (uintptr)80;
+
+    var keyUsages = opts.KeyUsages;
+    if (len(keyUsages) == 0) {
+        keyUsages = [ExtKeyUsageServerAuth];
+    }
+    var oids = new slice<ж<byte>>(0, len(keyUsages));
+    foreach (var (_, eku) in range(keyUsages)) {
+        if (eku == ExtKeyUsageAny) {
+            oids = default;
+            break;
+        }
+        var (oid, ok) = windowsExtKeyUsageOIDs[eku, ꟷ]; if (ok) {
+            oids = append(oids, Ꮡ(oid, 0));
+        }
+    }
+    if (oids != nil) {
+        para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_OR;
+        para.RequestedUsage.Usage.Length = (uint32)len(oids);
+        para.RequestedUsage.Usage.UsageIdentifiers = Ꮡ(oids, 0);
+    } else {
+        para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_AND;
+        para.RequestedUsage.Usage.Length = 0;
+        para.RequestedUsage.Usage.UsageIdentifiers = default;
+    }
+
+    ж<syscall.Filetime> verifyTime = default;
+    if (Ꮡopts != nil && !opts.CurrentTime.IsZero()) {
+        ref var ft = ref heap<syscall.Filetime>(syscall.NsecToFiletime(opts.CurrentTime.UnixNano()), out var Ꮡft);
+        verifyTime = Ꮡft;
+    }
+
+    // The default is to return only the highest quality chain,
+    // setting this flag will add additional lower quality contexts.
+    // These are returned in the LowerQualityChains field.
+    const uint32 CERT_CHAIN_RETURN_LOWER_QUALITY_CONTEXTS = 0x00000080;
+
+    // CertGetCertificateChain will traverse Windows's root stores in an attempt to build a verified certificate chain
+    ref var topCtx = ref heap<ж<syscall.CertChainContext>>(out var ᏑtopCtx);
+    err = syscall.CertGetCertificateChain((syscall.Handle)0, storeCtx, verifyTime, storeCtx.Store, para, CERT_CHAIN_RETURN_LOWER_QUALITY_CONTEXTS, 0, ᏑtopCtx);
+    if (err != nil) {
+        (chains, err) = (default, err); goto ᒐdone;
+    }
+    defer(syscall.CertFreeCertificateChain, topCtx, ref ᒐ);
+
+    var (chain, topErr) = verifyChain(Ꮡc, topCtx, Ꮡopts);
+    if (topErr == nil) {
+        chains = append(chains, chain);
+    }
+
+    var lqCtxCount = topCtx.LowerQualityChainCount; if (lqCtxCount > 0) {
+        var lqCtxs = @unsafe.Slice(topCtx.LowerQualityChains, lqCtxCount);
+        foreach (var (_, ctx) in range(lqCtxs)) {
+            var (chainΔ1, errΔ1) = verifyChain(Ꮡc, ctx, Ꮡopts);
+            if (errΔ1 == nil) {
+                chains = append(chains, chainΔ1);
+            }
+        }
+    }
+
+    chains = slices.DeleteFunc<slice<slice<ж<Certificate>>>, slice<ж<Certificate>>>(chains, containsDistrustedSPKIHash);
+
+    if (len(chains) == 0) {
+        if (topErr == nil) {
+            (chains, err) = (default, new CertificateInvalidError(Ꮡc, NoValidChains, "")); goto ᒐdone;
+        }
+        // Return the error from the highest quality context.
+        (chains, err) = (default, topErr); goto ᒐdone;
+    }
+
+    (chains, err) = (chains, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (chains, err); }
 
 } // end x509_package

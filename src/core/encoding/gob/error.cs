@@ -35,21 +35,16 @@ internal static void error_(error err) {
 
 // catchError is meant to be used as a deferred function to turn a panic(gobError) into a
 // plain error. It overwrites the error return of the function that deferred its call.
-internal static void catchError(ref error err) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void catchError(ref error err) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer); if (e != nil) {
-            var (ge, ok) = e._<gobError>(ᐧ);
-            if (!ok) {
-                throw panic(e);
-            }
-            err = ge.err;
+    var e = recover(calledByDefer); if (e != nil) {
+        var (ge, ok) = e._<gobError>(ᐧ);
+        if (!ok) {
+            throw panic(e);
         }
+        err = ge.err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end gob_package

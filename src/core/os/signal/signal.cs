@@ -52,41 +52,36 @@ internal static void clear⁔(/*this*/ ref handler h, nint sig) {
 // Stop relaying the signals, sigs, to any channels previously registered to
 // receive them and either reset the signal handlers to their original values
 // (action=disableSignal) or ignore the signals (action=ignoreSignal).
-internal static void cancel(slice<os.Signal> sigs, Action<nint> action) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
-        defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
+internal static void cancel(slice<os.Signal> sigs, Action<nint> action) { GoFrame ᒐ = default; try {
+    Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
+    defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
 
-        [GoFunc("cancel.func1")] void remove(nint n) {
-            handler zerohandler = new();
+    [GoFunc("cancel.func1")] void remove(nint n) {
+        handler zerohandler = new();
 
-            foreach (var (c, h) in handlers.m) {
-                if (h.want(n)) {
-                    handlers.@ref[n]--;
-                    h.clear(n);
-                    if (h.mask == zerohandler.mask) {
-                        delete(handlers.m, c);
-                    }
+        foreach (var (c, h) in handlers.m) {
+            if (h.want(n)) {
+                handlers.@ref[n]--;
+                h.clear(n);
+                if (h.mask == zerohandler.mask) {
+                    delete(handlers.m, c);
                 }
             }
-
-            action(n);
         }
 
-        if (len(sigs) == 0) {
-            for (nint n = 0; n < numSig; n++) {
-                remove(n);
-            }
-        } else {
-            foreach (var (_, s) in range(sigs)) {
-                remove(signum(s));
-            }
+        action(n);
+    }
+
+    if (len(sigs) == 0) {
+        for (nint n = 0; n < numSig; n++) {
+            remove(n);
+        }
+    } else {
+        foreach (var (_, s) in range(sigs)) {
+            remove(signum(s));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Ignore causes the provided signals to be ignored. If they are received by
 // the program, nothing will happen. Ignore undoes the effect of any prior
@@ -128,62 +123,57 @@ internal static Action watchSignalLoop;
 // It is allowed to call Notify multiple times with different channels
 // and the same signals: each channel receives copies of incoming
 // signals independently.
-public static void Notify(channel/*<-*/<os.Signal> c, params ꓸꓸꓸosꓸSignal sigʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var sig = sigʗp.sslice();
+public static void Notify(channel/*<-*/<os.Signal> c, params ꓸꓸꓸosꓸSignal sigʗp) { GoFrame ᒐ = default; try {
+    var sig = sigʗp.sslice();
 
-        if (c == nil) {
-            throw panic("os/signal: Notify using nil channel");
+    if (c == nil) {
+        throw panic("os/signal: Notify using nil channel");
+    }
+
+    Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
+    defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
+
+    var h = handlers.m[c];
+    if (h == nil) {
+        if (handlers.m == nil) {
+            handlers.m = new map<channel/*<-*/<os.Signal>, ж<handler>>();
         }
+        h = @new<handler>();
+        handlers.m[c] = h;
+    }
 
-        Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
-        defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
-
-        var h = handlers.m[c];
-        if (h == nil) {
-            if (handlers.m == nil) {
-                handlers.m = new map<channel/*<-*/<os.Signal>, ж<handler>>();
-            }
-            h = @new<handler>();
-            handlers.m[c] = h;
+    var hʗ1 = h;
+    [GoFunc("Notify.func1")] void add(nint n) {
+        if (n < 0) {
+            return;
         }
+        if (!hʗ1.want(n)) {
+            hʗ1.set(n);
+            if (handlers.@ref[n] == 0) {
+                enableSignal(n);
 
-        var hʗ1 = h;
-        [GoFunc("Notify.func1")] void add(nint n) {
-            if (n < 0) {
-                return;
+                // The runtime requires that we enable a
+                // signal before starting the watcher.
+                ᏑwatchSignalLoopOnce.Do([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Notify.func1.1")] () => {
+                    if (watchSignalLoop != nil) {
+                        goǃ(watchSignalLoop);
+                    }
+                });
             }
-            if (!hʗ1.want(n)) {
-                hʗ1.set(n);
-                if (handlers.@ref[n] == 0) {
-                    enableSignal(n);
-
-                    // The runtime requires that we enable a
-                    // signal before starting the watcher.
-                    ᏑwatchSignalLoopOnce.Do([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Notify.func1.1")] () => {
-                        if (watchSignalLoop != nil) {
-                            goǃ(watchSignalLoop);
-                        }
-                    });
-                }
-                handlers.@ref[n]++;
-            }
-        }
-
-        if (len(sig) == 0) {
-            for (nint n = 0; n < numSig; n++) {
-                add(n);
-            }
-        } else {
-            foreach (var (_, s) in range(sig)) {
-                add(signum(s));
-            }
+            handlers.@ref[n]++;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (len(sig) == 0) {
+        for (nint n = 0; n < numSig; n++) {
+            add(n);
+        }
+    } else {
+        foreach (var (_, s) in range(sig)) {
+            add(signum(s));
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Reset undoes the effect of any prior calls to [Notify] for the provided
 // signals.
@@ -251,48 +241,43 @@ public static void Stop(channel/*<-*/<os.Signal> c) {
     go.runtime_package.signalWaitUntilIdle();
 }
 
-internal static void process(os.Signal sig) {
-    GoFrame ᒐ = default;
-    try {
-        nint n = signum(sig);
-        if (n < 0) {
-            return;
-        }
+internal static void process(os.Signal sig) { GoFrame ᒐ = default; try {
+    nint n = signum(sig);
+    if (n < 0) {
+        return;
+    }
 
-        Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
-        defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Lock();
+    defer(Ꮡhandlers.of(handlersᴛ1.ᏑMutex).Unlock, ref ᒐ);
 
-        foreach (var (c, h) in handlers.m) {
-            if (h.want(n)) {
-                // send but do not block for it
-                var cᴛ1 = c.ᐸꟷ(sig, ꓸꓸꓸ);
-                switch (builtin.trySelect(cᴛ1)) {
-                case 0: {
-                    break;
-                }
-                default: {
-                    break;
-                }}
+    foreach (var (c, h) in handlers.m) {
+        if (h.want(n)) {
+            // send but do not block for it
+            var cᴛ1 = c.ᐸꟷ(sig, ꓸꓸꓸ);
+            switch (builtin.trySelect(cᴛ1)) {
+            case 0: {
+                break;
             }
-        }
-
-        // Avoid the race mentioned in Stop.
-        foreach (var (_, d) in range(handlers.stopping)) {
-            if (d.h.want(n)) {
-                var selᴛ2 = d.c.ᐸꟷ(sig, ꓸꓸꓸ);
-                switch (builtin.trySelect(selᴛ2)) {
-                case 0: {
-                    break;
-                }
-                default: {
-                    break;
-                }}
-            }
+            default: {
+                break;
+            }}
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Avoid the race mentioned in Stop.
+    foreach (var (_, d) in range(handlers.stopping)) {
+        if (d.h.want(n)) {
+            var selᴛ2 = d.c.ᐸꟷ(sig, ꓸꓸꓸ);
+            switch (builtin.trySelect(selᴛ2)) {
+            case 0: {
+                break;
+            }
+            default: {
+                break;
+            }}
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // NotifyContext returns a copy of the parent context that is marked done
 // (its Done channel is closed) when one of the listed signals arrives,

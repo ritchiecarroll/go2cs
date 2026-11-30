@@ -25,37 +25,32 @@ internal static readonly ж<Δsync.Map> Ꮡextensions = new StaticBox<Δsync.Map
 internal static ref Δsync.Map extensions => ref ((StaticBox<Δsync.Map>)Ꮡextensions).ValueSlot;         // map[string][]string; slice values are append-only.
 
 // setMimeTypes is used by initMime's non-test path, and by tests.
-internal static void setMimeTypes(map<@string, @string> lowerExt, map<@string, @string> mixExt) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑmimeTypes.Clear();
-        ᏑmimeTypesLower.Clear();
-        Ꮡextensions.Clear();
+internal static void setMimeTypes(map<@string, @string> lowerExt, map<@string, @string> mixExt) { GoFrame ᒐ = default; try {
+    ᏑmimeTypes.Clear();
+    ᏑmimeTypesLower.Clear();
+    Ꮡextensions.Clear();
 
-        foreach (var (k, v) in lowerExt) {
-            ᏑmimeTypesLower.Store(k, v);
-        }
-        foreach (var (k, v) in mixExt) {
-            ᏑmimeTypes.Store(k, v);
-        }
-
-        ᏑextensionsMu.Lock();
-        defer(ᏑextensionsMu.Unlock, ref ᒐ);
-        foreach (var (k, v) in lowerExt) {
-            var (justType, _, err) = ParseMediaType(v);
-            if (err != nil) {
-                throw panic(err);
-            }
-            slice<@string> exts = default;
-            var (ei, ok) = Ꮡextensions.Load(justType); if (ok) {
-                exts = ei._<slice<@string>>();
-            }
-            Ꮡextensions.Store(justType, append(exts, k));
-        }
+    foreach (var (k, v) in lowerExt) {
+        ᏑmimeTypesLower.Store(k, v);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    foreach (var (k, v) in mixExt) {
+        ᏑmimeTypes.Store(k, v);
+    }
+
+    ᏑextensionsMu.Lock();
+    defer(ᏑextensionsMu.Unlock, ref ᒐ);
+    foreach (var (k, v) in lowerExt) {
+        var (justType, _, err) = ParseMediaType(v);
+        if (err != nil) {
+            throw panic(err);
+        }
+        slice<@string> exts = default;
+        var (ei, ok) = Ꮡextensions.Load(justType); if (ok) {
+            exts = ei._<slice<@string>>();
+        }
+        Ꮡextensions.Store(justType, append(exts, k));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // A type is listed here if both Firefox and Chrome included them in their own
 // lists.  In the case where they contradict they are deconflicted using IANA's
@@ -255,38 +250,33 @@ private static readonly @string textˢᵇ = "text/"u8;
 internal static ref readonly @string charsetˢ => ref charsetˢᵇ;
 private static readonly @string charsetˢᵇ = "charset"u8;
 
-internal static error setExtensionType(@string extension, @string mimeType) {
-    GoFrame ᒐ = default;
-    try {
-        var (justType, param, err) = ParseMediaType(mimeType);
-        if (err != nil) {
-            return err;
-        }
-        if (strings.HasPrefix(mimeType, textˢ) && param[charsetˢ] == "") {
-            param[charsetˢ] = utf8ˢ2;
-            mimeType = FormatMediaType(mimeType, param);
-        }
-        @string extLower = strings.ToLower(extension);
-
-        ᏑmimeTypes.Store(extension, mimeType);
-        ᏑmimeTypesLower.Store(extLower, mimeType);
-
-        ᏑextensionsMu.Lock();
-        defer(ᏑextensionsMu.Unlock, ref ᒐ);
-        slice<@string> exts = default;
-        var (ei, ok) = Ꮡextensions.Load(justType); if (ok) {
-            exts = ei._<slice<@string>>();
-        }
-        foreach (var (_, v) in range(exts)) {
-            if (v == extLower) {
-                return default;
-            }
-        }
-        Ꮡextensions.Store(justType, append(exts, extLower));
-        return default;
+internal static error setExtensionType(@string extension, @string mimeType) { GoFrame ᒐ = default; try {
+    var (justType, param, err) = ParseMediaType(mimeType);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (strings.HasPrefix(mimeType, textˢ) && param[charsetˢ] == "") {
+        param[charsetˢ] = utf8ˢ2;
+        mimeType = FormatMediaType(mimeType, param);
+    }
+    @string extLower = strings.ToLower(extension);
+
+    ᏑmimeTypes.Store(extension, mimeType);
+    ᏑmimeTypesLower.Store(extLower, mimeType);
+
+    ᏑextensionsMu.Lock();
+    defer(ᏑextensionsMu.Unlock, ref ᒐ);
+    slice<@string> exts = default;
+    var (ei, ok) = Ꮡextensions.Load(justType); if (ok) {
+        exts = ei._<slice<@string>>();
+    }
+    foreach (var (_, v) in range(exts)) {
+        if (v == extLower) {
+            return default;
+        }
+    }
+    Ꮡextensions.Store(justType, append(exts, extLower));
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end mime_package

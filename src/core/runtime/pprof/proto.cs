@@ -613,81 +613,75 @@ internal partial struct emitLocation_newFunc /*dyn*/ {
 // and returns the location ID encoded in the profile protobuf.
 // It emits to b.pb, so there must be no message encoding in progress.
 // It resets the deck.
-internal static uint64 emitLocation⁔(/*this*/ ж<profileBuilder> Ꮡb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static uint64 emitLocation⁔(/*this*/ ж<profileBuilder> Ꮡb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (len(b.deck.pcs) == 0) {
-            return 0;
-        }
-        ᒐd1 = true;
-
-        var addr = b.deck.pcs[0];
-        var firstFrame = b.deck.frames[0];
-        var newFuncs = new slice<emitLocation_newFunc>(0, 8);
-
-        var id = (uint64)len(b.locs) + 1;
-        b.locs[addr] = new locInfo(
-            id: id,
-            pcs: appendꓸꓸꓸ(slice<uintptr>([]), b.deck.pcs),
-            firstPCSymbolizeResult: b.deck.firstPCSymbolizeResult,
-            firstPCFrames: appendꓸꓸꓸ(slice<runtime.Frame>([]), b.deck.frames.slice(0, b.deck.firstPCFrames))
-        );
-
-        msgOffset start = b.pb.startMessage();
-        b.pb.uint64Opt(tagLocation_ID, id);
-        b.pb.uint64Opt(tagLocation_Address, (uint64)firstFrame.PC);
-        foreach (var (_, vᴛ1) in range(b.deck.frames)) {
-            ref var frame = ref heap(new runtime.Frame(), out var Ꮡframe);
-            frame = vᴛ1;
-
-            // Write out each line in frame expansion.
-            @string funcName = runtime_FrameSymbolName(Ꮡframe);
-            var funcID = (uint64)b.funcs[funcName];
-            if (funcID == 0) {
-                funcID = (uint64)len(b.funcs) + 1;
-                b.funcs[funcName] = (nint)funcID;
-                var evalᴛ1 = runtime_FrameStartLine(Ꮡframe);
-                newFuncs = append(newFuncs, new emitLocation_newFunc(
-                    id: funcID,
-                    name: funcName,
-                    @file: frame.File,
-                    startLine: (int64)evalᴛ1
-                ));
-            }
-            b.pbLine(tagLocation_Line, funcID, (int64)frame.Line);
-        }
-        foreach (var i in range(len(b.mem))) {
-            if (b.mem[i].start <= addr && addr < b.mem[i].end || b.mem[i].fake) {
-                b.pb.uint64Opt(tagLocation_MappingID, (uint64)(i + 1));
-
-                var m = b.mem[i];
-                m.funcs |= (symbolizeFlag)(b.deck.symbolizeResult);
-                b.mem[i] = m;
-                break;
-            }
-        }
-        b.pb.endMessage(tagProfile_Location, start);
-
-        // Write out functions we found during frame expansion.
-        foreach (var (_, fn) in range(newFuncs)) {
-            msgOffset startΔ1 = b.pb.startMessage();
-            b.pb.uint64Opt(tagFunction_ID, fn.id);
-            b.pb.int64Opt(tagFunction_Name, b.stringIndex(fn.name));
-            b.pb.int64Opt(tagFunction_SystemName, b.stringIndex(fn.name));
-            b.pb.int64Opt(tagFunction_Filename, b.stringIndex(fn.@file));
-            b.pb.int64Opt(tagFunction_StartLine, fn.startLine);
-            b.pb.endMessage(tagProfile_Function, startΔ1);
-        }
-
-        b.flush();
-        return id;
+    if (len(b.deck.pcs) == 0) {
+        return 0;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }
-}
+    /* defer b.deck.reset() */ ᒐd1 = true;
+
+    var addr = b.deck.pcs[0];
+    var firstFrame = b.deck.frames[0];
+    var newFuncs = new slice<emitLocation_newFunc>(0, 8);
+
+    var id = (uint64)len(b.locs) + 1;
+    b.locs[addr] = new locInfo(
+        id: id,
+        pcs: appendꓸꓸꓸ(slice<uintptr>([]), b.deck.pcs),
+        firstPCSymbolizeResult: b.deck.firstPCSymbolizeResult,
+        firstPCFrames: appendꓸꓸꓸ(slice<runtime.Frame>([]), b.deck.frames.slice(0, b.deck.firstPCFrames))
+    );
+
+    msgOffset start = b.pb.startMessage();
+    b.pb.uint64Opt(tagLocation_ID, id);
+    b.pb.uint64Opt(tagLocation_Address, (uint64)firstFrame.PC);
+    foreach (var (_, vᴛ1) in range(b.deck.frames)) {
+        ref var frame = ref heap(new runtime.Frame(), out var Ꮡframe);
+        frame = vᴛ1;
+
+        // Write out each line in frame expansion.
+        @string funcName = runtime_FrameSymbolName(Ꮡframe);
+        var funcID = (uint64)b.funcs[funcName];
+        if (funcID == 0) {
+            funcID = (uint64)len(b.funcs) + 1;
+            b.funcs[funcName] = (nint)funcID;
+            var evalᴛ1 = runtime_FrameStartLine(Ꮡframe);
+            newFuncs = append(newFuncs, new emitLocation_newFunc(
+                id: funcID,
+                name: funcName,
+                @file: frame.File,
+                startLine: (int64)evalᴛ1
+            ));
+        }
+        b.pbLine(tagLocation_Line, funcID, (int64)frame.Line);
+    }
+    foreach (var i in range(len(b.mem))) {
+        if (b.mem[i].start <= addr && addr < b.mem[i].end || b.mem[i].fake) {
+            b.pb.uint64Opt(tagLocation_MappingID, (uint64)(i + 1));
+
+            var m = b.mem[i];
+            m.funcs |= (symbolizeFlag)(b.deck.symbolizeResult);
+            b.mem[i] = m;
+            break;
+        }
+    }
+    b.pb.endMessage(tagProfile_Location, start);
+
+    // Write out functions we found during frame expansion.
+    foreach (var (_, fn) in range(newFuncs)) {
+        msgOffset startΔ1 = b.pb.startMessage();
+        b.pb.uint64Opt(tagFunction_ID, fn.id);
+        b.pb.int64Opt(tagFunction_Name, b.stringIndex(fn.name));
+        b.pb.int64Opt(tagFunction_SystemName, b.stringIndex(fn.name));
+        b.pb.int64Opt(tagFunction_Filename, b.stringIndex(fn.@file));
+        b.pb.int64Opt(tagFunction_StartLine, fn.startLine);
+        b.pb.endMessage(tagProfile_Function, startΔ1);
+    }
+
+    b.flush();
+    return id;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); } }
 
 internal static slice<byte> space = slice<byte>(" "u8);
 internal static slice<byte> newline = slice<byte>("\n"u8);

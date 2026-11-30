@@ -37,75 +37,65 @@ internal static nint forking;
 // undetectable by other users of ForkLock, which is good.
 // Avoid the serialization by ensuring that ForkLock is locked
 // at the first fork and unlocked when there are no more forks.
-internal static void acquireForkLock() {
-    GoFrame ᒐ = default;
-    try {
+internal static void acquireForkLock() { GoFrame ᒐ = default; try {
+    ᏑforkingLock.Lock();
+    defer(ᏑforkingLock.Unlock, ref ᒐ);
+
+    if (forking == 0) {
+        // There is no current write lock on ForkLock.
+        ᏑForkLock.Lock();
+        forking++;
+        return;
+    }
+
+    // ForkLock is currently locked for writing.
+
+    if (hasWaitingReaders(ᏑForkLock)) {
+        // ForkLock is locked for writing, and at least one
+        // goroutine is waiting to read from it.
+        // To avoid lock starvation, allow readers to proceed.
+        // The simple way to do this is for us to acquire a
+        // read lock. That will block us until all current
+        // conceptual write locks are released.
+        //
+        // Note that this case is unusual on modern systems
+        // with O_CLOEXEC and SOCK_CLOEXEC. On those systems
+        // the standard library should never take a read
+        // lock on ForkLock.
+
+        ᏑforkingLock.Unlock();
+
+        ᏑForkLock.RLock();
+        ᏑForkLock.RUnlock();
+
         ᏑforkingLock.Lock();
-        defer(ᏑforkingLock.Unlock, ref ᒐ);
+
+        // Readers got a chance, so now take the write lock.
 
         if (forking == 0) {
-            // There is no current write lock on ForkLock.
             ᏑForkLock.Lock();
-            forking++;
-            return;
         }
-
-        // ForkLock is currently locked for writing.
-
-        if (hasWaitingReaders(ᏑForkLock)) {
-            // ForkLock is locked for writing, and at least one
-            // goroutine is waiting to read from it.
-            // To avoid lock starvation, allow readers to proceed.
-            // The simple way to do this is for us to acquire a
-            // read lock. That will block us until all current
-            // conceptual write locks are released.
-            //
-            // Note that this case is unusual on modern systems
-            // with O_CLOEXEC and SOCK_CLOEXEC. On those systems
-            // the standard library should never take a read
-            // lock on ForkLock.
-
-            ᏑforkingLock.Unlock();
-
-            ᏑForkLock.RLock();
-            ᏑForkLock.RUnlock();
-
-            ᏑforkingLock.Lock();
-
-            // Readers got a chance, so now take the write lock.
-
-            if (forking == 0) {
-                ᏑForkLock.Lock();
-            }
-        }
-
-        forking++;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    forking++;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // releaseForkLock releases the conceptual write lock on ForkLock
 // acquired by acquireForkLock.
-internal static void releaseForkLock() {
-    GoFrame ᒐ = default;
-    try {
-        ᏑforkingLock.Lock();
-        defer(ᏑforkingLock.Unlock, ref ᒐ);
+internal static void releaseForkLock() { GoFrame ᒐ = default; try {
+    ᏑforkingLock.Lock();
+    defer(ᏑforkingLock.Unlock, ref ᒐ);
 
-        if (forking <= 0) {
-            throw panic("syscall.releaseForkLock: negative count");
-        }
-
-        forking--;
-
-        if (forking == 0) {
-            // No more conceptual write locks.
-            ᏑForkLock.Unlock();
-        }
+    if (forking <= 0) {
+        throw panic("syscall.releaseForkLock: negative count");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    forking--;
+
+    if (forking == 0) {
+        // No more conceptual write locks.
+        ᏑForkLock.Unlock();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end syscall_package

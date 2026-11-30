@@ -84,39 +84,32 @@ internal static void init⁔(/*this*/ ref Template t) {
 // templates to the copy but not to the original. Clone can be used to prepare
 // common templates and use them with variant definitions for other templates
 // by adding the variants after the clone is made.
-internal static (ж<Template>, error) Clone⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template>, error) Clone⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        var nt = t.copy(nil);
-        nt.init();
-        if (t.common == nil) {
-            return (nt, default);
-        }
-        nt.option = t.option;
-        Ꮡt.of(Template.ᏑmuTmpl).RLock();
-        ᒐd1 = true;
-        foreach (var (k, v) in t.tmpl) {
-            if (k == t.name) {
-                nt.tmpl[t.name] = nt;
-                continue;
-            }
-            // The associated templates share nt's common structure.
-            var tmpl = v.copy(nt.common);
-            nt.tmpl[k] = tmpl;
-        }
-        Ꮡt.of(Template.ᏑmuFuncs).RLock();
-        ᒐd2 = true;
-        maps.Copy<FuncMap, FuncMap, @string, any>(nt.parseFuncs, t.parseFuncs);
-        maps.Copy<map<@string, reflect.Value>, map<@string, reflect.Value>, @string, reflect.Value>(nt.execFuncs, t.execFuncs);
+    var nt = t.copy(nil);
+    nt.init();
+    if (t.common == nil) {
         return (nt, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd2) Ꮡt.of(Template.ᏑmuFuncs).RUnlock(); if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); }
-}
+    nt.option = t.option;
+    Ꮡt.of(Template.ᏑmuTmpl).RLock();
+    /* defer t.muTmpl.RUnlock() */ ᒐd1 = true;
+    foreach (var (k, v) in t.tmpl) {
+        if (k == t.name) {
+            nt.tmpl[t.name] = nt;
+            continue;
+        }
+        // The associated templates share nt's common structure.
+        var tmpl = v.copy(nt.common);
+        nt.tmpl[k] = tmpl;
+    }
+    Ꮡt.of(Template.ᏑmuFuncs).RLock();
+    /* defer t.muFuncs.RUnlock() */ ᒐd2 = true;
+    maps.Copy<FuncMap, FuncMap, @string, any>(nt.parseFuncs, t.parseFuncs);
+    maps.Copy<map<@string, reflect.Value>, map<@string, reflect.Value>, @string, reflect.Value>(nt.execFuncs, t.execFuncs);
+    return (nt, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡt.of(Template.ᏑmuFuncs).RUnlock(); if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); } }
 
 // copy returns a shallow copy of t, with common set to the argument.
 internal static ж<Template> copy⁔(/*this*/ ref Template t, ж<common> c) {
@@ -133,51 +126,39 @@ internal static ж<Template> copy⁔(/*this*/ ref Template t, ж<common> c) {
 // it the specified name. If the template has not been defined, this tree becomes
 // its definition. If it has been defined and already has that name, the existing
 // definition is replaced; otherwise a new template is created, defined, and returned.
-internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.init();
-        Ꮡt.of(Template.ᏑmuTmpl).Lock();
-        ᒐd1 = true;
-        var nt = Ꮡt;
-        if (name != t.name) {
-            nt = t.New(name);
-        }
-        // Even if nt == t, we need to install it in the common.tmpl map.
-        if (t.associate(nt, tree) || nt.Tree == nil) {
-            nt.Tree = tree;
-        }
-        return (nt, default);
+    t.init();
+    Ꮡt.of(Template.ᏑmuTmpl).Lock();
+    /* defer t.muTmpl.Unlock() */ ᒐd1 = true;
+    var nt = Ꮡt;
+    if (name != t.name) {
+        nt = t.New(name);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).Unlock(); ᒐ.Run(); }
-}
+    // Even if nt == t, we need to install it in the common.tmpl map.
+    if (t.associate(nt, tree) || nt.Tree == nil) {
+        nt.Tree = tree;
+    }
+    return (nt, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).Unlock(); ᒐ.Run(); } }
 
 // Templates returns a slice of defined templates associated with t.
-internal static slice<ж<Template>> Templates⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static slice<ж<Template>> Templates⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (t.common == nil) {
-            return default;
-        }
-        // Return a slice so we don't expose the map.
-        Ꮡt.of(Template.ᏑmuTmpl).RLock();
-        ᒐd1 = true;
-        var m = new slice<ж<Template>>(0, len(t.tmpl));
-        foreach (var (_, v) in t.tmpl) {
-            m = append(m, v);
-        }
-        return m;
+    if (t.common == nil) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); }
-}
+    // Return a slice so we don't expose the map.
+    Ꮡt.of(Template.ᏑmuTmpl).RLock();
+    /* defer t.muTmpl.RUnlock() */ ᒐd1 = true;
+    var m = new slice<ж<Template>>(0, len(t.tmpl));
+    foreach (var (_, v) in t.tmpl) {
+        m = append(m, v);
+    }
+    return m;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); } }
 
 // Delims sets the action delimiters to the specified strings, to be used in
 // subsequent calls to [Template.Parse], [Template.ParseFiles], or [Template.ParseGlob]. Nested template
@@ -199,41 +180,29 @@ internal static ж<Template> Delims⁔(/*this*/ ж<Template> Ꮡt, @string left,
 // type or if the name cannot be used syntactically as a function in a template.
 // It is legal to overwrite elements of the map. The return value is the template,
 // so calls can be chained.
-internal static ж<Template> Funcs⁔(/*this*/ ж<Template> Ꮡt, FuncMap funcMap) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static ж<Template> Funcs⁔(/*this*/ ж<Template> Ꮡt, FuncMap funcMap) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.init();
-        Ꮡt.of(Template.ᏑmuFuncs).Lock();
-        ᒐd1 = true;
-        addValueFuncs(t.execFuncs, funcMap);
-        addFuncs(t.parseFuncs, funcMap);
-        return Ꮡt;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuFuncs).Unlock(); ᒐ.Run(); }
-}
+    t.init();
+    Ꮡt.of(Template.ᏑmuFuncs).Lock();
+    /* defer t.muFuncs.Unlock() */ ᒐd1 = true;
+    addValueFuncs(t.execFuncs, funcMap);
+    addFuncs(t.parseFuncs, funcMap);
+    return Ꮡt;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuFuncs).Unlock(); ᒐ.Run(); } }
 
 // Lookup returns the template with the given name that is associated with t.
 // It returns nil if there is no such template or the template has no definition.
-internal static ж<Template> Lookup⁔(/*this*/ ж<Template> Ꮡt, @string name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static ж<Template> Lookup⁔(/*this*/ ж<Template> Ꮡt, @string name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (t.common == nil) {
-            return default;
-        }
-        Ꮡt.of(Template.ᏑmuTmpl).RLock();
-        ᒐd1 = true;
-        return t.tmpl[name];
+    if (t.common == nil) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); }
-}
+    Ꮡt.of(Template.ᏑmuTmpl).RLock();
+    /* defer t.muTmpl.RUnlock() */ ᒐd1 = true;
+    return t.tmpl[name];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); } }
 
 // Parse parses text as a template body for t.
 // Named template definitions ({{define ...}} or {{block ...}} statements) in text

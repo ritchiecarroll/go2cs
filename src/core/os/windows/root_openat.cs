@@ -27,62 +27,44 @@ partial struct root {
     internal bool closed; // set when closed
 }
 
-internal static error Close⁔(/*this*/ ж<root> Ꮡr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<root> Ꮡr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        r.mu.Lock();
-        ᒐd1 = true;
-        if (!r.closed && r.refs == 0) {
-            syscall.Close(r.fd);
-        }
-        r.closed = true;
-        runtime.SetFinalizer(Ꮡr.OrTypedNil(), default); // no need for a finalizer any more
-        return default;
+    r.mu.Lock();
+    /* defer r.mu.Unlock() */ ᒐd1 = true;
+    if (!r.closed && r.refs == 0) {
+        syscall.Close(r.fd);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    r.closed = true;
+    runtime.SetFinalizer(Ꮡr.OrTypedNil(), default); // no need for a finalizer any more
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static error incref⁔(/*this*/ ж<root> Ꮡr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static error incref⁔(/*this*/ ж<root> Ꮡr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        r.mu.Lock();
-        ᒐd1 = true;
-        if (r.closed) {
-            return ErrClosed;
-        }
-        r.refs++;
-        return default;
+    r.mu.Lock();
+    /* defer r.mu.Unlock() */ ᒐd1 = true;
+    if (r.closed) {
+        return ErrClosed;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    r.refs++;
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static void decref⁔(/*this*/ ж<root> Ꮡr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static void decref⁔(/*this*/ ж<root> Ꮡr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        r.mu.Lock();
-        ᒐd1 = true;
-        if (r.refs <= 0) {
-            throw panic("bad Root refcount");
-        }
-        r.refs--;
-        if (r.closed && r.refs == 0) {
-            syscall.Close(r.fd);
-        }
+    r.mu.Lock();
+    /* defer r.mu.Unlock() */ ᒐd1 = true;
+    if (r.refs <= 0) {
+        throw panic("bad Root refcount");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    r.refs--;
+    if (r.closed && r.refs == 0) {
+        syscall.Close(r.fd);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static @string Name⁔(/*this*/ ref root r) {
     return r.name;
@@ -347,190 +329,182 @@ internal static UntypedInt doInRootAlwaysResolveTerminalSlash => 4;
 //
 // If f or openDirFunc return a *PathError, doInRoot will set PathError.Path to the
 // full path which caused the error.
-internal static (T ret, error err) doInRoot<T>(ref Root r, @string name, nuint flags, Func<sysfdType, @string, (sysfdType, error)> openDirFunc, Func<sysfdType, @string, bool, (T, error)> f) {
-    T ret = builtin.GoZero<T>();
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        var errΔ1 = r.root.incref(); if (errΔ1 != nil) {
-            (ret, err) = (ret, errΔ1); goto ᒐdone;
-        }
-        defer(r.root.decref, ref ᒐ);
+internal static (T ret, error err) doInRoot<T>(ref Root r, @string name, nuint flags, Func<sysfdType, @string, (sysfdType, error)> openDirFunc, Func<sysfdType, @string, bool, (T, error)> f) { T ret = builtin.GoZero<T>(); error err = default; GoFrame ᒐ = default; try {
+    var errΔ1 = r.root.incref(); if (errΔ1 != nil) {
+        (ret, err) = (ret, errΔ1); goto ᒐdone;
+    }
+    defer(r.root.decref, ref ᒐ);
 
-        (var parts, var endsInSlash, err) = splitPathInRoot(name, default, default);
-        if (err != nil) {
-            goto ᒐdone;
+    (var parts, var endsInSlash, err) = splitPathInRoot(name, default, default);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    if (openDirFunc == nil) {
+        openDirFunc = rootOpenDir;
+    }
+
+    var rootfd = r.root.fd;
+    var dirfd = rootfd;
+    defer([GoFunc("doInRoot[...].func1")] () => {
+        if (dirfd != rootfd) {
+            syscall.Close(dirfd);
         }
-        if (openDirFunc == nil) {
-            openDirFunc = rootOpenDir;
+    }, ref ᒐ);
+
+    // When resolving .. path components, we restart path resolution from the root.
+    // (We can't openat(dir, "..") to move up to the parent directory,
+    // because dir may have moved since we opened it.)
+    // To limit how many opens a malicious path can cause us to perform, we set
+    // a limit on the total number of path steps and the total number of restarts
+    // caused by .. components. If *both* limits are exceeded, we halt the operation.
+    const nint maxSteps = 255;
+    const nint maxRestarts = 8;
+
+    nint i = 0;
+    nint steps = 0;
+    nint restarts = 0;
+    nint symlinks = 0;
+Loop:
+    for (;;) {
+        steps++;
+        if (steps > maxSteps && restarts > maxRestarts) {
+            (ret, err) = (ret, syscall.ENAMETOOLONG); goto ᒐdone;
         }
 
-        var rootfd = r.root.fd;
-        var dirfd = rootfd;
-        defer([GoFunc("doInRoot[...].func1")] () => {
+        if (parts[i] == "..") {
+            // Resolve one or more parent ("..") path components.
+            //
+            // Rewrite the original path,
+            // removing the elements eliminated by ".." components,
+            // and start over from the beginning.
+            restarts++;
+            nint end = i + 1;
+            while (end < len(parts) && parts[end] == "..") {
+                end++;
+            }
+            nint count = end - i;
+            if (count > i) {
+                (ret, err) = (ret, errPathEscapes); goto ᒐdone;
+            }
+            parts = slices.Delete<slice<@string>, @string>(parts, i - count, end);
+            if (len(parts) == 0) {
+                parts = ["."];
+            }
+            i = 0;
             if (dirfd != rootfd) {
                 syscall.Close(dirfd);
             }
-        }, ref ᒐ);
+            dirfd = rootfd;
+            continue;
+        }
 
-        // When resolving .. path components, we restart path resolution from the root.
-        // (We can't openat(dir, "..") to move up to the parent directory,
-        // because dir may have moved since we opened it.)
-        // To limit how many opens a malicious path can cause us to perform, we set
-        // a limit on the total number of path steps and the total number of restarts
-        // caused by .. components. If *both* limits are exceeded, we halt the operation.
-        const nint maxSteps = 255;
-        const nint maxRestarts = 8;
-
-        nint i = 0;
-        nint steps = 0;
-        nint restarts = 0;
-        nint symlinks = 0;
-Loop:
-        for (;;) {
-            steps++;
-            if (steps > maxSteps && restarts > maxRestarts) {
-                (ret, err) = (ret, syscall.ENAMETOOLONG); goto ᒐdone;
+        if (i == len(parts) - 1) {
+            err = default;
+            if (endsInSlash && (flags & (nuint)doInRootNoHandleTerminalSlash) == 0) {
+                FileInfo fi = default;
+                (fi, err) = lstatat(dirfd, parts[i]);
+                switch (ᐧ) {
+                case {} when IsNotExist(err) && (flags & (nuint)doInRootCreatingDirectory) != 0: {
+                    // The path ends in a slash, the last path component
+                    // does not exist, and we creating a directory.
+                    // This is fine.
+                    err = default;
+                    break;
+                }
+                case {} when err != nil: {
+                    goto ᒐdone;
+                }
+                case {} when fi.Mode().Type() == fs.ModeDir: {
+                    break;
+                }
+                case {} when isLink(fi): {
+                    if (runtime.GOOS != "windows"u8 || (flags & (nuint)doInRootAlwaysResolveTerminalSlash) != 0) {
+                        err = checkSymlink(dirfd, parts[i], syscall.ENOTDIR);
+                    } else {
+                        if (!isDirectoryLink(fi)) {
+                            err = syscall.ENOTDIR;
+                        }
+                    }
+                    break;
+                }
+                default: {
+                    err = syscall.ENOTDIR;
+                    goto ᒐdone;
+                }}
             }
 
-            if (parts[i] == "..") {
-                // Resolve one or more parent ("..") path components.
-                //
-                // Rewrite the original path,
-                // removing the elements eliminated by ".." components,
-                // and start over from the beginning.
-                restarts++;
-                nint end = i + 1;
-                while (end < len(parts) && parts[end] == "..") {
-                    end++;
+            // This is the last path element.
+            // Call f to decide what to do with it.
+            // If f returns errSymlink, this element is a symlink
+            // which should be followed.
+            // suffixSep contains any trailing separator characters.
+            if (err == nil) {
+                (ret, err) = f(dirfd, parts[i], endsInSlash);
+                if (err == nil) {
+                    goto ᒐdone;
                 }
-                nint count = end - i;
-                if (count > i) {
-                    (ret, err) = (ret, errPathEscapes); goto ᒐdone;
+            }
+        } else {
+            sysfdType fd = default;
+            (fd, err) = openDirFunc(dirfd, parts[i]);
+            if (err == nil) {
+                if (dirfd != rootfd) {
+                    syscall.Close(dirfd);
                 }
-                parts = slices.Delete<slice<@string>, @string>(parts, i - count, end);
-                if (len(parts) == 0) {
-                    parts = ["."];
-                }
+                dirfd = fd;
+            }
+        }
+
+        switch (err.type()) {
+        case null: {
+            break;
+        }
+        case errSymlink e: {
+            symlinks++;
+            if (symlinks > rootMaxSymlinks) {
+                (ret, err) = (ret, syscall.ELOOP); goto ᒐdone;
+            }
+            var lastPart = i == len(parts) - 1;
+            var (newparts, newEndsInSlash, errΔ2) = splitPathInRoot((@string)e, parts.slice(0, i), parts.slice(i + 1));
+            if (errΔ2 != nil) {
+                (ret, err) = (ret, errΔ2); goto ᒐdone;
+            }
+            if (lastPart && newEndsInSlash) {
+                // If a link target in the final path component ends in a slash,
+                // then the path now ends in a slash.
+                endsInSlash = true;
+            }
+            if (len(newparts) < i || !slices.Equal<slice<@string>, @string>(parts.slice(0, i), newparts.slice(0, i))) {
+                // Some component in the path which we have already traversed
+                // has changed. We need to restart parsing from the root.
                 i = 0;
                 if (dirfd != rootfd) {
                     syscall.Close(dirfd);
                 }
                 dirfd = rootfd;
-                continue;
             }
-
-            if (i == len(parts) - 1) {
-                err = default;
-                if (endsInSlash && (flags & (nuint)doInRootNoHandleTerminalSlash) == 0) {
-                    FileInfo fi = default;
-                    (fi, err) = lstatat(dirfd, parts[i]);
-                    switch (ᐧ) {
-                    case {} when IsNotExist(err) && (flags & (nuint)doInRootCreatingDirectory) != 0: {
-                        // The path ends in a slash, the last path component
-                        // does not exist, and we creating a directory.
-                        // This is fine.
-                        err = default;
-                        break;
-                    }
-                    case {} when err != nil: {
-                        goto ᒐdone;
-                    }
-                    case {} when fi.Mode().Type() == fs.ModeDir: {
-                        break;
-                    }
-                    case {} when isLink(fi): {
-                        if (runtime.GOOS != "windows"u8 || (flags & (nuint)doInRootAlwaysResolveTerminalSlash) != 0) {
-                            err = checkSymlink(dirfd, parts[i], syscall.ENOTDIR);
-                        } else {
-                            if (!isDirectoryLink(fi)) {
-                                err = syscall.ENOTDIR;
-                            }
-                        }
-                        break;
-                    }
-                    default: {
-                        err = syscall.ENOTDIR;
-                        goto ᒐdone;
-                    }}
-                }
-
-                // This is the last path element.
-                // Call f to decide what to do with it.
-                // If f returns errSymlink, this element is a symlink
-                // which should be followed.
-                // suffixSep contains any trailing separator characters.
-                if (err == nil) {
-                    (ret, err) = f(dirfd, parts[i], endsInSlash);
-                    if (err == nil) {
-                        goto ᒐdone;
-                    }
-                }
-            } else {
-                sysfdType fd = default;
-                (fd, err) = openDirFunc(dirfd, parts[i]);
-                if (err == nil) {
-                    if (dirfd != rootfd) {
-                        syscall.Close(dirfd);
-                    }
-                    dirfd = fd;
-                }
-            }
-
-            switch (err.type()) {
-            case null: {
-                break;
-            }
-            case errSymlink e: {
-                symlinks++;
-                if (symlinks > rootMaxSymlinks) {
-                    (ret, err) = (ret, syscall.ELOOP); goto ᒐdone;
-                }
-                var lastPart = i == len(parts) - 1;
-                var (newparts, newEndsInSlash, errΔ2) = splitPathInRoot((@string)e, parts.slice(0, i), parts.slice(i + 1));
-                if (errΔ2 != nil) {
-                    (ret, err) = (ret, errΔ2); goto ᒐdone;
-                }
-                if (lastPart && newEndsInSlash) {
-                    // If a link target in the final path component ends in a slash,
-                    // then the path now ends in a slash.
-                    endsInSlash = true;
-                }
-                if (len(newparts) < i || !slices.Equal<slice<@string>, @string>(parts.slice(0, i), newparts.slice(0, i))) {
-                    // Some component in the path which we have already traversed
-                    // has changed. We need to restart parsing from the root.
-                    i = 0;
-                    if (dirfd != rootfd) {
-                        syscall.Close(dirfd);
-                    }
-                    dirfd = rootfd;
-                }
-                parts = newparts;
-                goto continue_Loop;
-                break;
-            }
-            case ж<PathError> e: {
-                // This is strings.Join(parts[:i+1], PathSeparator).
-                e.Path = parts[0];
-                foreach (var (_, part) in range(parts.slice(1, i + 1))) {
-                    e.Path += ((@string)(rune)PathSeparator) + part;
-                }
-                (ret, err) = (ret, new fs.PathErrorжerror(e)); goto ᒐdone;
-            }
-            default: {
-                var e = err;
-                goto ᒐdone;
-            }}
-
-            i++;
-continue_Loop:;
+            parts = newparts;
+            goto continue_Loop;
+            break;
         }
-break_Loop:;
+        case ж<PathError> e: {
+            // This is strings.Join(parts[:i+1], PathSeparator).
+            e.Path = parts[0];
+            foreach (var (_, part) in range(parts.slice(1, i + 1))) {
+                e.Path += ((@string)(rune)PathSeparator) + part;
+            }
+            (ret, err) = (ret, new fs.PathErrorжerror(e)); goto ᒐdone;
+        }
+        default: {
+            var e = err;
+            goto ᒐdone;
+        }}
+
+        i++;
+continue_Loop:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (ret, err);
-}
+break_Loop:;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ret, err); }
 
 internal static (FileMode, error) modeAt(sysfdType parent, @string name) {
     var (fi, err) = lstatat(parent, name);

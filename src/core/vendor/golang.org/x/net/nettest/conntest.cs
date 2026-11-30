@@ -93,34 +93,29 @@ internal delegate void connTester(ж<testing.T> t, net.Conn c1, net.Conn c2);
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object testTimedOutTerminatingˢ = (@string)"test timed out; terminating pipe"u8;
 
-internal static void timeoutWrapper(ж<testing.T> t, MakePipe mp, connTester f) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        var (c1, c2, stop, err) = mp();
-        if (err != nil) {
-            t.Fatalf("unable to make pipe: %v", err);
-        }
-        ref var once = ref heap(new sync.Once(), out var Ꮡonce);
-        var stopʗ1 = stop;
-        defer(Ꮡonce.Do, [GoFunc("timeoutWrapper.func1")] () => {
-            stopʗ1();
-        }, ref ᒐ);
-        var stopʗ2 = stop;
-        var timer = time.AfterFunc(time.Minute, [GoFunc("timeoutWrapper.func2")] () => {
-            var stopʗ3 = stopʗ2;
-            Ꮡonce.Do([GoFunc("timeoutWrapper.func2.1")] () => {
-                t.Error(testTimedOutTerminatingˢ);
-                stopʗ3();
-            });
-        });
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
-        f(t, c1, c2);
+internal static void timeoutWrapper(ж<testing.T> t, MakePipe mp, connTester f) { GoFrame ᒐ = default; try {
+    t.Helper();
+    var (c1, c2, stop, err) = mp();
+    if (err != nil) {
+        t.Fatalf("unable to make pipe: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ref var once = ref heap(new sync.Once(), out var Ꮡonce);
+    var stopʗ1 = stop;
+    defer(Ꮡonce.Do, [GoFunc("timeoutWrapper.func1")] () => {
+        stopʗ1();
+    }, ref ᒐ);
+    var stopʗ2 = stop;
+    var timer = time.AfterFunc(time.Minute, [GoFunc("timeoutWrapper.func2")] () => {
+        var stopʗ3 = stopʗ2;
+        Ꮡonce.Do([GoFunc("timeoutWrapper.func2.1")] () => {
+            t.Error(testTimedOutTerminatingˢ);
+            stopʗ3();
+        });
+    });
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
+    f(t, c1, c2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object transmittedDataDiffersˢ = (@string)"transmitted data differs"u8;
@@ -170,155 +165,125 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
 
 // testPingPong tests that the two endpoints can synchronously send data to
 // each other in a typical request-response pattern.
-internal static partial void testPingPong(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    GoFrame ᒐ = default;
-    try {
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
+internal static partial void testPingPong(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
 
-        [GoFunc("testPingPong.func1")] void pingPonger(net.Conn c) {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var buf = new slice<byte>(8);
-                uint64 prev = default;
-                for (;;) {
-                    {
-                        var (_, err) = io.ReadFull(new net_ConnᴠReader(c), buf); if (err != nil) {
-                            if (AreEqual(err, io.EOF)) {
-                                break;
-                            }
-                            t.Errorf("unexpected Read error: %v", err);
-                        }
-                    }
-
-                    var v = binary.LittleEndian.Uint64(buf);
-                    binary.LittleEndian.PutUint64(buf, v + 1);
-                    if (prev != 0 && prev + 2 != v) {
-                        t.Errorf("mismatching value: got %d, want %d", v, prev + 2);
-                    }
-                    prev = v;
-                    if (v == 1000) {
+    [GoFunc("testPingPong.func1")] void pingPonger(net.Conn c) { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var buf = new slice<byte>(8);
+        uint64 prev = default;
+        for (;;) {
+            {
+                var (_, err) = io.ReadFull(new net_ConnᴠReader(c), buf); if (err != nil) {
+                    if (AreEqual(err, io.EOF)) {
                         break;
                     }
-
-                    {
-                        var (_, err) = c.Write(buf); if (err != nil) {
-                            t.Errorf("unexpected Write error: %v", err);
-                            break;
-                        }
-                    }
-                }
-                {
-                    var err = c.Close(); if (err != nil) {
-                        t.Errorf("unexpected Close error: %v", err);
-                    }
+                    t.Errorf("unexpected Read error: %v", err);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
+
+            var v = binary.LittleEndian.Uint64(buf);
+            binary.LittleEndian.PutUint64(buf, v + 1);
+            if (prev != 0 && prev + 2 != v) {
+                t.Errorf("mismatching value: got %d, want %d", v, prev + 2);
+            }
+            prev = v;
+            if (v == 1000) {
+                break;
+            }
+
+            {
+                var (_, err) = c.Write(buf); if (err != nil) {
+                    t.Errorf("unexpected Write error: %v", err);
+                    break;
+                }
+            }
         }
-
-        Ꮡwg.Add(2);
-        var pingPongerʗ1 = pingPonger;
-        goǃ(pingPongerʗ1, c1);
-        var pingPongerʗ2 = pingPonger;
-        goǃ(pingPongerʗ2, c2);
-
-        // Start off the chain reaction.
         {
-            var (_, err) = c1.Write(new slice<byte>(8)); if (err != nil) {
-                t.Errorf("unexpected c1.Write error: %v", err);
+            var err = c.Close(); if (err != nil) {
+                t.Errorf("unexpected Close error: %v", err);
             }
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+    Ꮡwg.Add(2);
+    var pingPongerʗ1 = pingPonger;
+    goǃ(pingPongerʗ1, c1);
+    var pingPongerʗ2 = pingPonger;
+    goǃ(pingPongerʗ2, c2);
+
+    // Start off the chain reaction.
+    {
+        var (_, err) = c1.Write(new slice<byte>(8)); if (err != nil) {
+            t.Errorf("unexpected c1.Write error: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testRacyRead tests that it is safe to mutate the input Read buffer
 // immediately after cancellation has occurred.
-internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    GoFrame ᒐ = default;
-    try {
-        goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
+internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
 
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
 
-        var evalᴛ1 = time.Now();
-        var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-        c1.SetReadDeadline(evalᴛ2);
-        for (nint i = 0; i < 10; i++) {
-            Ꮡwg.Add(1);
-            goǃ([GoFunc("testRacyRead.func1")] () => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
+    var evalᴛ1 = time.Now();
+    var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
+    c1.SetReadDeadline(evalᴛ2);
+    for (nint i = 0; i < 10; i++) {
+        Ꮡwg.Add(1);
+        goǃ([GoFunc("testRacyRead.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                    var b1 = new slice<byte>(1024);
-                    var b2 = new slice<byte>(1024);
-                    for (nint j = 0; j < 100; j++) {
-                        var (_, err) = c1.Read(b1);
-                        copy(b1, b2); // Mutate b1 to trigger potential race
-                        if (err != nil) {
-                            checkForTimeoutError(t, err);
-                            var evalᴛ3 = time.Now();
-                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                            c1.SetReadDeadline(evalᴛ4);
-                        }
-                    }
+            var b1 = new slice<byte>(1024);
+            var b2 = new slice<byte>(1024);
+            for (nint j = 0; j < 100; j++) {
+                var (_, err) = c1.Read(b1);
+                copy(b1, b2); // Mutate b1 to trigger potential race
+                if (err != nil) {
+                    checkForTimeoutError(t, err);
+                    var evalᴛ3 = time.Now();
+                    var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
+                    c1.SetReadDeadline(evalᴛ4);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testRacyWrite tests that it is safe to mutate the input Write buffer
 // immediately after cancellation has occurred.
-internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    GoFrame ᒐ = default;
-    try {
-        goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, new net_ConnᴠReader(c2));
+internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, new net_ConnᴠReader(c2));
 
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
 
-        var evalᴛ1 = time.Now();
-        var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-        c1.SetWriteDeadline(evalᴛ2);
-        for (nint i = 0; i < 10; i++) {
-            Ꮡwg.Add(1);
-            goǃ([GoFunc("testRacyWrite.func1")] () => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
+    var evalᴛ1 = time.Now();
+    var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
+    c1.SetWriteDeadline(evalᴛ2);
+    for (nint i = 0; i < 10; i++) {
+        Ꮡwg.Add(1);
+        goǃ([GoFunc("testRacyWrite.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                    var b1 = new slice<byte>(1024);
-                    var b2 = new slice<byte>(1024);
-                    for (nint j = 0; j < 100; j++) {
-                        var (_, err) = c1.Write(b1);
-                        copy(b1, b2); // Mutate b1 to trigger potential race
-                        if (err != nil) {
-                            checkForTimeoutError(t, err);
-                            var evalᴛ3 = time.Now();
-                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                            c1.SetWriteDeadline(evalᴛ4);
-                        }
-                    }
+            var b1 = new slice<byte>(1024);
+            var b2 = new slice<byte>(1024);
+            for (nint j = 0; j < 100; j++) {
+                var (_, err) = c1.Write(b1);
+                copy(b1, b2); // Mutate b1 to trigger potential race
+                if (err != nil) {
+                    checkForTimeoutError(t, err);
+                    var evalᴛ3 = time.Now();
+                    var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
+                    c1.SetWriteDeadline(evalᴛ4);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testReadTimeout tests that Read timeouts do not affect Write.
 internal static partial void testReadTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
@@ -372,65 +337,45 @@ private static readonly object writeTimedOutBeforeˢ = (@string)"Write timed out
 
 // testPresentTimeout tests that a past deadline set while there are pending
 // Read and Write operations immediately times out those operations.
-internal static partial void testPresentTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    GoFrame ᒐ = default;
-    try {
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
-        Ꮡwg.Add(3);
+internal static partial void testPresentTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
+    Ꮡwg.Add(3);
 
-        var deadlineSet = new channel<bool>(1);
-        var deadlineSetʗ1 = deadlineSet;
-        goǃ([GoFunc("testPresentTimeout.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                time.Sleep(100 * time.Millisecond);
-                deadlineSetʗ1.ᐸꟷ(true);
-                c1.SetReadDeadline(aLongTimeAgo);
-                c1.SetWriteDeadline(aLongTimeAgo);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var deadlineSetʗ2 = deadlineSet;
-        goǃ([GoFunc("testPresentTimeout.func2")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var (n, err) = c1.Read(new slice<byte>(1024));
-                if (n != 0) {
-                    t.Errorf("unexpected Read count: got %d, want 0", n);
-                }
-                checkForTimeoutError(t, err);
-                if (len(deadlineSetʗ2) == 0) {
-                    t.Error(readTimedOutBeforeˢ);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var deadlineSetʗ3 = deadlineSet;
-        goǃ([GoFunc("testPresentTimeout.func3")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                error err = default;
-                while (err == nil) {
-                    (_, err) = c1.Write(new slice<byte>(1024));
-                }
-                checkForTimeoutError(t, err);
-                if (len(deadlineSetʗ3) == 0) {
-                    t.Error(writeTimedOutBeforeˢ);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var deadlineSet = new channel<bool>(1);
+    var deadlineSetʗ1 = deadlineSet;
+    goǃ([GoFunc("testPresentTimeout.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        time.Sleep(100 * time.Millisecond);
+        deadlineSetʗ1.ᐸꟷ(true);
+        c1.SetReadDeadline(aLongTimeAgo);
+        c1.SetWriteDeadline(aLongTimeAgo);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var deadlineSetʗ2 = deadlineSet;
+    goǃ([GoFunc("testPresentTimeout.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var (n, err) = c1.Read(new slice<byte>(1024));
+        if (n != 0) {
+            t.Errorf("unexpected Read count: got %d, want 0", n);
+        }
+        checkForTimeoutError(t, err);
+        if (len(deadlineSetʗ2) == 0) {
+            t.Error(readTimedOutBeforeˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var deadlineSetʗ3 = deadlineSet;
+    goǃ([GoFunc("testPresentTimeout.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        error err = default;
+        while (err == nil) {
+            (_, err) = c1.Write(new slice<byte>(1024));
+        }
+        checkForTimeoutError(t, err);
+        if (len(deadlineSetʗ3) == 0) {
+            t.Error(writeTimedOutBeforeˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testFutureTimeout tests that a future deadline will eventually time out
 // Read and Write operations.
@@ -441,29 +386,19 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
     var evalᴛ1 = time.Now();
     var evalᴛ2 = evalᴛ1.Add(100 * time.Millisecond);
     c1.SetDeadline(evalᴛ2);
-    goǃ([GoFunc("testFutureTimeout.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            var (_, err) = c1.Read(new slice<byte>(1024));
-            checkForTimeoutError(t, err);
+    goǃ([GoFunc("testFutureTimeout.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var (_, err) = c1.Read(new slice<byte>(1024));
+        checkForTimeoutError(t, err);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    goǃ([GoFunc("testFutureTimeout.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        error err = default;
+        while (err == nil) {
+            (_, err) = c1.Write(new slice<byte>(1024));
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
-    goǃ([GoFunc("testFutureTimeout.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            error err = default;
-            while (err == nil) {
-                (_, err) = c1.Write(new slice<byte>(1024));
-            }
-            checkForTimeoutError(t, err);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        checkForTimeoutError(t, err);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
 
     goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
@@ -473,57 +408,37 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
 
 // testCloseTimeout tests that calling Close immediately times out pending
 // Read and Write operations.
-internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    GoFrame ᒐ = default;
-    try {
-        goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
+internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
 
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
-        Ꮡwg.Add(3);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
+    Ꮡwg.Add(3);
 
-        // Test for cancellation upon connection closure.
-        c1.SetDeadline(neverTimeout);
-        goǃ([GoFunc("testCloseTimeout.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                time.Sleep(100 * time.Millisecond);
-                c1.Close();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testCloseTimeout.func2")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                error err = default;
-                var buf = new slice<byte>(1024);
-                while (err == nil) {
-                    (_, err) = c1.Read(buf);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testCloseTimeout.func3")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                error err = default;
-                var buf = new slice<byte>(1024);
-                while (err == nil) {
-                    (_, err) = c1.Write(buf);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Test for cancellation upon connection closure.
+    c1.SetDeadline(neverTimeout);
+    goǃ([GoFunc("testCloseTimeout.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        time.Sleep(100 * time.Millisecond);
+        c1.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    goǃ([GoFunc("testCloseTimeout.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        error err = default;
+        var buf = new slice<byte>(1024);
+        while (err == nil) {
+            (_, err) = c1.Read(buf);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    goǃ([GoFunc("testCloseTimeout.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        error err = default;
+        var buf = new slice<byte>(1024);
+        while (err == nil) {
+            (_, err) = c1.Write(buf);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object skippingOnPlan9SeeHttpsˢ = (@string)"skipping on plan9; see https://golang.org/issue/20489"u8;
@@ -541,71 +456,36 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 100; i++) {
         Ꮡwg.Add(7);
-        goǃ([GoFunc("testConcurrentMethods.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.Read(new slice<byte>(1024));
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func2")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.Write(new slice<byte>(1024));
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func3")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ1 = time.Now();
-                var evalᴛ2 = evalᴛ1.Add(10 * time.Millisecond);
-                c1.SetDeadline(evalᴛ2);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func4")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.SetReadDeadline(aLongTimeAgo);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func5")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.SetWriteDeadline(aLongTimeAgo);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func6")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.LocalAddr();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ([GoFunc("testConcurrentMethods.func7")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                c1.RemoteAddr();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("testConcurrentMethods.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.Read(new slice<byte>(1024));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.Write(new slice<byte>(1024));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var evalᴛ1 = time.Now();
+            var evalᴛ2 = evalᴛ1.Add(10 * time.Millisecond);
+            c1.SetDeadline(evalᴛ2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func4")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.SetReadDeadline(aLongTimeAgo);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func5")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.SetWriteDeadline(aLongTimeAgo);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func6")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.LocalAddr();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        goǃ([GoFunc("testConcurrentMethods.func7")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1.RemoteAddr();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait(); // At worst, the deadline is set 10ms into the future
 

@@ -314,90 +314,75 @@ internal static bool valid(reflect.Value v) {
 }
 
 // encodeSingle encodes a single top-level non-struct value.
-internal static void encodeSingle⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void encodeSingle⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        var state = Ꮡenc.newEncoderState(b);
-        defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
-        state.fieldnum = singletonField;
-        // There is no surrounding struct to frame the transmission, so we must
-        // generate data even if the item is zero. To do this, set sendZero.
-        state.sendZero = true;
-        var instr = Ꮡ(engine.instr, singletonField);
-        if (instr.indir > 0) {
-            value = encIndirect(value, instr.indir);
-        }
-        if (valid(value)) {
-            instr.op(instr, state, value);
-        }
+    var state = Ꮡenc.newEncoderState(b);
+    defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
+    state.fieldnum = singletonField;
+    // There is no surrounding struct to frame the transmission, so we must
+    // generate data even if the item is zero. To do this, set sendZero.
+    state.sendZero = true;
+    var instr = Ꮡ(engine.instr, singletonField);
+    if (instr.indir > 0) {
+        value = encIndirect(value, instr.indir);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (valid(value)) {
+        instr.op(instr, state, value);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // encodeStruct encodes a single struct value.
-internal static void encodeStruct⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void encodeStruct⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        if (!valid(value)) {
-            return;
-        }
-        var state = Ꮡenc.newEncoderState(b);
-        defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
-        state.fieldnum = -1;
-        for (nint i = 0; i < len(engine.instr); i++) {
-            var instr = Ꮡ(engine.instr, i);
-            if (i >= value.NumField()) {
-                // encStructTerminator
-                instr.op(instr, state, new reflect.Value());
-                break;
-            }
-            var field = value.FieldByIndex(instr.index);
-            if (instr.indir > 0) {
-                field = encIndirect(field, instr.indir);
-                // TODO: Is field guaranteed valid? If so we could avoid this check.
-                if (!valid(field)) {
-                    continue;
-                }
-            }
-            instr.op(instr, state, field);
-        }
+    if (!valid(value)) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var state = Ꮡenc.newEncoderState(b);
+    defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
+    state.fieldnum = -1;
+    for (nint i = 0; i < len(engine.instr); i++) {
+        var instr = Ꮡ(engine.instr, i);
+        if (i >= value.NumField()) {
+            // encStructTerminator
+            instr.op(instr, state, new reflect.Value());
+            break;
+        }
+        var field = value.FieldByIndex(instr.index);
+        if (instr.indir > 0) {
+            field = encIndirect(field, instr.indir);
+            // TODO: Is field guaranteed valid? If so we could avoid this check.
+            if (!valid(field)) {
+                continue;
+            }
+        }
+        instr.op(instr, state, field);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // encodeArray encodes an array.
-internal static void encodeArray⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, encOp op, nint elemIndir, nint length, encHelper helper) {
-    GoFrame ᒐ = default;
-    try {
-        var state = Ꮡenc.newEncoderState(b);
-        defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
-        state.fieldnum = -1;
-        state.sendZero = true;
-        state.encodeUint((uint64)length);
-        if (helper != nil && helper(state, value)) {
-            return;
-        }
-        for (nint i = 0; i < length; i++) {
-            var elem = value.Index(i);
-            if (elemIndir > 0) {
-                elem = encIndirect(elem, elemIndir);
-                // TODO: Is elem guaranteed valid? If so we could avoid this check.
-                if (!valid(elem)) {
-                    errorf("encodeArray: nil element");
-                }
-            }
-            op(nil, state, elem);
-        }
+internal static void encodeArray⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, encOp op, nint elemIndir, nint length, encHelper helper) { GoFrame ᒐ = default; try {
+    var state = Ꮡenc.newEncoderState(b);
+    defer(Ꮡenc.freeEncoderState, state, ref ᒐ);
+    state.fieldnum = -1;
+    state.sendZero = true;
+    state.encodeUint((uint64)length);
+    if (helper != nil && helper(state, value)) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    for (nint i = 0; i < length; i++) {
+        var elem = value.Index(i);
+        if (elemIndir > 0) {
+            elem = encIndirect(elem, elemIndir);
+            // TODO: Is elem guaranteed valid? If so we could avoid this check.
+            if (!valid(elem)) {
+                errorf("encodeArray: nil element");
+            }
+        }
+        op(nil, state, elem);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // encodeReflectValue is a helper for maps. It encodes the value v.
 internal static void encodeReflectValue(ж<encoderState> state, reflect.Value v, encOp op, nint indir) {
@@ -725,54 +710,44 @@ internal static ж<encEngine> getEncEngine(ref userTypeInfo ut, map<ж<typeInfo>
     return enc;
 }
 
-internal static ж<encEngine> buildEncEngine(ж<typeInfo> Ꮡinfo, ref userTypeInfo ut, map<ж<typeInfo>, bool> building) {
-    GoFrame ᒐ = default;
-    try {
-        ref var info = ref Ꮡinfo.DerefOrNull();
+internal static ж<encEngine> buildEncEngine(ж<typeInfo> Ꮡinfo, ref userTypeInfo ut, map<ж<typeInfo>, bool> building) { GoFrame ᒐ = default; try {
+    ref var info = ref Ꮡinfo.DerefOrNull();
 
-        // Check for recursive types.
-        if (building != nil && building[Ꮡinfo]) {
-            return default;
-        }
-        info.encInit.Lock();
-        defer(Ꮡinfo.ᏑencInit.Unlock, ref ᒐ);
-        var enc = Ꮡinfo.Ꮡencoder.Load();
-        if (enc == nil) {
-            if (building == nil) {
-                building = new map<ж<typeInfo>, bool>();
-            }
-            building[Ꮡinfo] = true;
-            enc = compileEnc(ref ut, building);
-            Ꮡinfo.Ꮡencoder.Store(enc);
-        }
-        return enc;
+    // Check for recursive types.
+    if (building != nil && building[Ꮡinfo]) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
-
-internal static void encode⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, ж<userTypeInfo> Ꮡut) {
-    GoFrame ᒐ = default;
-    try {
-        ref var ut = ref Ꮡut.DerefOrNull();
-
-        defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡenc.Ꮡerr, ref ᒐ, recovers: true);
-        var engine = getEncEngine(ref (Ꮡut).DerefOrNull(), default);
-        nint indir = ut.indir;
-        if (ut.externalEnc != 0) {
-            indir = (nint)ut.encIndir;
+    info.encInit.Lock();
+    defer(Ꮡinfo.ᏑencInit.Unlock, ref ᒐ);
+    var enc = Ꮡinfo.Ꮡencoder.Load();
+    if (enc == nil) {
+        if (building == nil) {
+            building = new map<ж<typeInfo>, bool>();
         }
-        for (nint i = 0; i < indir; i++) {
-            value = reflect.Indirect(value);
-        }
-        if (ut.externalEnc == 0 && value.Kind() == reflect.Struct) {
-            Ꮡenc.encodeStruct(b, engine, value);
-        } else {
-            Ꮡenc.encodeSingle(b, engine, value);
-        }
+        building[Ꮡinfo] = true;
+        enc = compileEnc(ref ut, building);
+        Ꮡinfo.Ꮡencoder.Store(enc);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    return enc;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static void encode⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, ж<userTypeInfo> Ꮡut) { GoFrame ᒐ = default; try {
+    ref var ut = ref Ꮡut.DerefOrNull();
+
+    defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡenc.Ꮡerr, ref ᒐ, recovers: true);
+    var engine = getEncEngine(ref (Ꮡut).DerefOrNull(), default);
+    nint indir = ut.indir;
+    if (ut.externalEnc != 0) {
+        indir = (nint)ut.encIndir;
+    }
+    for (nint i = 0; i < indir; i++) {
+        value = reflect.Indirect(value);
+    }
+    if (ut.externalEnc == 0 && value.Kind() == reflect.Struct) {
+        Ꮡenc.encodeStruct(b, engine, value);
+    } else {
+        Ꮡenc.encodeSingle(b, engine, value);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end gob_package

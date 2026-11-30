@@ -31,87 +31,64 @@ private static readonly @string dupˢᵇ = "dup"u8;
 
 // dupCloseOnExecOld is the traditional way to dup an fd and
 // set its O_CLOEXEC bit, using two system calls.
-internal static (nint, @string, error) dupCloseOnExecOld(nint fd) {
-    GoFrame ᒐ = default;
-    try {
-        Δsyscall.ᏑForkLock.RLock();
-        defer(Δsyscall.ᏑForkLock.RUnlock, ref ᒐ);
-        var (newfd, err) = Δsyscall.Dup(fd);
-        if (err != nil) {
-            return (-1, dupˢ, err);
-        }
-        Δsyscall.CloseOnExec(newfd);
-        return (newfd, "", default);
+internal static (nint, @string, error) dupCloseOnExecOld(nint fd) { GoFrame ᒐ = default; try {
+    Δsyscall.ᏑForkLock.RLock();
+    defer(Δsyscall.ᏑForkLock.RUnlock, ref ᒐ);
+    var (newfd, err) = Δsyscall.Dup(fd);
+    if (err != nil) {
+        return (-1, dupˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    Δsyscall.CloseOnExec(newfd);
+    return (newfd, "", default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Fchdir wraps syscall.Fchdir.
-internal static error Fchdir⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error Fchdir⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.Fchdir(fd.Sysfd);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.Fchdir(fd.Sysfd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // ReadDirent wraps syscall.ReadDirent.
 // We treat this like an ordinary system call rather than a call
 // that tries to fill the buffer.
-internal static (nint, error) ReadDirent⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) ReadDirent⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.incref(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        for (;;) {
-            var (n, err) = ignoringEINTRIO(Δsyscall.ReadDirent, fd.Sysfd, buf);
-            if (err != nil) {
-                n = 0;
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            // Do not call eofError; caller does not expect to see io.EOF.
-            return (n, err);
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
-
-// Seek wraps syscall.Seek.
-internal static (int64, error) Seek⁔(/*this*/ ж<FD> Ꮡfd, int64 offset, nint whence) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
-
+    {
         var err = Ꮡfd.incref(); if (err != nil) {
             return (0, err);
         }
-        ᒐd1 = true;
-        return Δsyscall.Seek(fd.Sysfd, offset, whence);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    for (;;) {
+        var (n, err) = ignoringEINTRIO(Δsyscall.ReadDirent, fd.Sysfd, buf);
+        if (err != nil) {
+            n = 0;
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        // Do not call eofError; caller does not expect to see io.EOF.
+        return (n, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
+
+// Seek wraps syscall.Seek.
+internal static (int64, error) Seek⁔(/*this*/ ж<FD> Ꮡfd, int64 offset, nint whence) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
+
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return (0, err);
+    }
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.Seek(fd.Sysfd, offset, whence);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

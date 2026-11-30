@@ -30,88 +30,78 @@ internal static slice<@string> typeFiles = [
     "/etc/httpd/conf/mime.types"
 ];
 
-internal static error loadMimeGlobsFile(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return err;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var scanner = bufio.NewScanner(new os_FileжReader(f));
-        while (scanner.Scan()) {
-            // Each line should be of format: weight:mimetype:glob[:morefields...]
-            var fields = strings.Split(scanner.Text(), ":");
-            if (len(fields) < 3 || len(fields[0]) < 1 || len(fields[2]) < 3) {
-                continue;
-            } else if (fields[0][0] == '#' || fields[2][0] != '*' || fields[2][1] != '.') {
-                continue;
-            }
-
-            @string extension = fields[2][1..];
-            if (strings.ContainsAny(extension, "?*[")) {
-                // Not a bare extension, but a glob. Ignore for now:
-                // - we do not have an implementation for this glob
-                //   syntax (translation to path/filepath.Match could
-                //   be possible)
-                // - support for globs with weight ordering would have
-                //   performance impact to all lookups to support the
-                //   rarely seen glob entries
-                // - trying to match glob metacharacters literally is
-                //   not useful
-                continue;
-            }
-            var (_, ok) = ᏑmimeTypes.Load(extension); if (ok) {
-                // We've already seen this extension.
-                // The file is in weight order, so we keep
-                // the first entry that we see.
-                continue;
-            }
-
-            setExtensionType(extension, fields[1]);
-        }
-        var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
-            throw panic(errΔ1);
-        }
-        return default;
+internal static error loadMimeGlobsFile(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
 
-internal static void loadMimeFile(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return;
+    var scanner = bufio.NewScanner(new os_FileжReader(f));
+    while (scanner.Scan()) {
+        // Each line should be of format: weight:mimetype:glob[:morefields...]
+        var fields = strings.Split(scanner.Text(), ":");
+        if (len(fields) < 3 || len(fields[0]) < 1 || len(fields[2]) < 3) {
+            continue;
+        } else if (fields[0][0] == '#' || fields[2][0] != '*' || fields[2][1] != '.') {
+            continue;
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
 
-        var scanner = bufio.NewScanner(new os_FileжReader(f));
-        while (scanner.Scan()) {
-            var fields = strings.Fields(scanner.Text());
-            if (len(fields) <= 1 || fields[0][0] == '#') {
-                continue;
-            }
-            @string mimeType = fields[0];
-            foreach (var (_, ext) in range(fields[1..])) {
-                if (ext[0] == '#') {
-                    break;
-                }
-                setExtensionType("."u8 + ext, mimeType);
-            }
+        @string extension = fields[2][1..];
+        if (strings.ContainsAny(extension, "?*[")) {
+            // Not a bare extension, but a glob. Ignore for now:
+            // - we do not have an implementation for this glob
+            //   syntax (translation to path/filepath.Match could
+            //   be possible)
+            // - support for globs with weight ordering would have
+            //   performance impact to all lookups to support the
+            //   rarely seen glob entries
+            // - trying to match glob metacharacters literally is
+            //   not useful
+            continue;
         }
-        var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
-            throw panic(errΔ1);
+        var (_, ok) = ᏑmimeTypes.Load(extension); if (ok) {
+            // We've already seen this extension.
+            // The file is in weight order, so we keep
+            // the first entry that we see.
+            continue;
+        }
+
+        setExtensionType(extension, fields[1]);
+    }
+    var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
+        throw panic(errΔ1);
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static void loadMimeFile(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return;
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var scanner = bufio.NewScanner(new os_FileжReader(f));
+    while (scanner.Scan()) {
+        var fields = strings.Fields(scanner.Text());
+        if (len(fields) <= 1 || fields[0][0] == '#') {
+            continue;
+        }
+        @string mimeType = fields[0];
+        foreach (var (_, ext) in range(fields[1..])) {
+            if (ext[0] == '#') {
+                break;
+            }
+            setExtensionType("."u8 + ext, mimeType);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
+        throw panic(errΔ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void initMimeUnix() {
     foreach (var (_, filename) in range(mimeGlobs)) {

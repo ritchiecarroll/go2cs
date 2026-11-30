@@ -282,57 +282,41 @@ internal static (float64 f, bool exact) quotToFloat64(ж<stack> stk, nat a, nat 
 // whether f represents x exactly. If the magnitude of x is too large to
 // be represented by a float32, f is an infinity and exact is false.
 // The sign of f always matches the sign of x, even if f == 0.
-internal static (float32 f, bool exact) Float32⁔(/*this*/ ж<Rat> Ꮡx) {
-    float32 f = default;
-    bool exact = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static (float32 f, bool exact) Float32⁔(/*this*/ ж<Rat> Ꮡx) { float32 f = default; bool exact = default; GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        var b = x.b.abs;
-        if (len(b) == 0) {
-            b = natOne;
-        }
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
-        (f, exact) = quotToFloat32(stk, x.a.abs, b);
-        if (x.a.neg) {
-            f = -f;
-        }
+    var b = x.b.abs;
+    if (len(b) == 0) {
+        b = natOne;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (f, exact);
-}
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
+    (f, exact) = quotToFloat32(stk, x.a.abs, b);
+    if (x.a.neg) {
+        f = -f;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (f, exact); }
 
 // Float64 returns the nearest float64 value for x and a bool indicating
 // whether f represents x exactly. If the magnitude of x is too large to
 // be represented by a float64, f is an infinity and exact is false.
 // The sign of f always matches the sign of x, even if f == 0.
-internal static (float64 f, bool exact) Float64⁔(/*this*/ ж<Rat> Ꮡx) {
-    float64 f = default;
-    bool exact = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static (float64 f, bool exact) Float64⁔(/*this*/ ж<Rat> Ꮡx) { float64 f = default; bool exact = default; GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        var b = x.b.abs;
-        if (len(b) == 0) {
-            b = natOne;
-        }
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
-        (f, exact) = quotToFloat64(stk, x.a.abs, b);
-        if (x.a.neg) {
-            f = -f;
-        }
+    var b = x.b.abs;
+    if (len(b) == 0) {
+        b = natOne;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (f, exact);
-}
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
+    (f, exact) = quotToFloat64(stk, x.a.abs, b);
+    if (x.a.neg) {
+        f = -f;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (f, exact); }
 
 // SetFrac sets z to a/b and returns z.
 // If b == 0, SetFrac panics.
@@ -485,40 +469,35 @@ internal static ж<Int> Denom⁔(/*this*/ ж<Rat> Ꮡx) {
     return Ꮡx.Ꮡb;
 }
 
-internal static ж<Rat> norm⁔(/*this*/ ж<Rat> Ꮡz) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
+internal static ж<Rat> norm⁔(/*this*/ ж<Rat> Ꮡz) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
 
-        var matchᴛ1 = false;
-        if (len(z.a.abs) is 0) { matchᴛ1 = true;
-            // z == 0; normalize sign and denominator
-            z.a.neg = false;
-            fallthrough = true;
-        }
-        if (fallthrough || !matchᴛ1 && len(z.b.abs) is 0) {
-            // z is integer; normalize denominator
-            z.b.abs = z.b.abs.setWord(1);
-        }
-        else if (!matchᴛ1) { /* default: */
-            // z is fraction; normalize numerator and denominator
-            var stk = getStack();
-            var stkʗ1 = stk;
-            defer(stkʗ1.free, ref ᒐ);
-            var neg = z.a.neg;
-            z.a.neg = false;
-            z.b.neg = false;
-            var f = NewInt(0).lehmerGCD(nil, nil, Ꮡz.Ꮡa, Ꮡz.Ꮡb); if (f.Cmp(intOne) != 0) {
-                (z.a.abs, _) = z.a.abs.div(stk, default, z.a.abs, f.abs);
-                (z.b.abs, _) = z.b.abs.div(stk, default, z.b.abs, f.abs);
-            }
-            z.a.neg = neg;
-        }
-        return Ꮡz;
+    var matchᴛ1 = false;
+    if (len(z.a.abs) is 0) { matchᴛ1 = true;
+        // z == 0; normalize sign and denominator
+        z.a.neg = false;
+        fallthrough = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (fallthrough || !matchᴛ1 && len(z.b.abs) is 0) {
+        // z is integer; normalize denominator
+        z.b.abs = z.b.abs.setWord(1);
+    }
+    else if (!matchᴛ1) { /* default: */
+        // z is fraction; normalize numerator and denominator
+        var stk = getStack();
+        var stkʗ1 = stk;
+        defer(stkʗ1.free, ref ᒐ);
+        var neg = z.a.neg;
+        z.a.neg = false;
+        z.b.neg = false;
+        var f = NewInt(0).lehmerGCD(nil, nil, Ꮡz.Ꮡa, Ꮡz.Ꮡb); if (f.Cmp(intOne) != 0) {
+            (z.a.abs, _) = z.a.abs.div(stk, default, z.a.abs, f.abs);
+            (z.b.abs, _) = z.b.abs.div(stk, default, z.b.abs, f.abs);
+        }
+        z.a.neg = neg;
+    }
+    return Ꮡz;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // mulDenom sets z to the denominator product x*y (by taking into
 // account that 0 values for x or y must be interpreted as 1) and
@@ -555,132 +534,107 @@ internal static void scaleDenom⁔(/*this*/ ж<Int> Ꮡz, ж<stack> stk, ж<Int>
 //   - -1 if x < y;
 //   - 0 if x == y;
 //   - +1 if x > y.
-internal static nint Cmp⁔(/*this*/ ж<Rat> Ꮡx, ж<Rat> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static nint Cmp⁔(/*this*/ ж<Rat> Ꮡx, ж<Rat> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        ref var a = ref heap(new Int(), out var Ꮡa);
-        ref var b = ref heap(new Int(), out var Ꮡb);
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
-        Ꮡa.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
-        Ꮡb.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
-        return Ꮡa.Cmp(Ꮡb);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var a = ref heap(new Int(), out var Ꮡa);
+    ref var b = ref heap(new Int(), out var Ꮡb);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
+    Ꮡa.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
+    Ꮡb.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
+    return Ꮡa.Cmp(Ꮡb);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Add sets z to the sum x+y and returns z.
-internal static ж<Rat> Add⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static ж<Rat> Add⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        ref var a1 = ref heap(new Int(), out var Ꮡa1);
-        ref var a2 = ref heap(new Int(), out var Ꮡa2);
-        Ꮡa1.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
-        Ꮡa2.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
-        Ꮡz.Ꮡa.Add(Ꮡa1, Ꮡa2);
-        z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
-        return Ꮡz.norm();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var a1 = ref heap(new Int(), out var Ꮡa1);
+    ref var a2 = ref heap(new Int(), out var Ꮡa2);
+    Ꮡa1.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
+    Ꮡa2.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
+    Ꮡz.Ꮡa.Add(Ꮡa1, Ꮡa2);
+    z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
+    return Ꮡz.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Sub sets z to the difference x-y and returns z.
-internal static ж<Rat> Sub⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static ж<Rat> Sub⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        ref var a1 = ref heap(new Int(), out var Ꮡa1);
-        ref var a2 = ref heap(new Int(), out var Ꮡa2);
-        Ꮡa1.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
-        Ꮡa2.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
-        Ꮡz.Ꮡa.Sub(Ꮡa1, Ꮡa2);
-        z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
-        return Ꮡz.norm();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var a1 = ref heap(new Int(), out var Ꮡa1);
+    ref var a2 = ref heap(new Int(), out var Ꮡa2);
+    Ꮡa1.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
+    Ꮡa2.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
+    Ꮡz.Ꮡa.Sub(Ꮡa1, Ꮡa2);
+    z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
+    return Ꮡz.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Mul sets z to the product x*y and returns z.
-internal static ж<Rat> Mul⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static ж<Rat> Mul⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        if (Ꮡx == Ꮡy) {
-            // a squared Rat is positive and can't be reduced (no need to call norm())
-            z.a.neg = false;
-            z.a.abs = z.a.abs.sqr(stk, x.a.abs);
-            if (len(x.b.abs) == 0) {
-                z.b.abs = z.b.abs.setWord(1);
-            } else {
-                z.b.abs = z.b.abs.sqr(stk, x.b.abs);
-            }
-            return Ꮡz;
+    if (Ꮡx == Ꮡy) {
+        // a squared Rat is positive and can't be reduced (no need to call norm())
+        z.a.neg = false;
+        z.a.abs = z.a.abs.sqr(stk, x.a.abs);
+        if (len(x.b.abs) == 0) {
+            z.b.abs = z.b.abs.setWord(1);
+        } else {
+            z.b.abs = z.b.abs.sqr(stk, x.b.abs);
         }
-
-        z.a.mul(stk, Ꮡx.Ꮡa, Ꮡy.Ꮡa);
-        z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
-        return Ꮡz.norm();
+        return Ꮡz;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    z.a.mul(stk, Ꮡx.Ꮡa, Ꮡy.Ꮡa);
+    z.b.abs = mulDenom(stk, z.b.abs, x.b.abs, y.b.abs);
+    return Ꮡz.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Quo sets z to the quotient x/y and returns z.
 // If y == 0, Quo panics.
-internal static ж<Rat> Quo⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) {
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
-        ref var y = ref Ꮡy.DerefOrNull();
+internal static ж<Rat> Quo⁔(/*this*/ ж<Rat> Ꮡz, ж<Rat> Ꮡx, ж<Rat> Ꮡy) { GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
+    ref var y = ref Ꮡy.DerefOrNull();
 
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        if (len(y.a.abs) == 0) {
-            throw panic("division by zero");
-        }
-        ref var a = ref heap(new Int(), out var Ꮡa);
-        ref var b = ref heap(new Int(), out var Ꮡb);
-        Ꮡa.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
-        Ꮡb.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
-        z.a.abs = a.abs;
-        z.b.abs = b.abs;
-        z.a.neg = a.neg != b.neg;
-        return Ꮡz.norm();
+    if (len(y.a.abs) == 0) {
+        throw panic("division by zero");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var a = ref heap(new Int(), out var Ꮡa);
+    ref var b = ref heap(new Int(), out var Ꮡb);
+    Ꮡa.scaleDenom(stk, Ꮡx.Ꮡa, y.b.abs);
+    Ꮡb.scaleDenom(stk, Ꮡy.Ꮡa, x.b.abs);
+    z.a.abs = a.abs;
+    z.b.abs = b.abs;
+    z.a.neg = a.neg != b.neg;
+    return Ꮡz.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end big_package

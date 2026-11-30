@@ -168,36 +168,31 @@ internal static void writeError⁔(/*this*/ ref state s, error err) {
 
 // errRecover is the handler that turns panics into returns from the top
 // level of Parse.
-internal static void errRecover(ref error errp) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void errRecover(ref error errp) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer);
-        if (e != nil) {
-            switch (e.type()) {
-            case {} Δerr when Δerr._<runtime.Error>(out var err): {
-                throw panic(e);
-                break;
-            }
-            case writeError err: {
-                errp = err.Err; // Strip the wrapper.
-                break;
-            }
-            case ExecError err: {
-                errp = err; // Keep the wrapper.
-                break;
-            }
-            default: {
-                var err = e;
-                throw panic(e);
-                break;
-            }}
+    var e = recover(calledByDefer);
+    if (e != nil) {
+        switch (e.type()) {
+        case {} Δerr when Δerr._<runtime.Error>(out var err): {
+            throw panic(e);
+            break;
         }
+        case writeError err: {
+            errp = err.Err; // Strip the wrapper.
+            break;
+        }
+        case ExecError err: {
+            errp = err; // Keep the wrapper.
+            break;
+        }
+        default: {
+            var err = e;
+            throw panic(e);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // ExecuteTemplate applies the template associated with t that has the given name
 // to the specified data object and writes the output to wr.
@@ -230,32 +225,25 @@ internal static error Execute⁔(/*this*/ ж<Template> Ꮡt, io.Writer wr, any d
     return Ꮡt.execute(wr, data);
 }
 
-internal static error /*err*/ execute⁔(/*this*/ ж<Template> Ꮡt, io.Writer wr, any data) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static error /*err*/ execute⁔(/*this*/ ж<Template> Ꮡt, io.Writer wr, any data) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(ᴛ1 => errRecover(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
-        var (value, ok) = data._<reflect.Value>(ᐧ);
-        if (!ok) {
-            value = reflect.ValueOf(data);
-        }
-        var state = Ꮡ(new state(
-            tmpl: Ꮡt,
-            wr: wr,
-            vars: [new("$", value)]
-        ));
-        if (t.Tree == nil || t.Root == nil) {
-            state.errorf("%q is an incomplete or empty template", t.Name());
-        }
-        state.walk(value, new parse.ListNodeжNode(t.Root));
+    defer(ᴛ1 => errRecover(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
+    var (value, ok) = data._<reflect.Value>(ᐧ);
+    if (!ok) {
+        value = reflect.ValueOf(data);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡerr.ValueSlot;
-}
+    var state = Ꮡ(new state(
+        tmpl: Ꮡt,
+        wr: wr,
+        vars: [new("$", value)]
+    ));
+    if (t.Tree == nil || t.Root == nil) {
+        state.errorf("%q is an incomplete or empty template", t.Name());
+    }
+    state.walk(value, new parse.ListNodeжNode(t.Root));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡerr.ValueSlot; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string definedTemplatesAreˢ => ref definedTemplatesAreˢᵇ;
@@ -265,34 +253,28 @@ private static readonly @string definedTemplatesAreˢᵇ = "; defined templates 
 // prefixed by the string "; defined templates are: ". If there are none,
 // it returns the empty string. For generating an error message here
 // and in [html/template].
-internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (t.common == nil) {
-            return ""u8;
-        }
-        ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-        Ꮡt.of(Template.ᏑmuTmpl).RLock();
-        ᒐd1 = true;
-        foreach (var (name, tmpl) in t.tmpl) {
-            if (tmpl.Tree == nil || tmpl.Root == nil) {
-                continue;
-            }
-            if (b.Len() == 0) {
-                Ꮡb.WriteString(definedTemplatesAreˢ);
-            } else {
-                Ꮡb.WriteString(", ");
-            }
-            fmt.Fprintf(new strings_BuilderжWriter(Ꮡb), "%q"u8, name);
-        }
-        return b.String();
+    if (t.common == nil) {
+        return ""u8;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); }
-}
+    ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+    Ꮡt.of(Template.ᏑmuTmpl).RLock();
+    /* defer t.muTmpl.RUnlock() */ ᒐd1 = true;
+    foreach (var (name, tmpl) in t.tmpl) {
+        if (tmpl.Tree == nil || tmpl.Root == nil) {
+            continue;
+        }
+        if (b.Len() == 0) {
+            Ꮡb.WriteString(definedTemplatesAreˢ);
+        } else {
+            Ꮡb.WriteString(", ");
+        }
+        fmt.Fprintf(new strings_BuilderжWriter(Ꮡb), "%q"u8, name);
+    }
+    return b.String();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); } }
 
 // Sentinel errors for use with panic to signal early exits from range loops.
 internal static error walkBreak = errors.New("break");
@@ -362,30 +344,25 @@ internal static void walk⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, parse.N
 
 // walkIfOrWith walks an 'if' or 'with' node. The two control structures
 // are identical in behavior except that 'with' sets dot.
-internal static void walkIfOrWith⁔(/*this*/ ж<state> Ꮡs, parse.NodeType typ, reflect.Value dot, ж<parse.PipeNode> pipe, ж<parse.ListNode> list, ж<parse.ListNode> elseList) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void walkIfOrWith⁔(/*this*/ ж<state> Ꮡs, parse.NodeType typ, reflect.Value dot, ж<parse.PipeNode> pipe, ж<parse.ListNode> list, ж<parse.ListNode> elseList) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
-        var val = s.evalPipeline(dot, pipe);
-        var (truth, ok) = isTrue(indirectInterface(val));
-        if (!ok) {
-            s.errorf("if/with can't use %v", val);
-        }
-        if (truth) {
-            if (typ == parse.NodeWith) {
-                Ꮡs.walk(val, new parse.ListNodeжNode(list));
-            } else {
-                Ꮡs.walk(dot, new parse.ListNodeжNode(list));
-            }
-        } else if (elseList != nil) {
-            Ꮡs.walk(dot, new parse.ListNodeжNode(elseList));
-        }
+    defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
+    var val = s.evalPipeline(dot, pipe);
+    var (truth, ok) = isTrue(indirectInterface(val));
+    if (!ok) {
+        s.errorf("if/with can't use %v", val);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (truth) {
+        if (typ == parse.NodeWith) {
+            Ꮡs.walk(val, new parse.ListNodeжNode(list));
+        } else {
+            Ꮡs.walk(dot, new parse.ListNodeжNode(list));
+        }
+    } else if (elseList != nil) {
+        Ꮡs.walk(dot, new parse.ListNodeжNode(elseList));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // IsTrue reports whether the value is 'true', in the sense of not the zero of its type,
 // and whether the value has a meaningful truth value. This is the definition of
@@ -441,203 +418,193 @@ internal static (bool truth, bool ok) isTrue(reflect.Value val) {
     return (truth, true);
 }
 
-internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж<parse.RangeNode> Ꮡr) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж<parse.RangeNode> Ꮡr) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        s.at(new parse.RangeNodeжNode(Ꮡr));
-        defer([GoFunc("(*state).walkRange.func1")] () => {
-            var rΔ1 = recover(); if (rΔ1 != nil && !AreEqual(rΔ1, walkBreak)) {
-                throw panic(rΔ1);
+    s.at(new parse.RangeNodeжNode(Ꮡr));
+    defer([GoFunc("(*state).walkRange.func1")] () => {
+        var rΔ1 = recover(); if (rΔ1 != nil && !AreEqual(rΔ1, walkBreak)) {
+            throw panic(rΔ1);
+        }
+    }, ref ᒐ);
+    defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
+    var (val, _) = indirect(s.evalPipeline(dot, r.Pipe));
+    // mark top of stack before any variables in the body are pushed.
+    nint mark = s.mark();
+    [GoFunc("(*state).walkRange.func2")] void oneIteration(reflect.Value index, reflect.Value elem) { GoFrame ᒐ = default; try {
+        if (len(Ꮡr.Value.Pipe.Decl) > 0) {
+            if (Ꮡr.Value.Pipe.IsAssign) {
+                // With two variables, index comes first.
+                // With one, we use the element.
+                if (len(Ꮡr.Value.Pipe.Decl) > 1) {
+                    Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], index);
+                } else {
+                    Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], elem);
+                }
+            } else {
+                // Set top var (lexically the second if there
+                // are two) to the element.
+                Ꮡs.Value.setTopVar(1, elem);
+            }
+        }
+        if (len(Ꮡr.Value.Pipe.Decl) > 1) {
+            if (Ꮡr.Value.Pipe.IsAssign) {
+                Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[1].Ident[0], elem);
+            } else {
+                // Set next var (lexically the first if there
+                // are two) to the index.
+                Ꮡs.Value.setTopVar(2, index);
+            }
+        }
+        defer(Ꮡs.pop, mark, ref ᒐ);
+        defer([GoFunc("(*state).walkRange.func2.1")] () => {
+            // Consume panic(walkContinue)
+            var rΔ2 = recover(); if (rΔ2 != nil && !AreEqual(rΔ2, walkContinue)) {
+                throw panic(rΔ2);
             }
         }, ref ᒐ);
-        defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
-        var (val, _) = indirect(s.evalPipeline(dot, r.Pipe));
-        // mark top of stack before any variables in the body are pushed.
-        nint mark = s.mark();
-        [GoFunc("(*state).walkRange.func2")] void oneIteration(reflect.Value index, reflect.Value elem) {
-            GoFrame ᒐ = default;
-            try {
-                if (len(Ꮡr.Value.Pipe.Decl) > 0) {
-                    if (Ꮡr.Value.Pipe.IsAssign) {
-                        // With two variables, index comes first.
-                        // With one, we use the element.
-                        if (len(Ꮡr.Value.Pipe.Decl) > 1) {
-                            Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], index);
-                        } else {
-                            Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], elem);
-                        }
-                    } else {
-                        // Set top var (lexically the second if there
-                        // are two) to the element.
-                        Ꮡs.Value.setTopVar(1, elem);
-                    }
-                }
-                if (len(Ꮡr.Value.Pipe.Decl) > 1) {
-                    if (Ꮡr.Value.Pipe.IsAssign) {
-                        Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[1].Ident[0], elem);
-                    } else {
-                        // Set next var (lexically the first if there
-                        // are two) to the index.
-                        Ꮡs.Value.setTopVar(2, index);
-                    }
-                }
-                defer(Ꮡs.pop, mark, ref ᒐ);
-                defer([GoFunc("(*state).walkRange.func2.1")] () => {
-                    // Consume panic(walkContinue)
-                    var rΔ2 = recover(); if (rΔ2 != nil && !AreEqual(rΔ2, walkContinue)) {
-                        throw panic(rΔ2);
-                    }
-                }, ref ᒐ);
-                Ꮡs.walk(elem, new parse.ListNodeжNode(Ꮡr.Value.List));
+        Ꮡs.walk(elem, new parse.ListNodeжNode(Ꮡr.Value.List));
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+    var exprᴛ1 = val.Kind();
+    var matchᴛ1 = false;
+    if (exprᴛ1 == reflect.Int || exprᴛ1 == reflect.Int8 || exprᴛ1 == reflect.Int16 || exprᴛ1 == reflect.Int32 || exprᴛ1 == reflect.Int64 || exprᴛ1 == reflect.Uint || exprᴛ1 == reflect.Uint8 || exprᴛ1 == reflect.Uint16 || exprᴛ1 == reflect.Uint32 || exprᴛ1 == reflect.Uint64 || exprᴛ1 == reflect.Uintptr) { matchᴛ1 = true;
+        do {
+            if (len(r.Pipe.Decl) > 1) {
+                s.errorf("can't use %v to iterate over more than one variable", val);
+                break;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
-        var exprᴛ1 = val.Kind();
-        var matchᴛ1 = false;
-        if (exprᴛ1 == reflect.Int || exprᴛ1 == reflect.Int8 || exprᴛ1 == reflect.Int16 || exprᴛ1 == reflect.Int32 || exprᴛ1 == reflect.Int64 || exprᴛ1 == reflect.Uint || exprᴛ1 == reflect.Uint8 || exprᴛ1 == reflect.Uint16 || exprᴛ1 == reflect.Uint32 || exprᴛ1 == reflect.Uint64 || exprᴛ1 == reflect.Uintptr) { matchᴛ1 = true;
-            do {
+            var run = false;
+            // for v := range val.Seq()
+            var seqᴛ1 = val.Seq();
+            var rangeᴛ1 = new golib.RangeFuncState();
+            var oneIterationʗ1 = oneIteration;
+            seqᴛ1([GoFunc("(*state).walkRange-range1")] (reflect.Value v) => {
+                rangeᴛ1.Enter();
+                run = true;
+                // Pass element as second value, as we do for channels.
+                oneIterationʗ1(new reflect.Value(), v);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (!run) {
+                break;
+            }
+            return;
+        } while (false);
+    }
+    else if (exprᴛ1 == reflect.Array || exprᴛ1 == reflect.Slice) { matchᴛ1 = true;
+        do {
+            if (val.Len() == 0) {
+                break;
+            }
+            for (nint i = 0; i < val.Len(); i++) {
+                oneIteration(reflect.ValueOf(i), val.Index(i));
+            }
+            return;
+        } while (false);
+    }
+    else if (exprᴛ1 == reflect.Map) { matchᴛ1 = true;
+        do {
+            if (val.Len() == 0) {
+                break;
+            }
+            var om = fmtsort.Sort(val);
+            foreach (var (_, m) in range<fmtsort.KeyValue>(om)) {
+                oneIteration(m.Key, m.Value);
+            }
+            return;
+        } while (false);
+    }
+    else if (exprᴛ1 == reflect.Chan) { matchᴛ1 = true;
+        do {
+            if (val.IsNil()) {
+                break;
+            }
+            if (val.Type().ChanDir() == reflect.SendDir) {
+                s.errorf("range over send-only channel %v", val);
+                break;
+            }
+            nint i = 0;
+            for (; ; i++) {
+                var (elem, ok) = val.Recv();
+                if (!ok) {
+                    break;
+                }
+                oneIteration(reflect.ValueOf(i), elem);
+            }
+            if (i == 0) {
+                break;
+            }
+            return;
+        } while (false);
+    }
+    else if (exprᴛ1 == reflect.Invalid) { matchᴛ1 = true;
+        do {
+            break; // An invalid value is likely a nil map, etc. and acts like an empty map.
+        } while (false);
+    }
+    else if (exprᴛ1 == reflect.Func) { matchᴛ1 = true;
+        do {
+            if (val.Type().CanSeq()) {
                 if (len(r.Pipe.Decl) > 1) {
-                    s.errorf("can't use %v to iterate over more than one variable", val);
+                    s.errorf("can't use %v iterate over more than one variable", val);
                     break;
                 }
                 var run = false;
                 // for v := range val.Seq()
-                var seqᴛ1 = val.Seq();
-                var rangeᴛ1 = new golib.RangeFuncState();
-                var oneIterationʗ1 = oneIteration;
-                seqᴛ1([GoFunc("(*state).walkRange-range1")] (reflect.Value v) => {
-                    rangeᴛ1.Enter();
+                var seqᴛ2 = val.Seq();
+                var rangeᴛ2 = new golib.RangeFuncState();
+                var oneIterationʗ2 = oneIteration;
+                seqᴛ2([GoFunc("(*state).walkRange-range2")] (reflect.Value v) => {
+                    rangeᴛ2.Enter();
                     run = true;
-                    // Pass element as second value, as we do for channels.
-                    oneIterationʗ1(new reflect.Value(), v);
-                    return rangeᴛ1.Continue();
+                    // Pass element as second value,
+                    // as we do for channels.
+                    oneIterationʗ2(new reflect.Value(), v);
+                    return rangeᴛ2.Continue();
                 });
-                rangeᴛ1.Exit();
+                rangeᴛ2.Exit();
                 if (!run) {
                     break;
                 }
                 return;
-            } while (false);
-        }
-        else if (exprᴛ1 == reflect.Array || exprᴛ1 == reflect.Slice) { matchᴛ1 = true;
-            do {
-                if (val.Len() == 0) {
-                    break;
-                }
-                for (nint i = 0; i < val.Len(); i++) {
-                    oneIteration(reflect.ValueOf(i), val.Index(i));
-                }
-                return;
-            } while (false);
-        }
-        else if (exprᴛ1 == reflect.Map) { matchᴛ1 = true;
-            do {
-                if (val.Len() == 0) {
-                    break;
-                }
-                var om = fmtsort.Sort(val);
-                foreach (var (_, m) in range<fmtsort.KeyValue>(om)) {
-                    oneIteration(m.Key, m.Value);
-                }
-                return;
-            } while (false);
-        }
-        else if (exprᴛ1 == reflect.Chan) { matchᴛ1 = true;
-            do {
-                if (val.IsNil()) {
-                    break;
-                }
-                if (val.Type().ChanDir() == reflect.SendDir) {
-                    s.errorf("range over send-only channel %v", val);
-                    break;
-                }
-                nint i = 0;
-                for (; ; i++) {
-                    var (elem, ok) = val.Recv();
-                    if (!ok) {
-                        break;
+            }
+            if (val.Type().CanSeq2()) {
+                var run = false;
+                // for i, v := range val.Seq2()
+                var seqᴛ3 = val.Seq2();
+                var rangeᴛ3 = new golib.RangeFuncState();
+                var oneIterationʗ3 = oneIteration;
+                seqᴛ3([GoFunc("(*state).walkRange-range3")] (reflect.Value i, reflect.Value v) => {
+                    rangeᴛ3.Enter();
+                    run = true;
+                    if (len(Ꮡr.Value.Pipe.Decl) > 1) {
+                        oneIterationʗ3(i, v);
+                    } else {
+                        // If there is only one range variable,
+                        // oneIteration will use the
+                        // second value.
+                        oneIterationʗ3(new reflect.Value(), i);
                     }
-                    oneIteration(reflect.ValueOf(i), elem);
-                }
-                if (i == 0) {
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (!run) {
                     break;
                 }
                 return;
-            } while (false);
-        }
-        else if (exprᴛ1 == reflect.Invalid) { matchᴛ1 = true;
-            do {
-                break; // An invalid value is likely a nil map, etc. and acts like an empty map.
-            } while (false);
-        }
-        else if (exprᴛ1 == reflect.Func) { matchᴛ1 = true;
-            do {
-                if (val.Type().CanSeq()) {
-                    if (len(r.Pipe.Decl) > 1) {
-                        s.errorf("can't use %v iterate over more than one variable", val);
-                        break;
-                    }
-                    var run = false;
-                    // for v := range val.Seq()
-                    var seqᴛ2 = val.Seq();
-                    var rangeᴛ2 = new golib.RangeFuncState();
-                    var oneIterationʗ2 = oneIteration;
-                    seqᴛ2([GoFunc("(*state).walkRange-range2")] (reflect.Value v) => {
-                        rangeᴛ2.Enter();
-                        run = true;
-                        // Pass element as second value,
-                        // as we do for channels.
-                        oneIterationʗ2(new reflect.Value(), v);
-                        return rangeᴛ2.Continue();
-                    });
-                    rangeᴛ2.Exit();
-                    if (!run) {
-                        break;
-                    }
-                    return;
-                }
-                if (val.Type().CanSeq2()) {
-                    var run = false;
-                    // for i, v := range val.Seq2()
-                    var seqᴛ3 = val.Seq2();
-                    var rangeᴛ3 = new golib.RangeFuncState();
-                    var oneIterationʗ3 = oneIteration;
-                    seqᴛ3([GoFunc("(*state).walkRange-range3")] (reflect.Value i, reflect.Value v) => {
-                        rangeᴛ3.Enter();
-                        run = true;
-                        if (len(Ꮡr.Value.Pipe.Decl) > 1) {
-                            oneIterationʗ3(i, v);
-                        } else {
-                            // If there is only one range variable,
-                            // oneIteration will use the
-                            // second value.
-                            oneIterationʗ3(new reflect.Value(), i);
-                        }
-                        return rangeᴛ3.Continue();
-                    });
-                    rangeᴛ3.Exit();
-                    if (!run) {
-                        break;
-                    }
-                    return;
-                }
-                fallthrough = true;
-            } while (false);
-        }
-        if (fallthrough || !matchᴛ1) { /* default: */
-            s.errorf("range can't iterate over %v", val);
-        }
-        if (r.ElseList != nil) {
-            Ꮡs.walk(dot, new parse.ListNodeжNode(r.ElseList));
-        }
+            }
+            fallthrough = true;
+        } while (false);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (fallthrough || !matchᴛ1) { /* default: */
+        s.errorf("range can't iterate over %v", val);
+    }
+    if (r.ElseList != nil) {
+        Ꮡs.walk(dot, new parse.ListNodeжNode(r.ElseList));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void walkTemplate⁔(/*this*/ ref state s, reflect.Value dot, ж<parse.TemplateNode> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();

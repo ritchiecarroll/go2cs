@@ -50,43 +50,37 @@ internal static void init⁔(/*this*/ ref nsswitchConfig conf) {
 }
 
 // tryUpdate tries to update conf.
-internal static void tryUpdate⁔(/*this*/ ж<nsswitchConfig> Ꮡconf) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var conf = ref Ꮡconf.DerefOrNull();
+internal static void tryUpdate⁔(/*this*/ ж<nsswitchConfig> Ꮡconf) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var conf = ref Ꮡconf.DerefOrNull();
 
-        Ꮡconf.ᏑinitOnce.Do(Ꮡconf.init);
+    Ꮡconf.ᏑinitOnce.Do(Ꮡconf.init);
 
-        // Ensure only one update at a time checks nsswitch.conf
-        if (!conf.tryAcquireSema()) {
-            return;
-        }
-        ᒐd1 = true;
-
-        var now = time.Now();
-        var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
-        if (conf.lastChecked.After(evalᴛ1)) {
-            return;
-        }
-        conf.lastChecked = now;
-
-        time.Time mtime = default;
-        var (fi, err) = os.Stat(nssConfigPath); if (err == nil) {
-            mtime = fi.ModTime();
-        }
-        if (mtime.Equal(conf.nssConf.mtime)) {
-            return;
-        }
-
-        var nssConf = parseNSSConfFile(nssConfigPath);
-        conf.mu.Lock();
-        conf.nssConf = nssConf;
-        conf.mu.Unlock();
+    // Ensure only one update at a time checks nsswitch.conf
+    if (!conf.tryAcquireSema()) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); }
-}
+    /* defer conf.releaseSema() */ ᒐd1 = true;
+
+    var now = time.Now();
+    var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
+    if (conf.lastChecked.After(evalᴛ1)) {
+        return;
+    }
+    conf.lastChecked = now;
+
+    time.Time mtime = default;
+    var (fi, err) = os.Stat(nssConfigPath); if (err == nil) {
+        mtime = fi.ModTime();
+    }
+    if (mtime.Equal(conf.nssConf.mtime)) {
+        return;
+    }
+
+    var nssConf = parseNSSConfFile(nssConfigPath);
+    conf.mu.Lock();
+    conf.nssConf = nssConf;
+    conf.mu.Unlock();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); } }
 
 internal static void acquireSema⁔(/*this*/ ref nsswitchConfig conf) {
     conf.ch.ᐸꟷ(new EmptyStruct());
@@ -172,27 +166,22 @@ internal static bool standardStatusAction⁔(/*this*/ nssCriterion c, bool last)
     return c.action == def;
 }
 
-internal static ж<nssConf> parseNSSConfFile(@string @file) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = open(@file);
-        if (err != nil) {
-            return Ꮡ(new nssConf(err: err));
-        }
-        var fʗ1 = f;
-        defer(fʗ1.close, ref ᒐ);
-        (var mtime, _, err) = f.stat();
-        if (err != nil) {
-            return Ꮡ(new nssConf(err: err));
-        }
-
-        var conf = parseNSSConf(f);
-        conf.mtime = mtime;
-        return conf;
+internal static ж<nssConf> parseNSSConfFile(@string @file) { GoFrame ᒐ = default; try {
+    var (f, err) = open(@file);
+    if (err != nil) {
+        return Ꮡ(new nssConf(err: err));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(fʗ1.close, ref ᒐ);
+    (var mtime, _, err) = f.stat();
+    if (err != nil) {
+        return Ꮡ(new nssConf(err: err));
+    }
+
+    var conf = parseNSSConf(f);
+    conf.mtime = mtime;
+    return conf;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string noColonOnLineˢ => ref noColonOnLineˢᵇ;

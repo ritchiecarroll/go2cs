@@ -37,46 +37,38 @@ public static (int64 written, bool handled, error err) CopyFileRange(ж<FD> dst,
 }
 
 // copyFileRange performs one round of copy_file_range(2).
-internal static (int64 written, error err) copyFileRange(ж<FD> dst, ж<FD> src, nint max) {
-    int64 written = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        // For Linux, the signature of copy_file_range(2) is:
-        //
-        // ssize_t copy_file_range(int fd_in, loff_t *off_in,
-        //                         int fd_out, loff_t *off_out,
-        //                         size_t len, unsigned int flags);
-        //
-        // For FreeBSD, the signature of copy_file_range(2) is:
-        //
-        // ssize_t
-        // copy_file_range(int infd, off_t *inoffp, int outfd, off_t *outoffp,
-        //                 size_t len, unsigned int flags);
-        //
-        // Note that in the call to unix.CopyFileRange below, we use nil
-        // values for off_in/off_out and inoffp/outoffp, which means "the file
-        // offset for infd(fd_in) or outfd(fd_out) respectively will be used and
-        // updated by the number of bytes copied".
-        //
-        // That is why we must acquire locks for both file descriptors (and why
-        // this whole machinery is in the internal/poll package to begin with).
-        var errΔ1 = dst.writeLock(); if (errΔ1 != nil) {
-            (written, err) = (0, errΔ1); goto ᒐdone;
-        }
-        defer(dst.writeUnlock, ref ᒐ);
-        var errΔ2 = src.readLock(); if (errΔ2 != nil) {
-            (written, err) = (0, errΔ2); goto ᒐdone;
-        }
-        defer(src.readUnlock, ref ᒐ);
-        (written, err) = ignoringEINTR2([GoFunc("copyFileRange.func1")] (int64, error) () => {
-            var (n, errΔ3) = unix.CopyFileRange(src.Value.Sysfd, nil, dst.Value.Sysfd, nil, max, 0);
-            return ((int64)n, errΔ3);
-        });
+internal static (int64 written, error err) copyFileRange(ж<FD> dst, ж<FD> src, nint max) { int64 written = default; error err = default; GoFrame ᒐ = default; try {
+    // For Linux, the signature of copy_file_range(2) is:
+    //
+    // ssize_t copy_file_range(int fd_in, loff_t *off_in,
+    //                         int fd_out, loff_t *off_out,
+    //                         size_t len, unsigned int flags);
+    //
+    // For FreeBSD, the signature of copy_file_range(2) is:
+    //
+    // ssize_t
+    // copy_file_range(int infd, off_t *inoffp, int outfd, off_t *outoffp,
+    //                 size_t len, unsigned int flags);
+    //
+    // Note that in the call to unix.CopyFileRange below, we use nil
+    // values for off_in/off_out and inoffp/outoffp, which means "the file
+    // offset for infd(fd_in) or outfd(fd_out) respectively will be used and
+    // updated by the number of bytes copied".
+    //
+    // That is why we must acquire locks for both file descriptors (and why
+    // this whole machinery is in the internal/poll package to begin with).
+    var errΔ1 = dst.writeLock(); if (errΔ1 != nil) {
+        (written, err) = (0, errΔ1); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (written, err);
-}
+    defer(dst.writeUnlock, ref ᒐ);
+    var errΔ2 = src.readLock(); if (errΔ2 != nil) {
+        (written, err) = (0, errΔ2); goto ᒐdone;
+    }
+    defer(src.readUnlock, ref ᒐ);
+    (written, err) = ignoringEINTR2([GoFunc("copyFileRange.func1")] (int64, error) () => {
+        var (n, errΔ3) = unix.CopyFileRange(src.Value.Sysfd, nil, dst.Value.Sysfd, nil, max, 0);
+        return ((int64)n, errΔ3);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (written, err); }
 
 } // end poll_package

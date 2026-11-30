@@ -1160,43 +1160,38 @@ private static readonly @string inlˢᵇ = "inl"u8;
 
 // InlineBody = "<inl:NN>" .{NN}
 // Reports whether a body was skipped.
-internal static void skipInlineBody⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void skipInlineBody⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        // We may or may not have seen the '<' already, depending on
-        // whether the function had a result type or not.
-        if (p.tok == '<') {
-            p.next();
-            p.expectKeyword(inlˢ);
-        } else if (p.tok != scanner.Ident || p.lit != "inl"u8) {
-            return;
-        } else {
-            p.next();
-        }
-
-        p.expect(':');
-        nint want = p.parseInt();
-        p.expect('>');
-
-        defer([GoFunc("(*parser).skipInlineBody.func1")] (uint64 w) => {
-            Ꮡp.Value.scanner.Whitespace = w;
-        }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
-        p.scanner.Whitespace = 0;
-
-        nint got = 0;
-        while (got < want) {
-            var r = p.scanner.Next();
-            if (r == scanner.EOF) {
-                p.error(unexpectedEofˢ);
-            }
-            got += utf8.RuneLen(r);
-        }
+    // We may or may not have seen the '<' already, depending on
+    // whether the function had a result type or not.
+    if (p.tok == '<') {
+        p.next();
+        p.expectKeyword(inlˢ);
+    } else if (p.tok != scanner.Ident || p.lit != "inl"u8) {
+        return;
+    } else {
+        p.next();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    p.expect(':');
+    nint want = p.parseInt();
+    p.expect('>');
+
+    defer([GoFunc("(*parser).skipInlineBody.func1")] (uint64 w) => {
+        Ꮡp.Value.scanner.Whitespace = w;
+    }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
+    p.scanner.Whitespace = 0;
+
+    nint got = 0;
+    while (got < want) {
+        var r = p.scanner.Next();
+        if (r == scanner.EOF) {
+            p.error(unexpectedEofˢ);
+        }
+        got += utf8.RuneLen(r);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct parseTypes_typeOffset /*dyn*/ {
     internal nint offset;
@@ -1204,90 +1199,80 @@ internal partial struct parseTypes_typeOffset /*dyn*/ {
 }
 
 // Types = "types" maxp1 exportedp1 (offset length)* .
-internal static void parseTypes⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        var typeOffsetsᴷ = new stackAppend<parseTypes_typeOffset>(moves: true);
+internal static void parseTypes⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    var typeOffsetsᴷ = new stackAppend<parseTypes_typeOffset>(moves: true);
 
-        nint maxp1 = p.parseInt();
-        nint exportedp1 = p.parseInt();
-        p.typeList = new slice<types.Type>(maxp1, maxp1);
-        slice<parseTypes_typeOffset> typeOffsets = default;
+    nint maxp1 = p.parseInt();
+    nint exportedp1 = p.parseInt();
+    p.typeList = new slice<types.Type>(maxp1, maxp1);
+    slice<parseTypes_typeOffset> typeOffsets = default;
 
-        nint total = 0;
-        for (nint i = 1; i < maxp1; i++) {
-            nint len = p.parseInt();
-            typeOffsets = append(typeOffsetsᴷ, typeOffsets, new parseTypes_typeOffset(total, len));
-            total += len;
-        }
-
-        defer([GoFunc("(*parser).parseTypes.func1")] (uint64 w) => {
-            Ꮡp.Value.scanner.Whitespace = w;
-        }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
-        p.scanner.Whitespace = 0;
-
-        // We should now have p.tok pointing to the final newline.
-        // The next runes from the scanner should be the type data.
-
-        ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
-        while (sb.Len() < total) {
-            var r = p.scanner.Next();
-            if (r == scanner.EOF) {
-                p.error(unexpectedEofˢ);
-            }
-            Ꮡsb.WriteRune(r);
-        }
-        @string allTypeData = sb.String();
-
-        p.typeData = [""]; // type 0, unused
-        typeOffsets = builtin.move2heap(typeOffsetsᴷ, typeOffsets);
-        foreach (var (_, to) in range(typeOffsets)) {
-            p.typeData = append(p.typeData, allTypeData.slice(to.offset, to.offset + to.length));
-        }
-
-        for (nint i = 1; i < exportedp1; i++) {
-            Ꮡp.parseSavedType(pkg, i, default);
-        }
+    nint total = 0;
+    for (nint i = 1; i < maxp1; i++) {
+        nint len = p.parseInt();
+        typeOffsets = append(typeOffsetsᴷ, typeOffsets, new parseTypes_typeOffset(total, len));
+        total += len;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer([GoFunc("(*parser).parseTypes.func1")] (uint64 w) => {
+        Ꮡp.Value.scanner.Whitespace = w;
+    }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
+    p.scanner.Whitespace = 0;
+
+    // We should now have p.tok pointing to the final newline.
+    // The next runes from the scanner should be the type data.
+
+    ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
+    while (sb.Len() < total) {
+        var r = p.scanner.Next();
+        if (r == scanner.EOF) {
+            p.error(unexpectedEofˢ);
+        }
+        Ꮡsb.WriteRune(r);
+    }
+    @string allTypeData = sb.String();
+
+    p.typeData = [""]; // type 0, unused
+    typeOffsets = builtin.move2heap(typeOffsetsᴷ, typeOffsets);
+    foreach (var (_, to) in range(typeOffsets)) {
+        p.typeData = append(p.typeData, allTypeData.slice(to.offset, to.offset + to.length));
+    }
+
+    for (nint i = 1; i < exportedp1; i++) {
+        Ꮡp.parseSavedType(pkg, i, default);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // parseSavedType parses one saved type definition.
-internal static void parseSavedType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, nint i, slice<any> nlist) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void parseSavedType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, nint i, slice<any> nlist) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer([GoFunc("(*parser).parseSavedType.func1")] (ж<scanner.Scanner> s, rune tok, @string lit) => {
-            Ꮡp.Value.scanner = s;
-            Ꮡp.Value.tok = tok;
-            Ꮡp.Value.lit = lit;
-        }, Ꮡp.Value.scanner, Ꮡp.Value.tok, Ꮡp.Value.lit, ref ᒐ);
+    defer([GoFunc("(*parser).parseSavedType.func1")] (ж<scanner.Scanner> s, rune tok, @string lit) => {
+        Ꮡp.Value.scanner = s;
+        Ꮡp.Value.tok = tok;
+        Ꮡp.Value.lit = lit;
+    }, Ꮡp.Value.scanner, Ꮡp.Value.tok, Ꮡp.Value.lit, ref ᒐ);
 
-        p.scanner = @new<scanner.Scanner>();
-        var evalᴛ1 = strings.NewReader(p.typeData[i]);
-        Ꮡp.initScanner(p.scanner.Filename, new strings_ReaderжReader(evalᴛ1));
-        p.expectKeyword(typeˢ);
-        nint id = p.parseInt();
-        if (id != i) {
-            p.errorf("type ID mismatch: got %d, want %d", id, i);
-        }
-        if (AreEqual(p.typeList[i], reserved)) {
-            p.errorf("internal error: %d already reserved in parseSavedType", i);
-        }
-        if (p.typeList[i] == nil) {
-            p.reserve(i);
-            Ꮡp.parseTypeSpec(pkg, append(nlist, (any)(i)));
-        }
-        if (p.typeList[i] == nil || AreEqual(p.typeList[i], reserved)) {
-            p.errorf("internal error: parseSavedType(%d,%v) reserved/nil", i, nlist);
-        }
+    p.scanner = @new<scanner.Scanner>();
+    var evalᴛ1 = strings.NewReader(p.typeData[i]);
+    Ꮡp.initScanner(p.scanner.Filename, new strings_ReaderжReader(evalᴛ1));
+    p.expectKeyword(typeˢ);
+    nint id = p.parseInt();
+    if (id != i) {
+        p.errorf("type ID mismatch: got %d, want %d", id, i);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (AreEqual(p.typeList[i], reserved)) {
+        p.errorf("internal error: %d already reserved in parseSavedType", i);
+    }
+    if (p.typeList[i] == nil) {
+        p.reserve(i);
+        Ꮡp.parseTypeSpec(pkg, append(nlist, (any)(i)));
+    }
+    if (p.typeList[i] == nil || AreEqual(p.typeList[i], reserved)) {
+        p.errorf("internal error: parseSavedType(%d,%v) reserved/nil", i, nlist);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // PackageInit = unquotedString unquotedString int .
 internal static PackageInit parsePackageInit⁔(/*this*/ ref parser p) {
@@ -1312,70 +1297,65 @@ internal static void maybeCreatePackage⁔(/*this*/ ref parser p) {
 //	"priority" int ";" |
 //	"init" { PackageInit } ";" |
 //	"checksum" unquotedString ";" .
-internal static void parseInitDataDirective⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void parseInitDataDirective⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.tok != scanner.Ident) {
-            // unexpected token kind; panic
-            p.expect(scanner.Ident);
-        }
-
-        var exprᴛ1 = p.lit;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "v1"u8 || exprᴛ1 == "v2"u8 || exprᴛ1 == "v3"u8: {
-            p.version = p.lit;
-            p.next();
-            p.expect(';');
-            p.expect('\n');
-            break;
-        }
-        case {} when exprᴛ1 == "priority"u8: {
-            p.next();
-            var evalᴛ1 = p.parseInt();
-            p.initdata.Priority = evalᴛ1;
-            p.expectEOL();
-            break;
-        }
-        case {} when exprᴛ1 == "init"u8: {
-            p.next();
-            while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
-                var evalᴛ2 = p.parsePackageInit();
-                p.initdata.Inits = append(p.initdata.Inits, evalᴛ2);
-            }
-            p.expectEOL();
-            break;
-        }
-        case {} when exprᴛ1 == "init_graph"u8: {
-            p.next();
-            // The graph data is thrown away for now.
-            while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
-                p.parseInt64();
-                p.parseInt64();
-            }
-            p.expectEOL();
-            break;
-        }
-        case {} when exprᴛ1 == "checksum"u8: {
-            // Don't let the scanner try to parse the checksum as a number.
-            defer([GoFunc("(*parser).parseInitDataDirective.func1")] (nuint mode) => {
-                Ꮡp.Value.scanner.Mode = mode;
-            }, Ꮡp.Value.scanner.Mode, ref ᒐ);
-            p.scanner.Mode &= unchecked((nuint)~(nuint)((nuint)((nuint)scanner.ScanInts | (nuint)scanner.ScanFloats)));
-            p.next();
-            p.parseUnquotedString();
-            p.expectEOL();
-            break;
-        }
-        default: {
-            p.errorf("unexpected identifier: %q", p.lit);
-            break;
-        }}
+    if (p.tok != scanner.Ident) {
+        // unexpected token kind; panic
+        p.expect(scanner.Ident);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var exprᴛ1 = p.lit;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "v1"u8 || exprᴛ1 == "v2"u8 || exprᴛ1 == "v3"u8: {
+        p.version = p.lit;
+        p.next();
+        p.expect(';');
+        p.expect('\n');
+        break;
+    }
+    case {} when exprᴛ1 == "priority"u8: {
+        p.next();
+        var evalᴛ1 = p.parseInt();
+        p.initdata.Priority = evalᴛ1;
+        p.expectEOL();
+        break;
+    }
+    case {} when exprᴛ1 == "init"u8: {
+        p.next();
+        while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
+            var evalᴛ2 = p.parsePackageInit();
+            p.initdata.Inits = append(p.initdata.Inits, evalᴛ2);
+        }
+        p.expectEOL();
+        break;
+    }
+    case {} when exprᴛ1 == "init_graph"u8: {
+        p.next();
+        // The graph data is thrown away for now.
+        while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
+            p.parseInt64();
+            p.parseInt64();
+        }
+        p.expectEOL();
+        break;
+    }
+    case {} when exprᴛ1 == "checksum"u8: {
+        // Don't let the scanner try to parse the checksum as a number.
+        defer([GoFunc("(*parser).parseInitDataDirective.func1")] (nuint mode) => {
+            Ꮡp.Value.scanner.Mode = mode;
+        }, Ꮡp.Value.scanner.Mode, ref ᒐ);
+        p.scanner.Mode &= unchecked((nuint)~(nuint)((nuint)((nuint)scanner.ScanInts | (nuint)scanner.ScanFloats)));
+        p.next();
+        p.parseUnquotedString();
+        p.expectEOL();
+        break;
+    }
+    default: {
+        p.errorf("unexpected identifier: %q", p.lit);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Directive = InitDataDirective |
 //

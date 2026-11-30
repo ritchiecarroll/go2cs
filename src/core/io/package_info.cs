@@ -98,7 +98,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("io/io.go", "io.cs", "ABo6pqYACBK4ygCLAooEsoKUAAIWAAsCgpSCgoKUgoKClAACFPIAAhIACQKCgpSUlAACHgAMAgACFPKClKr2gqaClIKCgoKUppSCgoKCgoKCpoKCgpSCgqaCgpSmrKAAChaygpSClIKCqqKCgoK4lAAMGrKClIKUgoKmgpSClKS0tKSClIKmsoKUgoKCgoKUlKiAnMIACRiiprKCgqaCgqaCpoKUpLSkgpSCAAIQ0gAHELKCgoKmyuyUgqaCppSCyLKCgoKCgoKCgpQABBLCgpTu3JSCrgAIBsqChJKCgoKCgpSCuIKCgpSCppSCgoI=")]
 [assembly: GoPositionMap("io/multi.go", "multi.cs", "AA0Sgu6ylIKCgqaCpoKUgpSUpqaCprKCgoKUlIKCgpSUgqac4oKC7rKCgoKUgoKmppSygoKClIKUlIKUgoKmAAISAAgCgoKClKY=")]
-[assembly: GoPositionMap("io/pipe.go", "pipe.cs", "ABIq0oKCgpSiktKCgugADByipNi0goKkyIKClIKAkqbipKSCtoK0goK0puaCgpSCgJKokoKClKiSgoKUAAcW0qqiAAIQ0gAHFtKqogACEuIAAiQADwLq", "72-72:1;103-103:1")]
+[assembly: GoPositionMap("io/pipe.go", "pipe.cs", "ABIqooKCgpSCgqKCgrgADByipNi0goKkyIKClIKAkqaipKSCtoK0goK0pqaCgpSCgJKokoKClKiSgoKUAAcW0qqiAAIQ0gAHFtKqogACEuIAAiQADwLq", "72-72:1;103-103:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

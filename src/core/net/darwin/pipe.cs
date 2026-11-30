@@ -27,66 +27,54 @@ internal static pipeDeadline makePipeDeadline() {
 // t value in the future.
 //
 // A zero value for t prevents timeout.
-internal static void set⁔(/*this*/ ж<pipeDeadline> Ꮡd, time.Time t) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static void set⁔(/*this*/ ж<pipeDeadline> Ꮡd, time.Time t) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        d.mu.Lock();
-        ᒐd1 = true;
+    d.mu.Lock();
+    /* defer d.mu.Unlock() */ ᒐd1 = true;
 
-        if (d.timer != nil && !d.timer.Stop()) {
-            ᐸꟷ(d.cancel); // Wait for the timer callback to finish and close cancel
+    if (d.timer != nil && !d.timer.Stop()) {
+        ᐸꟷ(d.cancel); // Wait for the timer callback to finish and close cancel
+    }
+    d.timer = default;
+
+    // Time is zero, then there is no deadline.
+    var closed = isClosedChan(d.cancel.AsRecvOnly());
+    if (t.IsZero()) {
+        if (closed) {
+            d.cancel = new channel<EmptyStruct>(0);
         }
-        d.timer = default;
+        return;
+    }
 
-        // Time is zero, then there is no deadline.
-        var closed = isClosedChan(d.cancel.AsRecvOnly());
-        if (t.IsZero()) {
+    // Time in the future, setup a timer to cancel in the future.
+    {
+        var dur = time.Until(t); if (dur > 0) {
             if (closed) {
                 d.cancel = new channel<EmptyStruct>(0);
             }
+            var evalᴛ1 = time.AfterFunc(dur, [GoFunc("(*pipeDeadline).set.func1")] () => {
+                close(Ꮡd.Value.cancel);
+            });
+            d.timer = evalᴛ1;
             return;
         }
-
-        // Time in the future, setup a timer to cancel in the future.
-        {
-            var dur = time.Until(t); if (dur > 0) {
-                if (closed) {
-                    d.cancel = new channel<EmptyStruct>(0);
-                }
-                var evalᴛ1 = time.AfterFunc(dur, [GoFunc("(*pipeDeadline).set.func1")] () => {
-                    close(Ꮡd.Value.cancel);
-                });
-                d.timer = evalᴛ1;
-                return;
-            }
-        }
-
-        // Time in the past, so close immediately.
-        if (!closed) {
-            close(d.cancel);
-        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    // Time in the past, so close immediately.
+    if (!closed) {
+        close(d.cancel);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // wait returns a channel that is closed when the deadline is exceeded.
-internal static channel<EmptyStruct> wait⁔(/*this*/ ж<pipeDeadline> Ꮡd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static channel<EmptyStruct> wait⁔(/*this*/ ж<pipeDeadline> Ꮡd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        d.mu.Lock();
-        ᒐd1 = true;
-        return d.cancel;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    d.mu.Lock();
+    /* defer d.mu.Unlock() */ ᒐd1 = true;
+    return d.cancel;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static bool isClosedChan(/*<-*/channel<EmptyStruct> c) {
     var cᴛ1 = c;
@@ -211,54 +199,46 @@ internal static (nint, error) Write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
     return (n, err);
 }
 
-internal static (nint n, error err) write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (nint n, error err) write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        switch (ᐧ) {
-        case {} when isClosedChan(p.localDone.AsRecvOnly()): {
-            (n, err) = (0, Δio.ErrClosedPipe); goto ᒐdone;
-        }
-        case {} when isClosedChan(p.remoteDone): {
-            (n, err) = (0, Δio.ErrClosedPipe); goto ᒐdone;
-        }
-        case {} when isClosedChan(Ꮡp.ᏑwriteDeadline.wait().AsRecvOnly()): {
-            (n, err) = (0, os.ErrDeadlineExceeded); goto ᒐdone;
-        }}
-
-        p.wrMu.Lock(); // Ensure entirety of b is written together
-        defer(Ꮡp.ᏑwrMu.Unlock, ref ᒐ);
-        for (var once = true; once || len(b) > 0; once = false) {
-            var selᴛ24 = p.wrTx.ᐸꟷ(b, ꓸꓸꓸ);
-            var selᴛ25 = p.localDone;
-            var selᴛ26 = p.remoteDone;
-            var selᴛ27 = Ꮡp.ᏑwriteDeadline.wait();
-            switch (select(selᴛ24, ᐸꟷ(selᴛ25, ꓸꓸꓸ), ᐸꟷ(selᴛ26, ꓸꓸꓸ), ᐸꟷ(selᴛ27, ꓸꓸꓸ))) {
-            case 0: {
-                nint nw = ᐸꟷ(p.wrRx);
-                b = b.slice(nw);
-                n += nw;
-                break;
-            }
-            case 1 when selᴛ25.ꟷᐳ(out _): {
-                (n, err) = (n, Δio.ErrClosedPipe); goto ᒐdone;
-            }
-            case 2 when selᴛ26.ꟷᐳ(out _): {
-                (n, err) = (n, Δio.ErrClosedPipe); goto ᒐdone;
-            }
-            case 3 when selᴛ27.ꟷᐳ(out _): {
-                (n, err) = (n, os.ErrDeadlineExceeded); goto ᒐdone;
-            }}
-        }
-        (n, err) = (n, default);
+    switch (ᐧ) {
+    case {} when isClosedChan(p.localDone.AsRecvOnly()): {
+        (n, err) = (0, Δio.ErrClosedPipe); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    case {} when isClosedChan(p.remoteDone): {
+        (n, err) = (0, Δio.ErrClosedPipe); goto ᒐdone;
+    }
+    case {} when isClosedChan(Ꮡp.ᏑwriteDeadline.wait().AsRecvOnly()): {
+        (n, err) = (0, os.ErrDeadlineExceeded); goto ᒐdone;
+    }}
+
+    p.wrMu.Lock(); // Ensure entirety of b is written together
+    defer(Ꮡp.ᏑwrMu.Unlock, ref ᒐ);
+    for (var once = true; once || len(b) > 0; once = false) {
+        var selᴛ24 = p.wrTx.ᐸꟷ(b, ꓸꓸꓸ);
+        var selᴛ25 = p.localDone;
+        var selᴛ26 = p.remoteDone;
+        var selᴛ27 = Ꮡp.ᏑwriteDeadline.wait();
+        switch (select(selᴛ24, ᐸꟷ(selᴛ25, ꓸꓸꓸ), ᐸꟷ(selᴛ26, ꓸꓸꓸ), ᐸꟷ(selᴛ27, ꓸꓸꓸ))) {
+        case 0: {
+            nint nw = ᐸꟷ(p.wrRx);
+            b = b.slice(nw);
+            n += nw;
+            break;
+        }
+        case 1 when selᴛ25.ꟷᐳ(out _): {
+            (n, err) = (n, Δio.ErrClosedPipe); goto ᒐdone;
+        }
+        case 2 when selᴛ26.ꟷᐳ(out _): {
+            (n, err) = (n, Δio.ErrClosedPipe); goto ᒐdone;
+        }
+        case 3 when selᴛ27.ꟷᐳ(out _): {
+            (n, err) = (n, os.ErrDeadlineExceeded); goto ᒐdone;
+        }}
+    }
+    (n, err) = (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 internal static error SetDeadline⁔(/*this*/ ж<pipe> Ꮡp, time.Time t) {
     ref var p = ref Ꮡp.DerefOrNull();

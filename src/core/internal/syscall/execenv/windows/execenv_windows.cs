@@ -19,39 +19,31 @@ partial class execenv_package {
 // the environment variables will be sourced from
 // the defaults for that user token, otherwise they
 // will be sourced from syscall.Environ().
-public static (slice<@string> env, error err) Default(ж<syscall.SysProcAttr> Ꮡsys) {
-    slice<@string> env = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sys = ref Ꮡsys.DerefOrNull();
+public static (slice<@string> env, error err) Default(ж<syscall.SysProcAttr> Ꮡsys) { slice<@string> env = default; error err = default; GoFrame ᒐ = default; try {
+    ref var sys = ref Ꮡsys.DerefOrNull();
 
-        if (Ꮡsys == nil || sys.Token == 0) {
-            (env, err) = (syscall.Environ(), default); goto ᒐdone;
-        }
-        ref var blockp = ref heap<ж<uint16>>(out var Ꮡblockp);
-        err = Δwindows.CreateEnvironmentBlock(Ꮡblockp, sys.Token, false);
-        if (err != nil) {
-            (env, err) = (default, err); goto ᒐdone;
-        }
-        defer(Δwindows.DestroyEnvironmentBlock, blockp, ref ᒐ);
-
-        uintptr size = /* unsafe.Sizeof(*blockp) */ 2;
-        while (blockp.Value != 0) { // environment block ends with empty string
-            // find NUL terminator
-            @unsafe.Pointer end = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(blockp), size);
-            while (~@unsafe.Pointer.To<uint16>(end) != 0) {
-                end = @unsafe.Add(end, size);
-            }
-
-            var entry = @unsafe.Slice(blockp, ((uintptr)end - (uintptr)blockp) / 2);
-            env = append(env, syscall.UTF16ToString(entry));
-            blockp = @unsafe.Pointer.To<uint16>(@unsafe.Add(end, size));
-        }
+    if (Ꮡsys == nil || sys.Token == 0) {
+        (env, err) = (syscall.Environ(), default); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (env, err);
-}
+    ref var blockp = ref heap<ж<uint16>>(out var Ꮡblockp);
+    err = Δwindows.CreateEnvironmentBlock(Ꮡblockp, sys.Token, false);
+    if (err != nil) {
+        (env, err) = (default, err); goto ᒐdone;
+    }
+    defer(Δwindows.DestroyEnvironmentBlock, blockp, ref ᒐ);
+
+    uintptr size = /* unsafe.Sizeof(*blockp) */ 2;
+    while (blockp.Value != 0) { // environment block ends with empty string
+        // find NUL terminator
+        @unsafe.Pointer end = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(blockp), size);
+        while (~@unsafe.Pointer.To<uint16>(end) != 0) {
+            end = @unsafe.Add(end, size);
+        }
+
+        var entry = @unsafe.Slice(blockp, ((uintptr)end - (uintptr)blockp) / 2);
+        env = append(env, syscall.UTF16ToString(entry));
+        blockp = @unsafe.Pointer.To<uint16>(@unsafe.Add(end, size));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (env, err); }
 
 } // end execenv_package

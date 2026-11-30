@@ -70,9 +70,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/internal/gcimporter/gcimporter.go", "gcimporter.cs", "ABUs8oKCpoKUpoKUgoKUlIKCgoKUuIK4koKUgpSmlKSCgoKClJSChA==", "62-67:1", "", "", "79:21", "70:50,71:17")]
+[assembly: GoPositionMap("go/internal/gcimporter/gcimporter.go", "gcimporter.cs", "ABUssoKCpoKUpoKUgoKUlIKCgoKUuIK4koKUgpSmlKSCgoKClJSChA==", "62-67:1", "", "", "75:17", "66:46,67:13")]
 [assembly: GoPositionMap("go/internal/gcimporter/support.go", "support.cs", "ABAggoK4ogAPIO6CgoKmgpSCuKaCgoKCpoIAFyySgoKUgoKClA==", "64-69:1")]
-[assembly: GoPositionMap("go/internal/gcimporter/ureader.go", "ureader.cs", "ACVUkqriABQelIKCgqamgoKUkqaUgqaCqJKCgqaGlIIAGzqC3ILcgqqygoK4goKCpqK2ooKmgoLulKaCgqa0lIKCqrKCtsaCpoKCpqKClLSkpoKmlIKUqrK2goKClKaygoKCgpSmgqaCgoKUgoKmgqaCpqKkgra2goKCgpSmtoKkgqSkpKSkpKS4goKCgoKCgoKUgoKClKamgoKClKaigoKUgoKCgqaCpoKCAAkUlKaClIKClKaClIKCpqaClIKClIKCqrKUgqaClIKCpqakgoKCgpSClIKmgoK4gqaClIKUkqaUtoKCgpSCtoKCgraCgoK2lIKClJTKgoKCgpSCgqaCgqaCgqaUgsiCgsimpJSCgoKmgoK2goKCkoK4uKai7oIABxCCgoKUgraCggAPHoKigrimgoKClIKUgqaCgpSCgq7CgpTotqSCgoKUgg==", "100-102:1;483-485:1;638-642:1", "", "50=NumElems/1/3/11,NumElems/2/3/12,NumElems/3/3/13;141=NewDecoder/1/1/1;148=TempDecoder/1/1/1")]
+[assembly: GoPositionMap("go/internal/gcimporter/ureader.go", "ureader.cs", "ACVUkqrCABQelIKCgqamgoKUkqaUgqaCqJKCgqaGlIIAGDqC3ILcgqqygoK4goKCpqK2ooKmgoLulKaCgqa0lIKCqrKCtsaCpoKCpqKClLSkpoKmlIKUqrK2goKClKaygoKCgpSmgqaCgoKUgoKmgqaCpqKkgra2goKCgpSmtoKkgqSkpKSkpKS4goKCgoKCgoKUgoKClKamgoKClKaigoKUgoKCgqaCpoKCAAkUlKaClIKClKaClIKCpqaClIKClIKCqrKUgqaClIKCpqakgoKCgpSClIKmgoK4gqaClIKUkqaUtoKCgpSCtoKCgraCgoK2lIKClJTKgoKCgpSCgqaCgqaCgqaUgsiCgsimpJSCgoKmgoK2goKCkoK4uKai7oIABxCCgoKUgraCggAPHoKigrimgoKClIKUgqaCgpSCgq7CgpTotqSCgoKUgg==", "100-102:1;483-485:1;638-642:1", "", "48=NumElems/1/3/11,NumElems/2/3/12,NumElems/3/3/13;136=NewDecoder/1/1/1;143=TempDecoder/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.go.@internal;

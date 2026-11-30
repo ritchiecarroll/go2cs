@@ -302,32 +302,26 @@ partial struct LazyDLL {
 
 // Load loads DLL file d.Name into memory. It returns an error if fails.
 // Load will not try to load DLL, if it is already loaded into memory.
-internal static error Load⁔(/*this*/ ж<LazyDLL> Ꮡd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static error Load⁔(/*this*/ ж<LazyDLL> Ꮡd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        // Non-racy version of:
-        // if d.dll == nil {
-        if (atomic.LoadPointer(Ꮡd.of(LazyDLL.Ꮡdll)) == nil) {
-            d.mu.Lock();
-            ᒐd1 = true;
-            if (d.dll == nil) {
-                var (dll, e) = LoadDLL(d.Name);
-                if (e != nil) {
-                    return e;
-                }
-                // Non-racy version of:
-                // d.dll = dll
-                atomic.StorePointer(Ꮡd.of(LazyDLL.Ꮡdll), dll);
+    // Non-racy version of:
+    // if d.dll == nil {
+    if (atomic.LoadPointer(Ꮡd.of(LazyDLL.Ꮡdll)) == nil) {
+        d.mu.Lock();
+        /* defer d.mu.Unlock() */ ᒐd1 = true;
+        if (d.dll == nil) {
+            var (dll, e) = LoadDLL(d.Name);
+            if (e != nil) {
+                return e;
             }
+            // Non-racy version of:
+            // d.dll = dll
+            atomic.StorePointer(Ꮡd.of(LazyDLL.Ꮡdll), dll);
         }
-        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // mustLoad is like Load but panics if search fails.
 internal static void mustLoad⁔(/*this*/ ж<LazyDLL> Ꮡd) {
@@ -367,36 +361,30 @@ partial struct LazyProc {
 // Find searches [DLL] for procedure named p.Name. It returns
 // an error if search fails. Find will not search procedure,
 // if it is already found and loaded into memory.
-internal static error Find⁔(/*this*/ ж<LazyProc> Ꮡp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static error Find⁔(/*this*/ ж<LazyProc> Ꮡp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        // Non-racy version of:
-        // if p.proc == nil {
-        if (atomic.LoadPointer(Ꮡp.of(LazyProc.Ꮡproc)) == nil) {
-            p.mu.Lock();
-            ᒐd1 = true;
-            if (p.proc == nil) {
-                var e = p.l.Load();
-                if (e != nil) {
-                    return e;
-                }
-                (var proc, e) = (~p.l).dll.FindProc(p.Name);
-                if (e != nil) {
-                    return e;
-                }
-                // Non-racy version of:
-                // p.proc = proc
-                atomic.StorePointer(Ꮡp.of(LazyProc.Ꮡproc), proc);
+    // Non-racy version of:
+    // if p.proc == nil {
+    if (atomic.LoadPointer(Ꮡp.of(LazyProc.Ꮡproc)) == nil) {
+        p.mu.Lock();
+        /* defer p.mu.Unlock() */ ᒐd1 = true;
+        if (p.proc == nil) {
+            var e = p.l.Load();
+            if (e != nil) {
+                return e;
             }
+            (var proc, e) = (~p.l).dll.FindProc(p.Name);
+            if (e != nil) {
+                return e;
+            }
+            // Non-racy version of:
+            // p.proc = proc
+            atomic.StorePointer(Ꮡp.of(LazyProc.Ꮡproc), proc);
         }
-        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // mustFind is like Find but panics if search fails.
 internal static void mustFind⁔(/*this*/ ж<LazyProc> Ꮡp) {
