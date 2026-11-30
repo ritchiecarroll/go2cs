@@ -351,7 +351,7 @@ func viaParam(n *node) { // Val has a value receiver
 	defer use("defer param", n.Val)
 	n.kind = 77 // neither call sees this write
 ```
-<!-- source: src/tests/Behavioral/DeferGoMethodValueArgs/main.cs.target:47-50 -->
+<!-- source: src/tests/Behavioral/DeferGoMethodValueArgs/main.cs.target:46-49 -->
 ```csharp
         var recvʗ1 = n;
         goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
