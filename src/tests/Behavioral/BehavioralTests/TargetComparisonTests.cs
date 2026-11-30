@@ -1939,6 +1939,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedUnhashableKey() => CheckTarget("NestedUnhashableKey");
+
+    [TestMethod]
     public void CheckNestedVarShadow() => CheckTarget("NestedVarShadow");
 
     [TestMethod]
