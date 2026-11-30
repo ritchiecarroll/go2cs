@@ -511,6 +511,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
 
     [TestMethod]
+    public void CheckDeferGoMethodValueArgs() => CheckTarget("DeferGoMethodValueArgs");
+
+    [TestMethod]
     public void CheckDeferGoPointerValueReceiver() => CheckTarget("DeferGoPointerValueReceiver");
 
     [TestMethod]
