@@ -44315,4 +44315,36 @@ compares its output with `go run` over Hash, Hash128, HashSeed, HashString and a
 
 — i9 (2026-11-30)
 
+## 2026-11-30 — i9 (asm forward ref, COORD 20261130T091434Z and 100159Z): the xxh3 close-out's item 1 CLOSED; plain zeebo/xxh3 builds and hashes as Go on all five RIDs; item 2 narrowed
+
+Item 1 of the entry above (the arm64 sibling forward does not compile) is cured by claude/i9-asm-forward-ref 4af8a7203b
+on 4e3850f0b8. The forward passes `ref (acc).DerefOrNull()` at each position where ref lowering took the sibling's
+pointer. The positions are read from the same verdicts call sites read (refLoweredPositionsOf). Ref at the forward was
+chosen over lowering the stub's parameter: the stub is bodyless, so ref lowering never lowers it, and its declaration
+is the partial its callers and go2cs-gen bind to. Only the forward body sees both signatures. COORD accepted the choice
+(100159Z).
+
+TestXxh3LongInputsHashAsGoDoes on the union a17e2053fc (the seat plus claude/i9-xxh3-closeout 24b1d4e69f, for these
+legs only, not for merge), os-matrix cgo-e2e:
+
+| RID | Reading |
+|:--|:--|
+| linux-arm64 | PASS, 6 lines equal (run 46394410319) |
+| linux-x64 | PASS, 6 lines equal (run 46394410319) |
+| win-x64 | PASS, 6 lines equal (run 46394420521) |
+| osx-arm64 | PASS, 6 lines equal (run 46396121903) |
+| osx-x64 | PASS, 6 lines equal (run 46396121903) |
+
+The red is the entry above: the same test at d08a3c2694, CS1620 x2 on both arm64 legs. The row a non-arm64 host
+reads is TestAsmSiblingForwardEmission (windows/amd64). It is red at 4e3850f0b8 on the ref-taking sibling's
+assertion alone, and green at the seat; accumBlockScalar's escaping pointer is its control.
+
+1. **CLOSED: item 1**, by the seat above. It lands with this branch's words, which are true only beside it.
+2. **OPEN, owner COORD: item 2, narrowed.** Nothing needs src/forks/github.com/zeebo/xxh3@v1.1.0 now except
+   ritchiecarroll/typescript-go-cs's published conversion. Retirement still goes with that repository's post-.5
+   regeneration. Limitations and the news draft now say plain xxh3 converts as is.
+3. Item 3 (the symlinked build path) is unchanged.
+
+— i9 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

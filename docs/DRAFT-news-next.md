@@ -351,6 +351,18 @@ and match Go's test results. C# written by hand against converted code may need 
      zeebo/xxh3's arm64 NEON stubs to accumScalar and accumBlockScalar and widens GO2CS2011): its commit message says
      the rows are inert today, because plain xxh3 v1.1.0 stops earlier at its unsafe header views and the fork the
      1.26.11.1 notes describe has no NEON stubs, so no user sees a change yet. -->
+- **[QUEUED claude/i9-asm-forward-ref and claude/i9-xxh3-closeout (tips in their READY posts)]**
+  **Converting a module: github.com/zeebo/xxh3 converts as is.** Plain xxh3 v1.1.0 now converts with
+  `go2cs -recurse`, with no `replace`, and computes the same hashes as Go on windows/amd64, linux/amd64,
+  linux/arm64 and macOS on Intel and Apple silicon. Its `unsafe` views of a string's or a slice's bytes convert, and
+  on arm64 its NEON assembly is forwarded to the package's own Go functions. The `replace` that the 1.26.11.1 notes
+  describe still works but is no longer needed. See [Limitations](Limitations.md#unsafe-header-views).
+  <!-- 2026-11-30 (i9). The header views: train 10's C45 (3063d7e7cc). The arm64 forward: the sibling rows of train 2
+       (ac764e5c5d), which compile only with claude/i9-asm-forward-ref (4af8a7203b, ref at the forward, COORD
+       20261130T100159Z). Readings: TestXxh3LongInputsHashAsGoDoes on the union a17e2053fc (not for merge), os-matrix
+       cgo-e2e: PASS on linux-arm64 and linux-x64 (46394410319), win-x64 (46394420521), osx-arm64 and osx-x64
+       (46396121903). The 1.26.11.1 notes' replace: NEWS.md, "github.com/zeebo/xxh3 converts through a copy go2cs
+       carries". The fork stays in the repository for .5 for ritchiecarroll/typescript-go-cs (COORD 084023Z). -->
 - **[LANDED b72a8a405c, 61b23a9888, 2506d6d48f]** **Faster reslicing, smaller Native AOT builds, faster start-up.**
   Reslicing inlines again: a string-building benchmark that ran about twice as slow on 1.26.11.1 as on 1.26.10.2
   under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). golib's pointer boxes keep their
