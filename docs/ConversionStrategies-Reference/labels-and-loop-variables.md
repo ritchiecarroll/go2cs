@@ -265,6 +265,95 @@ the defer, 3-clause and range closure capture, and deferred plain arguments -- w
 must not move.)
 <!-- census at landing: zero moved files across 307 projects; not re-measured by a guard. -->
 
+## A loop in a file before Go 1.22 has one variable per loop
+
+Before Go 1.22 a `for` or `range` statement declares one variable for the whole loop, so a closure, a stored
+address or a deferred closure sees the value the loop left in it. The rule follows the language version of the
+loop's own FILE: the module's `go` line, raised or lowered by a `//go:build go1.N` line in that file, as go/types
+records it in `Info.FileVersions`. A module with no `go` line is go1.16, the go command's default. A standard
+library file records no version and keeps per-iteration variables, as does a file loaded outside any module.
+
+A three-clause loop keeps the plain C# `for`, whose clause variable is already shared, and none of the
+[per-iteration carrier machinery](#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics). A boxed
+clause variable takes the box declared once before the loop (the same form as the clause-func-literal fallback):
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:24-30 -->
+```go
+func threeClauseAddress() {
+	var ps []*int
+	for i := 0; i < 3; i++ {
+		ps = append(ps, &i)
+	}
+	fmt.Println("three-clause address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:20-27 -->
+```csharp
+internal static void threeClauseAddress() {
+    slice<ж<nint>> ps = default;
+    ref var i = ref heap<nint>(out var Ꮡi);
+    for (i = 0; i < 3; i++) {
+        ps = append(ps, Ꮡi);
+    }
+    fmt.Println("three-clause address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
+}
+```
+
+Go prints `three-clause address: 3 3 3 true`, and so does the C#.
+
+A C# `foreach` declares its variables per iteration, so a range loop whose variable outlives an iteration (a body
+func literal captures it, a `defer` or `go` callee is synthesized over it, or its address is taken) declares its
+variables once, before the loop, and is emitted as the assigning form `for k, v = range x` (the
+[temp-and-copy machinery](#reassigned-or-ref-bound-range-variable) a reassigned range variable uses). A block around
+the declarations and the loop keeps the names scoped to the loop, as Go scopes them, so a sibling loop may reuse a
+name:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:100-106 -->
+```go
+func rangeSliceAddress() {
+	var ps []*int
+	for _, v := range []int{7, 8, 9} {
+		ps = append(ps, &v)
+	}
+	fmt.Println("range slice address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:114-125 -->
+```csharp
+internal static void rangeSliceAddress() {
+    slice<ж<nint>> ps = default;
+    {
+        ref var v = ref heap(new nint(), out var Ꮡv);
+        foreach (var (_, vᴛ1) in range(slice<nint>([7, 8, 9]))) {
+            v = vᴛ1;
+
+            ps = append(ps, Ꮡv);
+        }
+    }
+    fmt.Println("range slice address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
+}
+```
+
+Go prints `range slice address: 9 9 9 true`, and so does the C#. Every non-blank variable of such a loop is
+declared before it, because the assigning form assigns both. A range loop whose variables are neither captured nor
+boxed emits as before: nothing can observe the difference. Range over an integer or a function needs go1.22 or
+later, so it never takes this form.
+
+The same assigning form serves `for x = range ch` and `for i = range n` over a channel or an integer, which iterate
+a temp and copy it in; a `foreach` declaring the variable's own name would redeclare it.
+
+Guarded by: `LoopVarPreGo122` (a `go 1.21` module: three-clause closure, address, body write and labeled
+`continue`; deferred closures beside deferred arguments; a goroutine reading after the loop; range over a slice,
+an array, a string, a map and a channel, captured and address-taken; a range body write; same-name sibling loops;
+and a file raised to go1.22 by its build line, which keeps per-iteration variables and carries the assigning
+channel and integer ranges), and `LoopVarNoGoLine` (a module with no `go` line).
+<!-- 2026-11-30 (P4, found in the pre-freeze M:N hunt, item 1; fixed in .5 per the owner's ruling that a silent
+     wrong in ordinary Go code is fixed rather than disclosed). Red at 4e3850f0b8, built and run: LoopVarNoGoLine
+     printed the go1.22 answer on all 5 lines; LoopVarPreGo122 failed CS0136 x2 on the go1.22 file's channel and
+     integer assigning ranges (`foreach (var x in ch)` beside the declared x), and without those two loops printed
+     the go1.22 answer on 12 of its 13 lines, the go1.22 file's line agreeing. The four-target two-seeded -stdlib
+     emission moved 0 files: std files record no version, and std has no non-blank assigning scalar range. -->
+
 ## A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)
 Go 1.22's `for i := range n` (range over an integer) produces `i` of type `int`, which go2cs maps to `nint`. The converter lowers it to a `foreach` over golib's `range` helper, and — with `-var` (the default) — leaves the index as the idiomatic `var`:
 ```go

@@ -398,6 +398,12 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) []*forPerIterVar {
 		return nil
 	}
 
+	// A file before go1.22 has one variable per loop, which the C# clause variable already is
+	// (loopVarVersion.go).
+	if v.loopVarsPerLoop(forStmt.For) {
+		return nil
+	}
+
 	var perIterVars []*forPerIterVar
 
 	for _, lhs := range assignStmt.Lhs {

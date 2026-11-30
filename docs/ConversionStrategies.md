@@ -7375,6 +7375,48 @@ internal static void g3() {
 the box like Go's `*p`. A boxed `i` is always copied back, since code holding the pointer can change it
 ([Pointers](#pointers)).
 
+**A file older than Go 1.22 keeps one variable per loop.** Before Go 1.22, every loop had one shared variable,
+and a closure or a stored `&i` saw the last value. A file whose language version is older (its module's `go` line,
+or a `//go:build go1.N` line in the file) converts with that rule. A three-clause loop keeps the plain C# `for`,
+whose variable is already shared. A range loop declares its variables once, in a block around the `foreach`, and
+assigns them each iteration. In a `go 1.21` module this Go prints `range slice closure: 2c 2c 2c`, and so does the C#:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:88-98 -->
+```go
+func rangeSliceClosure() {
+	var fs []func() string
+	for i, s := range []string{"a", "b", "c"} {
+		fs = append(fs, func() string { return fmt.Sprint(i, s) })
+	}
+	var r []string
+	for _, f := range fs {
+		r = append(r, f())
+	}
+	fmt.Println("range slice closure:", strings.Join(r, " "))
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:95-111 -->
+```csharp
+internal static void rangeSliceClosure() {
+    slice<Func<@string>> fs = default;
+    {
+        nint i = default;
+        @string s = default;
+        foreach (var (iᴛ1, vᴛ1) in range(slice<@string>(["a", "b", "c"]))) {
+            i = iᴛ1;
+            s = vᴛ1;
+
+            fs = append(fs, [GoFunc("rangeSliceClosure.func1")] () => fmt.Sprint(i, s));
+        }
+    }
+    slice<@string> r = default;
+    foreach (var (_, f) in range(fs)) {
+        r = append(r, f());
+    }
+    fmt.Println("range slice closure:", strings.Join(r, " "));
+}
+```
+
 <!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call", "A jump out of a range-over-func body stores a code and is finished after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
 **Range over a function becomes a call of the iterator.** In Go, an iterator is a function that takes a
 `yield` callback and calls it once per value. A generic named Go func type such as `Seq[V]` becomes a C#

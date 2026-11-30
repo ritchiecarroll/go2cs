@@ -44276,4 +44276,23 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P4 (pre-freeze M:N hunt item 1, COORD 223055Z seat 1): a loop in a file before Go 1.22 has one variable per loop (CURED, claude/p4-loopvar-version)
+
+**Was.** The converter gave every loop Go 1.22's per-iteration variables whatever the file's language version, so a
+`go 1.21` module (or one with no `go` line) whose closure, stored `&v` or deferred closure read a loop variable
+printed `[0 1 2]` where Go prints `[3 3 3]`. Silent: it compiles and runs. Beside it, `for x = range ch` and
+`for i = range n` (any version) emitted a `foreach` that redeclared the variable: CS0136.
+
+**Fix.** `loopVarVersion.go` reads the loop's file version from `types.Info.FileVersions` (module `go` line or the
+file's `//go:build go1.N`; std records none and keeps per-iteration). Before go1.22 a three-clause loop keeps the plain
+C# `for`; a range loop whose variable outlives an iteration declares its variables once in a block around the
+`foreach` and assigns them each pass. The scalar range arms take the assigning form.
+
+**Proof.** Rows LoopVarPreGo122 and LoopVarNoGoLine, red at master 4e3850f0b8 (built and run: 5 of 5 lines wrong on
+the no-go-line row; CS0136 x2 on the other, 12 of 13 lines wrong without its two assigning ranges); both match
+`go run` at the fix. Four-target two-seeded `-stdlib` footprint: 0 files on each, as predicted.
+**Owner.** P4.
+
+— P4 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

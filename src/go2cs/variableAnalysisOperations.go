@@ -544,7 +544,9 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// name in the enclosing container. A boxed `for i := …` clause var now boxes PER
 			// ITERATION inside the body (forClausePerIterVars — Go 1.22 per-iteration
 			// semantics), so it claims nothing; only the legacy clause-func-literal fallback
-			// still hoists its box. Range vars keep the rangeBoxHoists split.
+			// and a loop in a file before go1.22, whose one variable per loop is the clause
+			// variable itself (loopVarVersion.go), still hoist its box. Range vars keep the
+			// rangeBoxHoists split.
 			hoists bool
 		}
 
@@ -562,7 +564,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 					for _, lhs := range assign.Lhs {
 						if ident, ok := lhs.(*ast.Ident); ok {
 							obj := v.info.Defs[ident]
-							hoists := v.funcLitReferences(n.Init, obj) || v.funcLitReferences(n.Cond, obj) || v.funcLitReferences(n.Post, obj)
+							hoists := v.loopVarsPerLoop(n.For) || v.funcLitReferences(n.Init, obj) || v.funcLitReferences(n.Cond, obj) || v.funcLitReferences(n.Post, obj)
 							loopVars = append(loopVars, loopVarIdent{ident, hoists})
 						}
 					}

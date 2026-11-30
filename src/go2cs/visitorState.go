@@ -657,6 +657,12 @@ type Visitor struct {
 	// so the carrier stays a plain value — a boxed variable's fresh box is emitted inside the
 	// body per iteration, never hoisted at the declaration site.
 	forPerIterVars map[types.Object]bool
+	// perLoopVarFiles caches, per source file, whether its loops declare one variable per loop
+	// (a file before go1.22, see loopVarsPerLoop). sharedVarRanges holds the `for k, v := range`
+	// loops of such a file whose variables were declared before the loop, which visitRangeStmt
+	// then assigns each iteration exactly as it does for `for k, v = range`.
+	perLoopVarFiles map[*token.File]bool
+	sharedVarRanges map[*ast.RangeStmt]bool
 	// loopCopyBackStack parallels the enclosing loop nesting during body emission. Each entry
 	// holds the per-iteration copy-back statements (`iᴛ1 = i;`) an unlabeled `continue` must
 	// emit before transferring to the post clause (nil for range loops and for loops whose
