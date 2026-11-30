@@ -1439,8 +1439,14 @@ func TestZstdThroughputReading(t *testing.T) {
 	assembly := ""
 
 	_ = filepath.WalkDir(output, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() && entry.Name() == "dkzstd.dll" && strings.Contains(filepath.ToSlash(path), "/Release/") {
-			assembly = path
+		// The runnable assembly sits beside its runtimeconfig under bin/; obj/ holds reference copies (refint/, ref/).
+		slashed := filepath.ToSlash(path)
+
+		if err == nil && !entry.IsDir() && entry.Name() == "dkzstd.dll" && strings.Contains(slashed, "/Release/") &&
+			strings.Contains(slashed, "/bin/") && !strings.Contains(slashed, "/obj/") {
+			if _, statErr := os.Stat(strings.TrimSuffix(path, ".dll") + ".runtimeconfig.json"); statErr == nil {
+				assembly = path
+			}
 		}
 
 		return nil
