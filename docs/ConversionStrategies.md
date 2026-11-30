@@ -4716,7 +4716,7 @@ values of `v` ([Loops, Range and Labels](#loops-range-and-labels)).
 **A struct with array fields copies them too.** In Go, copying a struct copies its array fields. Such a
 struct gets a `ΔClone()` method, and a struct copy calls it: `c := d` becomes `var c = d.ΔClone();`.
 A [source generator](#source-generators) writes it. The `Δ` prefix avoids a clash with a `Clone` method
-the Go type may declare ([Struct Types](#struct-types)). One case differs from Go: an array reached only through an embedded struct is not cloned, so a copy of the outer struct shares it ([Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
+the Go type may declare ([Struct Types](#struct-types)). An array reached only through an embedded struct is cloned too, through the embed's own clone.
 <!-- source: src/tests/Behavioral/StructArrayFieldValueCopy/StructArrayFieldValueCopy.go:60 and src/tests/Behavioral/StructArrayFieldValueCopy/StructArrayFieldValueCopy.cs.target:60 -->
 
 **Converting a slice to an array copies; converting it to an array pointer shares.** Go has both forms,
