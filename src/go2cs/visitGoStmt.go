@@ -233,6 +233,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
+		} else if recvArg != "" {
+			recvArg = v.deferGoReceiverCopy(goStmt.Call, recvArg)
 		}
 	}
 

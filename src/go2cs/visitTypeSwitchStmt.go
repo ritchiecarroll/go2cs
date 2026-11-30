@@ -223,7 +223,18 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					rawName := v.getIdentName(guardIdent)
 					tempName := getGlobalTempVarName(rawName)
 					bindIdent = tempName
-					boxBindingDecl = fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(rawName), v.heapIntrinsicName(), tempName, AddressPrefix, rawName)
+					boxBindingDecl = fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(rawName), v.heapIntrinsicName(), v.typeSwitchBindingCopy(caseClause, tempName), AddressPrefix, rawName)
+				}
+			}
+
+			// A single-type binding is Go's COPY of the dynamic value. The C# pattern variable is a struct copy of the
+			// boxed value, which shares an array the value holds, so a write through the binding reached the
+			// interface (`case [2]int: v[0] = 9` changed x). The clause re-binds it to the clone first.
+			valueCopyDecl := ""
+
+			if boxBindingDecl == "" && !multiTypeCase && guardIdent != nil && len(bindIdent) > 0 && bindIdent != "_" {
+				if copied := v.typeSwitchBindingCopy(caseClause, bindIdent); copied != bindIdent {
+					valueCopyDecl = fmt.Sprintf("%s = %s;", bindIdent, copied)
 				}
 			}
 
@@ -433,6 +444,11 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					if boxBindingDecl != "" {
 						v.outputBuilder.WriteString(v.newline)
 						v.writeOutput("%s", boxBindingDecl)
+					}
+
+					if valueCopyDecl != "" {
+						v.outputBuilder.WriteString(v.newline)
+						v.writeOutput("%s", valueCopyDecl)
 					}
 
 					// Reset per case: an EMPTY Go case body (`case *ActionNode:` with no statements,

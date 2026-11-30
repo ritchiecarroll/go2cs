@@ -1335,7 +1335,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				keyContext.compositeType = callContext.keyValueCompositeType
 
 				keyStr := v.sparseArrayKey(kv.Key, keyContext)
-				valStr := v.convExpr(kv.Value, nil)
+				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, nil))
 
 				if callContext.keyValueSource == MapSource {
 					expr = fmt.Sprintf("[%s] = %s", keyStr, v.convertToInterfaceType(elementType, v.getType(kv.Value, false), valStr))
@@ -1344,7 +1344,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				}
 			} else {
 				// Handle regular elements
-				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.convExpr(elt, nil))
+				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, nil)))
 			}
 
 			if takesBuiltin {

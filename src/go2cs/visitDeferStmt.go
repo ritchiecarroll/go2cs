@@ -260,6 +260,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
+		} else if recvArg != "" {
+			recvArg = v.deferGoReceiverCopy(deferStmt.Call, recvArg)
 		}
 	}
 

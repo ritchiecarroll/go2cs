@@ -2679,6 +2679,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// Go copies each argument into its parameter. A callee with a value parameter copies an array, or a struct
+			// holding one, on entry, but two kinds cannot: a variadic one receives its trailing arguments in the slice the
+			// call builds, and a generic one is compiled once for every type argument. For them the call takes the clone
+			// (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a; `id(s)` with `id[T any](x T)` returned s's arrays).
+			if paramHasArg {
+				_, toTypeParam := types.Unalias(paramType).(*types.TypeParam)
+				variadicSlot := funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid()
+
+				if toTypeParam || variadicSlot {
+					lastArg := i
+
+					if variadicSlot {
+						lastArg = len(callExpr.Args) - 1
+					}
+
+					for j := i; j <= lastArg; j++ {
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) {
+							if callExprContext.cloneArrayArg == nil {
+								callExprContext.cloneArrayArg = make(map[int]bool)
+							}
+
+							callExprContext.cloneArrayArg[j] = true
+						}
+					}
+				}
+			}
+
 			// A func LITERAL bound to a parameter whose DECLARED signature returns a TYPE
 			// PARAMETER — `sync.OnceValue[T any](f func() T)`, `OnceValues[T1, T2 any](f func()
 			// (T1, T2))` — puts the lambda in C# type-argument INFERENCE position: C# derives the
@@ -2837,6 +2864,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				for j := i; j <= lastArg; j++ {
 					if !isEmpty {
 						callExprContext.interfaceTypes[j] = paramType
+					}
+
+					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
+					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
+					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface).
+					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) {
+						if callExprContext.cloneArrayArg == nil {
+							callExprContext.cloneArrayArg = make(map[int]bool)
+						}
+
+						callExprContext.cloneArrayArg[j] = true
 					}
 
 					// An inline array crosses as its deep array<T> copy (C1's review, M1).

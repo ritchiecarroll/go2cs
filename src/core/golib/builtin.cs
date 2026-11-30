@@ -3392,6 +3392,13 @@ public static partial class builtin
         throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T));
     }
 
+    // A Go assertion to a concrete type yields a COPY of the dynamic value. An array, or a struct holding one, is a C#
+    // struct over storage the boxed value keeps, so the unboxed copy shared it: `k := j.([2]int); k[1] = 7` changed j.
+    // Such a T takes its clone (GoValueAssign.Copy, the rule a Go array copy uses for its elements). The test
+    // is a per-T constant: a reference T folds it away even in a shared generic body, so every other assert is as was.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static T AssertedCopy<T>(T value) => global::go.golib.GoValueAssign.Copy(value);
+
     // The head of every `x.(T)`: a HIT it can prove cheaply, or false to send the assertion to TryTypeAssert's
     // body. It inlines into the four _<T> entry points, which do NOT inline into their callers: for a reference T
     // (every pointer and every interface) an entry point runs as ONE shared body, where `is T`, typeof(T) and each
@@ -3414,7 +3421,7 @@ public static partial class builtin
         {
             if (typeof(T) != typeof(object) && target is T typed)
             {
-                value = typed;
+                value = AssertedCopy(typed);
                 return true;
             }
         }
@@ -3489,7 +3496,7 @@ public static partial class builtin
 
         if (target is T typedTarget)
         {
-            value = typedTarget;
+            value = AssertedCopy(typedTarget);
             return true;
         }
 
@@ -3548,7 +3555,7 @@ public static partial class builtin
         // pointer tier above.
         if (isAdapter && target is IValueAdapter { Value: T wrapped })
         {
-            value = wrapped;
+            value = AssertedCopy(wrapped);
             return true;
         }
 

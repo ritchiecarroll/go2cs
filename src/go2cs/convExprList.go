@@ -701,7 +701,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				result.WriteString(goDeferEagerTemp(callContext.inlineConstArgs, i))
 			}
 
-			callArgs[i] = arg.String()
+			// The eager argument is the value Go copies at the defer or go statement; the callee's own entry copy
+			// comes when the thunk runs, too late (`defer show(a); a[0] = 9` printed the write). An array, or a
+			// struct holding one, read out of existing storage takes the clone here, once.
+			if !cloneArrayElement && v.exprReadsValueNeedingClone(expr) {
+				callArgs[i] = appendValueClone(arg.String(), v.getExprType(expr))
+			} else {
+				callArgs[i] = arg.String()
+			}
 		}
 
 		if exprOnNewLine {

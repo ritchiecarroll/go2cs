@@ -149,7 +149,7 @@ func structValueCloneFields(t types.Type, structTypeName string) []string {
 			continue
 		}
 
-		if typeNeedsValueClone(field.Type()) {
+		if typeMayNeedValueClone(field.Type()) {
 			fieldName := getCoreSanitizedIdentifier(field.Name())
 
 			// Transcribed from visitStructType's declaration branch rather than paraphrased, and
@@ -518,4 +518,220 @@ func (v *Visitor) withValueCloneArgs(elts []ast.Expr, context *CallExprContext) 
 	}
 
 	return context
+}
+
+// methodValueReceiverCopyType is the type of the receiver a VALUE method value saves when that value is
+// clone-needing (an array, or a struct carrying one): Go copies the receiver when the method value is
+// evaluated, and the emitted saved receiver is a C# struct copy that shares the arrays, so a later write
+// to the source reached the call (`f := a.First; a.Arr[0] = 10; f()` read 10 where Go reads the saved 1).
+// It is the receiver EXPRESSION's value type, the pointee for Go's implicit deref (`pa.First` saves
+// `*pa`), and the embedding struct for a promoted method, whose copy carries the embedded one. Nil for a
+// pointer or interface receiver, which save an address or an interface value, and for every type a
+// struct copy copies completely.
+func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) types.Type {
+	if selectorExpr == nil {
+		return nil
+	}
+
+	sel := v.info.Selections[selectorExpr]
+
+	if sel == nil || sel.Kind() != types.MethodVal {
+		return nil
+	}
+
+	method, ok := sel.Obj().(*types.Func)
+
+	if !ok {
+		return nil
+	}
+
+	recv := method.Type().(*types.Signature).Recv()
+
+	if recv == nil || types.IsInterface(recv.Type()) {
+		return nil
+	}
+
+	if _, isPtr := recv.Type().(*types.Pointer); isPtr {
+		return nil
+	}
+
+	valueType := v.getExprType(selectorExpr.X)
+
+	if valueType == nil {
+		return nil
+	}
+
+	if ptr, isPtr := types.Unalias(valueType).Underlying().(*types.Pointer); isPtr {
+		valueType = ptr.Elem()
+	}
+
+	if !typeNeedsValueClone(valueType) {
+		return nil
+	}
+
+	return valueType
+}
+
+// methodValueReceiverCopy appends Go's receiver copy to a method value's saved-receiver initializer when
+// the receiver is clone-needing (methodValueReceiverCopyType); every other initializer is returned as is.
+func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved string) string {
+	if copyType := v.methodValueReceiverCopyType(selectorExpr); copyType != nil {
+		return appendValueClone(saved, copyType)
+	}
+
+	return saved
+}
+
+// deferGoReceiverCopy appends Go's receiver copy to the receiver a defer or go statement saves for a value
+// method (`defer s.Show()`, its `ᴛ0` eager argument) when that receiver is clone-needing: the saved C#
+// struct copy shared the arrays, so `s.Arr[0] = 9` after the defer reached the deferred call.
+func (v *Visitor) deferGoReceiverCopy(call *ast.CallExpr, recvArg string) string {
+	if selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+		return v.methodValueReceiverCopy(selectorExpr, recvArg)
+	}
+
+	return recvArg
+}
+
+// typeSwitchBindingCopy appends Go's value copy to a single-type type-switch binding's rendered name when
+// the clause's implicit variable is clone-needing and the clause body reads it; every other binding is
+// returned as is.
+func (v *Visitor) typeSwitchBindingCopy(caseClause *ast.CaseClause, bound string) string {
+	implicitVar, ok := v.info.Implicits[caseClause].(*types.Var)
+
+	if !ok || !typeNeedsValueClone(implicitVar.Type()) {
+		return bound
+	}
+
+	used := false
+
+	for _, stmt := range caseClause.Body {
+		ast.Inspect(stmt, func(n ast.Node) bool {
+			if ident, ok := n.(*ast.Ident); ok && v.info.Uses[ident] == implicitVar {
+				used = true
+			}
+
+			return !used
+		})
+	}
+
+	if !used {
+		return bound
+	}
+
+	return appendValueClone(bound, implicitVar.Type())
+}
+
+// typeMayNeedValueClone is typeNeedsValueClone for a GENERIC declaration's field, whose type can be a type parameter:
+// such a field holds an array, or a struct holding one, whenever its type argument does (`type Box[T any] struct{ V T }`
+// as Box[[2]int]), so the generic struct carries a Clone() for every instantiation and copies the field through golib's
+// GoValueAssign.Copy, which clones exactly the type arguments that need it. A type parameter whose constraint admits no
+// array and no struct (`~int | ~string`) needs nothing, and a struct is walked for such a field as for an array.
+func typeMayNeedValueClone(t types.Type) bool {
+	return typeMayNeedValueCloneSeen(t, map[types.Type]bool{})
+}
+
+func typeMayNeedValueCloneSeen(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil {
+		return false
+	}
+
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		return constraintAdmitsCloneNeeding(typeParam.Constraint(), map[types.Type]bool{})
+	}
+
+	if typeNeedsValueClone(t) {
+		return true
+	}
+
+	structType, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || inlineArrayHeld(t) || seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	for i := range structType.NumFields() {
+		field := structType.Field(i)
+
+		if field.Name() == "_" || typeIsZeroLengthArray(field.Type()) {
+			continue
+		}
+
+		if typeMayNeedValueCloneSeen(field.Type(), seen) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// constraintAdmitsCloneNeeding reports whether a type parameter's constraint lets its type argument be an array or a
+// struct: any constraint without type terms does (a method set constrains no shape), and one with terms does when a term
+// is such a type, or another type parameter or interface whose own terms admit one.
+func constraintAdmitsCloneNeeding(constraint types.Type, seen map[types.Type]bool) bool {
+	if constraint == nil || seen[constraint] {
+		return false
+	}
+
+	seen[constraint] = true
+
+	iface, isIface := constraint.Underlying().(*types.Interface)
+
+	if !isIface {
+		return termAdmitsCloneNeeding(constraint, seen)
+	}
+
+	if iface.NumEmbeddeds() == 0 {
+		return true
+	}
+
+	restricted := false
+
+	for i := range iface.NumEmbeddeds() {
+		embedded := iface.EmbeddedType(i)
+
+		switch e := embedded.(type) {
+		case *types.Union:
+			restricted = true
+
+			for j := range e.Len() {
+				if termAdmitsCloneNeeding(e.Term(j).Type(), seen) {
+					return true
+				}
+			}
+		default:
+			if _, embeddedIface := embedded.Underlying().(*types.Interface); embeddedIface {
+				if !constraintAdmitsCloneNeeding(embedded, seen) {
+					restricted = true
+				}
+
+				continue
+			}
+
+			restricted = true
+
+			if termAdmitsCloneNeeding(embedded, seen) {
+				return true
+			}
+		}
+	}
+
+	return !restricted
+}
+
+func termAdmitsCloneNeeding(term types.Type, seen map[types.Type]bool) bool {
+	switch term.Underlying().(type) {
+	case *types.Array, *types.Struct:
+		return true
+	case *types.Interface:
+		return constraintAdmitsCloneNeeding(term, seen)
+	}
+
+	if typeParam, isTypeParam := types.Unalias(term).(*types.TypeParam); isTypeParam {
+		return constraintAdmitsCloneNeeding(typeParam.Constraint(), seen)
+	}
+
+	return false
 }

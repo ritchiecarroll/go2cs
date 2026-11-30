@@ -1853,7 +1853,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 									snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
-									v.declareReceiverCopy(snapshotName, snapshotInit)
+									v.declareReceiverCopy(snapshotName, v.methodValueReceiverCopy(selectorExpr, snapshotInit))
 									recvExpr = snapshotName
 								}
 							}
@@ -2052,7 +2052,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// visitAssignStmt's flush), so a buffer that only leads glues the next
 								// statement on. Same reasoning convSyscallFunnelCall records for its
 								// temps.
-								v.declareReceiverCopy(snapshotName, snapshotInit)
+								v.declareReceiverCopy(snapshotName, v.methodValueReceiverCopy(selectorExpr, snapshotInit))
 							}
 						}
 					}
@@ -2067,7 +2067,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// rename.
 					if snapshotName == "" && v.receiverExprIsAutoDerefdPointee(selectorExpr) {
 						if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-							snapshotName = v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X))
+							snapshotName = v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X), selectorExpr)
 						}
 					}
 
@@ -2102,7 +2102,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						if _, recvIsIdent := selectorExpr.X.(*ast.Ident); !recvIsIdent {
 							if root := refChainRootIdent(selectorExpr.X); root != nil && v.exprIsDerefAliasedPointer(root) {
 								if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-									snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
+									snapshotName = v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr)
 								}
 							}
 						}
@@ -3057,7 +3057,7 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	// this helper cannot place — do not hoist what you cannot render correctly.
 	if v.receiverExprIsAutoDerefdPointee(selectorExpr) {
 		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-			if tempName := v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X)); tempName != "" {
+			if tempName := v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X), selectorExpr); tempName != "" {
 				return tempName
 			}
 		}
@@ -3065,13 +3065,16 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 		return rendered
 	}
 
-	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent {
+	// A LOCAL whose value Go copies by a clone (an array, or a struct holding one) is the exception: the capture's
+	// snapshot is a C# struct copy that shares the arrays, so a later write to the local reached the call. It takes
+	// the temp, which holds the copy (methodValueReceiverCopy).
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil {
 		if packageVar, ok := v.info.ObjectOf(ident).(*types.Var); !ok || packageVar.Parent() != v.pkg.Scope() {
 			return rendered
 		}
 	}
 
-	if tempName := v.hoistReceiverTemp(selectorExpr.X, false); tempName != "" {
+	if tempName := v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr); tempName != "" {
 		return tempName
 	}
 
@@ -3125,7 +3128,7 @@ func (v *Visitor) receiverExprIsAutoDerefdPointee(selectorExpr *ast.SelectorExpr
 // captured base. Rendering the ORIGINAL expression in the enclosing context yields `h6.f`, which is
 // in scope at the statement position where this declaration lands. Same discipline the ident arms
 // already use, and for the same reason.
-func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
+func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr *ast.SelectorExpr) string {
 	if !v.receiverCopySinkExists() {
 		return ""
 	}
@@ -3158,7 +3161,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 		initExpr = PointerDerefOp + initExpr
 	}
 
-	v.declareReceiverCopy(tempName, initExpr)
+	v.declareReceiverCopy(tempName, v.methodValueReceiverCopy(selectorExpr, initExpr))
 
 	return tempName
 }
