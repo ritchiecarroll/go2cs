@@ -318,11 +318,11 @@ the ceiling, or leave M:N off; with M:N off, the default, this does not happen.
 <!-- Source: src/core/golib/runtime/GoScheduler.cs, the monitor's sensed retake (N5 3a), re-armed injection and
      ThreadExhaustion (3c, COORD's Q1 ruling 2026-11-23); docs/phase4/DESIGN-mn-n5-invisible-blocking.md section 9.
      Behavioral MnInvisible V1, V2 and V7. -->
-<!-- 2026-11-30 (P6, COORD 191308Z): R's measurement, claude/r-cited-records 6694785bff, DATA-mn-f2-v8.md section 2
-     (behavioral MnInvisible's V8 row, R-LAPTOP, P = 16): under GO2CS_MN=1, compute-only goroutines raised the
-     scheduler's carrier peak with their number, and with SetMaxThreads at 20, 32 or 64 and 256 or more of them every
-     run died with Go's two lines while Go completed; with no ceiling set the peak stayed far under 10000 at the sizes
-     run; with M:N off every arm completed. G is sizing a fix; COORD drops this paragraph if one seats in .5. -->
+<!-- 2026-11-30 (P6, COORD 191308Z): R's measurement, docs/phase4/DATA-mn-f2-v8.md section 2 (claude/r-cited-records
+     6694785bff) (behavioral MnInvisible's V8 row, R-LAPTOP, P = 16): under GO2CS_MN=1, compute-only goroutines raised
+     the scheduler's carrier peak with their number, and with SetMaxThreads at 20, 32 or 64 and 256 or more of them
+     every run died with Go's two lines while Go completed; with no ceiling set the peak stayed far under 10000 at the
+     sizes run; with M:N off every arm completed. G is sizing a fix; COORD drops this paragraph if one seats in .5. -->
 
 **C# that blocks in its own native call says so with `GoNativeCall`.** Code you write in C# that calls a native
 function which can block (a P/Invoke that waits on a device, a socket or a lock) brackets the call, so the scheduler
