@@ -902,3 +902,116 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 
 	t.Logf("READING %s go-sqlite3 amalgamation compile: %v in %.1f s, object %d bytes; %s; flags %q", target, compileErr, elapsed.Seconds(), size, toolchainLine, compileFlags)
 }
+
+// PROBE (never lands; COORD 20261130T080744Z A, docker/docker sizing): docker's two default cgo packages,
+// daemon/graphdriver/btrfs and quota, are headers-only cgo over the kernel's UAPI headers and libc. This row is
+// their smallest shape: the same headers, the _IOW/_IOR/QCMD macro constants, the kernel struct sizes, one static
+// preamble helper over snprintf and libc's opendir/dirfd/closedir, converted, built, run and compared with go.
+const dockerHeadersProgram = "package main\n\n/*\n#include <stdlib.h>\n#include <stdio.h>\n#include <dirent.h>\n#include <linux/version.h>\n#include <linux/btrfs.h>\n#include <linux/btrfs_tree.h>\n#include <linux/fs.h>\n#include <linux/quota.h>\n#include <linux/dqblk_xfs.h>\n\nstatic void set_name(struct btrfs_ioctl_vol_args_v2* a, const char* v) { snprintf(a->name, BTRFS_SUBVOL_NAME_MAX, \"%s\", v); }\nstatic const char* get_name(struct btrfs_ioctl_vol_args_v2* a) { return a->name; }\n*/\nimport \"C\"\n\nimport (\n\t\"fmt\"\n\t\"unsafe\"\n)\n\nfunc main() {\n\tfmt.Println(\"ioc\", uint64(C.BTRFS_IOC_SUBVOL_CREATE), uint64(C.BTRFS_IOC_SNAP_DESTROY), uint64(C.BTRFS_IOC_SNAP_CREATE_V2), uint64(C.BTRFS_IOC_TREE_SEARCH), uint64(C.BTRFS_IOC_QGROUP_LIMIT))\n\tfmt.Println(\"fsx\", uint64(C.FS_IOC_FSGETXATTR), uint64(C.FS_IOC_FSSETXATTR), uint64(C.FS_XFLAG_PROJINHERIT))\n\tfmt.Println(\"q\", int64(C.Q_XGETQSTAT), int64(C.FS_DQUOT_VERSION), int64(C.FS_DQ_BHARD), int64(C.FS_QUOTA_PDQ_ACCT))\n\tfmt.Println(\"obj\", uint64(C.BTRFS_FIRST_FREE_OBJECTID), uint64(C.BTRFS_QUOTA_TREE_OBJECTID), int64(C.BTRFS_QGROUP_STATUS_KEY))\n\tfmt.Println(\"size\", C.sizeof_struct_btrfs_ioctl_vol_args, C.sizeof_struct_btrfs_ioctl_vol_args_v2, C.sizeof_struct_btrfs_ioctl_search_args, C.sizeof_struct_fsxattr, C.sizeof_fs_disk_quota_t)\n\tvar a C.struct_btrfs_ioctl_vol_args_v2\n\ta.flags = 4\n\tn := C.CString(\"snap-1\")\n\tdefer C.free(unsafe.Pointer(n))\n\tC.set_name(&a, n)\n\tfmt.Println(\"name\", C.GoString(C.get_name(&a)), a.flags, unsafe.Offsetof(a.flags))\n\tvar fsx C.struct_fsxattr\n\tfsx.fsx_projid = 7\n\tfmt.Println(\"fsx\", fsx.fsx_projid, unsafe.Sizeof(fsx))\n\td := C.CString(\".\")\n\tdefer C.free(unsafe.Pointer(d))\n\tdir := C.opendir(d)\n\tfmt.Println(\"dir\", dir != nil, C.dirfd(dir) >= 0)\n\tC.closedir(dir)\n}\n"
+
+func TestDockerReadingHeadersOnlyCgo(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("NOT RUN on %s: docker's cgo is linux's", runtime.GOOS)
+	}
+
+	requireHostCC(t)
+	runCgoPhase4Files(t, map[string]string{"main.go": dockerHeadersProgram})
+}
+
+// PROBE (never lands): docker's two cgo packages themselves, through -recurse -cgo over a module that imports both, and
+// the converted program's output beside go's. Reported, never asserted.
+func TestDockerReadingQuotaAndBtrfs(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("NOT RUN on %s: docker's cgo is linux's", runtime.GOOS)
+	}
+
+	requireHostCC(t)
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	env := append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "CGO_ENABLED=1")
+	dir := t.TempDir()
+	writeCgoFixture(t, dir, "go.mod", "module dkcgo\n\ngo 1.26\n\nrequire github.com/docker/docker v28.5.2+incompatible\n")
+	writeCgoFixture(t, dir, "main.go", "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/docker/docker/daemon/graphdriver/btrfs\"\n\t\"github.com/docker/docker/quota\"\n\t\"github.com/moby/sys/user\"\n)\n\nfunc main() {\n\tdir, err := os.MkdirTemp(\"\", \"dkcgo\")\n\tif err != nil {\n\t\tfmt.Println(\"tempdir:\", err)\n\t\treturn\n\t}\n\tdefer os.RemoveAll(dir)\n\t_, err = quota.NewControl(dir)\n\tfmt.Println(\"quota:\", err)\n\t_, err = btrfs.Init(dir, nil, user.IdentityMapping{})\n\tfmt.Println(\"btrfs:\", err)\n}\n")
+
+	tidy := exec.Command("go", "mod", "tidy")
+	tidy.Dir = dir
+	tidy.Env = env
+
+	if out, err := tidy.CombinedOutput(); err != nil {
+		t.Fatalf("go mod tidy: %v\n%s", err, out)
+	}
+
+	run := exec.Command("go", "run", ".")
+	run.Dir = dir
+	run.Env = env
+	native, nativeErr := run.CombinedOutput()
+	t.Logf("READING docker cgo native: exit %v\n%s", nativeErr, native)
+
+	output := t.TempDir()
+	started := time.Now()
+	convert := exec.Command(driverBinary(t), "-recurse", "-cgo", "-go2cspath", treeSrc, dir, output)
+	convert.Env = append(env, cgoBuildEnv+"=1")
+	combined, convertErr := convert.CombinedOutput()
+	t.Logf("READING docker cgo conversion: exit %v in %s", convertErr, time.Since(started).Round(time.Second))
+
+	for _, line := range cgoRefusalLinesIn(string(combined), "") {
+		t.Logf("READING docker cgo refused: %s", line)
+	}
+
+	for _, line := range strings.Split(string(combined), "\n") {
+		if strings.Contains(line, "WARNING") || strings.Contains(line, "rror") || strings.Contains(line, "efuse") {
+			t.Logf("READING docker cgo conversion line: %s", strings.TrimSpace(line))
+		}
+	}
+
+	t.Logf("READING docker cgo conversion's output ends:\n%s", lastLines(string(combined), 25))
+
+	if convertErr != nil {
+		return
+	}
+
+	projects, _ := filepath.Glob(filepath.Join(output, "src", "dkcgo", "*.csproj"))
+
+	if len(projects) != 1 {
+		t.Logf("READING docker cgo: %d app projects", len(projects))
+		return
+	}
+
+	framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(renderCsprojTemplate("Exe", "", ""))
+	dotnet := requireDotnetSdk(t, framework[1])
+	started = time.Now()
+	build := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
+	build.Env = cgoBuildEnvironment()
+	built, buildErr := build.CombinedOutput()
+	errors := cgoCompilerErrors(string(built))
+	codes := map[string]int{}
+
+	for _, e := range errors {
+		codes[strings.Fields(e)[0]]++
+	}
+
+	t.Logf("READING docker cgo build: %v in %s, %d distinct error(s), by code %v", buildErr, time.Since(started).Round(time.Second), len(errors), codes)
+
+	for i, e := range errors {
+		if i < 60 {
+			t.Logf("READING docker cgo build error: %s", e[strings.Index(e, "dkcgo")+0:])
+		}
+	}
+
+	if buildErr != nil {
+		t.Logf("READING docker cgo build output ends:\n%s", lastLines(string(built), 20))
+		return
+	}
+
+	assembly := cgoBuiltAssembly(t, filepath.Dir(projects[0]), projects[0])
+	converted := exec.Command(dotnet, assembly)
+	converted.Env = cgoBuildEnvironment()
+	ran, ranErr := converted.CombinedOutput()
+	t.Logf("READING docker cgo converted: exit %v\n%s", ranErr, ran)
+	t.Logf("READING docker cgo outputs equal: %v", string(ran) == string(native))
+}
