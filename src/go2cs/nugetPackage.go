@@ -244,7 +244,7 @@ func qualifyNuGetPackage(nugetID, version string, data []byte, mod thirdPartyMod
 	}
 
 	if description.Go2csRelease != corpusRelease() {
-		return nugetPackageChoice{}, fmt.Sprintf("%s was built for go2cs %s, and this converter is %s (the strict match: a package is rebuilt for each release)",
+		return nugetPackageChoice{}, fmt.Sprintf("%s was built for go2cs %s, and this converter maps packages built for %s (the strict match: a package is rebuilt for each release)",
 			label, description.Go2csRelease, corpusRelease())
 	}
 

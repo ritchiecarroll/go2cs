@@ -103,7 +103,9 @@ func TestDevelopmentBuildReportsTheNextRelease(t *testing.T) {
 }
 
 // The control: a release build -- the one the release builders make at the record commit -- reports the
-// published release corpus-release.txt names, as it always did.
+// published release corpus-release.txt names, as it always did, and converts under -recurse=nuget with no
+// package version declared. The builders check -version only, so a refusal that also caught a release build
+// would ship in the published tool and refuse every user's -recurse=nuget.
 func TestReleaseBuildReportsThePublishedRelease(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "go2cs")
 
@@ -122,11 +124,23 @@ func TestReleaseBuildReportsThePublishedRelease(t *testing.T) {
 	if got := reportedRelease(t, binary); got != want {
 		t.Fatalf("a release build reports go2cs.release=%s; want corpus-release.txt's %s", got, want)
 	}
+
+	if output, err := recurseNuGet(t, binary, ""); err != nil {
+		t.Fatalf("a release build refused -recurse=nuget with no package version declared: %v\n%s", err, output)
+	}
 }
 
 // developmentRecurseNuGet runs the built (development) converter with -recurse=nuget over a one-package
 // module, with GoStdLibVersion removed from the environment and then set to declared when it is not empty.
 func developmentRecurseNuGet(t *testing.T, declared string) (string, error) {
+	t.Helper()
+
+	return recurseNuGet(t, driverBinary(t), declared)
+}
+
+// recurseNuGet runs binary with -recurse=nuget over a one-package module, with GoStdLibVersion removed from
+// the environment and then set to declared when it is not empty.
+func recurseNuGet(t *testing.T, binary string, declared string) (string, error) {
 	t.Helper()
 
 	module := t.TempDir()
@@ -155,7 +169,7 @@ func developmentRecurseNuGet(t *testing.T, declared string) (string, error) {
 	}
 
 	var output bytes.Buffer
-	command := exec.Command(driverBinary(t), "-recurse=nuget", module, filepath.Join(t.TempDir(), "out"))
+	command := exec.Command(binary, "-recurse=nuget", module, filepath.Join(t.TempDir(), "out"))
 	command.Env, command.Stdout, command.Stderr = env, &output, &output
 	err := command.Run()
 
