@@ -802,15 +802,20 @@ on the division; the converted program panics first, so `bump` never runs.
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
 returns two values, calls a function to the left of it, and also reads an element, a field or a pointer that a call
 in the statement can change. The converted program runs `g` before the call to its left. For example,
-`x := s[idx()] + f(g())` runs `idx`, `g`, `f` under Go and `g`, `idx`, `f` in the converted program.
+`x := s[idx()] + f(g())` runs `idx`, `g`, `f` under Go and `g`, `idx`, `f` in the converted program. A second shape
+has the same result: the first spread sits in the left operand of an `&&` or `||` whose right operand calls, and a
+later spread follows it, as in `return h() == f(g()) && ok(), f(g2())`, which runs `g` before `h`.
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
 When the statement also reads an operand that one of its calls can write, the converter already orders that statement
-for the read, and a statement ordered that way with a spread among its calls keeps C#'s left-to-right order.
+for the read, and a statement ordered that way with a spread among its calls keeps C#'s left-to-right order. In the
+second shape, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later
+spread on its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
 
-**Workaround.** Make the earlier call its own statement first: `i := idx()` and then `x := s[i] + f(g())`.
+**Workaround.** Make the earlier call its own statement first: `i := idx()` and then `x := s[i] + f(g())`; for the
+second shape, `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
@@ -821,7 +826,12 @@ for the read, and a statement ordered that way with a spread among its calls kee
      NARROWED again 2026-11-30 (C2, P3 review of 368e8ef81b): a spread in the LEFT operand of an && or || and one in a
      map literal now move what Go runs before them too (`h() == f(g()) && p`, `k() + b2i(fb(g()) && ok)`,
      `map[int]int{h(): f(g())}`). In a statement the read trigger orders, those units stay closed as well, so the
-     remainder is still exactly the read-ordered statement. -->
+     remainder is still exactly the read-ordered statement.
+     WIDENED 2026-11-30 (P3 on 8943ac9895, 230313Z; COORD 232749Z): the remainder was not exactly that. A later spread
+     after an opened && / || whose right operand calls returns the plan closed (spreadOrderPlan), so the first spread
+     still runs ahead of the call to its left: `return h() == f(g()) && c(), f(g2())` and `b2i(h() == f(g()) && c())
+     + f(g2())` run g, h (Go h, g). Rare; no cure asked. Pinned by TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed
+     (an emission pin: a behavioral row would differ from go run by design). -->
 
 ## A multi-value spread in a switch tag does not compile {#a-multi-value-spread-in-a-switch-tag-does-not-compile}
 
