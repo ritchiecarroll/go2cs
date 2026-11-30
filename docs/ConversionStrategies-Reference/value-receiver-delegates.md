@@ -404,7 +404,7 @@ A nil receiver reached there still panics as Go's does, because the copy reads i
 condition is evaluated before every pass, so a copy its prelude takes is written into the body's opening test, the
 form a spilling condition already takes, rather than once ahead of the loop:
 
-<!-- source: src/tests/Behavioral/ShortCircuitReceiverCopy/main.cs.target:157-167 -->
+<!-- source: src/tests/Behavioral/ShortCircuitReceiverCopy/main.cs.target:168-178 -->
 ```csharp
 internal static nint loopLeft(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
