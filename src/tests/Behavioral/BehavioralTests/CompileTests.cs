@@ -1675,6 +1675,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNamedEmptyInterface() => CheckTarget("NamedEmptyInterface");
 
     [TestMethod]
+    public void CheckNamedForeignBasicBase() => CheckTarget("NamedForeignBasicBase");
+
+    [TestMethod]
     public void CheckNamedFuncResultPointerArg() => CheckTarget("NamedFuncResultPointerArg");
 
     [TestMethod]
