@@ -309,6 +309,7 @@ func viaParam(h *holder) func() int {
 	}
 }
 ```
+<!-- source: src/tests/Behavioral/MethodValueInClosure/main.cs.target:22-28 -->
 ```csharp
 internal static Func<nint> viaParam(ж<holder> h) {
     return [GoFunc("viaParam.func1")] () => {
