@@ -349,6 +349,29 @@ you reference its `go.*` dependencies at 1.26.11.1 directly, restore succeeds an
      dependencies at the release, after which the build refuses it with GO2CS3002 as planned. First post-.4 docs
      batch, COORD 2026-11-20 07:19Z. -->
 
+## Building a converted project by a path that runs through a symbolic link can fail with MSB3202
+
+go2cs writes the runtime root, `$(go2csPath)`, as an absolute path. But most standard-library projects are reached
+through other projects, and .NET's restore and build record each of those as a path relative to your project; go2cs
+does not write that path. When the path you give for the project runs through a symbolic link, the relative path is
+counted from the link and walked from the real directory, so it ends in the wrong directory and those projects are
+"not found" (`error MSB3202`). On macOS `/tmp` and the temporary folder (`$TMPDIR`, under `/var`) are such links.
+
+**To avoid it**, give `dotnet build` the project's real path, for example from `pwd -P` or `realpath`, or keep the
+converted tree in a directory that is not reached through a link.
+<!-- 2026-11-30 (i9, COORD 20261130T084023Z): measured on GitHub-hosted macOS runners. TestXxh3LongInputsHashAsGoDoes
+     built its converted program by a path under t.TempDir() (/var/folders/..., a link to /private/var): 58 MSB3202 on
+     osx-arm64 and osx-x64, each project path climbing 11 directories, one short of the real directory's 12 (cgo-e2e at
+     claude/i9-xxh3-closeout d99ba2f176). The same program built by its resolved path got past every reference
+     (d08a3c2694; osx-x64 built and ran). The converter writes $(go2csPath) as an absolute pin, so nothing it emits can
+     correct the relative path the build forms: src/go2cs/cgoBuild_test.go's cgoBuildDir records the same mechanism and
+     resolves the tree for the converter's own build tests. "Reached through other projects" is P3's reading of the
+     d99ba2f176 darwin log (job 141720407021): the projects not found are transitive ones (internal/reflectlite,
+     internal/runtime/atomic), not the program's direct references. That restore's transitive-reference record is the
+     relative form is an inference from that, not a reading of project.assets.json. Moved here from between the two
+     goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
+     BOARD 2026-11-30, i9. -->
+
 ## A `-recurse=nuget` conversion reads an older local go2cs root and emits names the packages do not have
 
 **Symptom.** A program converted with `go2cs -recurse=nuget` does not build against the published `go.*` packages,
