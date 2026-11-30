@@ -892,8 +892,9 @@ public sealed partial class TwinGenerator : ISourceGenerator
         }
 
         // The converter's go wrapper: an expression-bodied literal over ONE call whose callee is a name (or a member of
-        // one) and whose arguments are names or literals. Null for any other literal; else whether an argument is by-ref.
-        private static bool? WrapperCall(ParenthesizedLambdaExpressionSyntax lambda)
+        // one) and whose arguments are names, literals or constants (ConstantArgument). Null for any other literal; else
+        // whether an argument is by-ref.
+        private static bool? WrapperCall(ParenthesizedLambdaExpressionSyntax lambda, SemanticModel model)
         {
             if (lambda.ExpressionBody is not InvocationExpressionSyntax call ||
                 call.Expression is not (IdentifierNameSyntax or GenericNameSyntax or MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax }))
@@ -911,12 +912,48 @@ public sealed partial class TwinGenerator : ISourceGenerator
                     continue;
                 }
 
-                if (argument.NameColon is not null || argument.Expression is not (IdentifierNameSyntax or LiteralExpressionSyntax))
+                if (argument.NameColon is not null ||
+                    argument.Expression is not (IdentifierNameSyntax or LiteralExpressionSyntax) && !ConstantArgument(argument.Expression, model))
+                {
                     return null;
+                }
             }
 
             return byRef;
         }
+
+        // A constant the converter keeps inside its go wrapper instead of handing it to goǃ: `go f(c, time.Second)` and
+        // `go f(c, 2*time.Millisecond)` are `goǃ((ᴛ1) => f(ᴛ1, time.Second), c)` and `goǃ((ᴛ1) => f(ᴛ1, 2 * time.Millisecond), c)`.
+        // Literals and constants, joined by operators, signs, parentheses, casts and checked/unchecked: it reads nothing
+        // the go statement would have evaluated, so the wrapper's twin launches the same goroutine. A constant is a C#
+        // `const`, or a Go constant C# cannot spell `const` (a named type's, as time.Second is): the converter emits that
+        // as a get-only static property of its package class (visitValueSpec.go), where a Go variable is a field or a
+        // property with a setter. Anything else (a variable, a field, a settable property, a call) is not followed.
+        private static bool ConstantArgument(ExpressionSyntax expression, SemanticModel model) => expression switch
+        {
+            LiteralExpressionSyntax or DefaultExpressionSyntax => true,
+            ParenthesizedExpressionSyntax parenthesized => ConstantArgument(parenthesized.Expression, model),
+            CastExpressionSyntax cast => ConstantArgument(cast.Expression, model),
+            CheckedExpressionSyntax check => ConstantArgument(check.Expression, model),
+            PrefixUnaryExpressionSyntax unary =>
+                unary.Kind() is SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression or SyntaxKind.BitwiseNotExpression or SyntaxKind.LogicalNotExpression &&
+                ConstantArgument(unary.Operand, model),
+            BinaryExpressionSyntax binary =>
+                binary.Kind() is not (SyntaxKind.AsExpression or SyntaxKind.IsExpression or SyntaxKind.CoalesceExpression) &&
+                ConstantArgument(binary.Left, model) && ConstantArgument(binary.Right, model),
+            IdentifierNameSyntax => ConstantSymbol(model.GetSymbolInfo(expression).Symbol),
+            MemberAccessExpressionSyntax access when access.IsKind(SyntaxKind.SimpleMemberAccessExpression) => ConstantSymbol(model.GetSymbolInfo(access).Symbol),
+            _ => false
+        };
+
+        private static bool ConstantSymbol(ISymbol? symbol) => symbol switch
+        {
+            IFieldSymbol field => field.IsConst,
+            ILocalSymbol local => local.IsConst,
+            IPropertySymbol { IsStatic: true, IsIndexer: false, SetMethod: null, ReturnsByRef: false, ReturnsByRefReadonly: false } property =>
+                property.ContainingType is { IsStatic: true } package && package.Name.EndsWith("_package", StringComparison.Ordinal),
+            _ => false
+        };
 
         // A by-ref wrapper's thunk is followed only where every argument is what the go statement evaluated, as Go evaluates
         // them all there: each by-ref argument a `ref ᴛk.DerefOrNull()` over one of the literal's own parameters, and each
@@ -976,9 +1013,9 @@ public sealed partial class TwinGenerator : ISourceGenerator
 
                     // Implicitly typed: the converter's WRAPPER of a go call with a constant or by-ref argument,
                     // `goǃ((ᴛ1, ᴛ2) => f(ᴛ1, ᴛ2, 1), a, b)`; C# infers its types from a and b. One call over the parameters,
-                    // names and literals, so nothing in it spills. A by-ref argument means f takes a ref, which refuses f a
+                    // names, literals and constants (`time.Second`, `2 * time.Millisecond`), so nothing in it spills. A by-ref argument means f takes a ref, which refuses f a
                     // twin (byref-param): the wrapper's twin would only move the block from a thread onto a carrier.
-                    if (shaped && parameters.All(parameter => parameter.Type is null) && WrapperCall(lambda) is { } wrapped)
+                    if (shaped && parameters.All(parameter => parameter.Type is null) && WrapperCall(lambda, model) is { } wrapped)
                     {
                         if (wrapped && !(BoxParam && BoundThunk(lambda, model)))
                             return GoOther(site, "ref-wrapper", true);
