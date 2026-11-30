@@ -2939,6 +2939,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamFuncArgNoBox() => CheckTarget("TypeParamFuncArgNoBox");
 
     [TestMethod]
+    public void CheckTypeParamLocalShadow() => CheckTarget("TypeParamLocalShadow");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]
