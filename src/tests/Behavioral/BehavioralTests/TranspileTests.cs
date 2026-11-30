@@ -1849,6 +1849,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedStringSliceConcatBoxing() => CheckTarget("NamedStringSliceConcatBoxing");
 
     [TestMethod]
+    public void CheckNamedStringUntypedConstCompare() => CheckTarget("NamedStringUntypedConstCompare");
+
+    [TestMethod]
     public void CheckNamedStringZeroValue() => CheckTarget("NamedStringZeroValue");
 
     [TestMethod]
