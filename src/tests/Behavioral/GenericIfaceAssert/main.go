@@ -1,12 +1,14 @@
-// GenericIfaceAssert guards a type assertion, and a type switch, to an INSTANTIATED generic interface
+// GenericIfaceAssert guards a type assertion (comma-ok and one-result) and a type switch to an INSTANTIATED generic interface
 // (x.(Source[int])) when no conversion anywhere names the pair: Go answers by method set alone, so a value
 // whose methods match satisfies Source[int] and not Source[float64]. Covers a type that declares the
 // methods, one that promotes them from two embeds, one never converted to anything, a pointer receiver,
-// a type from another package, a generic interface declared in another package, and the false controls.
+// a type from another package, a generic interface declared in another package, the false controls, an
+// interface that embeds another, and what reflect and fmt show of one (its methods only).
 package main
 
 import (
 	"fmt"
+	"reflect"
 
 	src "go/genericifacesrc"
 )
@@ -17,6 +19,16 @@ type Source[T any] interface {
 }
 
 type Namer interface{ Name() string }
+
+// Pair embeds Source, so its shells sit beside Source's: each carries its own, and reflect sees only methods.
+type Pair[T any] interface {
+	Source[T]
+	Other() T
+}
+
+type pairImpl struct{ direct }
+
+func (pairImpl) Other() int { return 7 }
 
 type direct struct{}
 
@@ -88,6 +100,16 @@ func kind(v any) string {
 	}
 }
 
+// one is the one-result form: it panics on a miss, so the recover reads which way it went.
+func one(v any) (r string) {
+	defer func() {
+		if recover() != nil {
+			r = "panic"
+		}
+	}()
+	return v.(Source[int]).Name()
+}
+
 func main() {
 	_, ok1 := any(direct{}).(Source[int])
 	_, ok2 := any(plainG{}).(Source[int])
@@ -104,6 +126,20 @@ func main() {
 		}
 		fmt.Println(i, "Source[int]", okS, got, "Source[float64]", okF, "Namer", okN, "|", kind(v))
 	}
+
+	fmt.Println("one-result", one(box(2)), one(box(4)), one(box(6)))
+
+	_, okP := box(0).(Pair[int])
+	p, okP2 := any(pairImpl{}).(Pair[int])
+	fmt.Println("Pair[int]", okP, okP2, p.Other(), p.Next(), p.Name())
+
+	// What Go shows of a generic interface: its methods, nothing else.
+	st := reflect.TypeOf((*Source[int])(nil)).Elem()
+	pt := reflect.TypeOf((*Pair[int])(nil)).Elem()
+	fmt.Println("reflect", st, st.NumMethod(), st.Method(0).Name, st.Method(1).Name)
+	fmt.Println("reflect", pt, pt.NumMethod(), pt.Method(0).Name, pt.Method(1).Name, pt.Method(2).Name)
+	var s0 Source[int] = pairImpl{}
+	fmt.Printf("%T %v %+v\n", s0, s0, s0)
 
 	k, okK := any(key{}).(src.Keyed[string])
 	_, okKi := any(key{}).(src.Keyed[int])

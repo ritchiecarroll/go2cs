@@ -59,7 +59,7 @@ public class ErrorObjectShellTests
     private static error ObjectShell(Type valueType, object value)
     {
         MethodInfo build = typeof(AdapterBinder).GetMethod("BuildObjectShellFactory", BindingFlags.NonPublic | BindingFlags.Static)!;
-        Func<object, object>? factory = (Func<object, object>?)build.Invoke(null, [valueType, Spec]);
+        Func<object, object>? factory = (Func<object, object>?)build.Invoke(null, [valueType, typeof(error), Spec, false]);
 
         Assert.IsNotNull(factory, $"the object tier must bind {valueType.Name} to error");
 

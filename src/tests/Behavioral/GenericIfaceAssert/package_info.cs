@@ -39,6 +39,8 @@ using static go.main_package;
 [assembly: GoImplement<direct, Namer>]
 [assembly: GoImplement<hidden, Namer>]
 [assembly: GoImplement<nameOwn, Namer>]
+[assembly: GoImplement<pairImpl, Namer>]
+[assembly: GoImplement<pairImpl, Source<nint>>]
 [assembly: GoImplement<plainG, Namer>]
 [assembly: GoImplement<wrongNext, Namer>]
 // </InterfaceImplementations>
@@ -54,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQugsjIAAkSgtiAgKLIgsiWgpSkpKSkpKTIgpSkpLS4goKClIKCgoKCgoKUpoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABw+yILIyAAJEoLYgICiyILIloKUpKSkpKSkyIKUpKS0urKCgqbmgoKClIKCgoKCgoKUppSCgpaCgoKCgpSCgoKC", "105-109:1", "", "", "", "127:43,128:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,10 +77,12 @@ public static partial class main_package
     internal partial struct key {}
     internal partial struct nameOwn {}
     internal partial struct nextOwn {}
+    internal partial struct pairImpl {}
     internal partial struct plainG {}
     internal partial struct ptrSrc {}
     internal partial struct wrongNext {}
     public partial interface Namer {}
+    public partial interface Pair<T> {}
     public partial interface Source<T> {}
     // </TypeAccessibility>
 
@@ -90,5 +94,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

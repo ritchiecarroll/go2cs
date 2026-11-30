@@ -18,12 +18,17 @@ internal class InterfaceTypeTemplate : TemplateBase
     public required string[] OperatorConstraints;
     public required MethodInfo[] Methods;
 
-    // Set for a non-generic, non-constraint, non-empty interface — NAMED or anonymous ("dyn") alike:
+    // Set for a non-constraint, non-empty interface, generic or not — NAMED or anonymous ("dyn") alike:
     // the two runtime duck-typing shells are emitted beside it and discovered through a
     // [GoInterfaceShell] stamp (see InterfaceShellEmitter). The shells are the ONLY duck-typing
     // surface a converted interface has — the marker-named ᴛAs conversion methods a dyn interface
     // once carried are retired, along with the second renderer that drove them.
     public bool EmitShells;
+
+    // A GENERIC interface's type parameter names and its `where` clauses, which its shells repeat (each
+    // shell implements the interface over the same parameters); empty for a non-generic interface.
+    public string[] ShellTypeParameters = [];
+    public string ShellConstraintClauses = "";
 
     private InterfaceShellEmitter? m_shells;
     private string? m_nonGenericInterfaceName;
@@ -48,7 +53,7 @@ internal class InterfaceTypeTemplate : TemplateBase
         $$"""
               {{GoTypeAttributePrefix}}{{ShellAttribute}}[{{GeneratedCodeAttribute}}]
               {{Scope}} partial interface {{InterfaceName}}{{AppliedOperatorConstraints}}
-              {
+              {{{ShellInterfaceMembers}}
               }{{RuntimeInterfaceShells}}
           """;
 
@@ -99,11 +104,13 @@ internal class InterfaceTypeTemplate : TemplateBase
         }
         """;
 
-    private InterfaceShellEmitter? Shells => EmitShells ? m_shells ??= new InterfaceShellEmitter(NonGenericInterfaceName, Scope, Methods) : null;
+    private InterfaceShellEmitter? Shells => EmitShells ? m_shells ??= new InterfaceShellEmitter(NonGenericInterfaceName, Scope, Methods, ShellTypeParameters, ShellConstraintClauses) : null;
 
     private string ShellAttribute => Shells?.Attribute ?? "";
 
     private string RuntimeInterfaceShells => Shells?.Shells ?? "";
+
+    private string ShellInterfaceMembers => Shells?.InterfaceMembers ?? "";
 
     private string AppliedOperatorConstraints
     {

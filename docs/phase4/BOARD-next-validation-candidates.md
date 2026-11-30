@@ -44276,4 +44276,27 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P2: the assertion to an instantiated generic interface (OPEN row of 2026-11-29) CURED on its seat (claude/p2-generic-iface-assert)
+
+- **Root cause, wider than the row showed.** ANY assertion to an instantiated generic interface read false unless a
+  conversion in the same package recorded the pair: the converter records nothing at an assertion through `any`, the
+  speculative recorder skips generic interfaces, and `TypeGenerator` made a generic interface shell-INELIGIBLE, so
+  golib's structural tier had nothing to build. Measured with `direct` (declares both methods, no embedding at all).
+- **Cure.** go2cs-gen emits both shells for a generic interface, generic over its own type parameters; golib's
+  `AdapterBinder` closes the delegate shell over the instantiation's arguments and builds the object shell from a
+  public static field the interface carries (`ΔSourceᴛObjᴛNew`), so Native AOT needs no `MakeGenericType` for it.
+  Where a shell cannot be built and the value's method set satisfies the interface, the assertion panics by name; a
+  value that does not satisfy it still answers false. Detail: ConversionStrategies-Reference/interfaces.md.
+- **Measured.** JIT: the `GenericIfaceAssert` row matches `go run`. linux-x64 Native AOT (ILC 10.0.14): with the
+  shells closed by `MakeGenericType`, every true case read false (silent); with the field, the output matches. A
+  full-trim publish (`TrimMode=full`) matches too.
+- **Found on the way, not fixed here (pre-existing, not generic-specific).** `reflect.Type.NumField` of an interface
+  type answers 0 where Go panics ("reflect: NumField of non-struct type"): `rtype.NumField` in
+  src/core/reflect/value_impl.cs reads `GoReflect.GoFields` without a kind check. Read from the code and one run of
+  the row's `Source[int]` (C# 0, Go panic); the line was taken out of the row.
+- **Disclosure.** A Known issues entry (claude/p2-known-generic-iface-assert) is held for the same train and drops
+  if this cure seats.
+
+— P2 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

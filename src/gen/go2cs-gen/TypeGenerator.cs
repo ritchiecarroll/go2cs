@@ -562,10 +562,16 @@ public class TypeGenerator : ISourceGenerator
 
                         usingStatements = usingStatements.Append("using System.Numerics;").ToArray();
 
-                        // A CONSTRAINT interface (operators=…) exists to carry C# operator constraints
-                        // and a GENERIC one has no single runtime instantiation to bind against, so
-                        // neither has a Go method set a runtime shell could satisfy — and an interface
-                        // with no methods is satisfied by every value nominally already.
+                        // A CONSTRAINT interface (operators=…) exists to carry C# operator constraints, so
+                        // it has no Go method set a runtime shell could satisfy — and an interface with no
+                        // methods is satisfied by every value nominally already.
+                        //
+                        // A GENERIC interface takes shells too: an assertion's target is always a CLOSED
+                        // instantiation (`x.(Source[int])` is `_<Source<nint>>`), so the binder closes the
+                        // shells over the target's own type arguments (AdapterBinder). Without them an
+                        // assertion to an instantiated generic interface read false whenever no cast had
+                        // recorded the pair (behavioral GenericIfaceAssert). It still takes no assert
+                        // overload: `_<T>` has one explicit type argument (see InterfaceTypeTemplate).
                         //
                         // The "dyn" key is NOT read here: an anonymous interface takes exactly the same
                         // shells a named one does. The key once selected a second renderer — the ᴛAs
@@ -573,8 +579,8 @@ public class TypeGenerator : ISourceGenerator
                         // on the shells, so the ONLY remaining reader of "dyn" is the runtime's
                         // Type.IsDynamicType (struct-to-struct dynamic conversion), and it reads the
                         // [GoType] attribute directly rather than going through here.
-                        bool shellEligible = operatorConstraints is null &&
-                            interfaceDeclaration.TypeParameterList is null or { Parameters.Count: 0 };
+                        bool shellEligible = operatorConstraints is null;
+                        bool genericInterface = interfaceDeclaration.TypeParameterList is { Parameters.Count: > 0 };
 
                         MethodInfo[] interfaceMethods = shellEligible ?
                             interfaceDeclaration.GetInterfaceMethods(context) :
@@ -595,14 +601,18 @@ public class TypeGenerator : ISourceGenerator
                             // one gets no shell rather than one that fails to implement it (CS0535).
                             EmitShells = shellEligible && interfaceMethods.Length > 0 &&
                                 interfaceMethods.All(method => method.IsSignatureRenderable),
-                            EmitAssertOverload = shellEligible,
+                            ShellTypeParameters = genericInterface ?
+                                interfaceDeclaration.TypeParameterList!.Parameters.Select(parameter => parameter.Identifier.Text).ToArray() :
+                                [],
+                            ShellConstraintClauses = genericInterface ? interfaceDeclaration.ConstraintClauses.ToString() : "",
+                            EmitAssertOverload = shellEligible && !genericInterface,
                             UsingStatements = usingStatements
                         }
                         .Generate();
 
                         // The template reopens <pkg>_package_asserts for each such interface (InterfaceTypeTemplate's
                         // HasAssertOverload); its one hiding attribute is declared once per package, below.
-                        if (shellEligible && scope is "public" or "internal")
+                        if (shellEligible && !genericInterface && scope is "public" or "internal")
                             assertHosts.Add((packageNamespace, packageName));
 
                         break;

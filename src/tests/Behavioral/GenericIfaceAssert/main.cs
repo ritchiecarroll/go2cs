@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using reflect = reflect_package;
 using src = global::go.go.genericifacesrc_package;
 using global::go.go;
 
@@ -14,6 +15,18 @@ partial interface Source<T> {
 partial interface Namer {
     @string Name();
 }
+
+partial interface Pair<T> :
+    Source<T>
+{
+    T Other();
+}
+
+partial struct pairImpl {
+    /*embed*/ internal direct direct;
+}
+
+internal static nint Other(this pairImpl _) { return 7; }
 
 partial struct direct {
 }
@@ -107,6 +120,22 @@ internal static @string kind(any v) {
     }}
 }
 
+internal static @string /*r*/ one(any v) {
+    @string r = default;
+    GoFrame ᒐ = default;
+    try {
+        defer([GoFunc("one.func1")] () => {
+            if (recover() != nil) {
+                r = "panic";
+            }
+        }, ref ᒐ);
+        r = v._<Source<nint>>().Name();
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    return r;
+}
+
 internal static void main() {
     var (_, ok1) = ((any)new direct())._<Source<nint>>(ᐧ);
     var (_, ok2) = ((any)new plainG())._<Source<nint>>(ᐧ);
@@ -123,6 +152,19 @@ internal static void main() {
         }
         fmt.Println(i, "Source[int]", okS, got, "Source[float64]", okF, "Namer", okN, "|", kind(v));
     }
+
+    fmt.Println("one-result", one(box(2)), one(box(4)), one(box(6)));
+
+    var (_, okP) = box(0)._<Pair<nint>>(ᐧ);
+    var (p, okP2) = ((any)new pairImpl())._<Pair<nint>>(ᐧ);
+    fmt.Println("Pair[int]", okP, okP2, p.Other(), p.Next(), p.Name());
+
+    var st = reflect.TypeOf((ж<Source<nint>>)nil).Elem();
+    var pt = reflect.TypeOf((ж<Pair<nint>>)nil).Elem();
+    fmt.Println("reflect", st, st.NumMethod(), st.Method(0).Name, st.Method(1).Name);
+    fmt.Println("reflect", pt, pt.NumMethod(), pt.Method(0).Name, pt.Method(1).Name, pt.Method(2).Name);
+    Source<nint> s0 = new pairImpl();
+    fmt.Printf("%T %v %+v\n"u8, s0, s0, s0);
 
     var (k, okK) = ((any)new key())._<src.Keyed<@string>>(ᐧ);
     var (_, okKi) = ((any)new key())._<src.Keyed<nint>>(ᐧ);
