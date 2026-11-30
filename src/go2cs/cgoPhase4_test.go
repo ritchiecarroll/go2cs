@@ -1435,7 +1435,21 @@ func TestZstdThroughputReading(t *testing.T) {
 		return
 	}
 
-	assembly := cgoBuiltAssembly(t, filepath.Dir(projects[0]), projects[0])
+	// A -recurse output root builds into its own .artifacts tree, not the project's bin: find the Release assembly.
+	assembly := ""
+
+	_ = filepath.WalkDir(output, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && entry.Name() == "dkzstd.dll" && strings.Contains(filepath.ToSlash(path), "/Release/") {
+			assembly = path
+		}
+
+		return nil
+	})
+
+	if assembly == "" {
+		t.Logf("READING zstd throughput: no Release dkzstd.dll under the output root")
+		return
+	}
 	var convertedOut, convertedErr strings.Builder
 	converted := exec.Command(dotnet, assembly)
 	converted.Env = cgoBuildEnvironment()
