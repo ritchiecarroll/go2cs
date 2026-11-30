@@ -7,8 +7,8 @@ partial class main_package {
 public static @string F<T>(T v) {
     @string s = fmt.Sprintf("%T"u8, (v).OrTypedNilOf());
     {
-        nint T = 3;
-        s += fmt.Sprint(" ", T + 1);
+        nint TΔ1 = 3;
+        s += fmt.Sprint(" ", TΔ1 + 1);
     }
     T x = builtin.GoZero<T>();
     return s + fmt.Sprintf(" %v"u8, (x).OrTypedNilOf());
@@ -21,8 +21,8 @@ partial struct Box<V> {
 public static @string Show<V>(this Box<V> b) {
     @string s = "";
     {
-        @string V = "local";
-        s = fmt.Sprint((b.v).OrTypedNilOf(), V);
+        @string VΔ1 = "local";
+        s = fmt.Sprint((b.v).OrTypedNilOf(), VΔ1);
     }
     V z = builtin.GoZero<V>();
     return s + fmt.Sprint((z).OrTypedNilOf());
@@ -36,16 +36,16 @@ public static E Sum<E>(slice<E> xs)
         total += x;
     }
     {
-        UntypedInt E = 10;
-        total += builtin.ConvertToType<E>(E);
+        UntypedInt EΔ1 = 10;
+        total += builtin.ConvertToType<E>(EΔ1);
     }
     return total;
 }
 
 public static @string Apply<K>(K k) {
     [GoFunc("Apply[...].func1")] @string f() {
-        @string K = fmt.Sprint((k).OrTypedNilOf(), "!");
-        return K;
+        @string KΔ1 = fmt.Sprint((k).OrTypedNilOf(), "!");
+        return KΔ1;
     }
     return f();
 }
