@@ -681,11 +681,11 @@ func main() {
 `}})
 }
 
-// Wall 3, red first (5): a Go pointer held ONLY in the void * field of a Go-allocated C struct. Legal Go while the
-// struct never reaches C; once the field is a word, nothing keeps the pointee alive, so go2cs refuses the read by name
-// after a collection rather than reading freed memory. go prints 42. Red at d76863e7b5: go2cs prints 42 too, the field
-// still holding the box.
-func TestCgoWall3AGoPointerHeldOnlyInAVoidFieldIsRefusedByName(t *testing.T) {
+// Wall 3 guard (5): a Go pointer held ONLY in the void * field of a Go-allocated C struct, legal Go while the struct
+// never reaches C. The field is an unsafe.Pointer that carries its box, so the pointee outlives a collection and the read
+// prints go's 42. (The retired wall 3 remedy would have made the field a word and refused this read; COORD's ruling
+// of 2026-11-30 00:42Z retired it, since P5's door B already serves go-sqlite3's view.)
+func TestCgoWall3AGoPointerHeldOnlyInAVoidFieldOutlivesACollection(t *testing.T) {
 	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
 import (
 	"fmt"
@@ -710,7 +710,7 @@ func main() {
 
 	fmt.Println(*(*int)(c.ptr), C.go2cs_cols_sum(nil, 0))
 }
-`}, refusedAtRun: []string{"collected"}})
+`}})
 }
 
 func cgoPhase5Files(main string) map[string]string {
