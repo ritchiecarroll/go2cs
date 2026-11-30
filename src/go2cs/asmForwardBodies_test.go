@@ -325,7 +325,17 @@ func TestXxh3LongInputsHashAsGoDoes(t *testing.T) {
 
 	dotnet := requireDotnetSdk(t, framework[1])
 	target := runtime.GOOS + "/" + runtime.GOARCH
-	root := t.TempDir()
+
+	// Resolved, as TestCgoSideTrimTakesTheModuleGoListReports does: on darwin the temporary directory is under /var, a
+	// symlink to /private/var. The conversion wrote its project references relative to the /var spelling, and MSBuild
+	// resolved them from /private/var, one directory deeper, so every reference missed (MSB3202 x58 on osx-arm64 and
+	// osx-x64, cgo-e2e runs at d99ba2f176) and the program was never built.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	module := filepath.Join(root, "xxh3probe")
 	out := filepath.Join(root, "out")
 
