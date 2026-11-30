@@ -282,8 +282,9 @@ func TestAsmSiblingForwardIsRefusedBySite(t *testing.T) {
 // entry point (Hash, Hash128, HashSeed, HashString and a streaming Hasher), printed by go and by the converted program.
 // On linux/arm64 and darwin/arm64 every input over 240 bytes reaches accumNEON, and the Hasher reaches accumBlockNEON,
 // so before the sibling rows the converted program died at the first long input; elsewhere the arm is the control,
-// since those architectures' accum functions have Go bodies. Opt-in like the other build-and-run arms: the hosted
-// cgo-e2e stage sets GO2CS_TESTS_E2E and is dispatched per leg with a filter naming this test.
+// since those architectures' accum functions have Go bodies. On arm64 the program does not build until the sibling
+// forward passes `ref` (BOARD 2026-11-30, i9, item 1): that red is expected. Opt-in like the other build-and-run
+// arms: the hosted cgo-e2e stage sets GO2CS_TESTS_E2E and is dispatched per leg with a filter naming this test.
 const xxh3ProbeMain = `package main
 
 import (
