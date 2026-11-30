@@ -373,6 +373,71 @@ through a pointer parameter, a pointer field and a value field, a reassigned val
 callee form, the pointer near miss, and a literal argument. At the base the project did not build, 6 errors; without
 its two failing functions it printed the later write on the parameter and literal rows.)
 
+## Every receiver a later write could reach is copied at binding
+The sections above copy a receiver that the capture machinery would otherwise share. Four more shapes read the
+receiver when the func value ran, each for its own reason, and each now takes the same temp:
+
+- **A named basic local** (`type N int`). The capture analysis leaves a basic-typed local that does not escape to
+  C#'s own capture, so `n := N(1); f := n.Get; n = 2` printed 2. The `:=`, `=` and `go` positions all copy it.
+- **A value method promoted through a pointer.** Go saves a copy of the embedded value the method is declared on,
+  found through the pointer at binding. A copy of the outer value still points at the same embed, so
+  `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly.
+- **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
+  ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
+  and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and
+  `never(mk().Val)` never. A constant receiver (`floatEncoder(32).encode`) reads the same value at every call and
+  stays inline.
+- **A package-level receiver in a package initializer.** There is no statement to hoist into, so the copy is a
+  hidden static field declared just before the variable; an initializer that runs inside the package's init
+  function takes a local instead.
+
+```go
+func main() {
+	n := N(1)
+	f := n.Get
+	...
+	w := W{&C{1}}
+	wf := w.Get
+	w.n = 9
+	...
+	t1 := twice(mk().Val)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:122-123, 166, 169, 180-181 -->
+```csharp
+    var recvʗ1 = n;
+    var f = () => recvʗ1.Get();
+    ...
+    var recvʗ7 = w.C.Value;
+    ...
+    var wf = () => recvʗ7.Get();
+    ...
+    var recvʗ9 = mk();
+    nint t1 = twice(() => recvʗ9.Val());
+```
+
+```go
+var gs = []node{{1}}
+var pkgIndex = gs[0].Val
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:58-59 -->
+```csharp
+internal static node recvᴛ1ʗ = gs[0];
+internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
+```
+
+A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
+box-ref local) no longer splits the receiver off as a method group; it passes the receiver as an argument, which
+the `defer` evaluates at the statement: `defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ)`. A deferred call whose receiver is a
+captured value copy no longer takes the address of that copy's box, which named a box nothing declares
+(**CS0103**).
+
+Go's compiler orders one thing the converter does not reproduce, and the spec leaves it unordered: with a nil pointer
+receiver, `both(q.Val, k())` runs `k` before the method value's dereference panics, while the converted code copies
+the receiver first, so `k` never runs. (Guarded by `MethodValueBinding`, which output-compares every position above
+against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver and a constant
+receiver. At the base it printed the later write on every changed row and did not build with its two deferred-copy
+functions, **CS0103**.)
+
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
 receiver only then. The copy of the sections above cannot go ahead of the statement, where it would run whatever the
