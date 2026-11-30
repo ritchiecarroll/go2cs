@@ -4129,6 +4129,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// An all-constant call in an untyped context takes the default type, as Go does.
 					callType = types.Default(callType)
 
+					// Three or more arguments of a TYPE PARAMETER: golib's params overload asks IComparable<T>,
+					// which the parameter's emitted constraint does not carry (CS0314), while the two-argument
+					// overload asks the comparison operators it does carry. Go's min over n values is its pair
+					// rule folded left to right (a NaN anywhere propagates, a tie of zeros takes the negative one
+					// for min and the other for max), so the call nests: `min(min(a, b), c)`. A constant argument
+					// meets T as convExpr renders it (StringToType<T>, ConvertToType<T>).
+					if _, isTypeParam := types.Unalias(callType).(*types.TypeParam); isTypeParam && len(callExpr.Args) > 2 {
+						folded := v.convExpr(callExpr.Args[0], nil)
+
+						for _, arg := range callExpr.Args[1:] {
+							folded = fmt.Sprintf("%s(%s, %s)", funcName, folded, v.convExpr(arg, nil))
+						}
+
+						return folded
+					}
+
 					argIsNamedUntypedConst := func(arg ast.Expr) bool {
 						return argRendersAsUntypedConst(v.info, arg)
 					}

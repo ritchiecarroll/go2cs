@@ -226,19 +226,19 @@ internal static (nint, byte) outCopy<T>(T t)
 
 internal static T lo3<T>(T a, T b)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return min(a, b, (T)(builtin.StringToType<T>("m"u8))); }
+{ return min(min(a, b), builtin.StringToType<T>("m"u8)); }
 
 internal static T hi3<T>(T a, T b)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return max(a, (T)(builtin.StringToType<T>("m"u8)), b); }
+{ return max(max(a, builtin.StringToType<T>("m"u8)), b); }
 
 internal static T nlo3<T>(T a, T b)
     where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return min(a, b, (T)(builtin.ConvertToType<T>(3))); }
+{ return min(min(a, b), builtin.ConvertToType<T>(3)); }
 
 internal static T nhi3<T>(T a, T b)
     where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return max(a, (T)(builtin.ConvertToType<T>(3)), b); }
+{ return max(max(a, builtin.ConvertToType<T>(3)), b); }
 
 internal static @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
