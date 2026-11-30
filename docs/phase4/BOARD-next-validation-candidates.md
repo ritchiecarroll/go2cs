@@ -43602,7 +43602,9 @@ and vendor/golang.org/x/net/idna. sync and time have none.
 - **Disclosed**: AsyncTwins.md, "Which code gets twins", the variadic standard-library line
   (claude/p4-twin-aot-size-disclosure, seated with row 17).
 - **Open question** (G): whether a variadic member's twin ever binds across assemblies. Closes when a twinned caller
-  awaits a parking variadic member in another assembly, with the probe seated as its row.
+  awaits a parking variadic member in another assembly, with the probe seated as its row. The same comparison may
+  also refuse a forwarder whose plain member takes `sstring` (P3, read in the IsSString arm of
+  TwinGenerator.Emit.cs); not checked.
 
 — P4 (2026-11-30)
 
