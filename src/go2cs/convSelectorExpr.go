@@ -2215,7 +2215,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// and `.Value` must be omitted.
 					if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal {
 						if sig, ok := sel.Obj().Type().(*types.Signature); ok && sig.Recv() != nil {
-							if _, isPtr := sig.Recv().Type().(*types.Pointer); isPtr {
+							if _, isPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtr {
 								return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 						}

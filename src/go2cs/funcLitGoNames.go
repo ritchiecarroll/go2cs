@@ -60,7 +60,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 				continue
 			}
 
-			outer := funcDeclGoName(funcDecl)
+			outer := funcDeclGoName(info, funcDecl)
 
 			if funcDecl.Recv == nil && funcDecl.Name.Name == "init" {
 				outer = "init." + strconv.Itoa(initIndex)
@@ -137,8 +137,9 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix str
 
 // funcDeclGoName spells a declaration the way Go names it in a literal's name: `outer`, `Map[...]`, `(*ring).init`,
 // `gauge.Name`, `(*List[...]).Push`. A blank function, or a receiver whose type is not a plain (possibly generic) type
-// name, answers "".
-func funcDeclGoName(funcDecl *ast.FuncDecl) string {
+// name, answers "". The receiver is read from the type checker when info has the method (receiverGoName), and from
+// the syntax otherwise.
+func funcDeclGoName(info *types.Info, funcDecl *ast.FuncDecl) string {
 	name := funcDecl.Name.Name
 
 	if name == "_" {
@@ -151,6 +152,10 @@ func funcDeclGoName(funcDecl *ast.FuncDecl) string {
 
 	if funcDecl.Recv == nil || len(funcDecl.Recv.List) == 0 {
 		return name
+	}
+
+	if receiver, ok := receiverGoName(info, funcDecl); ok {
+		return receiver + "." + name
 	}
 
 	recvType := ast.Unparen(funcDecl.Recv.List[0].Type)
@@ -189,6 +194,49 @@ func funcDeclGoName(funcDecl *ast.FuncDecl) string {
 	}
 
 	return receiver + "." + name
+}
+
+// receiverGoName spells a method's receiver type as Go names it: by the defined type the receiver denotes. A receiver
+// written through an alias is named by the type the method belongs to, as Go names it: `func (p NodePtr) M()` with
+// `type NodePtr = *Node` and `func (n *AttrNode) M()` with `type AttrNode = Node` are both `(*Node).M`, where the
+// receiver's syntax names the alias. It answers false when info does not have the method or its receiver is not a
+// defined type, and the syntax decides.
+func receiverGoName(info *types.Info, funcDecl *ast.FuncDecl) (string, bool) {
+	if info == nil {
+		return "", false
+	}
+
+	function, ok := info.Defs[funcDecl.Name].(*types.Func)
+
+	if !ok || function.Signature().Recv() == nil {
+		return "", false
+	}
+
+	recvType := types.Unalias(function.Signature().Recv().Type())
+	pointer := false
+
+	if star, ok := recvType.(*types.Pointer); ok {
+		pointer = true
+		recvType = types.Unalias(star.Elem())
+	}
+
+	named, ok := recvType.(*types.Named)
+
+	if !ok {
+		return "", false
+	}
+
+	receiver := named.Obj().Name()
+
+	if named.Origin().TypeParams().Len() > 0 {
+		receiver += "[...]"
+	}
+
+	if pointer {
+		receiver = "(*" + receiver + ")"
+	}
+
+	return receiver, true
 }
 
 // funcLitGoName answers the Go name recorded for funcLit, or "" when the package pass named nothing for it.

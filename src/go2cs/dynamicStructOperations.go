@@ -317,7 +317,7 @@ func (v *Visitor) aliasPerNameLifts(specType, nameType types.Type) {
 			v.aliasPerNameLifts(spec.Field(i).Type(), named.Field(i).Type())
 		}
 	case *types.Pointer:
-		if named, ok := nameType.(*types.Pointer); ok {
+		if named, ok := types.Unalias(nameType).(*types.Pointer); ok {
 			v.aliasPerNameLifts(spec.Elem(), named.Elem())
 		}
 	case *types.Slice:

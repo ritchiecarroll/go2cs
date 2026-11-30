@@ -85,7 +85,7 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 		return nil, nil
 	}
 
-	ptrElem, ok := instSlice.Elem().(*types.Pointer)
+	ptrElem, ok := types.Unalias(instSlice.Elem()).(*types.Pointer)
 
 	if !ok || !types.Implements(ptrElem, iface) {
 		return nil, nil

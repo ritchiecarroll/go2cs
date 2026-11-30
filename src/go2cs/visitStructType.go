@@ -1603,7 +1603,7 @@ func deepPromotedInterfaces(structType types.Type) []deepPromoted {
 
 			fieldType := field.Type()
 
-			if pointer, ok := fieldType.(*types.Pointer); ok {
+			if pointer, ok := types.Unalias(fieldType).(*types.Pointer); ok {
 				fieldType = pointer.Elem()
 			}
 
@@ -1660,7 +1660,7 @@ func selectsThrough(structType, ifaceType types.Type, selection *types.Selection
 	current := structType
 
 	for _, index := range path[:len(path)-1] {
-		if pointer, ok := current.(*types.Pointer); ok {
+		if pointer, ok := types.Unalias(current).(*types.Pointer); ok {
 			current = pointer.Elem()
 		}
 

@@ -260,8 +260,8 @@ var pointerTypeReadsThatKeepTheSpelling = map[string]bool{
 }
 
 // unresolvedPointerTypeReads lists, as "function:line", every type assertion `X.(*types.Pointer)` in
-// the source whose X is not resolved first: not `types.Unalias(...)`, not `....Underlying()`, and not
-// a local name its function assigns only from such expressions.
+// the source whose X is not resolved first: not `types.Unalias(...)`, not `....Underlying()` or
+// `underlyingOf(...)`, and not a local name its function assigns only from such expressions.
 func unresolvedPointerTypeReads(t *testing.T, fileName string, source any) []string {
 	t.Helper()
 
@@ -277,6 +277,11 @@ func unresolvedPointerTypeReads(t *testing.T, fileName string, source any) []str
 
 		if !ok {
 			return false
+		}
+
+		// underlyingOf (astTypeSyntax.go) is t.Underlying() with a nil guard, so its result is never an alias.
+		if helper, ok := call.Fun.(*ast.Ident); ok && helper.Name == "underlyingOf" {
+			return true
 		}
 
 		selector, ok := call.Fun.(*ast.SelectorExpr)
@@ -370,8 +375,9 @@ func decide(t types.Type, v *types.Var) bool {
 	_, viaUnderlying := v.Type().Underlying().(*types.Pointer)
 	under := types.Unalias(t)
 	_, viaName := under.(*types.Pointer)
+	_, viaHelper := underlyingOf(t).(*types.Pointer)
 
-	return bare || viaAlias || viaUnderlying || viaName
+	return bare || viaAlias || viaUnderlying || viaName || viaHelper
 }
 
 func getAliasQualifiedTypeName(t types.Type) bool {
