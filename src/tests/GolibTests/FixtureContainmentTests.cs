@@ -135,6 +135,83 @@ public class FixtureContainmentTests
         Assert.IsNull(escape, $"a fixture inside a short-spelled host and run root was refused: {escape}");
     }
 
+    // THE SAME CLASS IN PackageAncestry: three containment tests there compared two GetFullPath'd strings
+    // by prefix with no separator (EnsureWritable's sandbox test, and both ends of StageFixtureLinks).
+    // The 8.3 spelling cannot trip them, but a run root "<parent>/ab12cd34" admitted "<parent>/ab12cd34x".
+    // At EnsureWritable that is a DELETE outside the sandbox: ComponentsBetween walks "../ab12cd34x/..."
+    // and replaces any link it finds there with an empty directory (P3 NIT 2, 001255Z).
+
+    [TestMethod]
+    public void EnsureWritableLeavesALinkInARunRootsPrefixSharingSiblingAlone()
+    {
+        using Sandbox sandbox = new();
+        string runRoot = sandbox.Make("ab12cd34");
+        string sibling = sandbox.Make("ab12cd34x");
+        string real = sandbox.Make("elsewhere");
+        File.WriteAllText(Path.Combine(real, "sentinel.txt"), "content outside the run root");
+
+        string link = Path.Combine(sibling, "linked");
+        Directory.CreateSymbolicLink(link, real);
+
+        PackageAncestry.EnsureWritable(Path.Combine(link, "nested"), runRoot);
+
+        Assert.IsNotNull(new DirectoryInfo(link).LinkTarget,
+            $"a link in '{sibling}' was replaced as if it were inside the run root '{runRoot}'");
+        Assert.IsTrue(File.Exists(Path.Combine(link, "sentinel.txt")),
+            "the link outside the run root no longer presents its target's content");
+    }
+
+    [TestMethod]
+    public void AFixtureLinkWhoseTargetIsInARunRootsPrefixSharingSiblingIsRefused()
+    {
+        using Sandbox sandbox = new();
+        string runRoot = sandbox.Make("ab12cd34");
+        string goRoot = sandbox.Make("goroot");
+        sandbox.Make("goroot", "src", "example", "ab12cd34");
+        sandbox.Make("goroot", "src", "example", "ab12cd34x", "prog");
+
+        try
+        {
+            // The working directory is the run root itself, so "../ab12cd34x/prog" lands in its sibling.
+            InvalidOperationException refusal = Assert.ThrowsException<InvalidOperationException>(
+                () => PackageAncestry.StageFixtureLinks(["../ab12cd34x/prog"], goRoot, "example/ab12cd34", runRoot, runRoot));
+
+            StringAssert.Contains(refusal.Message, "fixture link escapes run root",
+                $"a link target in a sibling of '{runRoot}' was not refused as outside it");
+            Assert.IsFalse(Directory.Exists(Path.Combine(sandbox.Base, "ab12cd34x", "prog")),
+                "a link was staged outside the run root");
+        }
+        finally
+        {
+            PackageAncestry.ReleaseFixtureLinks();
+        }
+    }
+
+    [TestMethod]
+    public void AFixtureLinkWhoseSourceIsInThePackagesPrefixSharingSiblingIsRefused()
+    {
+        using Sandbox sandbox = new();
+        string runRoot = sandbox.Make("run");
+        string workingDirectory = sandbox.Make("run", "src", "example", "ab12cd34");
+        string goRoot = sandbox.Make("goroot");
+        sandbox.Make("goroot", "src", "example", "ab12cd34");
+        sandbox.Make("goroot", "src", "example", "ab12cd34x", "prog");
+
+        try
+        {
+            // The target stays inside the run root; the link would point into the package's sibling.
+            InvalidOperationException refusal = Assert.ThrowsException<InvalidOperationException>(
+                () => PackageAncestry.StageFixtureLinks(["../ab12cd34x/prog"], goRoot, "example/ab12cd34", workingDirectory, runRoot));
+
+            StringAssert.Contains(refusal.Message, "fixture link escapes the package's source directory",
+                "a link into a sibling of the package's source directory was not refused as outside it");
+        }
+        finally
+        {
+            PackageAncestry.ReleaseFixtureLinks();
+        }
+    }
+
     // The 8.3 name of the first path segment below parent on the way to path.
     private static string ShortName(string path, string parent)
     {
