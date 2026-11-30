@@ -7,6 +7,7 @@
 // ReSharper disable CheckNamespace
 
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
@@ -245,19 +246,96 @@ internal static class GoEqualityComparer
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(unhashable)}");
     }
 
-    private static Type? UnhashableTypeOf(object? root)
+    /// <summary>
+    /// <see cref="CheckHashableRoot"/> for a map key of a CONCRETE type with an interface part (an array of interface
+    /// values, a struct with an interface field): Dictionary hashes such a key with .NET's GetHashCode, which never asks
+    /// about the dynamic values inside it, so the map asks here, on every operation that hashes the key.
+    /// </summary>
+    /// <param name="key">The key, adapters and all.</param>
+    internal static void CheckHashableKey(object? key) => CheckHashableRoot(RootOf(key));
+
+    private static readonly ConcurrentDictionary<Type, bool> s_interfacePartTypes = new();
+
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> can hold an interface value: the type is an interface, or an array or
+    /// struct with an interface part. Only such a value can be unhashable or uncomparable by its DYNAMIC contents when its
+    /// type is not; Go hashes and compares those contents.
+    /// </summary>
+    /// <param name="type">A Go type.</param>
+    internal static bool HasInterfaceParts(Type type) =>
+        s_interfacePartTypes.GetOrAdd(type, static t => interfacePartWithin(t, 0));
+
+    private static bool interfacePartWithin(Type type, int depth)
+    {
+        if (depth > 64)
+            return false;
+
+        if (type.IsInterface || type == typeof(object))
+            return true;
+
+        switch (GoReflect.KindOf(type))
+        {
+            case GoReflect.Array:
+                return GoReflect.ElementType(type) is { } element && interfacePartWithin(element, depth + 1);
+            case GoReflect.Struct:
+                foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(type))
+                {
+                    if (interfacePartWithin(field.Type, depth + 1))
+                        return true;
+                }
+
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    private static Type? UnhashableTypeOf(object? root) => unhashableValueOf(root, 0);
+
+    // The unhashable type in a key's VALUE: first its type (unhashableWithin, cached), then, where the type has an
+    // interface part, the dynamic value held there, as Go's hash follows it: `[1]any{f}` with f a func reports
+    // `func()`, and a struct whose `any` field holds a slice reports `[]int`.
+    private static Type? unhashableValueOf(object? root, int depth)
     {
         // The dominant dynamic types are hashable and answer without the per-type cache.
         if (root is null or IConvertible or @string)
             return null;
 
-        return s_unhashableTypes.GetOrAdd(root.GetType(), static t => unhashableWithin(t, 0));
+        Type type = root.GetType();
+
+        if (s_unhashableTypes.GetOrAdd(type, static t => unhashableWithin(t, 0)) is { } unhashable)
+            return unhashable;
+
+        if (depth > 64 || !HasInterfaceParts(type))
+            return null;
+
+        switch (GoReflect.KindOf(type))
+        {
+            case GoReflect.Array when root is IEnumerable elements:
+                foreach (object? element in elements)
+                {
+                    if (unhashableValueOf(RootOf(element), depth + 1) is { } inElement)
+                        return inElement;
+                }
+
+                return null;
+            case GoReflect.Struct:
+                foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(type))
+                {
+                    if (HasInterfaceParts(field.Type) && unhashableValueOf(RootOf(field.Read(root)), depth + 1) is { } inField)
+                        return inField;
+                }
+
+                return null;
+            default:
+                return null;
+        }
     }
 
     // The type Go's mapKeyError names: the slice, map or func itself, found by recursing through
     // struct fields and array elements -- so `struct{ s []int }` reports `[]int`, as Go does. An
-    // interface-typed FIELD is not followed (its dynamic value is not in the type); Go would hash
-    // it, and that residual is stated rather than walked by value here.
+    // interface-typed FIELD is not followed here (its dynamic value is not in the type):
+    // unhashableValueOf follows it by value.
     private static Type? unhashableWithin(Type type, int depth)
     {
         if (depth > 64)

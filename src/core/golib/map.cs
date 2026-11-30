@@ -356,6 +356,12 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // map, where Dictionary never hashes. A per-instantiation constant: no other key type pays.
     private static readonly bool s_hashMayPanic = typeof(TKey).IsInterface || typeof(TKey) == typeof(object);
 
+    // A CONCRETE key type with an interface part (`[1]any`, a struct with an `any` field) is hashed by Dictionary
+    // through .NET's GetHashCode, which never asks whether a dynamic value inside the key is unhashable. Go's hash
+    // follows those values and panics ("hash of unhashable type func()"), so every operation that hashes such a key
+    // checks it first. Decided once per key type; no other key type pays.
+    private static readonly bool s_keyHasInterfaceParts = !s_hashMayPanic && GoEqualityComparer.HasInterfaceParts(typeof(TKey));
+
     // Go REPLACES the stored key on an overwrite when == admits distinguishable keys (NeedKeyUpdate),
     // and for a Go program the observable case is a signed zero: `m[+0] = v; m[-0] = v` keeps -0.
     // Dictionary keeps the FIRST key and has no way to replace one. A per-instantiation constant.
@@ -470,6 +476,9 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             if (m_map is null)
                 throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
 
+            if (s_keyHasInterfaceParts)
+                GoEqualityComparer.CheckHashableKey(key);
+
             if (isNilKey(key))
                 setNilKey(value);
             else if (s_keyMayNeedUpdate && keyCarriesZero(key))
@@ -535,6 +544,9 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
 
+        if (s_keyHasInterfaceParts)
+            GoEqualityComparer.CheckHashableKey(key);
+
         if (isNilKey(key))
             addNilKey(value);
         else
@@ -552,6 +564,9 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     {
         if (m_map is null)
             throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
+
+        if (s_keyHasInterfaceParts)
+            GoEqualityComparer.CheckHashableKey(key);
 
         if (isNilKey(key))
             setNilKey(value);
@@ -575,6 +590,8 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         // unhashable one still panics there.
         if (s_hashMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
+        else if (s_keyHasInterfaceParts)
+            checkKeyParts(key);
 
         return m_map?.Remove(key) ?? false;
     }
@@ -603,6 +620,8 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         // A populated store hashes the key itself; an empty or nil one does not, and Go still does.
         if (s_hashMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
+        else if (s_keyHasInterfaceParts)
+            checkKeyParts(key);
 
         if (m_map is not null)
             return m_map.TryGetValue(key, out value!);
@@ -619,9 +638,21 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
         if (s_hashMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
+        else if (s_keyHasInterfaceParts)
+            checkKeyParts(key);
 
         // A nil map contains no keys.
         return m_map?.ContainsKey(key) ?? false;
+    }
+
+    // A lookup or delete of a concrete key with an interface part (s_keyHasInterfaceParts): on an empty or nil map Go
+    // refuses the key without hashing it, as for an interface key; on a populated one the hash refuses it.
+    private void checkKeyParts(TKey key)
+    {
+        if (m_map is not { Count: > 0 })
+            GoEqualityComparer.CheckHashable(key);
+        else
+            GoEqualityComparer.CheckHashableKey(key);
     }
 
     #region [ Key replacement ]
