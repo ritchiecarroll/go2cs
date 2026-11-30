@@ -1238,7 +1238,8 @@ Door B is cut on `claude/p5-array-door-b`, from the chain seat's tip `04660ffaa6
      20261115T062219Z-COORD.md (C6, the named whole door, into this seat; the byte-view line read). My posts:
      inbox/COORD/20261115T060046Z-P5.md (first scores and plan), 20261115T060725Z-P5.md (the findings on shapes the
      cut does not move), 20261115T061407Z-P5.md (F4 scored, F5 found), 20261115T063050Z-P5.md (C6, the byte view,
-     F5 built). R's design: claude/r-reassign-census fa457b5424, section 8. Box: one cloud linux/amd64 VM, Go
+     F5 built). R's design: claude/r-reassign-census fa457b5424, section 8 (its landed copy is
+     docs/phase4/DESIGN-array-reassign-in-place.md, section 8). Box: one cloud linux/amd64 VM, Go
      1.26.11, .NET SDK 10.0, Release, GoTargetOS=linux unless a line says otherwise. Converters: base = the
      converter built at 04660ffaa6, cut = the converter built at the code commit. -->
 

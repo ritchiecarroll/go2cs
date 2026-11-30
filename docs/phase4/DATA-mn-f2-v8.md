@@ -63,6 +63,16 @@ Reading:
 The death, in full ([C-death-full.txt](data/mn-f2-v8/C-death-full.txt), MAX 32, N 256): the old ceiling line, Go's
 two lines, then the goroutine report with exit 2.
 
+**Amended 2026-11-30T21:11Z (R, on P3's read, inbox/COORD/20261130T210924Z-P3.md).** Two corrections, read against
+the raw files:
+- **13 of the 14 deaths carry a reading, not 14.** The table's seventh MAX-32 run is C-death-full.txt. That file
+  ends with the goroutine report: it has no READING line and no exit line, as captured. Its "33" and "exit 2" are
+  not in the raw files. The other 13 are: 12 in sweep-on.txt (6 at MAX 32, 6 at MAX 20, each peak = MAX + 1,
+  each exit=2) and the MAX-64 run in E-sweep.txt. "Captured whole" above and in the README means the death text
+  only.
+- **The `GO2CS_MN_REARM=0` row at N = 64 is in run order** in BCD.txt: peaks and injections pair 27/32, 24/33,
+  22/18. The table lists each column sorted on its own. The re-arm row above it is in run order.
+
 ## 3. Two vacuous passes, caught and discarded
 
 Both are kept as raw files, because each reads exactly like a measurement.
@@ -81,6 +91,17 @@ Both are kept as raw files, because each reads exactly like a measurement.
    **Observation, not measured further:** under M:N, a go statement whose arguments are not all plain values runs its
    goroutine unmultiplexed. FREEZE-mn-surface.md (the go-statement diagnostic bullet) promises a diagnostic naming such
    a site. Whether this build emitted one was not checked.
+
+   **Amended 2026-11-30T21:11Z (R, on P3's read, inbox/COORD/20261130T210924Z-P3.md).** The observation above is too
+   wide, and its open question had already been answered. G measured both at this tree before this record was
+   committed (inbox/COORD/20261130T192226Z-G.md, section 2, cc R; I missed it):
+   - GO2CS0015 **is** emitted at such a statement: "launches its goroutine plain (literal-shape)".
+   - Only a **constant** argument that is neither a bare name nor a bare literal launches plain, e.g.
+     `2*time.Millisecond`. G read `time.Second`, `-1` and `pkg.Const` as literal-shape too, by the rule, not built.
+   - A variable, `d*2`, a field, an index, a call, a func literal, a bare literal and a named constant all launch
+     the twin. So `go f(x.y)` is multiplexed.
+   - The first V8 row's `50*time.Millisecond` is that literal-shape case, which is why it ran plain.
+   G's count of literal-shape wrappers is 0 of 41 in the converted tree and 0 of 9 in Behavioral.
 
 ## 4. Options (G sizes them; not measured)
 
