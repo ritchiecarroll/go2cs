@@ -220,6 +220,23 @@ for goroutines that wait in twinned code.
      (macOS 15.8.2, kern.num_taskthreads 2048, first failure at 2,027 live goroutines) and osx-x64 (macOS 15.7.9, 3072,
      first failure at 3,051). The figures and their provenance sit beside the Limitations bullet. -->
 
+## Building a converted project by a path that runs through a symbolic link can fail with MSB3202
+
+`dotnet build` reaches the go2cs runtime root, `$(go2csPath)`, from the project by a relative path. When the path
+you give for the project runs through a symbolic link, that relative path is counted from the link and walked from
+the real directory, so it ends one directory short and every standard-library project is "not found"
+(`error MSB3202`). On macOS `/tmp` and the temporary folder (`$TMPDIR`, under `/var`) are such links.
+
+**To avoid it**, give `dotnet build` the project's real path, for example from `pwd -P` or `realpath`, or keep the
+converted tree in a directory that is not reached through a link.
+<!-- 2026-11-30 (i9, COORD 20261130T084023Z): measured on GitHub-hosted macOS runners. TestXxh3LongInputsHashAsGoDoes
+     built its converted program by a path under t.TempDir() (/var/folders/..., a link to /private/var): 58 MSB3202 on
+     osx-arm64 and osx-x64, each project path climbing 11 directories, one short of the real directory's 12 (cgo-e2e at
+     claude/i9-xxh3-closeout d99ba2f176). The same program built by its resolved path got past every reference
+     (d08a3c2694; osx-x64 built and ran). The converter writes $(go2csPath) as an absolute pin, so nothing it emits can
+     correct the relative path MSBuild forms: src/go2cs/cgoBuild_test.go's cgoBuildDir records the same mechanism and
+     resolves the tree for the converter's own build tests. BOARD 2026-11-30, i9. -->
+
 ## On Linux, a program with more than about 16,000 goroutines alive ends
 
 By default each goroutine is an operating-system thread, and on Linux each .NET thread uses about four of the process's memory
