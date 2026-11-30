@@ -47,7 +47,7 @@ internal static void main() {
     @try("direct call in a named func", [GoFunc("main.func4")] () => direct(pʗ4));
     var pʗ5 = p;
     @try("method value", [GoFunc("main.func5")] () => {
-        var recvʗ1 = ~p;
+        var recvʗ1 = ~pʗ5;
         
         var pʗ6 = pʗ5;
         var f = () => recvʗ1.Hello();
