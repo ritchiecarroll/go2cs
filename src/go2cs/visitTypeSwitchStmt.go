@@ -289,6 +289,19 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, i)
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _)", tempTarget, tempTarget, assertName, caseExpr)
 					}
+				} else if arrayType, isArray := types.Unalias(v.info.TypeOf(expr)).(*types.Array); isArray && !isFuncCase {
+					// An ARRAY-typed label: Go's array length is part of its type, so [2]T and [3]T are
+					// distinct labels, while C#'s array<T> carries no length and the two patterns are one
+					// (CS8120, opentelemetry's attribute.AsSlice over [0]T..[3]T). The length is tested in
+					// a guard, and it joins the merge key, so labels of differing lengths never merge.
+					caseBinding := bindIdent
+
+					if len(caseBinding) == 0 || caseBinding == "_" {
+						caseBinding = fmt.Sprintf("%s%d", TempVarMarker, i)
+					}
+
+					mergeKey = fmt.Sprintf("%s[%d]", resolveCaseType(caseExpr+" "), arrayType.Len())
+					caseExpr = fmt.Sprintf("%s %s when %s.Length == %d", caseExpr, caseBinding, caseBinding, arrayType.Len())
 				} else {
 					caseBinding := bindIdent
 
