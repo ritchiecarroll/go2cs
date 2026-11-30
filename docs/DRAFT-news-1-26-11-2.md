@@ -142,6 +142,20 @@ and more of Go's own test suites match their Go results.
   `array<nint>([1, 2, 3])`; a method of a type in package `main` is a member of the package class beside its
   functions, as the Go file reads; and a library method's body is written in the package class as Go wrote it, with a
   one-line forwarder keeping its name on the type.
+- **[QUEUED claude/p5-defer-layout (tip in its READY post)]** **A function with a `defer` reads like the Go
+  function.** Its body stands at Go's indentation: the frame that runs the deferred calls opens on the signature line
+  and closes on one line at the end, where the body sat one level deeper inside it. A `defer` that runs in the
+  function's `finally` keeps its Go text as a comment where Go wrote it: `defer c.mu.Unlock()` becomes
+  `/* defer c.mu.Unlock() */ ᒐd1 = true;`. Deferred calls, `panic` and `recover` run as before, and C# compiled
+  against an earlier release, or written by hand against golib's frame, keeps building.
+  <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T075457Z (owner: "Yes, in .5"), the last seat of train 22, cut by P5
+       as claude/p5-defer-layout from claude/c2-defer-layout 9b71ea5834 (C2, 11-13): 806c8f829f "defer frame opens on
+       the signature line and closes on one line (option 4 layout)"; d30a04a48d "frame-local defer tail (GoFrame.Is /
+       GoFrame.Capture())", the statics kept for hand-written frames and shipped packages (COORD to P5 075427Z: keep
+       GoFrame.IsPanic/Capture(panic) public); 9034ed9a47 "a lowered defer's flag line carries the Go defer as a
+       leading comment". The tail is not described here: it is the frame's own machinery and the scenarios
+       GoFrameTailTests runs give Go's answer under both tails. Docs pages are P6's; read this bullet against them
+       and against P5's emission before the train lands. Drop it if the seat misses train 22. -->
 - **[LANDED 0f93005fbd, 11f0a5dde1]** **A Go method on a named slice, array, channel, map, number, string or pointer type
   runs when Go code calls it**, even where its name matches a member of the C# wrapper type (`Length`, `Capacity`,
   `Make` and others). Before, the wrapper's own member could run instead, silently when the call fit its parameters.
