@@ -212,7 +212,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 				emitted = append(emitted, funcDecl)
 			}
 
-			if funcDecl.Recv != nil || funcDecl.Type.TypeParams == nil || fn.Exported() && displaced(funcDecl) {
+			if funcDecl.Recv != nil || funcDecl.Type.TypeParams == nil || arityIsPublic(fn) && displaced(funcDecl) {
 				continue
 			}
 
@@ -234,7 +234,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	// them carry an overload is production's word, read from its record (seedProductionArrayDimsCompanions),
 	// never re-derived here (P3 NIT 1). nil outside a `-tests` conversion.
 	pinned := func(fn *types.Func) ([]int, bool) {
-		if productionArrayDimsCompanions == nil || !fn.Exported() || isTestFile(decls[fn].Pos()) {
+		if productionArrayDimsCompanions == nil || !arityIsPublic(fn) || isTestFile(decls[fn].Pos()) {
 			return nil, false
 		}
 
@@ -253,7 +253,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 			continue
 		}
 
-		if fn.Exported() {
+		if arityIsPublic(fn) {
 			continue
 		}
 
@@ -347,7 +347,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 					changed = true
 				}
 
-				if zeroNeeded[calleeSlot] && !slot.fn.Exported() && !zeroNeeded[slot] {
+				if zeroNeeded[calleeSlot] && !arityIsPublic(slot.fn) && !zeroNeeded[slot] {
 					zeroNeeded[slot] = true
 					changed = true
 				}
@@ -359,7 +359,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	overloaded := map[*types.Func]bool{}
 
 	for slot := range typeNeeded {
-		if slot.fn.Exported() {
+		if arityIsPublic(slot.fn) {
 			carrying[slot] = true
 			overloaded[slot.fn] = true
 		}
@@ -369,7 +369,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		changed = false
 
 		for _, inst := range instantiations {
-			if inst.callee.Exported() {
+			if arityIsPublic(inst.callee) {
 				continue
 			}
 
@@ -530,8 +530,9 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 }
 
 // zeroSinkTypeParams returns the indices of fn's own type parameters whose zero value decl's body
-// builds: a `var x T` without a value, or `new(T)`. Func literals inside the body count, since they
-// share the declaration's type parameters.
+// builds: a `var x T` without a value, `new(T)`, or a READ of a map whose element type is T, which
+// answers the zero on a miss (plain and comma-ok alike; a store is not a read). Func literals inside the
+// body count, since they share the declaration's type parameters.
 func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
 	typeParams := fn.Type().(*types.Signature).TypeParams()
 	owned := make(map[*types.TypeParam]int, typeParams.Len())
@@ -550,11 +551,29 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 		}
 	}
 
+	stores := map[ast.Expr]bool{}
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok != token.DEFINE {
+			for _, lhs := range assign.Lhs {
+				stores[ast.Unparen(lhs)] = true
+			}
+		}
+
+		return true
+	})
+
 	ast.Inspect(decl.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
 		case *ast.ValueSpec:
 			if n.Type != nil && len(n.Values) == 0 {
 				mark(info.TypeOf(n.Type))
+			}
+		case *ast.IndexExpr:
+			if !stores[n] {
+				if mapType, isMap := info.TypeOf(n.X).Underlying().(*types.Map); isMap {
+					mark(mapType.Elem())
+				}
 			}
 		case *ast.CallExpr:
 			if ident, isIdent := ast.Unparen(n.Fun).(*ast.Ident); isIdent && len(n.Args) == 1 {
@@ -926,14 +945,21 @@ func (v *Visitor) arrayDimsTypeDeclarations(fn *types.Func) string {
 	return result.String()
 }
 
+// arityIsPublic reports whether another assembly can call fn, so that its C# arity is fixed: an exported
+// function of an importable package. Package main is never imported, so its exported generics gain a
+// companion exactly as unexported ones do, where they used to be refused and panic when run.
+func arityIsPublic(fn *types.Func) bool {
+	return fn.Exported() && (fn.Pkg() == nil || fn.Pkg().Name() != "main")
+}
+
 // arrayDimsRefusal returns the converter's refusal text for an instantiation of an EXPORTED generic
 // declared in the package being converted, whose type argument at a zero-sink parameter is an unnamed
 // array, or "" when the instantiation is not refused. Such a function cannot gain a companion (its
-// C# arity is seen by other assemblies), so its zero value would be a silent length-0 array.
+// C# arity is seen by other assemblies; see arityIsPublic), so its zero value would be a silent length-0 array.
 func (v *Visitor) arrayDimsRefusal(funIdent *ast.Ident, typeArgs *types.TypeList) string {
 	fn, isFunc := v.info.ObjectOf(funIdent).(*types.Func)
 
-	if !isFunc || typeArgs == nil || !fn.Exported() || fn.Pkg() != v.pkg {
+	if !isFunc || typeArgs == nil || !arityIsPublic(fn) || fn.Pkg() != v.pkg {
 		return ""
 	}
 
