@@ -10,13 +10,13 @@
 > `seq(func(k, v) bool { body })` on the syntax tree before the analyses, as section 2 designs, in
 > `src/go2cs/rangeFuncLowering.go`. Section 1's foreach form is what master emitted before that cut. It stays the
 > emission for every loop the pass keeps, and that is what remains open here: a `defer` in the body; a body that
-> can park; a `recover()` in the body; a `return` with results in a function whose results are mixed (some named,
-> some not or blank); and a range expression that is a function literal or whose type is a type parameter. The
-> pass's `eligible` is the authority (it also keeps a few binding shapes, such as a `:=` key that is not a new
-> name). Against section 4: a parking body is kept in EVERY build, not only a twinned one (the pass decides
-> once, so one emission serves both); recover, mixed results and the literal or type-parameter range are kept
-> beyond its two cases; and rule 4 holds as designed (the pass runs before the analyses, so a body that captures a
-> `ref` receiver or `ref` local takes a Go closure's capture forms).
+> can park; a `recover()` in the body; a `return` with results in a function whose results are named in part by a
+> blank, such as `(n int, _ error)`; and a range expression that is a function literal or whose type is a type
+> parameter. The pass's `eligible` is the authority. Its binding checks, such as one for a `:=` key that is not a
+> new name, are defensive: Go does not compile those shapes. Against section 4: a parking body is kept in EVERY
+> build, not only a twinned one (the pass decides once, so one emission serves both); recover, results named in part
+> and the literal or type-parameter range are kept beyond its two cases; and rule 4 holds as designed (the pass runs
+> before the analyses, so a body that captures a `ref` receiver or `ref` local takes a Go closure's capture forms).
 > The "OPEN ... no cut" line above is the text as written on 2026-11-29.
 
 ## 1. The finding
