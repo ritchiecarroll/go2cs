@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot">
 
   <!--
     go.lib's consumer analyzer: the consumer copy of go2cs-gen's InternalPackageAnalyzer (GO2CS0022), for plain C#
@@ -17,6 +17,10 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>go2cs-consumer-analyzers</AssemblyName>
+    <!-- An analyzer is loaded by the compiler, never published. A program's publish with -p:PublishAot=true
+         reaches this project through go.lib's analyzer item; TreatAsLocalProperty lets this value win over
+         that global, where netstandard2.0 would otherwise stop the build with NETSDK1207. -->
+    <PublishAot>false</PublishAot>
     <RootNamespace>go2cs</RootNamespace>
     <Product>go2cs</Product>
     <Description>go2cs analyzer for C# projects that consume converted Go packages: $(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
