@@ -373,6 +373,62 @@ through a pointer parameter, a pointer field and a value field, a reassigned val
 callee form, the pointer near miss, and a literal argument. At the base the project did not build, 6 errors; without
 its two failing functions it printed the later write on the parameter and literal rows.)
 
+## Under `&&` or `||`, the receiver copy is taken inside the operand
+Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
+receiver only then. The copy of the sections above cannot go ahead of the statement, where it would run whatever the
+left side said: a nil guard would not guard its dereference, and a left operand that writes the receiver would not
+reach it. It is declared inside the operand instead, as a pattern that always matches, in the same per-operand prefix
+a multi-value spread uses there ([multi-assignment.md](multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)):
+
+```go
+func andGuard(p *node) string { // Val has a value receiver
+	if p != nil && apply(p.Val) {
+		return "and yes"
+	}
+	return "and no"
+}
+```
+<!-- source: src/tests/Behavioral/ShortCircuitReceiverCopy/main.cs.target:19-26 -->
+```csharp
+internal static @string andGuard(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+        return "and yes";
+    }
+    return "and no";
+}
+```
+
+A nil receiver reached there still panics as Go's does, because the copy reads it when the operand runs. A loop
+condition is evaluated before every pass, so a copy its prelude takes is written into the body's opening test, the
+form a spilling condition already takes, rather than once ahead of the loop:
+
+<!-- source: src/tests/Behavioral/ShortCircuitReceiverCopy/main.cs.target:168-178 -->
+```csharp
+internal static nint loopLeft(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    nint n = 0;
+    for (;;) {
+        var recvʗ1 = p;
+        if (!(apply(() => recvʗ1.Val()) && n < 3)) break;
+        n++;
+        p.kind--;
+    }
+    return n;
+```
+
+Before this, `andGuard(nil)` dereferenced the nil pointer its guard was written to stop, `set(h, n) &&
+apply(h.p.Val)` copied `h.p` before `set` wrote it, a three-clause loop's copy named the loop variable before its
+declaration (**CS0103**), and `for apply(p.Val) && n < 3` read the first pass's copy on every pass (Go 2, the
+conversion 3). The standard library has no such site.<!-- Census: a value-receiver method value in the right operand
+of && or ||, or anywhere in a loop condition, over std with its tests: 0 sites. Footprint, two seeded whole-stdlib
+emissions on linux/amd64 diffed against each other (04675e618f against b641ac1638): 0 files, 4734 seeded .cs per
+arm. --> (Guarded by `ShortCircuitReceiverCopy`, which output-compares `&&` and `||` guards, nested operands, a
+`case`, a while-style and a three-clause loop, a left operand that writes the receiver, a field path, a
+package-level initializer, a loop condition's left operand, and a nil receiver reached under `&&`.)
+
 ## A bare function value in `:=` takes its named delegate type, not `var`
 Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. The converter cannot emit `var state = lexText;` (a C# method group has no `var`-inferable delegate type — CS8917), and typing the local structurally as `Func<ж<lexer>, stateFn>` makes it a **distinct** C# delegate from the `stateFn` the method group produces and that each `state = state(l)` reassignment yields (CS0029). It declares the local with the matching package named delegate instead:
 

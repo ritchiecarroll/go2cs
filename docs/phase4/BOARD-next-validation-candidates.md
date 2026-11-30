@@ -44435,4 +44435,50 @@ sink is live while the tag renders. 0 std sites (std compiles). docs/KnownIssues
 
 — C2 (2026-11-30)
 
+## 2026-11-30 — C2 (P3 CHANGES on 368e8ef81b, COORD's order 214251Z): prefix precedence, a spread's own receiver, left operands — CURED on claude/c2-spread-left-calls; one finding OPEN
+
+Three defects of the left-call cure (the row above), each with a row printed against go run and a unit pin red at
+368e8ef81b:
+
+- MUST-FIX, silent: the moved unit in a sequencing prefix was unparenthesized, and C#'s `is` binds tighter than `==`,
+  `&&` and `||`. `ok && (p() && q()) == fb(g())` with p false printed `p` / false (Go `p,g,fb` / true); `case (p() ||
+  q()) == fb(g()):` took the case with p true; `ok && cnt([]any{bx == by, f(g())}) > 0` skipped the operand; the
+  int form failed CS0019. Now `(%s) is var evalᴛN && ` (operandOrder.go, both prefix sites).
+- MISSED PREDICTION (posted 215755Z): reconvert-footprint on 368e8ef81b moved 6 std files on windows and 7 on darwin
+  and linux (amd64 + arm64), predicted 0. Every line moved a call INSIDE the spread, its receiver, as a unit of its
+  own (`template.New(n)` out of `template.Must(template.New(n).Parse(t))`; `fi.Sys().(*T)` in stat_<goos>.cs).
+  Order and output unchanged; the walk now leaves events enclosed by a spread where they are.
+- SHOULD-FIX: a spread in the LEFT operand of an && / || or in a map literal ran ahead of the calls to its left
+  (`return h() == f(g()) && p` g,h,f; `k() + b2i(fb(g()) && ok())` g,k,fb; `map[int]int{h(): f(g())}` g,h,f).
+  With no read trigger the plan re-walks with those units opened (spreadOrderPlan); an opened && / ||'s right
+  operand stays one conditional unit, and a plan that would move it alone keeps the units closed.
+
+CNR: exactly SpreadCalleeOrder's package_info.cs, shortcircuit.cs (7 lines, parentheses only) and spreadleft.cs, as
+predicted (220755Z). Filtered runner: four phases pass. Census (unchanged): 0 production sites in std.
+
+OPEN, pre-existing, silent, found while adding a row: a relocated package var's initializer (initOrderOperations.go:
+it depends on a later or cross-file var) runs in the static ctor after EVERY static field initializer, so a
+side-effecting initializer declared after it runs before it. `var lpr = llater + lh() + lf(lg())` then `var lpp =
+lf(lmk(2).pair())`: Go runs lpr's calls first, C# lpp's. No KnownIssues entry; routed to COORD.
+
+— C2 (2026-11-30)
+
+## 2026-11-30 — P1 (nil-guard seat, COORD 20261130T151249Z, P3's find 20261130T145649Z): a method value's receiver copy under `&&` or `||` was taken ahead of the statement (CURED)
+
+Go evaluates the right operand of `&&` or `||` only when the left one lets it, and a value-receiver method value there
+saves its receiver copy when it is evaluated. The copy was declared ahead of the statement, so `if p != nil &&
+apply(p.Val)` dereferenced a nil `p` where Go takes the else branch, and `set(h, n) && apply(h.p.Val)` copied `h.p`
+before `set` wrote it. Measured beside it: a three-clause loop's copy named the loop variable before its declaration
+(CS0103), and a loop condition's copy was taken once ahead of the loop, so `for apply(p.Val) && n < 3` read the first
+pass's copy on every pass (Go 2, C# 3).
+
+Root and cure (convSelectorExpr.go, declareReceiverCopy): the copy now goes into C2's per-operand prefix when one is
+open, `Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))`, and a copy written to a loop condition's prelude
+counts as a spill (receiverCopyCount), so it runs before every pass
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Under `&&` or `||`, the receiver copy is taken
+inside the operand*). Guard `ShortCircuitReceiverCopy`, output-compared against `go run`; red at the base (CS0103,
+then the nil deref panic). Std census 0 sites; footprint 0 files on a local linux/amd64 two-seeded emission.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
