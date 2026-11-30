@@ -719,34 +719,28 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2971-2996 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2728-2747 -->
 ```csharp
-internal static @string g() {
-    @string retᴛ1 = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("g.func1")] () => {
-            recover();
-        }, ref ᒐ);
-        // for s := range terrify("g panic", once("g return"))
-        var seqᴛ1 = terrify<@string>("g panic", once<@string>(gReturnˢ));
-        var rangeᴛ1 = new golib.RangeFuncState();
-        nint nextᴛ1 = default;
-        seqᴛ1([GoFunc("g-range1")] (@string s) => {
-            rangeᴛ1.Enter();
-            retᴛ1 = s;
-            nextᴛ1 = -1;
-            return rangeᴛ1.Break();
-        });
-        rangeᴛ1.Exit();
-        if (nextᴛ1 == -1) {
-            return retᴛ1;
-        }
-        return "g not reached";
+internal static @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("g.func1")] () => {
+        recover();
+    }, ref ᒐ);
+    // for s := range terrify("g panic", once("g return"))
+    var seqᴛ1 = terrify<@string>("g panic", once<@string>(gReturnˢ));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("g-range1")] (@string s) => {
+        rangeᴛ1.Enter();
+        retᴛ1 = s;
+        nextᴛ1 = -1;
+        return rangeᴛ1.Break();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return retᴛ1; }
-    finally { ᒐ.Run(); }
-}
+    return "g not reached";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return retᴛ1; } finally { ᒐ.Run(); } }
 ```
 
 `gReturnˢ` is the hoisted string literal `"g return"`. Here `terrify` panics after the body returned, the
@@ -965,54 +959,47 @@ Outer:
 	seen = append(seen, 1000)
 	return seen
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-522 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-515 -->
 ```csharp
-internal static slice<nint> /*seen*/ keptOuter(nint n) {
-    slice<nint> seen = default;
-    GoFrame ᒐ = default;
-    try {
+internal static slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
-        // range over func on a coroutine: defer in body
-        foreach (var i in range<nint>(count(n).Invoke)) {
-            defer([GoFunc("keptOuter.func1")] () => {
-                seen = append(seen, -100 - i);
-            }, ref ᒐ);
-            // for j := range count(n)
-            var seqᴛ1 = count(n);
-            var rangeᴛ1 = new golib.RangeFuncState();
-            nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
-                rangeᴛ1.Enter();
-                if (j > i) {
-                    nextᴛ1 = -3;
-                    return rangeᴛ1.Break();
-                }
-                if (i == 2) {
-                    nextᴛ1 = -4;
-                    return rangeᴛ1.Break();
-                }
-                seen = append(seen, i * 10 + j);
-                return rangeᴛ1.Continue();
-            });
-            rangeᴛ1.Exit();
-            if (nextᴛ1 == -3) {
-                nextᴛ1 = 0;
-                goto continue_Outer;
+    // range over func on a coroutine: defer in body
+    foreach (var i in range<nint>(count(n).Invoke)) {
+        defer([GoFunc("keptOuter.func1")] () => {
+            seen = append(seen, -100 - i);
+        }, ref ᒐ);
+        // for j := range count(n)
+        var seqᴛ1 = count(n);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
+            rangeᴛ1.Enter();
+            if (j > i) {
+                nextᴛ1 = -3;
+                return rangeᴛ1.Break();
             }
-            if (nextᴛ1 == -4) {
-                nextᴛ1 = 0;
-                goto break_Outer;
+            if (i == 2) {
+                nextᴛ1 = -4;
+                return rangeᴛ1.Break();
             }
-            seen = append(seen, -i);
-continue_Outer:;
+            seen = append(seen, i * 10 + j);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -3) {
+            nextᴛ1 = 0;
+            goto continue_Outer;
         }
-break_Outer:;
-        seen = append(seen, (nint)1000);
+        if (nextᴛ1 == -4) {
+            nextᴛ1 = 0;
+            goto break_Outer;
+        }
+        seen = append(seen, -i);
+continue_Outer:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return seen;
-}
+break_Outer:;
+    seen = append(seen, (nint)1000);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return seen; }
 ```
 
 A kept loop inside a converted body is an ordinary statement of the lambda. A `continue` or `break` of the
@@ -1055,23 +1042,16 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-367 -->
 ```csharp
-internal static slice<nint> /*out*/ keptDefer() {
-    slice<nint> @out = default;
-    GoFrame ᒐ = default;
-    try {
-        // range over func on a coroutine: defer in body
-        foreach (var v in range<nint>(count(3).Invoke)) {
-            defer([GoFunc("keptDefer.func1")] () => {
-                @out = append(@out, v);
-            }, ref ᒐ);
-        }
+internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    foreach (var v in range<nint>(count(3).Invoke)) {
+        defer([GoFunc("keptDefer.func1")] () => {
+            @out = append(@out, v);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 ```
 
 - **`defer in body`.** Go registers a `defer` in the loop body on the enclosing function, and runs it when that

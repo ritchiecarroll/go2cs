@@ -731,13 +731,13 @@ After the last element, above the closing bracket:
 			}
 ```
 
-<!-- source: src/core/database/sql/sql.cs:3178-3182 -->
+<!-- source: src/core/database/sql/sql.cs:3052-3056 -->
 ```csharp
-                Ꮡrows.ValueSlot = Ꮡ(new Rows(
-                    dc: dc,
-                    rowsi: Ꮡrowsi.ValueSlot
-                    // releaseConn set below
-                ));
+            Ꮡrows.ValueSlot = Ꮡ(new Rows(
+                dc: dc,
+                rowsi: Ꮡrowsi.ValueSlot
+                // releaseConn set below
+            ));
 ```
 
 `Ꮡ(…)` is golib's address-of, Go's `&`. The sample sits in a closure that `Stmt.QueryContext` passes to
@@ -784,7 +784,7 @@ internal static slice<byte> appendLines(slice<byte> x, slice<byte> y) {
 		clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */)
 ```
 
-<!-- source: src/core/crypto/tls/handshake_client.cs:940 -->
+<!-- source: src/core/crypto/tls/handshake_client.cs:933 -->
 ```csharp
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
 ```

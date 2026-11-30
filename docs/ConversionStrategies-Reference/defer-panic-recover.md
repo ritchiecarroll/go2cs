@@ -9,18 +9,13 @@ way out, whatever the way out is. The converted C# says the same thing with stat
 emitted **inline** in the method, wrapped in `try`/`catch`/`finally`, beside a `GoFrame` local that
 holds this call's defer list and nothing else:
 
-<!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs:7-16 -->
+<!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs:7-11 -->
 ```csharp
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("Open file");
-        defer(() => fmt.Println("Close file"), ref ᒐ);
-        fmt.Println("Write data to file");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void main() { GoFrame ᒐ = default; try {
+    fmt.Println("Open file");
+    defer(() => fmt.Println("Close file"), ref ᒐ);
+    fmt.Println("Write data to file");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 ```
 
 Each part does one of the three things Go's runtime does for free:
@@ -79,26 +74,18 @@ value the `return` has already evaluated, so the results are declared **before**
 back **after** the `finally`, and every exit inside the `try` leaves through a `goto` — which runs the
 `finally` exactly as a `return` would, without freezing a result the deferred calls may still change:
 
-<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs:71-88 -->
+<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs:42-51 -->
 ```csharp
-internal static (nint @out, @string label) compute(nint x) {
-    nint @out = default;
-    @string label = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("compute.func1")] () => {
-            @out += 1000;
-        }, ref ᒐ);
-        if (x < 0) {
-            (@out, label) = (-1, "neg");
-            goto ᒐdone;
-        }
-        (@out, label) = (@double(x), fmt.Sprintf("v=%d"u8, x));
+internal static (nint @out, @string label) compute(nint x) { nint @out = default; @string label = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("compute.func1")] () => {
+        @out += 1000;
+    }, ref ᒐ);
+    if (x < 0) {
+        (@out, label) = (-1, "neg");
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (@out, label);
-}
+    (@out, label) = (@double(x), fmt.Sprintf("v=%d"u8, x));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (@out, label); }
 ```
 
 The label is emitted only when something jumps to it — a body that simply falls off the end of the
@@ -179,7 +166,7 @@ or `defer` beside the thunk, numbered `ᴛ1`, `ᴛ2`, … in order:
 	f := report
 	go f("via func value")
 ```
-<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:119-131 -->
+<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:114-126 -->
 ```csharp
     nint n = 3;
     goǃ(ᴛ1 => pair("square:", ᴛ1), n * n);
@@ -221,16 +208,16 @@ effects included:
 	x = 2
 	seq = 100
 ```
-<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:138-145 -->
+<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:131-138 -->
 ```csharp
-        nint x = 1;
-        defer(ᴛ1 => showPair("x was", ᴛ1), x, ref ᒐ);
-        defer(() => show("done"), ref ᒐ);
-        defer(() => show(Red), ref ᒐ);
-        defer(() => show((rune)'d'), ref ᒐ);
-        defer((ᴛ1, ᴛ2) => trio(ᴛ1, "mid", ᴛ2), next(), next(), ref ᒐ);
-        x = 2;
-        seq = 100;
+    nint x = 1;
+    defer(ᴛ1 => showPair("x was", ᴛ1), x, ref ᒐ);
+    defer(() => show("done"), ref ᒐ);
+    defer(() => show(Red), ref ᒐ);
+    defer(() => show((rune)'d'), ref ᒐ);
+    defer((ᴛ1, ᴛ2) => trio(ᴛ1, "mid", ᴛ2), next(), next(), ref ᒐ);
+    x = 2;
+    seq = 100;
 ```
 
 `defer trio(next(), "mid", next())` calls `next()` twice at the `defer` statement, in order, and prints
@@ -259,24 +246,17 @@ func (x *box) two() {
 
 converts to:
 
-<!-- source: src/tests/Behavioral/DeferFinallyLowering/main.cs.target:24-39 -->
+<!-- source: src/tests/Behavioral/DeferFinallyLowering/main.cs.target:24-32 -->
 ```csharp
-internal static void two(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static void two(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        x.a.touch();
-        x.b.touch();
-        ᒐd1 = true;
-        ᒐd2 = true;
-        fmt.Println("body two");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
+    x.a.touch();
+    x.b.touch();
+    /* defer x.a.done() */ ᒐd1 = true;
+    /* defer x.b.done() */ ᒐd2 = true;
+    fmt.Println("body two");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
 ```
 
 Three properties of Go's `defer` are what the shape has to preserve, and each one is a gate rather
@@ -463,7 +443,7 @@ func two() (int, string)              //  Go:
 defer show(two())                     //      two() runs at the defer; show runs at unwind
 ```
 
-<!-- source: src/tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.cs.target:65 -->
+<!-- source: src/tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.cs.target:63 -->
 ```csharp
 defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
 ```
@@ -565,9 +545,9 @@ deferred calls; a function *called* during that sequence returns normally, runs 
 resumes the caller.
 
 So the claim is made explicit rather than inferred. The emitted `catch` body already calls
-`GoFrame.Capture`, and a catch body and its `finally` are adjacent — nothing runs between them — so
-`Capture` ARMS a claim that the next `Run` on the thread CLAIMS, and that next `Run` is always the
-same frame's. A frame that caught nothing claims null and leaves the in-flight panic alone. The
+`ᒐ.Capture()`, which hands the frame's panic to `GoFrame.Capture`, and a catch body and its `finally`
+are adjacent — nothing runs between them — so `Capture` ARMS a claim that the next `Run` on the
+thread CLAIMS, and that next `Run` is always the same frame's. A frame that caught nothing claims null and leaves the in-flight panic alone. The
 emission is unchanged: this is entirely inside golib.
 
 <!-- illustration: adapted, owed a real excerpt -->
@@ -623,20 +603,18 @@ function depends on how it was called, not where it was written: `defer catchErr
 `defer func() { catchError(&err) }()` reads nil in `catchError` and the panic continues. So the decision is made at
 run time, and the converter marks its two ends:
 
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:77-83 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:52-56 -->
 ```csharp
-internal static void catchError(ж<error> Ꮡerr) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var err = ref Ꮡerr.DerefOrNull();
+internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var err = ref Ꮡerr.DerefOrNull();
 
-        var e = recover(calledByDefer); if (e != nil) {
+    var e = recover(calledByDefer); if (e != nil) {
 ```
 
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:97 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:64 -->
 ```csharp
-        defer(catchError, Ꮡerr, ref ᒐ, recovers: true);
+    defer(catchError, Ꮡerr, ref ᒐ, recovers: true);
 ```
 
 - A named function whose body calls `recover()` takes golib's mark as its first line, and its recover calls pass
@@ -962,7 +940,7 @@ not only for the func-literal-callee case, so `convFuncLit` (reached via convCal
 the argument's `LambdaContext`) routes any argument literal's captures to it, and they are emitted before
 the call — the guard's `defer run(func(){ pf.x = 77 })` shape:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:70-73 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:68-71 -->
 ```csharp
 var pfʗ1 = pf;
 defer(run, [GoFunc("deferArgCapture.func1")] () => {
@@ -987,21 +965,16 @@ literal's capture copies were then written inside the call (`goǃ((` `var doneʗ
 CS1002/CS1003/CS1026/CS1513, with `doneʗ1` never declared). All three unwrap the parentheses, so
 the copy is a statement before the call and the deferred literal reads its variables by reference:
 
-<!-- source: src/tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.cs.target:15-27 -->
+<!-- source: src/tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.cs.target:15-22 -->
 ```csharp
     var doneʗ1 = done;
-    goǃ([GoFunc("(*runner).fork.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var doneʗ2 = doneʗ1;
-            defer([GoFunc("(*runner).fork.func1.1")] () => {
-                doneʗ2.ᐸꟷ(true);
-            }, ref ᒐ);
-            dispatch(c);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("(*runner).fork.func1")] () => { GoFrame ᒐ = default; try {
+        var doneʗ2 = doneʗ1;
+        defer([GoFunc("(*runner).fork.func1.1")] () => {
+            doneʗ2.ᐸꟷ(true);
+        }, ref ᒐ);
+        dispatch(c);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 ```
 
 (Guarded by `parenFuncLitGoDeferCallee_test.go` and the `ParenFuncLitGoDefer` behavioral test, which
@@ -1021,19 +994,14 @@ every other read in that body uses. `visitDeferStmt`/`visitGoStmt` enter through
 variant (`enterDeferGoLambdaConversion`) that copies the enclosing lambda's renames into the fresh
 state, so the arguments render exactly like any other expression in the enclosing body:
 
-<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:38-48 -->
+<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:33-38 -->
 ```csharp
 var baseʗ1 = @base;
-func([GoFunc("main.func1")] () => {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("main.func1.1")] (Tally t) => {
-            report("deferred:", t, 4);
-        }, baseʗ1, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-})();
+func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    defer([GoFunc("main.func1.1")] (Tally t) => {
+        report("deferred:", t, 4);
+    }, baseʗ1, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 ```
 
 `prepareStmtCaptures` still OVERRIDES the statement's own captured-callee entries afterward (their
@@ -1207,30 +1175,31 @@ Go permits mixing the blank identifier and real names in one result list — `fu
 
 A blank result is a real result **slot** — only a `return` statement can write it, the body cannot name it — so it needs a declaration alongside the named ones. C#'s `_` is the **discard**: declaring it would capture every later `_ = expr` in scope, and two blank results would collide outright, so `namedResultName` mints a generated slot name (interned per result object, so the declaration, each return's assignment and the post-defer read all agree):
 
-<!-- illustration: adapted, owed a real excerpt -->
+<!-- source: src/core/regexp/syntax/parse.cs:930-931, 942-943, 950, 957, 1180 -->
 ```csharp
-internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
-    ж<Regexp> _ᴛ1 = default!;          // the BLANK slot
-    error err = default!;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => { … err = new Errorжerror(…); … }, ref ᒐ);   // recover assigns the named result
-        …
-        (_ᴛ1, err) = (literalRegexp(s, flags), default!); goto ᒐdone;   // `return literalRegexp(s, flags), nil`
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, err);          // reads BOTH slots after the defers ran
-}
+internal static (ж<Regexp>, error err) parse(@string s, Flags flags) { ж<Regexp> _ᴛ1 = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("parse.func1")] () => {
+…
+        case var ᴛ when AreEqual(ᴛ, ErrLarge): { // too big
+            err = new Errorжerror(Ꮡ(new Error(Code: ErrLarge, Expr: s)));
+…
+    }, ref ᒐ);
+…
+        (_ᴛ1, err) = (literalRegexp(s, flags), default); goto ᒐdone;
+…
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, err); }
 ```
+
+`_ᴛ1` is the blank slot and `err` the named one. The deferred `recover` writes `err`, and the read after
+`ᒐdone` returns both slots once the deferred calls have run.
 
 A result list that is entirely **unnamed** (`func f() (int, error)`) or entirely blank keeps the plain form: there is nothing deferred code could mutate, and Go likewise returns the zero results after a recover. Go forbids mixing named and unnamed results, so seeing one truly unnamed result settles the whole signature. (Guarded by the `NamedReturnDefer` extension — a `(_ *box, err error)` function whose recover sets `err`; the pre-fix converter compiles it and returns `(nil, nil)`.)
 
 A named result that **owns array storage** — an array, or a struct holding one (`valueAssignMethod`) — is assigned **in place** by an explicit `return`, as an `=` to it is: in Go the result IS its storage, so a slice, an element pointer or a window taken from it before the `return` still names it when a deferred call writes through it afterwards. The swap `a = v` left every one of those on the old storage and the deferred write missed the result (Go `7 2`, converted `1 2`). A single result emits `a.Assign(v)` / `h.AssignFrom(v)` with no clone; in a tuple each such operand becomes a temporary in the deconstruction and its copy follows the statement, as in `internal/trace`'s `Reader.ReadEvent` (Go `return Event{}, io.EOF`):
 
-<!-- source: src/core/internal/trace/reader.cs:99 -->
+<!-- source: src/core/internal/trace/reader.cs:95 -->
 ```csharp
-            (var eᴛ1, err) = (new Event(), io.EOF); e.AssignFrom(eᴛ1); goto ᒐdone;
+        (var eᴛ1, err) = (new Event(), io.EOF); e.AssignFrom(eᴛ1); goto ᒐdone;
 ```
 
 A function literal's escaping named array result takes `heap(new array<T>(N), out var Ꮡa)`, never `heap<array<T>>(out …)`, which boxes `default(array<T>)` with no storage. (Guarded by `ArrayViewWholeAssign`'s 14 `ret` lines, output-compared vs Go; DESIGN-array-pointer-doors.md §22.)
@@ -1243,7 +1212,7 @@ Because a named result lives in the literal's OWN scope, a reference to it in th
 
 ## Deferred calls whose callee returns a value take the lambda form
 The no-arg defer arm passes a bare method group (`defer(k.Close, ref ᒐ)`) only when the callee returns VOID -- an error-returning method (`defer k.Close()`, registry `Key.Close`) is a `Func<error>` method group that cannot bind the golib `defer(Action, ref GoFrame)` (CS1503). The lambda form discards the result, exactly Go's deferred-call semantics:
-<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:68 -->
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:56 -->
 ```csharp
 defer(() => hʗ1.close(), ref ᒐ);
 ```
@@ -1362,7 +1331,7 @@ var prʗ1 = pr;                                 // snapshot copy — WRONG
 defer(Ꮡprʗ1.of(pkgReader.Ꮡfake).setLines, ref ᒐ);    // Ꮡprʗ1 never declared → CS0103
 ```
 The capture analysis matches the single field-projection receiver (a FIELD selected on the var's own value-struct storage — the same `&m.field` form `lambdaBoxRefAddressForm` emits — whose type is exactly the method's pointer-receiver pointee and NAMED) as the same implicit address-of, marks the local box-ref, and the defer binds the live box's field view:
-<!-- source: src/core/go/internal/gcimporter/ureader.cs:71 -->
+<!-- source: src/core/go/internal/gcimporter/ureader.cs:69 -->
 ```csharp
 defer(Ꮡpr.Ꮡfake.setLines, ref ᒐ);
 ```

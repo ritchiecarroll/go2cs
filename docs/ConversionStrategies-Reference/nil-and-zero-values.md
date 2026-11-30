@@ -25,7 +25,7 @@ func typedNilErr() error {
 	fmt.Println("typed nil pointer in error != nil:", err != nil)
 	fmt.Println("nil == typed nil pointer in error:", nil == err)
 ```
-<!-- source: src/tests/Behavioral/NilCompareShapes/main.cs.target:13-16, 60-62 -->
+<!-- source: src/tests/Behavioral/NilCompareShapes/main.cs.target:13-16, 53-55 -->
 ```csharp
 internal static error typedNilErr() {
     ж<myErr> p = default;
@@ -531,7 +531,7 @@ func main() {
 	var up *T
 	var z any = up
 ```
-<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:109-118 -->
+<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:97-106 -->
 ```csharp
     P p = default;
     any x = (p ?? (P)nil);

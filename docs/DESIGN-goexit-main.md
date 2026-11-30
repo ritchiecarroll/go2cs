@@ -62,6 +62,11 @@ receiver-field call that the converter lowers into plain code sits in that same 
 
 <!-- src/tests/Behavioral/DeferFinallyLowering/main.cs.target:37 (`catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }`),
 :38 (`finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }`). -->
+<!-- 2026-11-30, the defer layout: the cites above show the frame as it was emitted when this was written.
+The frame now opens on the signature line and its whole tail is one line,
+src/tests/Behavioral/DeferFinallyLowering/main.cs.target:32 (`} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); }`).
+`ᒐ.Is` calls `GoFrame.IsPanic` and keeps the panic in the frame for `ᒐ.Capture()`, so the filter and the
+design below are unchanged. -->
 
 The design uses those frames as the chain of catch points:
 

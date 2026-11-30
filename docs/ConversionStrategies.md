@@ -1779,7 +1779,7 @@ func main() {
 …
 }
 ```
-<!-- source: src/tests/Behavioral/RefLoweredParams/main.cs.target:11-127 -->
+<!-- source: src/tests/Behavioral/RefLoweredParams/main.cs.target:11-115 -->
 ```csharp
 internal static void addTo(ref uint64 @out, uint64 v) {
     @out += v;
@@ -2119,7 +2119,7 @@ func localPrecision(x float64) float64 {
 	return c + x*d
 }
 ```
-<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:93-101 -->
+<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:88-96 -->
 ```csharp
 internal static float64 localPrecision(float64 x) {
     const float64 c = 5.42857142857142815906e-01;
@@ -2144,12 +2144,12 @@ When a local constant's uses need different types, it keeps its wrapper type as 
 	var f32 float32 = mixed
 	fmt.Println(f64, f32)
 ```
-<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:35-38 -->
+<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:33-36 -->
 ```csharp
-        UntypedFloat mixed = 0.25;
-        float64 f64 = mixed;
-        float32 f32 = mixed;
-        fmt.Println(f64, f32);
+    UntypedFloat mixed = 0.25;
+    float64 f64 = mixed;
+    float32 f32 = mixed;
+    fmt.Println(f64, f32);
 ```
 
 **A complex constant is a real complex value.** It is written as its real part plus its imaginary
@@ -2330,7 +2330,7 @@ too, so `%T` reports `int8`, not `int32`. Here `a` is an `int8` holding 100, so 
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:60 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -2480,7 +2480,7 @@ to golib's `RshAssign`, so the key is still evaluated once:
 ```go
 m[key()] >>= wide
 ```
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:114 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:109 -->
 ```csharp
 m.RshAssign(key(), wide);
 ```
@@ -2493,7 +2493,7 @@ the type argument. The count is measured against the narrowest type the constrai
 ```go
 x <<= n
 ```
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:45 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:40 -->
 ```csharp
 x = x.Lsh(n);
 ```
@@ -3378,7 +3378,7 @@ func freeLen() int {
 	return len(s)
 }
 ```
-<!-- source: src/tests/Behavioral/ReservedNameShadows/main.cs.target:56-66 -->
+<!-- source: src/tests/Behavioral/ReservedNameShadows/main.cs.target:51-61 -->
 ```csharp
 partial struct box {
     internal slice<nint> items;
@@ -4830,7 +4830,7 @@ func main() {
 	forward(a...)
 	fmt.Println("forward wrote through:", a)
 ```
-<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:91-94 -->
+<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:86-89 -->
 ```csharp
 internal static void main() {
     var a = slice<nint>([1, 2, 3]);
@@ -5153,7 +5153,7 @@ with no copy:
 ```go
 fmt.Println(fmt.Sprintf("xxx"))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:23 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:21 -->
 ```csharp
 fmt.Println(fmt.Sprintf("xxx"u8));
 ```
@@ -5188,7 +5188,7 @@ defer fmt.Println("deferred count", utf8.RuneCountInString(string(raw)))
 raw[1] = 'e'
 fmt.Println(utf8.RuneCountInString(string(raw)))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:50-56 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:48-54 -->
 ```csharp
 var raw = slice<byte>("héllo, 世界"u8);
 fmt.Println(utf8.RuneCountInString((sstring)raw), utf8.RuneCount(raw[1..]));
@@ -5218,7 +5218,7 @@ Go uses the function as a value:
 f := fmt.Sprintf
 fmt.Println(f("via local %s", "ok"))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:31-32 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:29-30 -->
 ```csharp
 Funcꓸꓸꓸ<@string, any, @string> f = fmt.Sprintfᶠ;
 fmt.Println(f("via local %s", (@string)"ok"));
@@ -5376,7 +5376,7 @@ func main() {
 …
 }
 ```
-<!-- source: src/tests/Behavioral/NilMapOperations/main.cs.target:24-46, 54 -->
+<!-- source: src/tests/Behavioral/NilMapOperations/main.cs.target:19-41, 49 -->
 ```csharp
 internal static void main() {
     map<@string, nint> m = default;
@@ -7581,23 +7581,16 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-367 -->
 ```csharp
-internal static slice<nint> /*out*/ keptDefer() {
-    slice<nint> @out = default;
-    GoFrame ᒐ = default;
-    try {
-        // range over func on a coroutine: defer in body
-        foreach (var v in range<nint>(count(3).Invoke)) {
-            defer([GoFunc("keptDefer.func1")] () => {
-                @out = append(@out, v);
-            }, ref ᒐ);
-        }
+internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    foreach (var v in range<nint>(count(3).Invoke)) {
+        defer([GoFunc("keptDefer.func1")] () => {
+            @out = append(@out, v);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 ```
 
 <!-- golib range overloads: src/core/golib/builtin.cs:903#e5724d range<T>(Action<Func<T, bool>>) and :916#fabae5 range<T1, T2>(Action<Func<T1, T2, bool>>). -->
@@ -8232,7 +8225,7 @@ default:
 	out = "other (not a plain string)"
 }
 ```
-<!-- source: src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:50-72 (the switch is shown without the sixteen spaces of its enclosing lambdas) -->
+<!-- source: src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:38-60 (the switch is shown without the twelve spaces of its enclosing lambdas) -->
 ```csharp
 var p = recover();
 switch (p.type()) {
@@ -8321,32 +8314,27 @@ func main() {
 	fmt.Println("Write data to file")
 }
 ```
-<!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs.target:7-16 -->
+<!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs.target:7-11 -->
 ```csharp
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("Open file");
-        defer(() => fmt.Println("Close file"), ref ᒐ);
-        fmt.Println("Write data to file");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void main() { GoFrame ᒐ = default; try {
+    fmt.Println("Open file");
+    defer(() => fmt.Println("Close file"), ref ᒐ);
+    fmt.Println("Write data to file");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 ```
 
 Each part has one job:
 
 - `GoFrame ᒐ = default;` declares this call's list of deferred calls. golib's
   [`GoFrame`](../src/core/golib/GoFrame.cs) is a small struct that lives on the stack (GO2CS0016 refuses a copy). The glyph
-  `ᒐ` marks this frame and every name that belongs to it, such as `ᒐex`, `ᒐp` and the label `ᒐdone`
-  ([Reading Converted Code](#reading-converted-code-names-and-glyphs)).
+  `ᒐ` marks this frame and every name that belongs to it, such as the exception variable `ᒐe` and the
+  label `ᒐdone` ([Reading Converted Code](#reading-converted-code-names-and-glyphs)).
 - `defer(…, ref ᒐ)` adds one call to that list. `ᒐ` is passed by `ref`, so the call lands in this
   frame and not in a copy.
 - The `try` block is the Go body, statement for statement.
-- The `catch` filter, `GoFrame.IsPanic`, accepts only Go panics. A Go panic is a golib `PanicException`;
-  the filter also turns a few .NET exceptions, such as `DivideByZeroException`, into Go runtime errors.
-  `GoFrame.Capture` then parks the panic where `recover()` can find it.
+- The `catch` filter, `ᒐ.Is(ᒐe)`, accepts only Go panics and keeps the panic in the frame. A Go panic is a
+  golib `PanicException`; the filter also turns a few .NET exceptions, such as `DivideByZeroException`, into
+  Go runtime errors. `ᒐ.Capture()` then parks the frame's panic where `recover()` can find it.
 - The `finally` calls `ᒐ.Run()`. It runs the deferred calls, last added first, on every exit: the end
   of the body, a `return`, or a panic.
 
@@ -8371,18 +8359,13 @@ func printSquare(n int) {
 	fmt.Println("Immediate n:", n)
 }
 ```
-<!-- source: src/tests/Behavioral/DeferEvalParam/DeferEvalParam.cs.target:11-20 -->
+<!-- source: src/tests/Behavioral/DeferEvalParam/DeferEvalParam.cs.target:11-15 -->
 ```csharp
-internal static void printSquare(nint n) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᴛ1 => fmt.Println("Deferred square:", ᴛ1), n * n, ref ᒐ);
-        n++;
-        fmt.Println("Immediate n:", n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void printSquare(nint n) { GoFrame ᒐ = default; try {
+    defer(ᴛ1 => fmt.Println("Deferred square:", ᴛ1), n * n, ref ᒐ);
+    n++;
+    fmt.Println("Immediate n:", n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 ```
 
 `printSquare(5)` computes `n * n` while `n` is still 5. It prints "Immediate n: 6", then "Deferred
@@ -8410,29 +8393,21 @@ func guarded(boom bool) (code int, msg string) {
 	return code, msg
 }
 ```
-<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs.target:90-110 -->
+<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs.target:53-65 -->
 ```csharp
-internal static (nint code, @string msg) guarded(bool boom) {
-    nint code = default;
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("guarded.func1")] () => {
-            var r = recover(); if (r != nil) {
-                code = -1;
-                msg = "recovered";
-            }
-        }, ref ᒐ);
-        if (boom) {
-            throw panic("kaboom");
+internal static (nint code, @string msg) guarded(bool boom) { nint code = default; @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("guarded.func1")] () => {
+        var r = recover(); if (r != nil) {
+            code = -1;
+            msg = "recovered";
         }
-        code = 0;
-        msg = "ok";
+    }, ref ᒐ);
+    if (boom) {
+        throw panic("kaboom");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (code, msg);
-}
+    code = 0;
+    msg = "ok";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (code, msg); }
 ```
 
 With `boom` true, the `throw` jumps to the `catch`, which parks the panic. The `finally` runs the deferred
@@ -8461,23 +8436,21 @@ func deferNamedWithPointer() (err error) {
 	panic("three")
 }
 ```
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:77-98 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:52-65 -->
 ```csharp
-internal static void catchError(ж<error> Ꮡerr) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var err = ref Ꮡerr.DerefOrNull();
+internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var err = ref Ꮡerr.DerefOrNull();
 
-        var e = recover(calledByDefer); if (e != nil) {
-            err = fmt.Errorf("caught: %v"u8, e);
-        }
+    var e = recover(calledByDefer); if (e != nil) {
+        err = fmt.Errorf("caught: %v"u8, e);
     }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 …
-internal static error /*err*/ deferNamedWithPointer() {
+internal static error /*err*/ deferNamedWithPointer() { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
 …
-        defer(catchError, Ꮡerr, ref ᒐ, recovers: true);
-        throw panic("three");
+    defer(catchError, Ꮡerr, ref ᒐ, recovers: true);
+    throw panic("three");
 ```
 
 `recover(calledByDefer)` returns `nil` when the mark was not set, so `catchError` called from inside a
@@ -8531,26 +8504,18 @@ func compute(x int) (out int, label string) {
 	return double(x), fmt.Sprintf("v=%d", x)
 }
 ```
-<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs.target:71-88 -->
+<!-- source: src/tests/Behavioral/NamedReturnDefer/main.cs.target:42-51 -->
 ```csharp
-internal static (nint @out, @string label) compute(nint x) {
-    nint @out = default;
-    @string label = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("compute.func1")] () => {
-            @out += 1000;
-        }, ref ᒐ);
-        if (x < 0) {
-            (@out, label) = (-1, "neg");
-            goto ᒐdone;
-        }
-        (@out, label) = (@double(x), fmt.Sprintf("v=%d"u8, x));
+internal static (nint @out, @string label) compute(nint x) { nint @out = default; @string label = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("compute.func1")] () => {
+        @out += 1000;
+    }, ref ᒐ);
+    if (x < 0) {
+        (@out, label) = (-1, "neg");
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (@out, label);
-}
+    (@out, label) = (@double(x), fmt.Sprintf("v=%d"u8, x));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (@out, label); }
 ```
 
 `compute(-5)` sets `-1, "neg"` and jumps to `ᒐdone`. The `finally` adds 1000 on the way out, so it returns
@@ -8576,22 +8541,17 @@ func pick(kind int) Shape {
 	return Square{S: 5}
 }
 ```
-<!-- source: src/tests/Behavioral/DeferInterfaceReturn/main.cs.target:23-36 -->
+<!-- source: src/tests/Behavioral/DeferInterfaceReturn/main.cs.target:23-31 -->
 ```csharp
-internal static Shape pick(nint kind) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("pick.func1")] () => {
-            _ = recover();
-        }, ref ᒐ);
-        if (kind == 0) {
-            return new Circle(R: 2);
-        }
-        return new Square(S: 5);
+internal static Shape pick(nint kind) { GoFrame ᒐ = default; try {
+    defer([GoFunc("pick.func1")] () => {
+        _ = recover();
+    }, ref ᒐ);
+    if (kind == 0) {
+        return new Circle(R: 2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return new Square(S: 5);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 ```
 
 `Shape` is an interface, and `Circle` and `Square` are structs that implement it
@@ -8622,26 +8582,19 @@ func outerGuard(a, b int) (ok bool) {
 	return true
 }
 ```
-<!-- source: src/tests/Behavioral/DivideByZeroPanic/main.cs.target:44-61 -->
+<!-- source: src/tests/Behavioral/DivideByZeroPanic/main.cs.target:28-38 -->
 ```csharp
 internal static nint divide(nint a, nint b) { return quo(a, b); }
 
-internal static bool /*ok*/ outerGuard(nint a, nint b) {
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("outerGuard.func1")] () => {
-            if (recover() != nil) {
-                ok = false;
-            }
-        }, ref ᒐ);
-        divide(a, b);
-        ok = true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return ok;
-}
+internal static bool /*ok*/ outerGuard(nint a, nint b) { bool ok = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("outerGuard.func1")] () => {
+        if (recover() != nil) {
+            ok = false;
+        }
+    }, ref ᒐ);
+    divide(a, b);
+    ok = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return ok; }
 ```
 
 `outerGuard(4, 2)` returns true, and `outerGuard(4, 0)` returns false. A single named result keeps its Go
@@ -8779,7 +8732,7 @@ func main() {
 	…
 }
 ```
-<!-- source: src/tests/Behavioral/GoStmtValueReturn/main.cs.target:9-59 -->
+<!-- source: src/tests/Behavioral/GoStmtValueReturn/main.cs.target:9-67 -->
 ```csharp
 internal static nint sum(channel<nint> @out, nint a, nint b) {
     nint r = a + b;
@@ -11022,7 +10975,7 @@ func addTo(out *uint64, v uint64) {
 	addTo(&total, 7)
 	fmt.Println("total:", total)
 ```
-<!-- source: src/tests/Behavioral/RefLoweredParams/main.cs.target:11-95 -->
+<!-- source: src/tests/Behavioral/RefLoweredParams/main.cs.target:11-83 -->
 ```csharp
 internal static void addTo(ref uint64 @out, uint64 v) {
     @out += v;
@@ -12579,7 +12532,7 @@ func Gosched() {
 
 The converted `proc.cs` keeps only a placeholder where `Gosched` would be:
 
-<!-- source: src/core/runtime/windows/proc.cs:410 -->
+<!-- source: src/core/runtime/windows/proc.cs:405 -->
 ```csharp
 // go2cs generated this placeholder — func Gosched is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 ```

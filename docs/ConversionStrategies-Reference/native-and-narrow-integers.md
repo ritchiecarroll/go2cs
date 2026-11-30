@@ -135,7 +135,7 @@ operand. In these examples `a` is an `int8` holding 100 and `u` is a `uint8` hol
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:60 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -189,7 +189,7 @@ and width, so a guarded shift needs no cast of its own.
 ```go
 var x int8 = (a + a) >> n
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:165 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:160 -->
 ```csharp
 int8 x = (int8)(((int8)(a + a)).Rsh(n));
 ```
@@ -237,7 +237,7 @@ that never goes through a pointer). Otherwise it is `a * 0`, so `f() % -1` still
 ```go
 arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:119 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:114 -->
 ```csharp
 arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));
 ```
@@ -260,7 +260,7 @@ prints its result under the label.
 ```go
 sl[counted(1)] /= m1
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:154 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:149 -->
 ```csharp
 sl[counted(1)].QuoAssign(m1);
 ```
