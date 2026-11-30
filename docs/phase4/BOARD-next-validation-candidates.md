@@ -44300,4 +44300,23 @@ A reader who finds a frame laid out over its own lines in `src/core` after C3 is
 hand-owned frame written in the old form; both are correct C#. The census that counts them: files under `src/core`
 carrying `[module: GoManualConversion]` or named `*_impl.cs`, containing `GoFrame ᒐ = default;`.
 
+**Amendment 2026-11-30 (P5, defer layout seat on claude/p5-defer-layout): the old-tail set is EIGHT files, not
+five.** The seat's seeded five-target regen (converter at c1f77274c5 against master 4e3850f0b8, commit d20b77a5b6)
+left three more frame files in the old form, because each is a `[module: GoManualConversion]` whole-file replacement
+the regen does not overwrite; only its `.cs.auto` review sibling moved to the new tail:
+
+| File | Frames |
+|---|---|
+| `src/core/internal/godebug/godebug.cs` | 1 |
+| `src/core/net/windows/lookup_windows.cs` | 9 |
+| `src/core/syscall/windows/security_windows.cs` | 2 |
+
+The census above names the right class (a `GoManualConversion` file containing `GoFrame ᒐ = default;`) but its table
+was counted over `*_impl.cs` and `sync/once.cs` only. All eight compile as they stand, since `GoFrame.IsPanic` and the
+static `Capture` stay public. COORD ruled the record (2026-11-30, Q2 of the seat); no change to the eight is part of
+the seat. Also outside the regen: the committed `-tests` emissions (`*_test.cs`) keep the old tail until their own
+regen, which `-stdlib` does not reach.
+
+— P5 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
