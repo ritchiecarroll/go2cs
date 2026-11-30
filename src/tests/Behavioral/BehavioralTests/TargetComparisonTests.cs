@@ -2812,6 +2812,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
 
     [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
+
+    [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");
 
     [TestMethod]

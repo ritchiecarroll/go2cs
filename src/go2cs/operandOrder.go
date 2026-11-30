@@ -836,37 +836,154 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		}
 	}
 
-	if v.operandTemps == nil {
-		v.operandTemps = map[ast.Expr]string{}
-	}
-
-	sink := v.hoistedDecls
-
 	for _, hoist := range hoists {
-		rendered := v.convExpr(hoist, nil)
-		// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
-		// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
-		// its condition spilled (visitForStmt).
-		name := v.getTempVarName("eval")
-		v.operandHoistCount++
-
-		// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
-		if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
-			sink.WriteString(v.newline)
-		}
-
-		sink.WriteString(v.indent(v.indentLevel))
-		sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
-		sink.WriteString(v.newline)
-		v.operandHoistSink, v.operandHoistEnd = sink, sink.Len()
-
-		v.operandTemps[hoist] = name
+		v.hoistOperand(v.hoistedDecls, hoist, true)
 	}
 
 	return func() {
 		for _, hoist := range hoists {
 			delete(v.operandTemps, hoist)
 		}
+	}
+}
+
+// hoistOperand writes `var evalᴛN = <hoist>;` to sink and makes every later rendering of hoist read the temp
+// (convExpr consults operandTemps first). The caller deletes the operandTemps entry when its statement ends.
+// trailingNewline is false when the next write to sink opens with its own newline, as a spread's hoist does.
+func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNewline bool) string {
+	if v.operandTemps == nil {
+		v.operandTemps = map[ast.Expr]string{}
+	}
+
+	rendered := v.convExpr(ast.Unparen(hoist), nil)
+	// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
+	// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
+	// its condition spilled (visitForStmt).
+	name := v.getTempVarName("eval")
+	v.operandHoistCount++
+
+	// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
+	if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
+		sink.WriteString(v.newline)
+	}
+
+	sink.WriteString(v.indent(v.indentLevel))
+	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
+
+	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
+	// (afterOperandHoist).
+	if trailingNewline {
+		sink.WriteString(v.newline)
+		v.operandHoistSink, v.operandHoistEnd = sink, sink.Len()
+	}
+
+	v.operandTemps[hoist] = name
+
+	return name
+}
+
+// spreadCalleeHoist returns the callee or receiver of call that Go evaluates before call's arguments and that is itself a
+// call, keyed whole (parentheses included), or nil. Go evaluates the function value, and a method call's receiver,
+// before the arguments: pick()(g()) runs pick, then g; mk().add(g()) runs mk, then g. A function name, a func variable
+// and a plain receiver evaluate nothing gc orders against a call, as for any operand. The key is the whole callee, so a
+// temp never renders inside parentheses ahead of an argument list, `(evalᴛ1)(ᴛ1, ᴛ2)`, which C# parses as a cast.
+func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
+	isHoistableCall := func(expr ast.Expr) bool {
+		inner, isCall := ast.Unparen(expr).(*ast.CallExpr)
+		return isCall && v.operandCallKind(inner) == operandCallHoistable
+	}
+
+	switch callee := ast.Unparen(call.Fun).(type) {
+	case *ast.CallExpr:
+		if isHoistableCall(callee) {
+			return call.Fun
+		}
+	case *ast.SelectorExpr:
+		if !v.isPackageQualifier(callee.X) && isHoistableCall(callee.X) {
+			return callee.X
+		}
+	}
+
+	return nil
+}
+
+// hoistSpreadCallee keeps Go's order for a call whose one argument is a multi-value call spread into its parameters.
+// convExprList hoists the spread's results into tuple temps ahead of the statement, which ran g first, so a callee or
+// receiver that is itself a call (spreadCalleeHoist) is hoisted into the same sink ahead of them (hoistOperand), and
+// the call reads its temp. The operand walk above leaves a multi-value call alone, so this is where the two meet. A
+// package-level initializer has no statement sink and keeps its order; a go or defer statement's own call is
+// beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
+func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *CallExprContext, context LambdaContext, constructType string) func() {
+	if constructType != "" || context.callArgs != nil || callExpr.Ellipsis.IsValid() || len(callExpr.Args) != 1 {
+		return nil
+	}
+
+	// Exactly the shape convExprList expands: an unparenthesized call argument with two or more results.
+	argument, argumentIsCall := callExpr.Args[0].(*ast.CallExpr)
+
+	if !argumentIsCall {
+		return nil
+	}
+
+	if tuple, isTuple := v.getExprType(argument).(*types.Tuple); !isTuple || tuple.Len() < 2 {
+		return nil
+	}
+
+	hoist := v.spreadCalleeHoist(callExpr)
+
+	if hoist == nil {
+		return nil
+	}
+
+	if _, hoisted := v.operandTemps[hoist]; hoisted {
+		return nil
+	}
+
+	// The sink convExprList writes the spread into.
+	var sink *strings.Builder
+
+	switch {
+	case callExprContext != nil && callExprContext.deferredDecls != nil:
+		sink = callExprContext.deferredDecls
+	case v.hoistedDecls != nil:
+		sink = v.hoistedDecls
+	default:
+		return nil
+	}
+
+	// No trailing newline: the spread's own hoist, which always follows, opens with one.
+	v.hoistOperand(sink, hoist, false)
+
+	return func() {
+		delete(v.operandTemps, hoist)
+	}
+}
+
+// beginSpreadCalleeOrder is hoistSpreadCallee for a go or defer statement whose own call is the spread
+// (`defer pick()(g())`). That call takes the temp-parameter form: the tuple is the thunk's one argument, evaluated at
+// the statement, and the thunk spreads it when it runs (`ᴛ1 => pick()(ᴛ1.Item1, ᴛ1.Item2)`), which ran pick after g
+// and on the thunk's side. Go evaluates the function value and the arguments at the statement, so a callee or receiver
+// that is a call goes into the statement's prelude, v.hoistedDecls, beside the operand hoists and before the
+// statement's capture copies, and the thunk reads its temp. It returns the function that ends the statement.
+func (v *Visitor) beginSpreadCalleeOrder(call *ast.CallExpr) func() {
+	if v.hoistedDecls == nil || v.multiValueSpreadArity(call) < 2 {
+		return func() {}
+	}
+
+	hoist := v.spreadCalleeHoist(call)
+
+	if hoist == nil {
+		return func() {}
+	}
+
+	if _, hoisted := v.operandTemps[hoist]; hoisted {
+		return func() {}
+	}
+
+	v.hoistOperand(v.hoistedDecls, hoist, true)
+
+	return func() {
+		delete(v.operandTemps, hoist)
 	}
 }
 

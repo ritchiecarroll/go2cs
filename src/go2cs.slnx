@@ -1351,6 +1351,7 @@
     <Project Path="tests/Behavioral/Solitaire/Solitaire.csproj" />
     <Project Path="tests/Behavioral/SortArrayType/SortArrayType.csproj" />
     <Project Path="tests/Behavioral/SortMethodSelfCapture/SortMethodSelfCapture.csproj" />
+    <Project Path="tests/Behavioral/SpreadCalleeOrder/SpreadCalleeOrder.csproj" />
     <Project Path="tests/Behavioral/SpreadOperator/SpreadOperator.csproj" />
     <Project Path="tests/Behavioral/StackAppendBackingStore/StackAppendBackingStore.csproj" />
     <Project Path="tests/Behavioral/StatementTableFuncNames/StatementTableFuncNames.csproj" />
