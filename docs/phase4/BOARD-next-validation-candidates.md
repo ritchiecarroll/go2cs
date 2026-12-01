@@ -44894,4 +44894,28 @@ arm), for each of the two changes: 0 files. Both predictions met.
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P1 (union row, COORD 150520Z/162305Z/221607Z): three deferred-receiver rules that only hold together
+
+Branch `claude/p1-typeswitch-defer-row`: one branch with three parents, the defer-param-receiver seat
+(e36f85669b), H's type-switch captured-address seat (244f35da59) and P4's closure deep-receiver seat
+(ac71d0c326). Each parent cures its own rows; three rows need all three rules at once, and with any one
+parent alone they print wrong values or do not compile.
+
+- Rows, DeferPointerReceiver/union.go (registered, output-compared): `clauseSlice` defers `v.Push(1)` on a
+  type-switch clause slice and a closure reads it; `deepResult` defers a pointer method two fields down a named
+  result; `loopLocal` defers a pointer method on a for-clause variable that a deferred closure reads. Go prints
+  `clause slice end 2 [1 1]`, `deep result end 7`, `deep result 7`, `loop local end 11` twice.
+- Red at each parent alone, measured on this row with a converter built at each: e36f85669b prints
+  `clause slice end 1 [1]`, `deep result end 0` and `loop local end 1` twice; 244f35da59 and ac71d0c326 each
+  fail to compile (CS0103 x3). The three-way merge matches Go in all four phases.
+- Merge resolution: convIdent.go keeps both exclusions on the box-ref read in a lambda, H's value copy
+  (lambdaTakesValueCopy) and P4's per-iteration carrier (forClauseIdents). The docs conflicts were provenance
+  notes, re-cited in the merged tree.
+- Behavioral (CNR): byte-identical across 1291 packages after the row's re-baseline.
+- Corpus: a seeded reconvert of this tree with its own converter, windows, linux and darwin amd64, matches its
+  committed src/core apart from the host-dependent files master also emits on this box (2 or 3 per target) and a
+  README badge line my seed did not reproduce. Predicted so before the run: the merge moves no std line no
+  parent already moved, so the union needs no regen of its own.
+  — P1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
