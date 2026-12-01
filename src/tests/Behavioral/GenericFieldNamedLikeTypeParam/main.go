@@ -23,6 +23,9 @@ type Outer struct {
 	N int
 }
 
+// SP is defined over an instantiation: its fields keep Pair's renamed names.
+type SP Pair[string, int]
+
 // Arr's array field is value-cloned on copy.
 type Arr[A any] struct{ A [2]A }
 
@@ -42,6 +45,10 @@ func main() {
 	o := Outer{Pair: p, N: 2}
 	o.K = "b"
 	fmt.Println(o.K, o.V, o.N)
+
+	sp := SP{K: "s", V: 1}
+	sp.V++
+	fmt.Println(sp.K, sp.V)
 
 	t := reflect.TypeOf(p)
 	fmt.Println(t.Field(0).Name, t.Field(1).Name)

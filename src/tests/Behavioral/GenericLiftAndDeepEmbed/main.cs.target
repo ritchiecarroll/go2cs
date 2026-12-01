@@ -9,6 +9,14 @@ partial struct Box<T> {
     public T Val;
 }
 
+public static T Get<T>(this Box<T> b) { return b.Val; }
+public static void Set<T>(this ref Box<T> b, T v) { b.Val = v; }
+public static slice<T> With<T>(this Box<T> b, T o) { return [b.Val, o]; }
+
+partial interface Getter<T> {
+    T Get();
+}
+
 partial struct Pair<K, V> {
     /*embed*/ public Box<V> Box;
     public K Key;
@@ -60,10 +68,16 @@ internal static void main() {
     var n = new Named(new Pair<@string, slice<nint>>(new Box<slice<nint>>([1, 2]), "k"));
     n.Val = append(n.Val, (nint)3);
     fmt.Println(n.Key, n.Val, n.Pair.Box.Val);
+    n.Pair.Box.Set(slice<nint>([4]));
+    fmt.Println(n.Get(), n.With(slice<nint>([5])));
+    Getter<slice<nint>> g = n;
+    fmt.Println(g.Get());
 
     var o = new Outer<float64>(new Mid<float64>(new Box<float64>(1.5D)));
     o.Val *= 2D;
     fmt.Println(o.Val, o.Mid.Val);
+    o.Mid.Box.Set(o.Get() + 1D);
+    fmt.Println(o.Get(), o.With(0.5D));
 
     var s = new Single(new Box<float64>(0.25D));
     fmt.Println(s.Val);

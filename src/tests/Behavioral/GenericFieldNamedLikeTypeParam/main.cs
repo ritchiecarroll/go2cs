@@ -17,6 +17,8 @@ partial struct Outer {
     public nint N;
 }
 
+partial struct SP /*Pair<@string, nint>*/;
+
 partial struct Arr<A> {
     public array<A> ΔA = new(2);
 }
@@ -36,6 +38,10 @@ internal static void main() {
     var o = new Outer(Pair: p, N: 2);
     o.ΔK = "b";
     fmt.Println(o.ΔK, o.ΔV, o.N);
+
+    var sp = new SP(new Pair<@string, nint>(ΔK: "s", ΔV: 1));
+    sp.ΔV++;
+    fmt.Println(sp.ΔK, sp.ΔV);
 
     var t = reflect.TypeOf(p);
     fmt.Println(t.Field(0).Name, t.Field(1).Name);

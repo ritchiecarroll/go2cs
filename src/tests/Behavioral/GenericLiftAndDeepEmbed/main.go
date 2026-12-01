@@ -8,6 +8,9 @@
 //   - the same anonymous struct written at a second site in the function (`make`, the composite literal): the
 //     reused lift lost its type arguments (`new slice<entries_R0>`, CS0305).
 //
+// Box's methods promote through the same two levels: a forwarder over Box's `T` (`static T Get(this Named b)`) was
+// CS0246, for the return type and a parameter alike, and through an interface value.
+//
 // A method named like its receiver's type parameter (`func (e Entry[Key, Value]) Key() Key`) builds today and is
 // the near miss, with a one-level embed and a generic outer type.
 package main
@@ -18,6 +21,12 @@ import (
 )
 
 type Box[T any] struct{ Val T }
+
+func (b Box[T]) Get() T       { return b.Val }
+func (b *Box[T]) Set(v T)     { b.Val = v }
+func (b Box[T]) With(o T) []T { return []T{b.Val, o} }
+
+type Getter[T any] interface{ Get() T }
 
 type Pair[K comparable, V any] struct {
 	Box[V]
@@ -68,10 +77,16 @@ func main() {
 	n := Named{Pair[string, []int]{Box[[]int]{[]int{1, 2}}, "k"}}
 	n.Val = append(n.Val, 3)
 	fmt.Println(n.Key, n.Val, n.Pair.Box.Val)
+	n.Set([]int{4})
+	fmt.Println(n.Get(), n.With([]int{5}))
+	var g Getter[[]int] = n
+	fmt.Println(g.Get())
 
 	o := Outer[float64]{Mid[float64]{Box[float64]{1.5}}}
 	o.Val *= 2
 	fmt.Println(o.Val, o.Mid.Val)
+	o.Set(o.Get() + 1)
+	fmt.Println(o.Get(), o.With(0.5))
 
 	s := Single{Box[float64]{0.25}}
 	fmt.Println(s.Val)

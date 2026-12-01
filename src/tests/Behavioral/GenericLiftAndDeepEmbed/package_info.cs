@@ -37,6 +37,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Named, Getter<slice<nint>>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACVWguSImoKspKaCgoKUgoKUgpSClII=", "62-62:1;82-82:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsygoIAHzKC5IiagqykpoKCgoKCgoKUgoKCgpSClIKUgg==", "71-71:1;97-97:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +68,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct entries_R0<K, V> {}
+    public partial interface Getter<T> {}
     public partial struct Box<T> {}
     public partial struct Entry<Key, Value> {}
     public partial struct Mid<E> {}
