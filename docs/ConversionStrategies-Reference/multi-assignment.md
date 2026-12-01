@@ -294,7 +294,7 @@ if ok && spick()(sg()) {
 	snote("then")
 }
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:80-82 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:83-85 -->
 ```csharp
 if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
     snote("then");
