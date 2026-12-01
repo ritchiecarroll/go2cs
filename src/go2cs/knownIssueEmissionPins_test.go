@@ -128,7 +128,7 @@ func convertKnownIssueModule(t *testing.T, name string, files map[string]string)
 
 // docs/KnownIssues.md, "operand order": Go evaluates every call in an expression before it reads a plain operand,
 // and the converter hoists calls to keep that order, but four forms keep C#'s left-to-right order. Measured at master
-// 4e3850f0b8 against go run: the package-level x reads 11 where Go reads 1; the case reads default where Go matches;
+// 4e3850f0b8 against go run: the package-level x reads 1 where Go reads 11; the case matches where Go takes default;
 // multi returns 4 where Go returns 5; division does not call bump where Go does before the divide panics.
 func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 	emitted := convertKnownIssueEmissionFixture(t)

@@ -24,7 +24,7 @@ func try(name string, f func() string) {
 
 // ---- The array view over an array field of another element type, from the three roots the field view does not
 // take: a promoted field, a field of a slice element, and a field of a call's result. The bullet said the program
-// could end with an access violation; each now reads, and writes through the view reach the field.
+// could end with an access violation; each now reads, and a write through the view reaches the field.
 
 type dirent struct {
 	ino  uint64
@@ -67,7 +67,8 @@ func sliceElement() string {
 
 func callResult() string {
 	name := (*[8]byte)(unsafe.Pointer(&get().name))[:]
-	return trim(name) + " " + fmt.Sprint(len(name))
+	name[0] = 'C'
+	return trim(name) + " " + fmt.Sprint(len(name), get().name[0])
 }
 
 // ---- A slice of one number type laid over another's storage shares it: a write through it reaches the bytes.

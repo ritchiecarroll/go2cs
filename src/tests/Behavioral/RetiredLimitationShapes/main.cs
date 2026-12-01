@@ -62,7 +62,8 @@ internal static @string sliceElement() {
 
 internal static @string callResult() {
     var name = @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(get().Ꮡname), 0, 8);
-    return trim(name) + " "u8 + fmt.Sprint(len(name));
+    name[0] = (byte)'C';
+    return trim(name) + " "u8 + fmt.Sprint(len(name), get().name[0]);
 }
 
 internal static @string unsafeSliceOver() {

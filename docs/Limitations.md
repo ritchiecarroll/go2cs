@@ -212,8 +212,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        `&w.f`, a slice element's field `&s[i].f` or a call result's field `&g().f`). Measured at master 4e3850f0b8 on
        linux/amd64: the 11-15 probe (docs/phase4/data/array-pointer-doors/reinterpret-box-1115/probe-open/) emits
        Pointer.View<byte> for all three roots and prints Go's six lines at Debug and at Release, one arm per process,
-       rc 0 each, no access violation. Held by src/tests/Behavioral/RetiredLimitationShapes, whose three array-view
-       arms write through the view and read the field back against go run. The bullet's own record, as it stood:
+       rc 0 each, no access violation. Cured by P5's D4 seat (claude/p5-d4-open-slice, tip 26c2938653, BOARD row of
+       2026-11-16 "the open slice of an unnamed array takes the array pointer"): the open slice of an unnamed array
+       takes the view door, as a named one does. Held by src/tests/Behavioral/RetiredLimitationShapes, whose three
+       array-view arms write through the view and read the field back against go run; made red once by neutering
+       Pointer.View to return a copy (all three arms then differ from Go). The bullet's own record, as it stood:
        2026-11-15, P5, the box-kind seat. The fix (the open slice routed through the array view door) is ruled
        for .5 (COORD 13:44Z): BOARD row of 2026-11-15, "the open slice of a pointer conversion over an array field
        of another element type ends the process". This bullet is the disclosure for .4, ruled in the same line: an
@@ -275,8 +278,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
        at master 4e3850f0b8 on linux/amd64: the write through the uint64 view reaches b[0] and b[8], and a write to
        b[15] is read back through the view, as in Go (ConversionStrategies-Reference/manual-conversions.md, "unsafe.Slice
-       over MANAGED element storage ALIASES it"). Held by src/tests/Behavioral/RetiredLimitationShapes, its
-       unsafe.Slice arm against go run. -->
+       over MANAGED element storage ALIASES it"). No single cure commit was found: that aliasing rule is in the
+       reference since at least 2026-11-10, so the bullet may have been stale before this census rather than cured
+       inside it. Held by src/tests/Behavioral/RetiredLimitationShapes, its unsafe.Slice arm against go run; made red
+       once by neutering unsafe.Slice to return a copy (the arm then prints 0 0 2 where Go prints 1 2 9). -->
   * A write through `unsafe.StringData`'s pointer into a string literal or a one-byte string faults in Go, because
     those bytes are read-only. In go2cs those bytes are shared by every equal string, so the write changes every
     later evaluation of that literal, in every package, or every one-byte string of that byte. Set
