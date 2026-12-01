@@ -2128,6 +2128,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
+
+    [TestMethod]
     public void CheckPackageVarGoroutineInit() => CheckTarget("PackageVarGoroutineInit");
 
     [TestMethod]

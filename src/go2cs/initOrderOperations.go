@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/token"
 	"go/types"
@@ -142,7 +143,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 			funcs := map[*types.Func]bool{}
 			consts := map[*types.Const]bool{}
 			collectRefs(funcDecl.Body, vars, funcs, consts)
-			funcStartsGoroutine[funcObj] = containsGoStmt(funcDecl.Body)
+			funcStartsGoroutine[funcObj] = containsGoStmt(funcDecl.Body) || handsFuncToForeignCall(fset, info, pkg, funcDecl.Body)
 			funcVarRefs[funcObj] = vars
 			funcFuncRefs[funcObj] = funcs
 			funcConstRefs[funcObj] = consts
@@ -277,9 +278,13 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 	// a package outside GOROOT: field initializers run inside the class's type initializer (initPackageVars), and a
 	// goroutine that reads a static of the class waits for that type initializer to finish, so an initializer that waits
 	// for the goroutine never returns (hunt program m17). Relocated into ᴛᴛinit it runs after the type initializer; in a
-	// program, on the startup thread. A library or test host runs ᴛᴛinit inside its module initializer, where the read
-	// still waits (KnownIssues: package initialization outside the standard library), and a goroutine started through
-	// an interface or a function value is not in this closure. Same memoized, cycle-safe shape as above.
+	// program, on the startup thread. A function counts as a start when it holds a `go` statement, when it hands a
+	// function value to a function or method of another package outside GOROOT (a module helper may run it on a
+	// goroutine) or to a standard-library function that runs its argument on one (goroutineStartingStdFuncs), or when
+	// it calls one that does. A library or test host runs ᴛᴛinit
+	// inside its module initializer, where the read still waits (KnownIssues: package initialization outside the
+	// standard library), and a goroutine started through an interface method or a function value this package calls is
+	// not in this closure. Same memoized, cycle-safe shape as above.
 	goroutineCache := map[*types.Func]bool{}
 	goroutineInProgress := map[*types.Func]bool{}
 
@@ -377,7 +382,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 		// Only an initializer that runs something (observable) can start a goroutine while it runs; a function literal
 		// held as a value starts nothing.
 		if observable {
-			startsGoroutine = containsGoStmt(initializer.Rhs)
+			startsGoroutine = containsGoStmt(initializer.Rhs) || handsFuncToForeignCall(fset, info, pkg, initializer.Rhs)
 
 			for fn := range directFuncs {
 				if startsGoroutine {
@@ -777,6 +782,96 @@ func writeTestVariantInitFile(outputDir, fileName, packageNamespace, packageClas
 
 	_, err := writeSourceIfChanged(filepath.Join(outputDir, fileName), []byte(sb.String()))
 	return err
+}
+
+// goroutineStartingStdFuncs lists the standard-library functions that run a function argument on a goroutine, by
+// types.Func.FullName. Census of GOROOT 1.26.11 (m17 review, 2026-12-01): every exported function or method with a
+// function-typed or any-typed parameter, read for whether the argument runs on another goroutine. sync.WaitGroup.Go and
+// testing's Run, RunParallel and Benchmark hold a `go` statement; time.AfterFunc runs f from a timer goroutine;
+// context.AfterFunc starts one when the context is done; iter.Pull and Pull2 run the sequence on a coroutine, a
+// goroutine of its own here (iter_impl.cs); SetFinalizer and AddCleanup run on the finalizer goroutine; synctest.Test
+// runs f in a bubble goroutine; F.Fuzz runs each input through T.Run. A function that only calls its argument
+// (slices.SortFunc, strings.Map, sync.Once.Do) is not here: it runs on the caller's goroutine.
+var goroutineStartingStdFuncs = map[string]bool{
+	"(*sync.WaitGroup).Go":     true,
+	"time.AfterFunc":           true,
+	"context.AfterFunc":        true,
+	"iter.Pull":                true,
+	"iter.Pull2":               true,
+	"runtime.SetFinalizer":     true,
+	"runtime.AddCleanup":       true,
+	"(*testing.T).Run":         true,
+	"(*testing.B).Run":         true,
+	"(*testing.B).RunParallel": true,
+	"testing.Benchmark":        true,
+	"(*testing.F).Fuzz":        true,
+	"testing/synctest.Test":    true,
+}
+
+// handsFuncToForeignCall reports whether node, inside a function literal included, calls with an argument of function
+// type (a literal, a function name, a method value) either a function or method of a package outside GOROOT other than
+// pkg, which may run that function on a goroutine of its own, or a standard-library function in
+// goroutineStartingStdFuncs. An initializer that does this is treated as starting a goroutine (m17 review).
+func handsFuncToForeignCall(fset *token.FileSet, info *types.Info, pkg *types.Package, node ast.Node) bool {
+	gorootSrc := filepath.Join(build.Default.GOROOT, "src")
+	found := false
+
+	ast.Inspect(node, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		call, ok := n.(*ast.CallExpr)
+
+		if !ok {
+			return true
+		}
+
+		fun := ast.Unparen(call.Fun)
+
+		switch index := fun.(type) {
+		case *ast.IndexExpr:
+			fun = index.X
+		case *ast.IndexListExpr:
+			fun = index.X
+		}
+
+		var callee types.Object
+
+		switch target := fun.(type) {
+		case *ast.Ident:
+			callee = info.Uses[target]
+		case *ast.SelectorExpr:
+			callee = info.Uses[target.Sel]
+		}
+
+		funcObj, ok := callee.(*types.Func)
+
+		if !ok || funcObj.Pkg() == nil || funcObj.Pkg() == pkg {
+			return true
+		}
+
+		funcObj = funcObj.Origin()
+
+		// A callee with no source position is read as outside GOROOT: counting it a start only relocates.
+		if declFile := fset.Position(funcObj.Pos()).Filename; declFile != "" && isPathUnder(declFile, gorootSrc) &&
+			!goroutineStartingStdFuncs[funcObj.FullName()] {
+			return true
+		}
+
+		for _, arg := range call.Args {
+			if argType := info.TypeOf(arg); argType != nil {
+				if _, isFunc := argType.Underlying().(*types.Signature); isFunc {
+					found = true
+					return false
+				}
+			}
+		}
+
+		return true
+	})
+
+	return found
 }
 
 // containsGoStmt reports whether node holds a `go` statement, inside a function literal included.

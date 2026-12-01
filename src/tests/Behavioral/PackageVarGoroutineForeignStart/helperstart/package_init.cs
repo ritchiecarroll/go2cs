@@ -10,5 +10,6 @@ partial class helperstart_package {
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(helperstart_package), static () => {
         global::go.builtin.initPackageVars(typeof(helperstart_package));
+        initᴛDoubled();
     });
 } // end helperstart_package

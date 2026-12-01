@@ -10,5 +10,6 @@ partial class wgstart_package {
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(wgstart_package), static () => {
         global::go.builtin.initPackageVars(typeof(wgstart_package));
+        initᴛTotal();
     });
 } // end wgstart_package

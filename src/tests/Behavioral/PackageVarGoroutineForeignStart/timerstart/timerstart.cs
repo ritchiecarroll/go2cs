@@ -6,8 +6,9 @@ partial class timerstart_package {
 
 internal static nint @base = 3;
 
-public static readonly ж<nint> ᏑTimed = new StaticBox<nint>(after());
+public static readonly ж<nint> ᏑTimed = new StaticBox<nint>(default(nint));
 public static ref nint Timed => ref ((StaticBox<nint>)ᏑTimed).ValueSlot;
+internal static void initᴛTimed() { Timed = after(); }
 
 internal static nint after() {
     var c = new channel<nint>(0);

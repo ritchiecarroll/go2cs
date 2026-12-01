@@ -49,7 +49,7 @@ using static go.PackageVarGoroutineForeignStart.helperstart_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("helperstart.go", "helperstart.cs", "AAkS")]
+[assembly: GoPositionMap("helperstart.go", "helperstart.cs", "AAsS")]
 // </GoSourcePositionMaps>
 
 namespace go.PackageVarGoroutineForeignStart;

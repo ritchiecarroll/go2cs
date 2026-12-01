@@ -49,7 +49,7 @@ using static go.PackageVarGoroutineForeignStart.timerstart_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("timerstart.go", "timerstart.cs", "AAgSpIKCkJI=", "13-13:1")]
+[assembly: GoPositionMap("timerstart.go", "timerstart.cs", "AAoSlIKCkJI=", "13-13:1")]
 // </GoSourcePositionMaps>
 
 namespace go.PackageVarGoroutineForeignStart;

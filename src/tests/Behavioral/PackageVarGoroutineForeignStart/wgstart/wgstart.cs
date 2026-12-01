@@ -6,8 +6,9 @@ partial class wgstart_package {
 
 internal static nint @base = 3;
 
-public static readonly ж<nint> ᏑTotal = new StaticBox<nint>(sum());
+public static readonly ж<nint> ᏑTotal = new StaticBox<nint>(default(nint));
 public static ref nint Total => ref ((StaticBox<nint>)ᏑTotal).ValueSlot;
+internal static void initᴛTotal() { Total = sum(); }
 
 internal static nint sum() {
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);

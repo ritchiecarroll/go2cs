@@ -49,7 +49,7 @@ using static go.PackageVarGoroutineForeignStart.wgstart_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("wgstart.go", "wgstart.cs", "AAgSpIKCgpSCgoKCuII=", "17-21:1")]
+[assembly: GoPositionMap("wgstart.go", "wgstart.cs", "AAoSlIKCgpSCgoKCuII=", "17-21:1")]
 // </GoSourcePositionMaps>
 
 namespace go.PackageVarGoroutineForeignStart;

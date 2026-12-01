@@ -2131,6 +2131,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
+
+    [TestMethod]
     public void CheckPackageVarGoroutineInit() => CheckTarget("PackageVarGoroutineInit");
 
     [TestMethod]
