@@ -27,6 +27,11 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Block", "go.main_package.Brick")]
+[assembly: GoTypeAlias("Brick", "go.main_package.Solid")]
+[assembly: GoTypeAlias("OverAlias", "go.main_package.Shape")]
+[assembly: GoTypeAlias("ShapeAlias", "go.main_package.Shape")]
+[assembly: GoTypeAlias("Solid", "go.main_package.Shape")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,8 +41,18 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Block, Shape>]
+[assembly: GoImplement<Sq, Block>(Pointer = true)]
+[assembly: GoImplement<Sq, Brick>(Pointer = true)]
+[assembly: GoImplement<Sq, OverAlias>(Pointer = true)]
+[assembly: GoImplement<Sq, Shape>(Pointer = true)]
+[assembly: GoImplement<Sq, Solid>(Pointer = true)]
+[assembly: GoImplement<breakoutError, error>]
 [assembly: GoImplement<codeErr, codedError>]
-[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<error, breakoutError>]
+[assembly: GoImplement<escapeError, error>]
+[assembly: GoImplement<source, io_package.Reader>]
+[assembly: GoImplement<strings_package.Reader, source>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABhGgpSCgqamgoKmgoKClIKClJSClIKClIKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABtOlIKUpAAOGIKUgoKmpoKCpoKCgpSCgpSUgpSCgpSClIKCgoKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +87,12 @@ public static partial class main_package
     [GoLocalName("escapeError")] internal partial interface escapeErrorᴅ {}
     [GoLocalName("source")] internal partial interface sourceᴅ {}
     internal partial struct codeErr {}
+    [GoLocalName("Block")] public partial interface Blockᴅ {}
+    [GoLocalName("Brick")] public partial interface Brickᴅ {}
+    [GoLocalName("OverAlias")] public partial interface OverAliasᴅ {}
+    public partial interface Shape {}
+    [GoLocalName("Solid")] public partial interface Solidᴅ {}
+    public partial struct Sq {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

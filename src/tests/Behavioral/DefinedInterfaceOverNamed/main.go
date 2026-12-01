@@ -24,6 +24,29 @@ type aliasError = breakoutError
 
 type source io.Reader
 
+// A chain of three over a local interface, met through a pointer; and a chain that ends in a Go alias.
+type Shape interface{ Area() int }
+
+type Solid Shape
+type Brick Solid
+type Block Brick
+
+type ShapeAlias = Shape
+type OverAlias ShapeAlias
+
+type Sq struct{ side int }
+
+func (s *Sq) Area() int { return s.side * s.side }
+
+func kind(v any) string {
+	switch v.(type) {
+	case Block:
+		return "block"
+	default:
+		return "other"
+	}
+}
+
 // Near miss: a real interface over error.
 type codedError interface {
 	error
@@ -68,6 +91,12 @@ func main() {
 
 	var plain io.Reader = r
 	fmt.Println(plain != nil)
+
+	var bl Block = &Sq{3}
+	var sh Shape = bl
+	var so Solid = &Sq{2}
+	var oa OverAlias = &Sq{4}
+	fmt.Println(bl.Area(), sh.Area(), so.Area(), oa.Area(), kind(bl), kind(3))
 
 	var ce codedError = codeErr{7}
 	var asErr error = ce
