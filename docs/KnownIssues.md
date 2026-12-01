@@ -841,8 +841,9 @@ called later, or declare the variable in the file that reads it.
      P3's depth-first note). The third is term 2's fallback (InitImportsGenerator). The fourth is P3's item 7.
      2026-12-01, P3 SHOULD-FIX 3: each limit's emitted shape is pinned. The first two by the converter test
      TestInitChainKnownLimitShapes, the third by GenTests InitImportsGeneratorTests, the fourth by
-     TestPackageInitIsIdenticalFromEitherMode. The second limit no longer covers a converted program's own test host or
-     a C# host of a program: initProgram runs the program's initialization at once there (P3 MUST-FIX 1). -->
+     TestPackageInitIsIdenticalFromEitherMode. Since P3 MUST-FIX 1, a converted program's own test host and a C# host
+     of a program run the program's initialization at once from its module initializer (initProgram), so the second
+     limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
 
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
