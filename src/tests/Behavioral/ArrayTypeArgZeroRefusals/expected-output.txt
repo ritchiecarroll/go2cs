@@ -14,9 +14,12 @@ var zero: panic: go2cs: the zero value of a type parameter whose type argument i
 map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
 cell map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
 named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
+blank named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
 new: panic: go2cs: the zero value of a type parameter whose type argument is an array
 address-taken zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 deferred named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
 struct zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 empty stack pop: panic: go2cs: the zero value of a type parameter whose type argument is an array
 cache miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
+make([]T, n) element length (Go: 2): 0
+[2]T element length (Go: 2): 0

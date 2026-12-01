@@ -30,6 +30,24 @@ func named[T any]() (r T) {
 	return
 }
 
+// A BLANK result named in the signature is declared at its zero as well, and a naked return hands that zero back.
+func blank[T any]() (_ T, n int) {
+	n = 1
+	return
+}
+
+type withArray struct{ a [2]int }
+
+// The same outside generic code: an array result, and a struct whose field is an array.
+func blankArray() (_ [2]int, n int) {
+	n = 1
+	return
+}
+
+func blankStruct() (_ withArray, err error) {
+	return
+}
+
 func pick[T any](a, b T, first bool) (r T) {
 	if first {
 		r = a
@@ -61,4 +79,10 @@ func main() {
 
 	fmt.Println("named result [2]int:", named[[2]int]())
 	fmt.Println("named result picked [2]int:", pick([2]int{1, 1}, [2]int{2, 2}, true))
+	z, n := blank[[2]int]()
+	fmt.Println("blank result [2]int:", z, n)
+	za, na := blankArray()
+	fmt.Println("blank result of an array type:", za, na)
+	zs, err := blankStruct()
+	fmt.Println("blank result of a struct holding an array:", zs, err)
 }

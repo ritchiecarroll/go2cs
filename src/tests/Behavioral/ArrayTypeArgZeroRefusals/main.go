@@ -54,6 +54,12 @@ func (t *Table[K, T]) Named() (v T) {
 	return
 }
 
+// A method's blank named result, handed back by a naked return.
+func (t *Table[K, T]) Blank() (_ T, n int) {
+	n = 1
+	return
+}
+
 // A method's new(T).
 func (t *Table[K, T]) New() *T {
 	return new(T)
@@ -121,6 +127,17 @@ func (c *Cache[K, V]) Get(k K) (v V, ok bool) {
 	return
 }
 
+// Elements made in generic code are zeros of T that nothing sizes or refuses: `make([]T, n)` and an array of T. Each
+// element is a length-0 array where Go's has 2 (Known issues); the two arms pin that.
+func fill[T any](n int) []T {
+	return make([]T, n)
+}
+
+func pairOf[T any]() [2]T {
+	var a [2]T
+	return a
+}
+
 // An unexported generic function's struct zero, beside the companion its bare T carries.
 func zeroCell[T any]() Cell[T] {
 	var c Cell[T]
@@ -180,12 +197,16 @@ func main() {
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
 	try("named result", func() string { return fmt.Sprint(t.Named()) })
+	try("blank named result", func() string { return fmt.Sprint(t.Blank()) })
 	try("new", func() string { return fmt.Sprint(*t.New()) })
 	try("address-taken zero", func() string { return fmt.Sprint(t.AddrZero()) })
 	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
 	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
 	try("empty stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
 	try("cache miss", func() string { v, ok := c.Get("zz"); return fmt.Sprint(v, ok) })
+
+	try("make([]T, n) element length (Go: 2)", func() string { return fmt.Sprint(len(fill[[2]int](2)[0])) })
+	try("[2]T element length (Go: 2)", func() string { return fmt.Sprint(len(pairOf[[2]int]()[0])) })
 
 	fmt.Println("not reached in the conversion:", t.Zero())
 }
