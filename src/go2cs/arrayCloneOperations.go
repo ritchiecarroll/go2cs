@@ -522,7 +522,7 @@ func (v *Visitor) withValueCloneArgs(elts []ast.Expr, context *CallExprContext, 
 			continue
 		}
 
-		if len(lit) == 1 && v.genericLocalOwnsValue(elt) {
+		if len(lit) == 1 && v.genericLocalMovesValue(elt) {
 			if target := compositeElementType(v.info.TypeOf(lit[0]), lit[0], elt, nil); target != nil {
 				if isIface, _ := isInterface(target); isIface && !typeIsTypeParam(target) {
 					continue
@@ -822,22 +822,53 @@ func exprCallsAnything(expr ast.Expr) bool {
 // genericLocalOwnsValue reports whether expr is a generic body's own local variable or parameter of a type-parameter
 // type (or a generic struct holding one) that nothing else can reach: its address is never taken (no heap box) and no
 // function literal captures it. Every binding of such a variable is a copy (a parameter's entry copy, a bind's ΔCopy),
-// so it holds storage of its own, and unless the constraint admits an array by a type term (typeHoldsArrayTypeParam)
-// the body cannot write into the value, only replace it whole. Handing it to another such local or into an interface
-// (an assertion takes S1's copy out) therefore shares nothing anyone can write, and needs no copy. A store, a send or
-// a composite element still copies: the place it lands is reachable by code that can write the array while the local
-// is still live. A return needs no copy even under an array term (genericLocalReturnsOwnValue): the local dies with it.
+// so it holds storage of its own. A return hands that storage to the caller and needs no copy.
 func (v *Visitor) genericLocalOwnsValue(expr ast.Expr) bool {
-	return v.genericLocalOwns(expr, false)
+	return v.genericLocalOwns(expr)
 }
 
-// genericLocalReturnsOwnValue is genericLocalOwnsValue for a return, where the local's own storage leaves with the
-// value, so a body that can write into it (an array type term) still hands it over without a copy.
-func (v *Visitor) genericLocalReturnsOwnValue(expr ast.Expr) bool {
-	return v.genericLocalOwns(expr, true)
+// genericLocalMovesValue reports whether expr is such a local (genericLocalOwnsValue) read for the last time: nothing
+// after it in the function reads the local again, and no loop or goto can bring control back to it. Its storage then
+// moves to the new name (another owned local, or an interface) and needs no copy. A local still read afterwards keeps
+// the copy: both names would share one array, and either can reach code that writes it (`b := a; b[0] = 9` under
+// `T ~[2]int`, or `sink = x; return x` to a caller that writes the result).
+func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
+	if !v.genericLocalOwns(expr) {
+		return false
+	}
+
+	ident := ast.Unparen(expr).(*ast.Ident)
+	obj := v.info.ObjectOf(ident)
+	last := true
+
+	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
+		if !last || n == nil {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.Ident:
+			if node != ident && node.Pos() > ident.Pos() && v.info.Uses[node] == obj {
+				last = false
+			}
+		case *ast.BranchStmt:
+			if node.Tok == token.GOTO {
+				last = false
+			}
+		case *ast.ForStmt, *ast.RangeStmt:
+			// A loop around the read that does not also hold the declaration runs the read again.
+			if node.Pos() <= ident.Pos() && ident.End() <= node.End() && !(node.Pos() <= obj.Pos() && obj.Pos() < node.End()) {
+				last = false
+			}
+		}
+
+		return last
+	})
+
+	return last
 }
 
-func (v *Visitor) genericLocalOwns(expr ast.Expr, atReturn bool) bool {
+func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 	ident, isIdent := ast.Unparen(expr).(*ast.Ident)
 
 	if !isIdent || ident.Name == "_" {
@@ -850,7 +881,7 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr, atReturn bool) bool {
 		return false
 	}
 
-	if typeNeedsValueClone(obj.Type()) || !typeMayNeedValueClone(obj.Type()) || (!atReturn && typeHoldsArrayTypeParam(obj.Type())) {
+	if typeNeedsValueClone(obj.Type()) || !typeMayNeedValueClone(obj.Type()) {
 		return false
 	}
 
@@ -883,73 +914,6 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr, atReturn bool) bool {
 	})
 
 	return !captured
-}
-
-// typeParamHasArrayTerm reports whether a type parameter's constraint admits an array by a type term (`T ~[2]int`).
-// Such a body can write into the value (`b[0] = 9`), so a second name for it is a second array, not an unobservable
-// copy; every other type parameter's value can only be replaced whole inside the body, never written into.
-func typeParamHasArrayTerm(t types.Type) bool {
-	tp, ok := types.Unalias(t).(*types.TypeParam)
-
-	if !ok {
-		return false
-	}
-
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
-
-	return ok && interfaceHasArrayTerm(iface)
-}
-
-// typeHoldsArrayTypeParam reports whether t is, or is a generic type instantiated with, a type parameter whose
-// constraint admits an array (typeParamHasArrayTerm): `Box[T]` with `T ~[2]int` can be written into through its field.
-func typeHoldsArrayTypeParam(t types.Type) bool {
-	if typeParamHasArrayTerm(t) {
-		return true
-	}
-
-	if named, isNamed := types.Unalias(t).(*types.Named); isNamed {
-		for i := 0; i < named.TypeArgs().Len(); i++ {
-			if typeHoldsArrayTypeParam(named.TypeArgs().At(i)) {
-				return true
-			}
-		}
-	}
-
-	return false
-}
-
-// interfaceHasArrayTerm walks a constraint's type terms, through embedded constraints, for an array.
-func interfaceHasArrayTerm(iface *types.Interface) bool {
-	termIsArray := func(term types.Type) bool {
-		switch under := term.Underlying().(type) {
-		case *types.Array:
-			return true
-		case *types.Interface:
-			return interfaceHasArrayTerm(under)
-		}
-
-		return false
-	}
-
-	for i := 0; i < iface.NumEmbeddeds(); i++ {
-		embedded := iface.EmbeddedType(i)
-
-		if union, isUnion := embedded.(*types.Union); isUnion {
-			for j := 0; j < union.Len(); j++ {
-				if termIsArray(union.Term(j).Type()) {
-					return true
-				}
-			}
-
-			continue
-		}
-
-		if termIsArray(embedded) {
-			return true
-		}
-	}
-
-	return false
 }
 
 func typeIsTypeParam(t types.Type) bool {

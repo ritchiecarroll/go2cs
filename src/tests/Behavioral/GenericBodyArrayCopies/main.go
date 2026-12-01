@@ -69,6 +69,17 @@ func setFirst[T ~[2]int](a T) T {
 	return a
 }
 
+type Stack[E any] struct{ items []E }
+
+func (s *Stack[E]) Push(v E) { s.items = append(s.items, v) }
+func (s *Stack[E]) Top() E   { return s.items[len(s.items)-1] }
+
+type Wrap[E any] struct{ V E }
+
+func hold[E any](p Wrap[E]) *Wrap[E] { return &p }
+
+func toAny[T any](x T) any { return any(x) }
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -131,6 +142,51 @@ func main() {
 	fmt.Println("generic struct copied by its own method:", b8.v, c8.v)
 
 	fmt.Println("array core type:", setFirst([2]int{1, 2}))
+
+	// Explicit instantiation and an instantiated function value: the body copies on entry.
+	ka := [2]int{1, 2}
+	k1 := Ptr[[2]int](ka)
+	kf := Ptr[[2]int]
+	k2 := kf(ka)
+	ka[0] = 7
+	fmt.Println("explicit instantiation:", ka, *k1, *k2)
+
+	// A method of a generic type, in both directions.
+	sa := [2]int{1, 2}
+	b9 := Box[[2]int]{}
+	b9.Set(sa)
+	sa[0] = 9
+	g9 := b9.Get()
+	g9[1] = 8
+	fmt.Println("generic method set and get:", sa, b9.v, g9)
+
+	st := &Stack[[2]int]{}
+	pa := [2]int{9, 2}
+	st.Push(pa)
+	pa[0] = 5
+	top := st.Top()
+	top[1] = 7
+	fmt.Println("generic method push and top:", pa, st.items[0], top)
+
+	bs := Box[A]{}
+	as := A{[2]int{1, 2}}
+	bs.Set(as)
+	as.Arr[0] = 6
+	gs := bs.Get()
+	gs.Arr[1] = 9
+	fmt.Println("generic method, struct element:", as, bs.v, gs)
+
+	// A parameter whose type contains the type parameter.
+	wv := Wrap[[2]int]{[2]int{1, 2}}
+	h := hold(wv)
+	wv.V[0] = 9
+	fmt.Println("parameter type containing T:", wv.V, h.V)
+
+	// An explicit conversion to any inside a generic body.
+	ca := [2]int{1, 2}
+	xa := toAny(ca)
+	ca[0] = 4
+	fmt.Println("explicit any in a generic body:", ca, xa)
 
 	// Standard library generic bodies.
 	orig := [][2]int{{1, 2}, {3, 4}}

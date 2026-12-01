@@ -105,7 +105,7 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	// A generic body's own local handed to another local, or boxed into an interface (lhs nil), stays unshared
 	// (genericLocalOwnsValue), and a local bound once and only read while nothing can write its source sees no
 	// difference (genericBindUnobservable).
-	if v.genericLocalOwnsValue(rhs) && (lhs == nil || v.genericLocalOwnsValue(lhs)) {
+	if v.genericLocalMovesValue(rhs) && (lhs == nil || v.genericLocalOwnsValue(lhs)) {
 		return rhsExpr
 	}
 
@@ -117,6 +117,11 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation).
 	if v.assignIsPermutation && !typeNeedsValueClone(v.getExprType(rhs)) {
 		return rhsExpr
+	}
+
+	// A type parameter boxed into an interface reads `(x).OrTypedNilOf()`; the copy belongs to the value being boxed.
+	if boxed, isBoxed := strings.CutSuffix(rhsExpr, "."+TypedNilTypeParamAccessor); isBoxed && strings.HasPrefix(boxed, "(") && strings.HasSuffix(boxed, ")") {
+		return "(" + appendValueClone(boxed[1:len(boxed)-1], v.getExprType(rhs)) + ")." + TypedNilTypeParamAccessor
 	}
 
 	return appendValueClone(rhsExpr, v.getExprType(rhs))

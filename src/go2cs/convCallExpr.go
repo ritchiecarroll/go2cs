@@ -2696,7 +2696,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					for j := i; j <= lastArg; j++ {
 						// A generic body's own local boxed into a `...any` slot stays unshared (genericLocalOwnsValue).
-						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalOwnsValue(callExpr.Args[j])) {
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalMovesValue(callExpr.Args[j])) {
 							if callExprContext.cloneArrayArg == nil {
 								callExprContext.cloneArrayArg = make(map[int]bool)
 							}
@@ -2871,7 +2871,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
 					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
 					// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy).
-					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalOwnsValue(callExpr.Args[j]) {
+					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) {
 						if callExprContext.cloneArrayArg == nil {
 							callExprContext.cloneArrayArg = make(map[int]bool)
 						}

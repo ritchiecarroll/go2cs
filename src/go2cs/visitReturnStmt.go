@@ -584,7 +584,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				// so a boxed array result (`func f() any { return arr }`) boxes the clone.
 				//
 				// The single in-place result takes none: `a.Assign(v)` copies the elements into a's own storage.
-				if !singleInPlace && v.exprReadsValueNeedingClone(expr) && !v.genericLocalReturnsOwnValue(expr) {
+				if !singleInPlace && v.exprReadsValueNeedingClone(expr) && !v.genericLocalOwnsValue(expr) {
 					resultExpr = appendValueClone(resultExpr, v.getExprType(expr))
 				}
 
