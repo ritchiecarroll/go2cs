@@ -953,7 +953,7 @@ func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
 func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 	lateRecv := v.deferGoLateReceiver(call)
 
-	if lateRecv == nil || !lateRecv.addressed || len(call.Args) >= 16 {
+	if lateRecv == nil || !lateRecv.addressed || len(call.Args) > 16 {
 		return nil
 	}
 
@@ -985,7 +985,7 @@ func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 func (v *Visitor) lateCalleeBox(call *ast.CallExpr) *ast.Ident {
 	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
 
-	if !ok || len(call.Args) >= 16 {
+	if !ok || len(call.Args) > 16 {
 		return nil
 	}
 
@@ -996,12 +996,17 @@ func (v *Visitor) lateCalleeBox(call *ast.CallExpr) *ast.Ident {
 	return ident
 }
 
-// dropLateCalleeBoxCapture removes a heap-boxed callee (lateCalleeBox) from the statement's capture copies before they
-// are named, so the statement reads the box itself. A copy has no box, and `Ꮡwʗ1.ValueSlot` named one that does not
+// dropLateCalleeBoxCapture removes a heap-boxed callee (lateCalleeBox) and the heap-boxed root of an addressed late
+// receiver (addressedLateReceiverBox) from the statement's capture copies before they are named, so the statement
+// reads the box itself. A copy has no box, and `Ꮡwʗ1.ValueSlot` or `Ꮡ(Ꮡvʗ1.ValueSlot, 0)` named one that does not
 // exist (CS0103). It runs at emission, because a func literal later in the function can be what boxes the variable,
 // after capture analysis has passed the statement.
 func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
 	if box := v.lateCalleeBox(call); box != nil {
+		delete(v.lambdaCapture.stmtCaptures[stmt], box)
+	}
+
+	if box := v.addressedLateReceiverBox(call); box != nil {
 		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
 }
