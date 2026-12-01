@@ -589,10 +589,75 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		inner := v.convExprCore(expr, contexts)
 		v.renderingTypeParamConst = false
 
-		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(expr, stripOuterParens(inner)))
+		text := v.typeParamConstText(expr, stripOuterParens(inner))
+
+		// A float32 instance of the type parameter takes Go's float32 rounding of the exact constant, which can
+		// differ from the float32 rounding of its double: 1 + 2^-24 + 2^-60 rounds to the float32 tie 1 + 2^-24
+		// as a double, and then to 1, where Go's single rounding gives 1 + 2^-23. Only there does the call carry
+		// the float32 value too, for golib's two-value ConvertToType to hand a float32-kind T.
+		if f32, differs := float32OnceRounded(v.info.Types[expr].Value); differs && typeParamHoldsFloat32(tp) {
+			return fmt.Sprintf("builtin.ConvertToType<%s>(%s, %sF)", v.getCSharpTypeName(tp), text, strconv.FormatFloat(float64(f32), 'g', -1, 32))
+		}
+
+		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), text)
+	}
+
+	if lit := v.float32ConstRefLiteral(expr); lit != "" {
+		return lit
 	}
 
 	return v.convExprCore(expr, contexts)
+}
+
+// float32ConstRefLiteral renders a bare reference to an untyped FLOAT constant in a float32-kind slot (`float32(c)`,
+// `var f float32 = c`, a float32 argument) as Go's float32 value, the exact constant rounded once, where the reference's
+// UntypedFloat would round twice: it holds the constant's double, and the conversion rounds that to float32. Elsewhere
+// the reference keeps its form and "" is returned. A named float32 type keeps its type with a cast.
+func (v *Visitor) float32ConstRefLiteral(expr ast.Expr) string {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return ""
+	}
+
+	constObj, ok := v.info.Uses[ident].(*types.Const)
+
+	if !ok {
+		return ""
+	}
+
+	if basic, ok := constObj.Type().(*types.Basic); !ok || basic.Kind() != types.UntypedFloat {
+		return ""
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Type == nil {
+		return ""
+	}
+
+	if basic, ok := tv.Type.Underlying().(*types.Basic); !ok || basic.Kind() != types.Float32 {
+		return ""
+	}
+
+	f32, differs := float32OnceRounded(constObj.Val())
+
+	if !differs {
+		return ""
+	}
+
+	lit := fmt.Sprintf("/* %s */ %sF", strings.TrimSpace(v.getPrintedNode(expr)), strconv.FormatFloat(float64(f32), 'g', -1, 32))
+
+	if _, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+		return fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), lit)
+	}
+
+	return lit
 }
 
 // typeParamConstType reports the numeric type parameter Go types a constant expression as, or nil: the
@@ -669,7 +734,18 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 		}
 	}
 
-	keepsForm := fitsInt32 || isBareNumericLiteral(expr) || v.isNamedConstRef(expr)
+	// A literal or named constant keeps its form only where some golib overload holds its value: past 64 bits
+	// neither a C# integer literal (CS1021) nor a GoBigConst reference converts, so such a value goes in folded
+	// as the double the text above spells, whatever form it was written in.
+	beyond64 := false
+
+	if value.Kind() == constant.Int {
+		_, fitsInt64 := constant.Int64Val(value)
+		_, fitsUint64 := constant.Uint64Val(value)
+		beyond64 = !fitsInt64 && !fitsUint64
+	}
+
+	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr))
 
 	if text == "" || keepsForm {
 		return rendered
@@ -680,6 +756,52 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	}
 
 	return text
+}
+
+// float32OnceRounded returns Go's float32 value for a numeric constant, the exact value rounded once, and reports
+// whether it differs from the float32 rounding of the constant's float64 value (a double rounding).
+func float32OnceRounded(val constant.Value) (float32, bool) {
+	if val == nil || (val.Kind() != constant.Int && val.Kind() != constant.Float) {
+		return 0, false
+	}
+
+	exact32, _ := constant.Float32Val(constant.ToFloat(val))
+	f64, _ := constant.Float64Val(constant.ToFloat(val))
+
+	return exact32, float32(f64) != exact32
+}
+
+// typeParamHoldsFloat32 reports whether a type parameter's type set holds a float32-kind type: float32 itself or a
+// type defined over it (`~float32`).
+func typeParamHoldsFloat32(tp *types.TypeParam) bool {
+	return typeSetHoldsFloat32(tp.Constraint(), map[types.Type]bool{})
+}
+
+func typeSetHoldsFloat32(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil || seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch u := t.Underlying().(type) {
+	case *types.Interface:
+		for i := range u.NumEmbeddeds() {
+			if typeSetHoldsFloat32(u.EmbeddedType(i), seen) {
+				return true
+			}
+		}
+	case *types.Union:
+		for i := range u.Len() {
+			if typeSetHoldsFloat32(u.Term(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Basic:
+		return u.Kind() == types.Float32
+	}
+
+	return false
 }
 
 // isBareNumericLiteral reports whether expr is an integer or float literal, signed or parenthesized.

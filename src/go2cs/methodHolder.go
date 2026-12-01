@@ -1058,6 +1058,10 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 
 	line := fmt.Sprintf("%s%s[%s] %s %s %s%s(%s)%s => %s;", attributes, goNameAttr(goName, name), methodForwarderAttributes, modifiers, result, name, typeParams, params, constraints, call)
 
+	// A qualifier another file binds to a different package is spelled through this file's namespace for it
+	// (ambiguousQualifiers.go), since package_info.cs can bind the name only once.
+	line = v.spellAmbiguousQualifiers(line, signature)
+
 	position := v.fset.Position(pos)
 	key := fmt.Sprintf("%s\x00%010d\x00%s", filepath.Base(position.Filename), position.Offset, name)
 

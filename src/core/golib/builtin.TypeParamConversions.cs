@@ -128,6 +128,40 @@ public static partial class builtin
         return NumericWrapper<T>("ConvertToType").FromFloat64(value);
     }
 
+    /// <summary>
+    /// Go's constant materialized as a type parameter whose type set holds a float32 kind, emitted only where the
+    /// constant's float32 value (the exact constant rounded once) differs from the float32 rounding of its double
+    /// (<paramref name="value"/>): 1 + 2^-24 + 2^-60 is the float32 tie 1 + 2^-24 as a double, which rounds to 1, where
+    /// Go gives 1 + 2^-23. A float32-kind <typeparamref name="T"/> takes <paramref name="float32Value"/>; any other kind
+    /// converts <paramref name="value"/> as <see cref="ConvertToType{T}(double)"/> does.
+    /// </summary>
+    public static T ConvertToType<T>(double value, float float32Value) where T : new()
+    {
+        if (typeof(T) == typeof(float)) return (T)(object)float32Value;
+        if (typeof(T) == typeof(double)) return (T)(object)value;
+        if (Float32KindOf<T>.Value) return NumericWrapper<T>("ConvertToType").FromFloat64(float32Value);
+
+        return ConvertToType<T>(value);
+    }
+
+    // Whether T is a type defined over float32 (go2cs-gen's numeric wrapper), told by what its conversion keeps: a
+    // float32 keeps 0.5 and drops the low bits of 1 + 2^-30, a float64 keeps both, and an integer drops 0.5.
+    private static class Float32KindOf<T>
+    {
+        internal static readonly bool Value = Detect();
+
+        private static bool Detect()
+        {
+            if (NumericWrapperOf<T>.Instance is not { } wrapper)
+                return false;
+
+            const double half = 0.5;
+            const double fine = 1.0 + 1.0 / (1L << 30);
+
+            return wrapper.ToFloat64(wrapper.FromFloat64(half)) == half && wrapper.ToFloat64(wrapper.FromFloat64(fine)) != fine;
+        }
+    }
+
     // Whether this process takes gc's arm64 answers. A static readonly flag folds to a constant in optimized code.
     private static readonly bool s_floatConversionSaturates = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
 

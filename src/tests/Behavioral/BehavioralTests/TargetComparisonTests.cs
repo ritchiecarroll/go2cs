@@ -766,6 +766,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFixedArrayBufferPointer() => CheckTarget("FixedArrayBufferPointer");
 
     [TestMethod]
+    public void CheckFloat32AndWideConstants() => CheckTarget("Float32AndWideConstants");
+
+    [TestMethod]
     public void CheckFloatCompareUntypedMaxUint64() => CheckTarget("FloatCompareUntypedMaxUint64");
 
     [TestMethod]
@@ -2633,6 +2636,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
+
+    [TestMethod]
+    public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
 
     [TestMethod]
     public void CheckSamePackageImplementNoWitness() => CheckTarget("SamePackageImplementNoWitness");

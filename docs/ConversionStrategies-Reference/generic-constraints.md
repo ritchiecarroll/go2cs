@@ -341,10 +341,20 @@ operator form masks the shift count to 5 bits and reads 256, and `1 << 31` is `2
 float operator form folds too, at any value, an integral one to its integer (`1 << 40 * 1.5` is `1649267441664L`,
 and `(0.1 + 0.2) * 10` is `3`, which a double computes as 3.0000000000000004). A value that fits no 64-bit integer
 belongs to a float set only, and folds as a double with its exact digits: `v / (1 << 64)` is
-`v / builtin.ConvertToType<T>(18446744073709551616D)`, where C# would read the shift as `1 << 0`. A constant
+`v / builtin.ConvertToType<T>(18446744073709551616D)`, where C# would read the shift as `1 << 0`. So does a literal
+or a named constant past 64 bits, which otherwise keep their form: no golib overload takes a `GoBigConst` and a C#
+integer literal that large does not compile (CS1021), so `return big` with `big = 1 << 70` is
+`builtin.ConvertToType<T>(/* big */ 1180591620717411303424D)`. Where the set holds a float32 kind (`~float32`,
+`float32`) and the constant's float32 value, rounded once from the exact constant, differs from the float32 rounding
+of its double, the call carries both: `return tie` with `tie = 1 + 2^-24 + 2^-60` is
+`builtin.ConvertToType<T>(tie, 1.0000001F)`, because the double is the float32 tie `1 + 2^-24`, which rounds to 1,
+where Go gives `1 + 2^-23`. golib's two-value overload hands a float32-kind `T`, a type defined over float32
+included, the float32 value, and any other kind the double. A constant
 CONVERTED to a numeric type parameter, `T(9)` or `T(0.5)`, takes the same `ConvertToType<T>` (a cast is CS0030),
 whichever kinds the set holds. Guarded by `NamedNumericOperatorConstraint`'s `shifted`, `signBit`, `narrowed`,
-`nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`.
+`nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`; the past-64-bit and float32 cases by
+`Float32AndWideConstants` (`tieAs`, `onlyF32`, `bigAs` and `litAs` at `float32`, `float64` and a type defined over
+float32, values vs Go).
 <!-- 2026-11-28 (P2; P3's MUST on 21982e5b12, COORD 20261128T151238Z, the narrower fold accepted at 154516Z).
 Census (go/types over std, GOOS windows, linux and darwin, the exact fold predicate): 0 sites; the one past-int32
 constant typed as a type parameter is internal/trace's `maxID >= math.MaxInt`, a named constant, kept. The

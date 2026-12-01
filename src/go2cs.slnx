@@ -603,6 +603,7 @@
     <Project Path="tests/Behavioral/FirstClassFunctions/FirstClassFunctions.csproj" />
     <Project Path="tests/Behavioral/FloatFormatExponent/FloatFormatExponent.csproj" />
     <Project Path="tests/Behavioral/FixedArrayBufferPointer/FixedArrayBufferPointer.csproj" />
+    <Project Path="tests/Behavioral/Float32AndWideConstants/Float32AndWideConstants.csproj" />
     <Project Path="tests/Behavioral/FloatCompareUntypedMaxUint64/FloatCompareUntypedMaxUint64.csproj" />
     <Project Path="tests/Behavioral/FloatConstIntContext/FloatConstIntContext.csproj" />
     <Project Path="tests/Behavioral/FloatFormatting/FloatFormatting.csproj" />
@@ -1292,6 +1293,10 @@
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/hooks/os/SameNameOs.hooks.os.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/SameNamedPackageAliases.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/a/util/SameNamedPackageAliases.a.util.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/SamePackageImplementNoWitness.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/ledger/SamePackageImplementNoWitness.ledger.csproj" />
     <Project Path="tests/Behavioral/SameUnderlyingNamedConv/SameUnderlyingNamedConv.csproj" />
