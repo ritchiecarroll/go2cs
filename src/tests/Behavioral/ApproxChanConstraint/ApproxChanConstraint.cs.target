@@ -98,6 +98,10 @@ internal static partial void main() {
     CloseLater<channel<@string>, @string>(q);
     var (w, ok2) = ᐸꟷ(q, ꟷ);
     fmt.Printf("%q %v\n"u8, w, ok2);
+
+    IntCh nc = default;
+    channel<@string> ns = default;
+    fmt.Println(IsNil<IntCh, nint>(nc), IsNil<IntCh, nint>(p), NotNil<IntCh, nint>(nc), NotNil<channel<@string>, @string>(q), IsNil<channel<@string>, @string>(ns), NilFirst<channel<@string>, @string>(ns));
 }
 
 public static void Produce<C, E>(C c, params variadic<E> vsʗp)
@@ -119,5 +123,17 @@ public static void Produce<C, E>(C c, params variadic<E> vsʗp)
 public static partial void CloseLater<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 { goǃ(ᴛ1 => ᴛ1.Close(), c); }
+
+public static bool IsNil<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ return c == default; }
+
+public static bool NotNil<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ return c != default; }
+
+public static bool NilFirst<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ return default == c; }
 
 } // end main_package

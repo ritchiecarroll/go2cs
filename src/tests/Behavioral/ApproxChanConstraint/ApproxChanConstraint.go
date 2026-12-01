@@ -79,6 +79,11 @@ func main() {
 	CloseLater(q)
 	w, ok2 := <-q
 	fmt.Printf("%q %v\n", w, ok2)
+
+	// P3's item 4b: a channel type parameter compared with nil.
+	var nc IntCh
+	var ns chan string
+	fmt.Println(IsNil(nc), IsNil(p), NotNil(nc), NotNil(q), IsNil(ns), NilFirst(ns))
 }
 
 // Produce sends its values and closes the channel when it returns: the common producer idiom.
@@ -91,3 +96,10 @@ func Produce[C ~chan E, E any](c C, vs ...E) {
 
 // CloseLater closes the channel from a new goroutine.
 func CloseLater[C ~chan E, E any](c C) { go close(c) }
+
+func IsNil[C ~chan E, E any](c C) bool { return c == nil }
+
+func NotNil[C ~chan E, E any](c C) bool { return c != nil }
+
+// NilFirst writes nil on the left.
+func NilFirst[C ~chan E, E any](c C) bool { return nil == c }
