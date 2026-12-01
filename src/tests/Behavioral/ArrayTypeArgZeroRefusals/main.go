@@ -56,6 +56,19 @@ func (t *Table[K, T]) New() *T {
 	return new(T)
 }
 
+// A method's address-taken `var z T`.
+func (t *Table[K, T]) AddrZero() T {
+	var z T
+	p := &z
+	return *p
+}
+
+// A method's named result whose address a deferred closure takes.
+func (t *Table[K, T]) DeferNamed() (v T) {
+	defer func() { _ = &v }()
+	return
+}
+
 // A blank miss builds no visible value.
 func (t *Table[K, T]) Has(k K) bool {
 	_, ok := t.m[k]
@@ -75,6 +88,13 @@ func (t *Table[K, T]) Lookup(k K) string {
 func zeroCell[T any]() Cell[T] {
 	var c Cell[T]
 	return c
+}
+
+// An unexported generic function's address-taken `var z T`: its companion sizes the zero.
+func addrZero[T any]() T {
+	var z T
+	p := &z
+	return *p
 }
 
 func try(name string, f func() string) {
@@ -104,11 +124,14 @@ func main() {
 	try("slice zero", func() string { return fmt.Sprint(s.Zero() == nil, len(s.Zero())) })
 	try("slice miss", func() string { v, ok := s.Get("zz"); return fmt.Sprint(v == nil, ok) })
 	try("int cell zero", func() string { return fmt.Sprint(zeroCell[int]()) })
+	try("companion address-taken zero", func() string { return fmt.Sprint(addrZero[[2]int]()) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
 	try("named result", func() string { return fmt.Sprint(t.Named()) })
 	try("new", func() string { return fmt.Sprint(*t.New()) })
+	try("address-taken zero", func() string { return fmt.Sprint(t.AddrZero()) })
+	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
 	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
 
 	fmt.Println("not reached in the conversion:", t.Zero())
