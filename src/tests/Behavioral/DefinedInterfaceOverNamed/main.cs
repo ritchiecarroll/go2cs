@@ -1,5 +1,6 @@
 global using breakoutError = go.error;
 global using escapeError = go.main_package.breakoutError;
+global using aliasError = go.main_package.breakoutError;
 global using source = go.io_package.Reader;
 
 namespace go;
@@ -47,6 +48,9 @@ internal static void main() {
     fmt.Println(AreEqual(back, err), be.Error());
 
     fmt.Println(escape());
+
+    aliasError ae = be;
+    fmt.Println(ae.Error());
 
     source r = new strings_Readerжsource(strings.NewReader("read me"));
     var (data, _) = Δio.ReadAll(new sourceᴠReader(r));

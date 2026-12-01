@@ -1,8 +1,9 @@
 // DefinedInterfaceOverNamed guards conversions between a DEFINED type over a named interface and that interface
 // (moby/go-archive's `type breakoutError error`). The defined type is emitted as a C# alias of the interface, so
 // the two are one C# type and a conversion between them is the identity; it was wrapped in a value adapter
-// `breakoutErrorᴠerror` that nothing generates (CS0246). A chain of two such types, and a defined type over
-// io.Reader, take the same identity. The near miss is a real interface that EMBEDS error and adds a method, which
+// `breakoutErrorᴠerror` that nothing generates (CS0246). A chain of two such types (`type escapeError breakoutError`, once aliased
+// to a nested `main_package.breakoutError` that does not exist, CS0426), an alias of one, and a defined type over
+// io.Reader take the same identity. The near miss is a real interface that EMBEDS error and adds a method, which
 // still converts through the C# inheritance its declaration carries.
 package main
 
@@ -17,6 +18,9 @@ type breakoutError error
 
 // A defined type over a defined type over error.
 type escapeError breakoutError
+
+// An alias of a defined type over error.
+type aliasError = breakoutError
 
 type source io.Reader
 
@@ -54,6 +58,9 @@ func main() {
 	fmt.Println(back == err, be.Error())
 
 	fmt.Println(escape())
+
+	var ae aliasError = be
+	fmt.Println(ae.Error())
 
 	var r source = strings.NewReader("read me")
 	data, _ := io.ReadAll(r)
