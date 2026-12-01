@@ -322,16 +322,21 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	for _, perIterVar := range perIterVars {
 		name := getSanitizedIdentifier(perIterVar.name)
 
+		// An array, or a struct holding one, is copied each way: Go gives every iteration its own variable, and the
+		// emitted value shares its backing, so without the clone every pass and every closure would hold one storage.
+		cloneSuffix := valueCloneSuffix(v.getIdentType(perIterVar.ident))
+		carrier := perIterVar.carrier + cloneSuffix
+
 		if perIterVar.boxDecl != "" {
-			blockContext.innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, perIterVar.boxDecl, v.newline+bodyIndent, name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, perIterVar.boxDecl, v.newline+bodyIndent, name, carrier)
 		} else if v.options.preferVarDecl {
-			blockContext.innerPrefix += fmt.Sprintf("%s%svar %s = %s;", v.newline, bodyIndent, name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%svar %s = %s;", v.newline, bodyIndent, name, carrier)
 		} else {
-			blockContext.innerPrefix += fmt.Sprintf("%s%s%s %s = %s;", v.newline, bodyIndent, v.getCSharpTypeName(v.getIdentType(perIterVar.ident)), name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%s%s %s = %s;", v.newline, bodyIndent, v.getCSharpTypeName(v.getIdentType(perIterVar.ident)), name, carrier)
 		}
 
 		if perIterVar.copyBack {
-			copyBacks = append(copyBacks, fmt.Sprintf("%s = %s;", perIterVar.carrier, name))
+			copyBacks = append(copyBacks, fmt.Sprintf("%s = %s%s;", perIterVar.carrier, name, cloneSuffix))
 		}
 	}
 

@@ -384,6 +384,23 @@ internal static void genericInstances() {
     fmt.Println("generic instance in a field:", p, q);
 }
 
+internal static void forClauseArrays() {
+    slice<Func<array<nint>>> fs = default;
+    for (var aᴛ1 = array<nint>([0, 0]); aᴛ1[0] < 3; aᴛ1[0]++) {
+        ref var a = ref heap<array<nint>>(out var Ꮡa);
+        a = aᴛ1.Clone();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("forClauseArrays.func1")] () => aʗ1.Clone());
+        a[1] = a[0] * 10;
+        aᴛ1 = a.Clone();
+    }
+    fmt.Print("for clause, closures:");
+    foreach (var (_, f) in range(fs)) {
+        fmt.Print(" ", f());
+    }
+    fmt.Println();
+}
+
 internal static void main() {
     assertions();
     methodValues();
@@ -393,6 +410,7 @@ internal static void main() {
     goArgs();
     fmtArgs();
     genericInstances();
+    forClauseArrays();
 }
 
 } // end main_package
