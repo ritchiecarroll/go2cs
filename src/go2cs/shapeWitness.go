@@ -69,6 +69,37 @@ type shapeWitnessPair struct {
 func resetShapeWitnessState() {
 	shapeWitnessDecls = map[types.Object]*shapeWitnessDecl{}
 	shapeWitnessPairs = map[string]string{}
+	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
+}
+
+// shapeWitnessInlineConstraints names the INLINE spelling of the pointer-method idiom, `[T any, PT interface{ *T;
+// Set(string) }]`, by its lift's generic view (`FromStrings_PT[T]`, inlineConstraintNamed), so the witness reads it
+// exactly as it reads the named spelling `PT Setter[T]`. Filled by the selection, which has a visitor to ask.
+var shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
+
+// shapeWitnessNamedConstraint is the named interface a witness is built from: the constraint itself when it is named,
+// else the registered lift view of an inline pointer-method constraint, else nil.
+func shapeWitnessNamedConstraint(tp *types.TypeParam) *types.Named {
+	if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok {
+		return named
+	}
+
+	return shapeWitnessInlineConstraints[tp]
+}
+
+// registerShapeWitnessInlineConstraint records an inline pointer-method constraint's lift view, when its lift is named.
+func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam) {
+	if _, ok := pointerMethodCore(tp); !ok {
+		return
+	}
+
+	if _, isInterface := tp.Constraint().(*types.Interface); !isInterface {
+		return
+	}
+
+	if named, resolved, ok := v.inlineConstraintNamed(tp); ok && resolved {
+		shapeWitnessInlineConstraints[tp] = named
+	}
 }
 
 // shapeWitnessSelfReferential is the SELECTION-ONLY predicate (decision (b), 2026-11-18): the constraint mentions
@@ -99,13 +130,18 @@ func shapeWitnessSelfReferential(tp *types.TypeParam) bool {
 // same-package constraint, so an inline constraint (lifted by the converter) or another package's interface keeps
 // today's routes -- the proxy where it applies, GO2CS2005/2006 where it does not -- until stage 2.
 func shapeWitnessConstraint(tp *types.TypeParam) bool {
-	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
+	ok := named != nil
 
 	if !ok || named.Obj().Pkg() == nil || tp.Obj().Pkg() == nil || named.Obj().Pkg().Path() != tp.Obj().Pkg().Path() {
 		return false
 	}
 
 	iface, ok := named.Underlying().(*types.Interface)
+
+	if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+		return !shapeWitnessSelfReferential(tp)
+	}
 
 	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
 		return false
@@ -256,8 +292,20 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 				for i := range sig.TypeParams().Len() {
 					tp := sig.TypeParams().At(i)
+					v.registerShapeWitnessInlineConstraint(tp)
 
-					if !shapeWitnessConstraint(tp) || !v.methodSetConstraintNeeded(fn, i) {
+					if !shapeWitnessConstraint(tp) {
+						continue
+					}
+
+					// The pointer-method idiom is always witnessed: its parameter is erased to the box, so the witness
+					// is the only way its methods are reached.
+					if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+						tps[i] = tp
+						continue
+					}
+
+					if !v.methodSetConstraintNeeded(fn, i) {
 						continue
 					}
 
@@ -300,6 +348,8 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					tps := map[int]*types.TypeParam{}
 
 					for i := range named.TypeParams().Len() {
+						v.registerShapeWitnessInlineConstraint(named.TypeParams().At(i))
+
 						if shapeWitnessConstraint(named.TypeParams().At(i)) {
 							tps[i] = named.TypeParams().At(i)
 						}
@@ -676,7 +726,7 @@ func (v *Visitor) shapeWitnessInterfaceRef(iface *types.Named, self string) stri
 // `s.Text()`. The marker keeps it apart from any name the Go source declares (review NIT): a plain `TScript` could be a
 // user's own type parameter or package-level type.
 func (v *Visitor) shapeWitnessParamName(tp *types.TypeParam) string {
-	iface, _ := types.Unalias(tp.Constraint()).(*types.Named)
+	iface := shapeWitnessNamedConstraint(tp)
 	name := getSanitizedIdentifier(tp.Obj().Name())
 
 	if iface == nil {
@@ -832,7 +882,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	switch x := types.Unalias(arg).(type) {
 	case *types.TypeParam:
 		if name, ok := scope[x]; ok {
-			if enclosing, ok := types.Unalias(x.Constraint()).(*types.Named); ok && (types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface)) {
+			if enclosing := shapeWitnessNamedConstraint(x); enclosing != nil && (types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface)) {
 				return name, ""
 			}
 
@@ -847,8 +897,13 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			return "", fmt.Sprintf("the pointer %s is not to a non-generic named type of this package (stage 2)", x)
 		}
 
+		// A generic constraint's pointer witness is canonical when the constraint's own pointer term IS the argument
+		// (the pointer-method idiom, `Setter[Ref]` over `*Ref`): its type arguments follow from the pointer, so one
+		// witness per pointer serves every such instantiation.
 		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-			return "", fmt.Sprintf("a pointer witness for the generic constraint %s is stage 2", iface.Obj().Name())
+			if term, ok := interfacePointerTermBesideMethods(ifaceType, 0); !ok || !types.Identical(term, x) {
+				return "", fmt.Sprintf("a pointer witness for the generic constraint %s is stage 2", iface.Obj().Name())
+			}
 		}
 
 		if !render {
@@ -1635,7 +1690,12 @@ func refuseForeignCarrierFlows(pkg *packages.Package, refuse func(token.Pos, str
 // `wrap[T]` at Deref[Ptr[u8], Ptr[u8]] is wrap[Ptr[u8]].
 func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.TypeList) types.Type {
 	constraint := tp.Constraint()
-	named, ok := types.Unalias(constraint).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
+	ok := named != nil
+
+	if ok {
+		constraint = named
+	}
 
 	if !ok || named.TypeArgs() == nil || named.TypeArgs().Len() == 0 {
 		return constraint

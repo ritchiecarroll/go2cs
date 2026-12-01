@@ -709,7 +709,93 @@ func pointerCoreConstraint(typeParam *types.TypeParam) (*types.Pointer, bool) {
 		return nil, false
 	}
 
-	return interfacePointerTerm(iface, 0)
+	if pointer, ok := interfacePointerTerm(iface, 0); ok {
+		return pointer, true
+	}
+
+	return pointerMethodCore(typeParam)
+}
+
+// pointerMethodCore reports the pointer-method constraint idiom, `[T any, PT interface{ *T; M() }]` (inline or named,
+// Go's own generics proposal teaches it): a constraint whose type set is the single non-tilde pointer term `*T`, T a
+// type parameter of the same declaration, beside methods. Its type set is still the singleton *T, so the parameter is
+// erased to `ж<T>` exactly as a methodless `[P *T]` is, and its methods are carried by a shape witness over the box
+// (shapeWitness.go), since C# cannot call them on a box of an unknown T.
+func pointerMethodCore(typeParam *types.TypeParam) (*types.Pointer, bool) {
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() == 0 {
+		return nil, false
+	}
+
+	pointer, ok := interfacePointerTermBesideMethods(iface, 0)
+
+	if !ok {
+		return nil, false
+	}
+
+	if elem, ok := types.Unalias(pointer.Elem()).(*types.TypeParam); !ok || elem == typeParam {
+		return nil, false
+	}
+
+	return pointer, true
+}
+
+// interfacePointerTermBesideMethods finds the single non-tilde pointer term of an interface that may also carry
+// methods: every embedded element is that one term, or an interface contributing methods only (none, or the same
+// single term, nested). Any second term, a tilde or a non-pointer term declines.
+func interfacePointerTermBesideMethods(iface *types.Interface, depth int) (*types.Pointer, bool) {
+	if depth > 8 {
+		return nil, false
+	}
+
+	var found *types.Pointer
+
+	take := func(pointer *types.Pointer) bool {
+		if found != nil {
+			return false
+		}
+
+		found = pointer
+		return true
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		switch embedded := iface.EmbeddedType(i).(type) {
+		case *types.Union:
+			if embedded.Len() != 1 || embedded.Term(0).Tilde() {
+				return nil, false
+			}
+
+			pointer, ok := embedded.Term(0).Type().(*types.Pointer)
+
+			if !ok || !take(pointer) {
+				return nil, false
+			}
+		case *types.Pointer:
+			if !take(embedded) {
+				return nil, false
+			}
+		default:
+			nested, ok := embedded.Underlying().(*types.Interface)
+
+			if !ok {
+				return nil, false
+			}
+
+			if nested.IsMethodSet() {
+				continue
+			}
+
+			pointer, ok := interfacePointerTermBesideMethods(nested, depth+1)
+
+			if !ok || !take(pointer) {
+				return nil, false
+			}
+		}
+	}
+
+	return found, found != nil
 }
 
 // interfacePointerTerm reports whether the interface's type-set is a single non-tilde pointer
@@ -1264,6 +1350,13 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		}
 
 		if witness != nil && witness.tps[i] != nil {
+			// The pointer-method idiom's parameter is erased to its box, and its witness parameter takes its place.
+			if pointer, ok := pointerMethodCore(typeParam); ok {
+				erasedParams[i] = true
+				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.getAliasQualifiedTypeName(typeParam.Constraint(), false), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+			}
+
 			continue
 		}
 
@@ -1586,11 +1679,17 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			}
 
 			witnessName := v.shapeWitnessParamName(typeParams.At(i))
-			constraintNamed := types.Unalias(typeParams.At(i).Constraint()).(*types.Named)
+			constraintNamed := shapeWitnessNamedConstraint(typeParams.At(i))
 			v.recordShapeWitnessInterface(constraintNamed)
 			emittedNames = append(emittedNames, witnessName)
+			self := typeParamNames[i]
+
+			if pointer, ok := pointerMethodCore(typeParams.At(i)); ok {
+				self = v.pointerMethodCoreBox(pointer)
+			}
+
 			constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : struct, %s", v.newline, v.indent(v.indentLevel), witnessName,
-				v.shapeWitnessInterfaceRef(constraintNamed, typeParamNames[i])))
+				v.shapeWitnessInterfaceRef(constraintNamed, self)))
 		}
 	}
 
@@ -3092,4 +3191,9 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 	}
 
 	return true
+}
+
+// pointerMethodCoreBox renders an erased pointer-method parameter's box, `ж<T>`.
+func (v *Visitor) pointerMethodCoreBox(pointer *types.Pointer) string {
+	return fmt.Sprintf("%s<%s>", PointerPrefix, convertToCSTypeName(v.getAliasQualifiedTypeName(pointer.Elem(), false)))
 }

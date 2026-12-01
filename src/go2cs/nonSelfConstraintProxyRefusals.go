@@ -200,6 +200,12 @@ func refusesUnionPlusMethods(typeParam *types.TypeParam, typeArg types.Type) boo
 		return false
 	}
 
+	// The pointer-method idiom (`PT interface{ *T; Set(string) }`) is erased to its box and carried by a shape witness
+	// (pointerMethodCore, shapeWitness.go), so its pointer argument converts.
+	if _, ok := pointerMethodCore(typeParam); ok {
+		return false
+	}
+
 	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
 	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && !isMethodSetWithPointerNamedUnion(iface) && !isMethodSetBeyondComparable(iface)
