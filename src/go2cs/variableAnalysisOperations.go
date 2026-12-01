@@ -1609,7 +1609,9 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 					if lhsIdent, ok := assign.Lhs[0].(*ast.Ident); ok && !isDiscardedVar(lhsIdent.Name) {
 						guardName := lhsIdent.Name
 
-						if v.isFunctionNameInScope(guardName) || v.shadowsCalledBuiltin(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
+						// A guard named like a TYPE PARAMETER (typeParamNames above) is renamed the same way:
+						// each arm declares it as a C# local, CS0412.
+						if v.isFunctionNameInScope(guardName) || v.shadowsCalledBuiltin(guardName) || typeParamNames.Contains(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
 							adjustedName := getShadowedVarName(guardName)
 							v.identNames[lhsIdent] = adjustedName
 
