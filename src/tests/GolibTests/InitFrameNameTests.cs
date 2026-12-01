@@ -11,8 +11,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 //   a func literal inside an init function   -> pkg.init.2.func1
 //
 // The converter emits a var initializer into the package class's static constructor (`.cctor`) and the
-// init functions as [GoInit] -- module-initializer -- methods `init`, `initΔ1`, `initΔ2`, ..., numbered
-// in that same order. Before this rule the frames read `pkg..cctor`, `pkg..cctor.func0`, `pkg.init`,
+// init functions as methods `init`, `initΔ1`, `initΔ2`, ..., numbered in that same order: [GoInit] --
+// module-initializer -- methods in the standard library, plain methods its ᴛᴛinit calls outside it. Before this rule the frames read `pkg..cctor`, `pkg..cctor.func0`, `pkg.init`,
 // `pkg.initΔ2`; pkg/errors' TestFrameFormat / TestFrameMarshalText / TestFrameMarshalJSON print `%n` of
 // a var initializer's frame and differed from Go on exactly that.
 //
@@ -58,8 +58,19 @@ namespace GolibTests
         [TestMethod]
         public void ControlAPlainMethodNamedInitKeepsItsName()
         {
-            // Not a module initializer: a Go METHOD or helper spelled `init` is not package initialization.
+            // Not a module initializer, and its class declares no ᴛᴛinit: a Go METHOD or helper spelled
+            // `init` is not package initialization.
             Assert.AreEqual("initguard/probe2.init", go.initguard.probe2_package.init());
+        }
+
+        [TestMethod]
+        public void ThePlainInitFunctionsOfAPackageWithAnInitChainAreInitDotN()
+        {
+            // Outside the standard library the init functions are plain methods the package's ᴛᴛinit calls.
+            go.initguard.chain_package.ᴛᴛinit();
+
+            Assert.AreEqual("initguard/chain.init.0", go.initguard.chain_package.firstInit);
+            Assert.AreEqual("initguard/chain.init.1", go.initguard.chain_package.secondInit);
         }
     }
 }
@@ -102,5 +113,26 @@ namespace go.initguard
     {
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string init() => GolibTests.CallerFrameTestVariantNamingTests.CallerFunctionName();
+    }
+
+    // A package converted outside the standard library: its init functions carry no attribute, and the
+    // generated ᴛᴛinit runs them in Go's order.
+    public static class chain_package
+    {
+        internal static string firstInit = string.Empty;
+
+        internal static string secondInit = string.Empty;
+
+        public static void ᴛᴛinit()
+        {
+            init();
+            initΔ1();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void init() => firstInit = GolibTests.CallerFrameTestVariantNamingTests.CallerFunctionName();
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void initΔ1() => secondInit = GolibTests.CallerFrameTestVariantNamingTests.CallerFunctionName();
     }
 }
