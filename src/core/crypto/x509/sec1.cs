@@ -9,7 +9,6 @@ using elliptic = go.crypto.elliptic_package;
 using asn1 = encoding.asn1_package;
 using errors = errors_package;
 using fmt = fmt_package;
-using big = go.math.big_package;
 using encoding;
 using go.crypto;
 using go.math;

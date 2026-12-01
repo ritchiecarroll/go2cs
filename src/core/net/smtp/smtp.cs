@@ -28,7 +28,6 @@ using strings = strings_package;
 using crypto;
 using encoding;
 using go.net;
-using time = time_package;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class smtp_package {
