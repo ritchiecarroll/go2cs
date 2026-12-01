@@ -1538,7 +1538,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:26-80 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:27-88 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();
