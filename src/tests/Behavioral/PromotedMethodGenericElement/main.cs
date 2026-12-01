@@ -34,10 +34,10 @@ internal static ref G<nint> pkgG => ref ((StaticBox<G<nint>>)ᏑpkgG).ValueSlot;
 
 internal static void main() {
     var r = new R(p: Ꮡ(new Inner(f: new G<nint>(n: 1))));
-    r.p.Ꮡf.of(G[int].ᏑBase).Bump();
+    r.p.Ꮡf.of(G<nint>.ᏑBase).Bump();
     fmt.Println("ptrfield", r.p.f.k);
 
-    ᏑpkgG.of(G[int].ᏑBase).Bump();
+    ᏑpkgG.of(G<nint>.ᏑBase).Bump();
     fmt.Println("pkgvar", pkgG.k);
 
     G<nint> g = new(nil);
