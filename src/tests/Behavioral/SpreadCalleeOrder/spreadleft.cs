@@ -144,6 +144,11 @@ internal static nint lidx() {
     return 0;
 }
 
+internal static nint lst() {
+    lnote("st");
+    return 0;
+}
+
 internal static bool lretAnd(bool p) {
     var evalᴛ1 = lh();
     var (ᴛ5, ᴛ6) = lg();
@@ -341,6 +346,19 @@ internal static void printLeftCalls() {
     var (ᴛ75, ᴛ76) = lg();
     var (cn, cnok) = lifs[evalᴛ38 + lf(ᴛ75, ᴛ76)]._<nint>(ᐧ);
     lflush(fmt.Sprintf("comma-ok assertion %d %v"u8, cn, cnok));
+    var lsa = slice<nint>([0, 0]);
+    var loks = slice<bool>([false, false]);
+    var evalᴛ39 = lst();
+    var (ᴛ77, ᴛ78) = lg();
+    (lsa[evalᴛ39], cok) = lcm[lf(ᴛ77, ᴛ78), ꟷ];
+    lflush(fmt.Sprintf("comma-ok left-side call %v %v"u8, lsa, cok));
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ40 = lst();
+    var evalᴛ41 = lst();
+    var evalᴛ42 = lidx();
+    var (ᴛ79, ᴛ80) = lg();
+    (lsa[evalᴛ40], loks[evalᴛ41]) = ᐸꟷ(lchs[evalᴛ42 + lf(ᴛ79, ᴛ80)], ꟷ);
+    lflush(fmt.Sprintf("comma-ok left-side calls %v %v"u8, lsa, loks));
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -349,9 +367,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ39 = lh();
-            var (ᴛ77, ᴛ78) = lg();
-            defer(lk, evalᴛ39, lf(ᴛ77, ᴛ78), ref ᒐ);
+            var evalᴛ43 = lh();
+            var (ᴛ81, ᴛ82) = lg();
+            defer(lk, evalᴛ43, lf(ᴛ81, ᴛ82), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

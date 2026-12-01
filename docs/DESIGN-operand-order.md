@@ -131,7 +131,7 @@ call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the s
 holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
 g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. A comma-ok form whose operands hold
 a spread (`v, ok := m[idx()+f(g())]`, a receive, an assertion, with `:=` or `=`) orders those operands the same way
-(`commaOkOperands`); the two-value expression itself renders once, as before. Three limits are named: a statement
+(`commaOkOperands`), with an assignment's left side among its stores; the two-value expression itself renders once. Three limits are named: a statement
 where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
 f(g2())`) keeps C#'s order, since its plan would move that right operand alone; a select receive case whose channel
 operand holds a spread with a call to its left (`case s := <-chs[idx()+f(g())]:`) keeps C#'s order too
