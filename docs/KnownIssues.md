@@ -813,7 +813,8 @@ initializer finishes. A goroutine that reads only its own arguments is not affec
 initializer. Or pass the goroutine the values it needs as arguments.
 
 **Without a converted Go program, packages initialize in .NET's order.**
-*Symptom.* In a library used from C#, and in the host that runs a package's converted tests (`-tests`), an imported
+*Symptom.* In a library used from C#, in a converted program run from a host other than its own entry point (a C#
+host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
 package still initializes before its importer, but two packages that do not import each other initialize in the
 order .NET loads them, where Go sorts them by import path. An `init` function that starts a goroutine which calls
 the package and waits for it hangs there. *Cause.* With no Go `main`, each package runs its initialization from its
@@ -837,7 +838,11 @@ called later, or declare the variable in the file that reads it.
 <!-- 2026-11-30, P5 W1+W2 seat (claude/p5-package-var-init), COORD 230247Z term 5. The first limit is hunt program
      m17 (a var initializer whose goroutine reads `limit`): seat converter rc 124 (timeout) where Go prints and exits
      0; the init-function form matches Go. The second is the library and -tests form of design B (hunt m21 and
-     P3's depth-first note). The third is term 2's fallback (InitImportsGenerator). The fourth is P3's item 7. -->
+     P3's depth-first note). The third is term 2's fallback (InitImportsGenerator). The fourth is P3's item 7.
+     2026-12-01, P3 SHOULD-FIX 3: each limit's emitted shape is pinned. The first two by the converter test
+     TestInitChainKnownLimitShapes, the third by GenTests InitImportsGeneratorTests, the fourth by
+     TestPackageInitIsIdenticalFromEitherMode. The second limit no longer covers a converted program's own test host or
+     a C# host of a program: initProgram runs the program's initialization at once there (P3 MUST-FIX 1). -->
 
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
