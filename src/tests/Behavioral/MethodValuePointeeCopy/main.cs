@@ -38,8 +38,6 @@ internal static Func<@string> viaParam(ж<frame> Ꮡp) {
 internal static void main() {
     var h1 = new holder(p: Ꮡ(new frame(Name: "a")));
     var recvʗ1 = ~h1.p;
-    
-    var h1ʗ1 = h1;
     var fieldV = () => recvʗ1.label();
     h1.p.Name = "A";
 
@@ -47,8 +45,6 @@ internal static void main() {
 
     var h2 = new holder(p: Ꮡ(new frame(Name: "b")));
     var recvʗ2 = ~h2.p;
-    
-    var h2ʗ1 = h2;
     var repoint = () => recvʗ2.label();
     h2.p = Ꮡ(new frame(Name: "B"));
 
@@ -74,7 +70,6 @@ internal static void main() {
 
     ptrCalls = 0;
     var recvʗ6 = ~makePtr();
-    
     var callV = () => recvʗ6.label();
     _ = callV();
     _ = callV();
@@ -84,8 +79,6 @@ internal static void main() {
 
     var h6 = new holder(p: Ꮡ(new frame(Name: "e")));
     var recvʗ7 = ~h6.p;
-    
-    var h6ʗ1 = h6;
     var tag = (@string p1) => recvʗ7.tag(p1);
     h6.p.Name = "E";
 
@@ -93,8 +86,6 @@ internal static void main() {
 
     var h7 = new holder(p: Ꮡ(new frame(Name: "f")));
     var recvʗ8 = ~h7.p;
-    
-    var h7ʗ1 = h7;
     var touch = () => recvʗ8.touch();
 
     fmt.Println("copy    ", touch(), h7.p.Name);
@@ -107,8 +98,6 @@ internal static void main() {
 
     var s9 = slice<ж<frame>>([Ꮡ(new frame(Name: "h"))]);
     var recvʗ9 = ~s9[0];
-    
-    var s9ʗ1 = s9;
     var elemV = () => recvʗ9.label();
     s9[0].Name = "H";
 

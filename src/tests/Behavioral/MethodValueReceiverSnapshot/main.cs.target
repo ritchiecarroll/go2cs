@@ -91,8 +91,6 @@ internal static void main() {
 
     var h6 = new holder(f: new frame(Name: "f6"));
     var recvʗ1 = h6.f;
-    
-    var h6ʗ1 = h6;
     var chainV = () => recvʗ1.label();
     h6.f.Name = "F6";
 
@@ -114,7 +112,6 @@ internal static void main() {
 
     frameCalls = 0;
     var recvʗ2 = makeFrame();
-    
     var callRecv = () => recvʗ2.label();
     _ = callRecv();
     _ = callRecv();
@@ -124,8 +121,6 @@ internal static void main() {
     var s10 = new slice<frame>(1, 1);
     s10[0] = new frame(Name: "s10");
     var recvʗ3 = s10[0];
-    
-    var s10ʗ1 = s10;
     var idxV = () => recvʗ3.label();
     s10 = append(s10, new frame(Name: "grown"));
     s10[0].Name = "S10";
@@ -150,8 +145,6 @@ internal static void main() {
 
     var m13 = new map<@string, frame>{["k"] = new(Name: "m13")};
     var recvʗ4 = m13["k"];
-    
-    var m13ʗ1 = m13;
     var idxMapV = () => recvʗ4.label();
     m13["k"] = new frame(Name: "M13");
 
@@ -166,8 +159,6 @@ internal static void main() {
 
     var p15 = Ꮡ(new holder(f: new frame(Name: "p15")));
     var recvʗ5 = p15.f;
-    
-    var p15ʗ1 = p15;
     var chainPtrBase = () => recvʗ5.label();
     p15.f.Name = "P15";
 
@@ -184,7 +175,6 @@ internal static void main() {
 
     frameCalls = 0;
     var recvʗ6 = makePtr();
-    
     var callPtr = () => recvʗ6.bump();
     callPtr();
     callPtr();
