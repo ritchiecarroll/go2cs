@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using ꓸꓸꓸH = variadic<main_package.H>;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -89,11 +90,39 @@ internal static void iwrite(this ref P _, params ꓸꓸꓸnint xsʗp) {
     xs[2] = 800;
 }
 
-internal static nint stackOnly(params ꓸꓸꓸnint xsʗp) {
+internal static nint writeThenLen(params ꓸꓸꓸnint xsʗp) {
     var xs = xsʗp.slice();
 
     xs[0] = 900;
     return len(xs);
+}
+
+internal static nint capOf(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    return cap(xs);
+}
+
+internal static nint room(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    return cap(xs) - len(xs);
+}
+
+internal static nint copyOut(slice<nint> dst, params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.sslice();
+
+    return copy(dst, xs);
+}
+
+partial struct H {
+    internal slice<nint> xs;
+}
+
+internal static void structWrite(params ꓸꓸꓸH xsʗp) {
+    var xs = xsʗp.sslice();
+
+    xs[0].xs = [5];
 }
 
 internal static nint readThenKeep(params ꓸꓸꓸnint xsʗp) {
@@ -197,8 +226,8 @@ internal static void main() {
     fmt.Println("method value:", s);
 
     s = [1, 2, 3];
-    nint n = stackOnly(s.ꓸꓸꓸ);
-    fmt.Println("stack only:", s, n);
+    nint n = writeThenLen(s.ꓸꓸꓸ);
+    fmt.Println("write then len:", s, n);
 
     s = [1, 2, 3];
     readThenKeep(s.ꓸꓸꓸ);
@@ -228,6 +257,17 @@ internal static void main() {
     keep(s[1..3].ꓸꓸꓸ);
     kept[0] = 60;
     fmt.Println("subslice spread:", s);
+
+    s = new slice<nint>(2, 7);
+    fmt.Println("cap:", capOf(s.ꓸꓸꓸ), capOf(s.slice(0, 1, 4).ꓸꓸꓸ), room(s.ꓸꓸꓸ));
+
+    s = [1, 2, 3];
+    var dst = new slice<nint>(2);
+    fmt.Println("copy source:", copyOut(dst, s.ꓸꓸꓸ), dst);
+
+    var hs = slice<H>([new(), new()]);
+    structWrite(hs.ꓸꓸꓸ);
+    fmt.Println("struct element field write:", hs);
 
     var lit = slice<nint>([1, 2, 3]);
     keep(lit[0], lit[1]);
