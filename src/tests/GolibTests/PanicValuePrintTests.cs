@@ -122,7 +122,8 @@ public class PanicValuePrintTests
         AssertTypeAndAddress("unsafe.Pointer", @unsafe.Pointer.FromBox(builtin.@new<nint>()), "unsafe.Pointer");
     }
 
-    // Go prints a nil pointer, map or func as `(T) 0x0`: the interface's data word is nil.
+    // Go prints a nil pointer or nil map as `(T) 0x0`: the interface's data word is nil. (A nil func or chan reaches
+    // PanicText as a null reference, the typed-nil carrier's limit, and prints "nil"; Go prints `(func()) 0x0`.)
     [TestMethod]
     public void ANilPointerOrMapPrintsAZeroAddress()
     {

@@ -22,8 +22,8 @@ namespace go.golib;
     // whose `any` field holds a slice panics ("hash of unhashable type []int"). Such a field hashes through
     // GoEqualityComparer.InterfacePartHash, which unwraps the value's adapters (so it hashes as AreEqual compares) and
     // refuses an unhashable dynamic type. Whether any field is one is a JIT-time constant per instantiation, so a
-    // struct with no interface field pays nothing. The params form (more than eight fields) cannot see a field's static
-    // type, so it hashes every value as an interface part.
+    // struct with no interface field pays nothing. go2cs-gen nests these calls for a struct of more than eight fields,
+    // so every field keeps its static type; the params form past eight is a hand-written caller's and hashes plainly.
     public static int Combine<T1>(T1 value1) =>
         Any<T1>() ? System.HashCode.Combine(Part(value1)) : System.HashCode.Combine(value1);
 
@@ -99,18 +99,15 @@ namespace go.golib;
                 };
         }
 
-        // More than eight values: a generated struct of nine or more compared fields, whose field types this form
-        // cannot see. Each value hashes as an interface part all the same (InterfacePartHash): a value that is not one
-        // hashes as itself (a number, a string, a struct, an array, by the same type tests), and an `any` field's value
-        // is unwrapped and checked as Go's hash does. A struct holding a value Go cannot hash (a slice field) is not
-        // comparable in Go, so no Go map hashes it.
+        // More than eight values: go2cs-gen never writes this (a struct of nine or more compared fields hashes through
+        // nested typed calls, StructTypeTemplate.HashCode), so it is a hand-written caller's, whose field types this
+        // form cannot see. Each value hashes as itself: a slice field is not an interface part, and refusing it here
+        // would throw from the GetHashCode of a struct Go never hashes.
         System.HashCode hash = default;
 
         foreach (object value in objects)
-            hash.Add(Part(value));
+            hash.Add(value);
 
-        int hashCode = hash.ToHashCode();
-
-        return hashCode;
+        return hash.ToHashCode();
     }
 }

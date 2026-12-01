@@ -8677,7 +8677,7 @@ earlier panic still on the stack gets a line of its own, marked `[recovered]` wh
 second line. A traceback with Go's function names, files and lines follows;
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) lists where it is shorter than Go's.
 <!-- the chain: src/core/golib/runtime/CrashReport.cs:205 `printed once, on the older line`
-and :286 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. A panic raised inside a Go
+and :284 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. A panic raised inside a Go
 function the JIT inlined keeps that function's frame, restored from the IL:
 src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:18 `from the IL alone: the faulting frame's statement`.
 The Reference states it: manual-conversions.md, "A panic raised inside an INLINED Go function keeps that function's frame" (runtime.Stack section). -->
