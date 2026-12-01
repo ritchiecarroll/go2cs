@@ -202,10 +202,12 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		recvSnapshot = true
 	}
 
-	// A callee that is itself a call (`go getw()("x", xs...)`) runs on the current goroutine in Go -- exact mirror of
-	// the callee snapshot in visitDeferStmt.
-	if !recvSnapshot && renderLambdaParams && v.calleeIsCall(goStmt.Call) && paramCount > 0 && paramCount < 16 {
-		recvSnapshot, spreadCallee = true, true
+	// A callee that is a function VALUE (`go getw()("x", xs...)`, `go h.f(xs...)`) is read on the current goroutine in
+	// Go -- exact mirror of the callee snapshot in visitDeferStmt.
+	if !recvSnapshot && paramCount < 16 && v.calleeIsLateValue(goStmt.Call) {
+		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
+			recvSnapshot, spreadCallee = true, true
+		}
 	}
 
 	if recvSnapshot && paramCount > 0 {
