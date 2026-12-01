@@ -843,6 +843,40 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
+
+**Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
+
+- a generic type declared inside a function and instantiated there:
+  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
+- a local alias of an anonymous struct over the function's type parameters:
+  `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
+- a local type whose field is named like a type parameter it reaches only through another local type:
+  `type inner struct{ x K }; type outer struct{ K int; in inner }` inside `func f[K comparable]`;
+- two generic functions that return the same anonymous struct with their type parameters in a different
+  order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
+- a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
+  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`.
+
+**Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
+type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
+type and the same struct written with concrete types are two types, and a local alias cannot carry type
+parameters at all. The first and fourth shapes name the lift by the wrong spelling or parameter order.
+
+**Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
+struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
+
+Each shape fails at build time; none builds and then runs differently.
+<!-- 2026-12-01 (H, generic-impl seat claude/h-generic-impl, COORD 042038Z ruled the first four Known issues; P3's verdict
+     062649Z named the fifth and asked for this entry and a pin per shape). Shapes, as P3 and H read them at 52ee693b1d:
+     (1) FOUND B, the instantiation written `new L<nint>` against the lift `main_L<K>`; (2) the local alias emitted as a
+     `global using` that names the function's parameters; (3) P3's NIT 2, the declaration's walk descends into a named
+     type's underlying type and the field-rename rule's walk (liftedTypeParams.go) does not; (4) P3's NIT 3, a lift reused
+     through the signature registry takes the reading function's parameter order (`new ga_R0<V, K>(k, v)`, CS1503);
+     (5) P3's FOUND, the lift `pairs_R0<@string, nint>` against the closed `plain_e`. Each is pinned on its emission by
+     TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
+     retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
