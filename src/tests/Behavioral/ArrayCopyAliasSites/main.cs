@@ -352,6 +352,38 @@ internal static void fmtArgs() {
     fmt.Println("fmt refused call:", bumped.Clone(), evalᴛ1);
 }
 
+partial struct Cell<T> {
+    public T V;
+}
+
+partial struct A2 /*[2]nint*/;
+
+partial struct CellPair {
+    public Cell<A2> C;
+    public Cell<array<nint>> D;
+}
+
+internal static void genericInstances() {
+    var m = new map<@string, Cell<array<nint>>>{};
+    var x = new Cell<array<nint>>(array<nint>([1, 2]));
+    m["k"] = x.ΔClone();
+    var y = m["k"].ΔClone();
+    y.V[0] = 9;
+    fmt.Println("generic instance, map:", x, m["k"], y);
+
+    var n = new map<@string, Cell<A2>>{};
+    var xn = new Cell<A2>(new A2(new nint[]{3, 4}.array()));
+    n["k"] = xn.ΔClone();
+    var yn = n["k"].ΔClone();
+    yn.V[1] = 9;
+    fmt.Println("generic instance, named array:", xn, n["k"], yn);
+
+    var p = new CellPair(new Cell<A2>(new A2(new nint[]{5, 6}.array())), new Cell<array<nint>>(array<nint>([7, 8])));
+    var q = p.ΔClone();
+    (q.C.V[0], q.D.V[0]) = (0, 0);
+    fmt.Println("generic instance in a field:", p, q);
+}
+
 internal static void main() {
     assertions();
     methodValues();
@@ -360,6 +392,7 @@ internal static void main() {
     deferArgs();
     goArgs();
     fmtArgs();
+    genericInstances();
 }
 
 } // end main_package

@@ -303,6 +303,38 @@ func fmtArgs() {
 	fmt.Println("fmt refused call:", bumped, bump())
 }
 
+// A copy of an instance of a generic struct that holds an array (P6's g27c and g27e): the instance takes the
+// generic struct's clone, by a map store and read and as a field of another struct.
+type Cell[T any] struct{ V T }
+
+type A2 [2]int
+
+type CellPair struct {
+	C Cell[A2]
+	D Cell[[2]int]
+}
+
+func genericInstances() {
+	m := map[string]Cell[[2]int]{}
+	x := Cell[[2]int]{[2]int{1, 2}}
+	m["k"] = x
+	y := m["k"]
+	y.V[0] = 9
+	fmt.Println("generic instance, map:", x, m["k"], y)
+
+	n := map[string]Cell[A2]{}
+	xn := Cell[A2]{A2{3, 4}}
+	n["k"] = xn
+	yn := n["k"]
+	yn.V[1] = 9
+	fmt.Println("generic instance, named array:", xn, n["k"], yn)
+
+	p := CellPair{Cell[A2]{A2{5, 6}}, Cell[[2]int]{[2]int{7, 8}}}
+	q := p
+	q.C.V[0], q.D.V[0] = 0, 0
+	fmt.Println("generic instance in a field:", p, q)
+}
+
 func main() {
 	assertions()
 	methodValues()
@@ -311,4 +343,5 @@ func main() {
 	deferArgs()
 	goArgs()
 	fmtArgs()
+	genericInstances()
 }
