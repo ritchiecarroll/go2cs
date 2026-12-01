@@ -172,6 +172,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]
+    public void CheckApproxStringMethodConstraint() => CheckTarget("ApproxStringMethodConstraint");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
