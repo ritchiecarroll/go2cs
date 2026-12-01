@@ -17,9 +17,10 @@ go2cs -go2cspath <repo>/src . .       # the converter built at the base named be
 
 Exceptions to the `go 1.26` line: `loopvar/p4lv-probe.go`, `p4lv-probe2.go` and `p4lv-probe3.go` are
 pre-1.22 loop variable programs and need `go 1.21`; `operand-order/opord.go` was written under `go 1.24`.
-The two programs in `package-init/` and the two folders `generics/c1cc-pd/` and `generics/c1cc-pe/` are
-several packages each: copy the folder as it is, add the same `go.mod` at its root, and run it in place
-(the module path `go2cs/probe` is what their imports name).
+The two programs in `package-init/`, the folder `package-init/p5m17-pa/` and the two folders
+`generics/c1cc-pd/` and `generics/c1cc-pe/` are several packages each: copy the folder as it is, add the
+same `go.mod` at its root, and run it in place (the module path `go2cs/probe` is what their imports
+name).
 
 ## Result
 
@@ -330,6 +331,30 @@ Two of these are folders (a main package and a `lib` package each); see the Comm
 | generics/g27-pb.go | 0, 6 | the same, and master | zeros Go never shows, with a `[2]int` type argument: a method's named result assigned on every path, a local assigned before its read, the zero returned beside false, an exported and an unexported generic function's zero, an exported generic function's named result | the two function zeros get the length companion at the tip; the method's named result on a hit, the local, the miss whose value the caller drops and the function's named result panic by name at the tip, where master printed Go's output for each (items 1 and 2) |
 | generics/g27-pc.go | 0, 5 | the same, and master | an unexported generic function's named result (returned unassigned, and assigned on every path), a stack whose Pop declares the zero first, a Pop with a named result | wrong at the tip: all four panic by name; at master the unassigned result is a length-0 array and the other three print Go's output (items 1 and 2) |
 | loopvar/p4dr-pa.go | 0, 11 | P4 `claude/p4-closure-deep-receiver` 3b4c7b1ca30 (the red row only; base 7ff08ba8475), post 20261201T121942Z | a closure that calls a pointer method through two value fields of a captured struct: a method value taken in the closure, a nested closure, a parameter and a named result, a generic struct, a range variable; controls: a method promoted from the variable itself, a chain through a pointer or a slice element, an explicit address, a goroutine in a loop | wrong at the base for the first five (a snapshot, or an undeclared name for the method value); the controls read right |
+
+### Tenth batch, added 2026-12-01 (programs written from 13:00Z to 14:45Z)
+
+`package-init/p5m17-pa/` is a folder (a main package and a `lib` package); see the Command section.
+`defer-receiver/` is a new area: deferred and spawned method calls.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| type-switch/hts-pa.go | 0, 13 | H `claude/h-typeswitch-captured-addr` 6ef1dbffea, post 20261201T132939Z | a type-switch binding whose address is taken: beside an outer variable of the same name, in two switches of one function, with a call as the guard and a nil arm, in a closure and a deferred call of a re-bind arm, in a nested switch, in a loop, a single-type arm with a pointer-method call, a generic guard; a re-bind arm with no address is the control | all nine shapes read right at the tip |
+| package-init/p5m17-pa/ | 0, 1 | P5 `claude/p5-m17-goroutine-init` 2fe85dd8dc, post 20261201T140035Z | package variables whose initializer waits for a goroutine: `sync.WaitGroup.Go`, another package of the module that starts the goroutine, a go statement in a method the initializer calls, a function literal called at once, a variable that reads the first, a two-value form, `time.AfterFunc`, a generic function, a goroutine nobody waits for | the forms with a go statement in the package are relocated; the three where another package starts the goroutine stay field initializers unless a relocated one precedes them (item 1) |
+| package-init/p5m17-pb.go | 0, 1 | the same | `time.AfterFunc` first, a goroutine reached through a function value, `sync.OnceValue` | `timed` stays a field initializer (item 1); the function value form is the disclosed one (item 2: no pin) |
+| loopvar/p4dr2-pb.go | 0, 7 | P4 `claude/p4-closure-deep-receiver` f4bb13661ad (base 7ff08ba8475), post 20261201T142636Z | a pointer method deep in a captured struct value: parenthesized chains, array elements with a call as the index, method values outside a closure, a three-clause loop variable, value and pointer receivers, a whole reassignment, deferred closures | every snapshot of the base is gone at the tip; one line names an undeclared box at both (the next three files) |
+| method-value/p4dr2-pc.go | 0, 4 | the same, and master 4e3850f0b8 | a pointer method promoted through an embed, called on an element of an array of arrays and of an array: outside a closure, inside one, with a call and a constant as the index; the explicit hop as the control | the promoted calls name a box that is not declared (FOUND 1), at master, the base and the tip; the explicit hop reads right |
+| method-value/p4dr2-pd.go | 0, 5 | the same, and master | the sizes of that shape: a local array, a range loop over it, an array field of a local struct, a slice field and a local slice, a pointer, a value parameter, package variables, pointer and value receivers | wrong for the local array, the array field, the value parameter and the value receiver; right for the slices, the pointer, the package variables and the pointer receiver |
+| method-value/p4dr2-pe.go | 0, 1 | master | the same shape with an embedded `sync.Mutex` (`shards[i].Lock()`), as a local array, an array field and a value receiver | reads right: the variable is declared with its box |
+| constants/i9dc2-f.go | 0, 5 | i9 `claude/i9-deferred-consts` 1fa7fcb9df, post 20261201T143105Z | integer constants as a type parameter whose type set mixes an integer kind with float32: an unsigned named constant, a negative named constant and literal, a three-term set with float64, a subtraction, a typed local, a conversion, a constant inside int32 | reads right at the tip |
+| constants/i9dc2-g.go | 0, 2 | the same, and master | a named constant above the int64 range in a `~uint64 \| ~float64` set: returned, as an operand, in a three-term set; the literal form as the control | the named form converts through the signed overload for a float64 type argument, at master and the tip (item 2); uint64 and the literal read right |
+| defer-receiver/p1dp-pa.go | 0, 12 | P1 `claude/p1-defer-param-receiver` e36f85669b (base 06a06c2e06), post 20261201T144222Z | deferred and spawned pointer-method calls on value variables: a value-receiver near miss, a field, a promoted method, an element with a call as the index, a loop and a range variable, a closure, a parenthesized callee, a pointer variable, a named result with a recovered panic, a generic struct | reads right at the tip; the base bound copies |
+| defer-receiver/p1dp-pb.go | 0, 7 | the same | package variables, an array parameter and local, a slice element, a type-switch and an if-init variable of struct type, a parameter in a nested closure, two variables of one define, an explicit return of a boxed named result, go in a loop | reads right at the tip |
+| defer-receiver/p1dp-pc.go | 0, 6 | the same | a value method of a func type bound as a method value: a parameter a closure also writes, a field, a loop over a changing parameter, go and defer forms, a closure that takes the method value, a local as the control | reads right at the tip |
+| defer-receiver/p1dp-pi.go | 0, 3 | the same, and H 6ef1dbffea | a type-switch clause variable of a basic kind and of a slice kind with a deferred and a spawned pointer method | the basic kind reads right at P1's tip; the slice kind binds a copy at P1's tip and at H's tip, and reads right at the union of the two (item 1) |
+| defer-receiver/p1dp-pj.go | 0, 5 | P1 e36f85669b | slice, map and func kinds with a deferred pointer method as a parameter, a named result, a local and a receiver; go on a parameter | reads right at the tip |
+| method-value/p1dp-pg.go | 0, 3 | master 4e3850f0b8, post 20261201T144222Z | `%T` of a method value in a package that declares a func type of the same signature with a method | the local is declared with the named func type in all three functions (item 2) |
+| method-value/p1dp-ph.go | 0, 2 | the same | the consumers of such a local: a plain func variable, a slice literal, a conversion to the named type, a call argument, a type switch, `%T` | the call argument reads right; the variable, the slice element and the conversion are compile errors by reading, the type switch and `%T` see the named type |
 
 ## Notes
 
