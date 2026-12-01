@@ -195,6 +195,13 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		recvSnapshot = true
 	}
 
+	// A callee that is itself a call (`defer getf()("x", xs...)`) runs at the statement in Go, and the temp-parameter
+	// thunk called it at unwind: its result takes the `ᴛ0` slot as a func value does. The method-group form (no
+	// lambda) already evaluates it at the statement, and a multi-value spread hoists it (beginSpreadCalleeOrder).
+	if !recvSnapshot && renderLambdaParams && v.calleeIsCall(deferStmt.Call) && paramCount > 0 && paramCount < 16 {
+		recvSnapshot, spreadCallee = true, true
+	}
+
 	// A callee that RETURNS results does NOT need the temp-parameter form at arity N, and an
 	// earlier cut of this file said it did. golib carries BOTH shapes of `defer` at every arity
 	// with parameters -- `defer<T1, T2>(Action<T1, T2>, T1, T2, ref GoFrame)` and
@@ -784,8 +791,9 @@ func (v *Visitor) lateReceiverSnapshot(call *ast.CallExpr, renderLambdaParams bo
 	return lambdaForm, nil
 }
 
-// thunkCallArgs is the argument list a go or defer statement's temp-parameter thunk renders its call with: `(ᴛ1, ᴛ2)`,
-// or, when the call's one argument is a multi-value spread, the tuple's components `(ᴛ1.Item1, ᴛ1.Item2)`.
+// thunkCallArgs is the argument list a go or defer statement's temp-parameter thunk renders its call with: `(ᴛ1, ᴛ2)`;
+// when the call's one argument is a multi-value spread, the tuple's components `(ᴛ1.Item1, ᴛ1.Item2)`; and when its
+// final argument is a slice spread (`xs...`), that parameter spread `(ᴛ1, ᴛ2.ꓸꓸꓸ)` (convExprList).
 func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	var args []string
 
@@ -797,9 +805,21 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 		for i := 1; i <= paramCount; i++ {
 			args = append(args, fmt.Sprintf("%s%d", TempVarMarker, i))
 		}
+
+		if len(args) > 0 && call.Ellipsis.IsValid() {
+			args[len(args)-1] += "." + EllipsisOperator
+		}
 	}
 
 	return "(" + strings.Join(args, ", ") + ")"
+}
+
+// calleeIsCall reports whether a go or defer statement's callee is itself a call (`getf()(…)`) that is not hoisted
+// ahead of the statement by a multi-value spread's callee order.
+func (v *Visitor) calleeIsCall(call *ast.CallExpr) bool {
+	_, isCall := ast.Unparen(call.Fun).(*ast.CallExpr)
+
+	return isCall && v.multiValueSpreadArity(call) < 2
 }
 
 // spreadLateOperand reports what a go or defer statement whose own call is a multi-value spread (`defer gt.m(g())`)
