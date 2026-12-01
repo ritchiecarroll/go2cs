@@ -182,7 +182,11 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 				continue
 			}
 
+			// Go reads the case's channel after the calls in it (operandOrder.go), a copied method value's receiver
+			// included.
+			endOperandOrder := v.beginOperandOrder(nil, false, chanExpr)
 			hoisted = v.convExpr(chanExpr, nil)
+			endOperandOrder()
 			flushHoist(hoistBuf)
 		}
 
