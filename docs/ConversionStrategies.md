@@ -2825,7 +2825,7 @@ halves from golib, go2cs's [runtime library](#the-golib-runtime-library). Both C
 IEEE 754, as Go's do, so infinities, NaN and negative zero behave as in Go: a float divided by zero gives
 `+Inf` or `-Inf`, with no panic.
 <!-- aliases: src/go2cs/csproj-template.xml:152-154 `Alias="float32" … Alias="complex128"`; complex64:
-     src/core/golib/complex64.cs:18 `public readonly struct complex64`, :34-35 `float m_real; … float m_imaginary;`.
+     src/core/golib/complex64.cs:18 `public readonly struct complex64`, :43-44 `float m_real; … float m_imaginary;`.
      Divide by zero: probe, go2cs at 8c091fc3aa, `fmt.Println(1/z, -1/z)` -> `fmt.Println(1D / z, -1D / z);`,
      Go prints `+Inf -Inf`. -->
 
