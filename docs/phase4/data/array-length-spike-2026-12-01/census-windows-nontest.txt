@@ -1,0 +1,52 @@
+array type expressions (non-test std files): 1820
+distinct lengths: 149   distinct (element, length) pairs: 504
+nested arrays: 52   [0]T: 11   exported package-level names whose type holds an array: 49
+packages with arrays: 171
+  len 16       sites 194   cumulative  10.7%
+  len 32       sites 188   cumulative  21.0%
+  len 4        sites 152   cumulative  29.3%
+  len 2        sites 138   cumulative  36.9%
+  len 256      sites 112   cumulative  43.1%
+  len 64       sites 105   cumulative  48.8%
+  len 8        sites 94    cumulative  54.0%
+  len 1        sites 69    cumulative  57.8%
+  len 6        sites 56    cumulative  60.9%
+  len 128      sites 47    cumulative  63.5%
+  len 5        sites 46    cumulative  66.0%
+  len 3        sites 44    cumulative  68.4%
+  len 48       sites 34    cumulative  70.3%
+  len 1024     sites 29    cumulative  71.9%
+  len 20       sites 27    cumulative  73.4%
+  len 10       sites 20    cumulative  74.5%
+  len 12       sites 18    cumulative  75.4%
+  len 28       sites 18    cumulative  76.4%
+  len 512      sites 16    cumulative  77.3%
+  len 9        sites 16    cumulative  78.2%
+  len 24       sites 14    cumulative  79.0%
+  len 7        sites 14    cumulative  79.7%
+  len 4096     sites 12    cumulative  80.4%
+  len 68       sites 11    cumulative  81.0%
+  len 0        sites 11    cumulative  81.6%
+  len 8192     sites 10    cumulative  82.1%
+  len 1088     sites 10    cumulative  82.7%
+  len 50       sites 10    cumulative  83.2%
+  len 15       sites 10    cumulative  83.8%
+  len 1568     sites 9     cumulative  84.3%
+  len 66       sites 8     cumulative  84.7%
+  len 60       sites 8     cumulative  85.2%
+  len 65536    sites 8     cumulative  85.6%
+  len 96       sites 8     cumulative  86.0%
+  len 56       sites 8     cumulative  86.5%
+  len 25       sites 7     cumulative  86.9%
+  len 260      sites 7     cumulative  87.3%
+  len 16384    sites 6     cumulative  87.6%
+  len 1048576  sites 6     cumulative  87.9%
+  len 19       sites 5     cumulative  88.2%
+  len 259      sites 1     cumulative 100.0%
+top   8 lengths cover  57.8% of sites
+top  16 lengths cover  74.5% of sites
+top  32 lengths cover  85.2% of sites
+top  64 lengths cover  93.4% of sites
+top 128 lengths cover  98.8% of sites
+top 256 lengths cover 100.0% of sites
+sites with length <= 256:  88.9%; max length 140737488355327
