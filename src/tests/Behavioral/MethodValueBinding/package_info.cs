@@ -69,7 +69,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoBoundedGoroutine("main.cs", 186, 9, 0)]
 [assembly: GoBoundedGoroutine("main.cs", 313, 5, 1)]
 [assembly: GoBoundedGoroutine("main.cs", 320, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 361, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 362, 9, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -79,7 +79,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKCloKCpqKCkqKkooKCgpKQkpKCgoKCgqKkooKCoqSigpKCoqaCgqKygoKigoKioqaAgMaCgqKCooKmgMSUoqKipICAooCAqIKCopKCkpCSgrLqkoCA+pSAgKKAgKaCgqKigqKigqLqlICAgMiAgKiCgqKCooKygqKCoqqCgqSCtILGgrSClIKkpIKC1IKkgrLkpLSkgrSkgqSkqoKCwoLCgrKCgrKC5piCooCAooKAgKKmkriCgpS0tIKUtLSCgpSUgoKylIKigqKCopTKgICmgoKigoKigoKCgsS0pKaUlICApICAqIKigoKCgqKSgqKCkpKCopI=", "285-285:1;287-287:2;323-323:1;355-355:1;489-489:1;491-491:2;572-578:1;580-586:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;311=main.node.Val;312=main.node.Val;315=main.node.Val;318=main.node.Val;319=main.node.Val;328=main.node.Val;330=main.node.Plus;335=main.node.Val;340=main.node.Val;351=main.node.Val;352=main.node.Val;354=main.node.Val;355=main.node.Val;377=main.CI.Get;378=main.CI.Get;380=main.CI.Get;381=main.node.Val;383=main.node.Val;401=main.CI.Get;403=main.CI.Get;405=main.CI.Get;407=main.CI.Get;409=main.CI.Get;417=main.CI.Get;425=main.CI.Get;431=main.CI.Get;439=main.CI.Get;446=main.CI.Get;450=main.CI.Get;455=main.CI.Get;471=main.CI.Get;473=main.CI.Get;475=main.CI.Get;478=main.CI.Get;503=main.CI.Get;510=main.CI.Get;516=main.CI.Get;523=main.CI.Get;527=main.CI.Get;529=main.CI.Get;531=main.CI.Get;544=main.CI.Get;547=main.CI.Get;553=main.CI.Get", "840=Invoke/1/1/6;853=Invoke/1/1/6", "186:29,313:25,320:25,347:27,361:29,367:31,383:21,395:21,844:31,845:29,858:31,860:29", "363:50,364:13")]
+[assembly: GoPositionMap("arrcopy.go", "arrcopy.cs", "AAoWoKSgAAoMoKSCkoKkooKSoqSCgpKCgpKCgoKC", "", "34=main.AC.First;37=main.AV.First", "", "49:27")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKCloKCgqaigpKipKKCgoKSkJKSgoKCgoKipKKCgqKkooKSgqKmgoKisoKCooKCoqKmgIDGgoKigqKCpoDElKKioqSAgKKAgKiCgqKSgpKQkoKy6pKAgPqUgICigICmgoKiooKiooKi6pSAgIDIgICogoKigqKCsoKigqKqgoKkgrSCxoK0gpSCpKSCgtSCpIKy5KS0pIK0pIKkpKqCgsKCwoKygoKyguaYgqKAgKKCgICippK4goKUtLSClLS0goKUlIKCspSCooKigqKUyoCApoKCooKCooKCgoLEtKSmlJSAgKSAgKiCooKCgoKikoKigpKSgqKS", "286-286:1;288-288:2;324-324:1;356-356:1;490-490:1;492-492:2;573-579:1;581-587:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;312=main.node.Val;313=main.node.Val;316=main.node.Val;319=main.node.Val;320=main.node.Val;329=main.node.Val;331=main.node.Plus;336=main.node.Val;341=main.node.Val;352=main.node.Val;353=main.node.Val;355=main.node.Val;356=main.node.Val;378=main.CI.Get;379=main.CI.Get;381=main.CI.Get;382=main.node.Val;384=main.node.Val;402=main.CI.Get;404=main.CI.Get;406=main.CI.Get;408=main.CI.Get;410=main.CI.Get;418=main.CI.Get;426=main.CI.Get;432=main.CI.Get;440=main.CI.Get;447=main.CI.Get;451=main.CI.Get;456=main.CI.Get;472=main.CI.Get;474=main.CI.Get;476=main.CI.Get;479=main.CI.Get;504=main.CI.Get;511=main.CI.Get;517=main.CI.Get;524=main.CI.Get;528=main.CI.Get;530=main.CI.Get;532=main.CI.Get;545=main.CI.Get;548=main.CI.Get;554=main.CI.Get", "841=Invoke/1/1/6;854=Invoke/1/1/6", "186:29,313:25,320:25,348:27,362:29,368:31,384:21,396:21,845:31,846:29,859:31,861:29", "364:50,365:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -103,6 +104,9 @@ public static partial class main_package
     internal partial struct pair {}
     public partial interface G {}
     public partial interface I {}
+    [GoValueClone("arr")] public partial struct AC {}
+    [GoValueClone("inner")] public partial struct AV {}
+    public partial struct AW {}
     public partial struct B {}
     public partial struct C {}
     public partial struct CI {}

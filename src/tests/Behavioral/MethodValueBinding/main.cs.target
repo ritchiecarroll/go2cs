@@ -57,18 +57,18 @@ internal static N printed(this N n) {
 internal static N gn = 5;
 
 internal static slice<node> gs = [new(1)];
-internal static node recvᴛ1ʗ = gs[0];
-internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
+internal static node recvᴛ3ʗ = gs[0];
+internal static Func<nint> pkgIndex = () => recvᴛ3ʗ.Val();
 internal static N gb = 3;
-internal static N recvᴛ2ʗ = gb;
-internal static Func<N> pkgBasic = () => recvᴛ2ʗ.Get();
+internal static N recvᴛ4ʗ = gb;
+internal static Func<N> pkgBasic = () => recvᴛ4ʗ.Get();
 internal static W gw = new W(Ꮡ(new C(4)));
-internal static C recvᴛ3ʗ = gw.C.Value;
-internal static Func<nint> pkgPromoted = () => recvᴛ3ʗ.Get();
+internal static C recvᴛ5ʗ = gw.C.Value;
+internal static Func<nint> pkgPromoted = () => recvᴛ5ʗ.Get();
 internal static Func<nint> pkgForward;
 internal static void initᴛpkgForward() {
-    var recvᴛ4 = later[0];
-    pkgForward = () => recvᴛ4.Val();
+    var recvᴛ6 = later[0];
+    pkgForward = () => recvᴛ6.Val();
 }
 internal static slice<node> later = [new(6)];
 
@@ -337,6 +337,7 @@ internal static partial void main() {
     deferPair();
     deferBoxed();
     deferBasic();
+    arrayCopies();
 }
 
 internal static void deferPromoted() {
@@ -729,8 +730,8 @@ internal static void boundRight() {
 internal static readonly ж<CI> Ꮡpcc = new StaticBox<CI>(new CI(50));
 internal static ref CI pcc => ref ((StaticBox<CI>)Ꮡpcc).ValueSlot;
 internal static nint evalᴛ1ʗ = pcc.Inc();
-internal static CI recvᴛ5ʗ = pcc;
-internal static nint pkgRight = use3(0, () => recvᴛ5ʗ.Get(), evalᴛ1ʗ);
+internal static CI recvᴛ7ʗ = pcc;
+internal static nint pkgRight = use3(0, () => recvᴛ7ʗ.Get(), evalᴛ1ʗ);
 
 internal static void conditionCopies() {
     var b = new CI(100);
