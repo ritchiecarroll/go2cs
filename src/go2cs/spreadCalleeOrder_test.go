@@ -455,3 +455,78 @@ func TestSpreadOpensALeftOperandAndAMapLiteral(t *testing.T) {
 		}
 	}
 }
+
+// spreadLaterSpreadLimitFixture is a named limit (Known issues): a second spread after an opened && whose right operand
+// calls would move that right operand alone, so the plan keeps the units closed, and the first spread still runs ahead
+// of the call to its left. Go runs h, g, f, ok, g2, f; the converted statement runs g first. A behavioral row cannot
+// pin it, since its output differs from go run by design, so its emission is pinned here instead.
+const spreadLaterSpreadLimitFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func g2() (int, int) { return 3, 4 }
+func f(a, b int) int { return a + b }
+func h() int         { return 3 }
+func ok() bool       { return true }
+
+func r() (bool, int) { return h() == f(g()) && ok(), f(g2()) }
+
+func main() { fmt.Println(r()) }
+`
+
+func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadLaterSpreadLimitFixture)
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
+		"var (ᴛ3, ᴛ4) = g2();\n    return (evalᴛ1, f(ᴛ3, ᴛ4));",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+// spreadSwitchTagFixture spreads a multi-value call in a switch tag. The tag renders after the switch's prelude has
+// been written, and in more than one place, so the whole tag is evaluated once into a temp ahead of the switch, with the
+// spread's results just before it: Go evaluates the tag once, before the cases.
+const spreadSwitchTagFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func f(a, b int) int { return a + b }
+func h() int         { return 3 }
+
+func main() {
+	switch f(g()) {
+	case 3:
+		fmt.Println("three")
+	}
+	switch h() == f(g()) {
+	case true:
+		fmt.Println("equal")
+	}
+}
+`
+
+func TestSpreadInASwitchTagEvaluatesOnceAheadOfIt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadSwitchTagFixture)
+
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = f(ᴛ1, ᴛ2);\n    switch (evalᴛ1) {",
+		"var evalᴛ2 = h();\n    var (ᴛ3, ᴛ4) = g();\n    var evalᴛ3 = evalᴛ2 == f(ᴛ3, ᴛ4);\n    switch (evalᴛ3) {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

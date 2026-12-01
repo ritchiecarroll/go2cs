@@ -1479,6 +1479,46 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 	return end
 }
 
+// hoistSpreadTag evaluates a switch tag that holds a multi-value spread into a temp in a prelude written before the
+// switch (`var (ᴛ1, ᴛ2) = g(); var evalᴛ1 = f(ᴛ1, ᴛ2); switch (evalᴛ1)`): the spread spills its results just ahead of
+// it, and every later rendering of the tag reads the temp, so the tag runs once, before the cases, as Go runs it.
+// A tag that holds no spread but a method value whose receiver is copied (methodValueCopies) is rendered once in the
+// same place, the copy declared in the prelude, and needs no temp of its own: `var cʗ1 = c; switch (store(() =>
+// cʗ1.Get())) {`. Every later rendering reads that text.
+// It returns the function that ends the switch, or nil when the tag holds neither.
+func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
+	spread := len(v.spreadSources([]ast.Expr{tag})) > 0
+
+	if !spread && len(v.methodValueCopies([]ast.Expr{tag}, false)) == 0 {
+		return nil
+	}
+
+	if _, hoisted := v.operandTemps[tag]; hoisted {
+		return nil
+	}
+
+	sink := &strings.Builder{}
+	saved := v.hoistedDecls
+	v.hoistedDecls = sink
+
+	if spread {
+		v.hoistOperand(sink, tag, true)
+	} else {
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		v.operandTemps[tag] = v.convExpr(tag, v.switchTagExprContexts(tag))
+	}
+
+	v.hoistedDecls = saved
+	v.outputBuilder.WriteString(strings.TrimSuffix(sink.String(), v.newline))
+
+	return func() {
+		delete(v.operandTemps, tag)
+	}
+}
+
 // convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,
 // so a multi-value spread in it (`ok && f(g())`) cannot spill ahead of the statement, which ran g() whatever ok was.
 // The operand is a bool, so the spread sequences inside it instead: convExprList and hoistSpreadCallee write

@@ -398,29 +398,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 		endOperandOrder := v.beginOperandOrderPrelude(tag)
 		defer endOperandOrder()
 
-		// A method value in the tag copies its receiver where Go evaluates the tag, once, before the switch:
-		// `var cʗ1 = c; switch (store(() => cʗ1.Get())) {`. The tag is rendered here, with the copy declared ahead of
-		// the switch, and every later rendering of it reads that text (convExpr consults operandTemps first).
-		if len(v.methodValueCopies([]ast.Expr{tag}, false)) > 0 {
-			if _, hoisted := v.operandTemps[tag]; !hoisted {
-				sink := &strings.Builder{}
-				saved := v.hoistedDecls
-				v.hoistedDecls = sink
-				rendered := v.convExpr(tag, v.switchTagExprContexts(tag))
-				v.hoistedDecls = saved
-
-				if sink.Len() > 0 {
-					v.outputBuilder.WriteString(strings.TrimSuffix(sink.String(), v.newline))
-				}
-
-				if v.operandTemps == nil {
-					v.operandTemps = map[ast.Expr]string{}
-				}
-
-				v.operandTemps[tag] = rendered
-
-				defer delete(v.operandTemps, tag)
-			}
+		// A multi-value spread in the tag (`switch f(g())`) needs a place ahead of the switch for its results, and
+		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there. A method
+		// value in the tag copies its receiver in the same place (hoistSpreadTag).
+		if endSpreadTag := v.hoistSpreadTag(tag); endSpreadTag != nil {
+			defer endSpreadTag()
 		}
 	}
 
