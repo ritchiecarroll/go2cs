@@ -167,6 +167,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
+    public void CheckApproxChanConstraint() => CheckTarget("ApproxChanConstraint");
+
+    [TestMethod]
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]
@@ -3039,6 +3042,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");
+
+    [TestMethod]
+    public void CheckUnionBoolConstraint() => CheckTarget("UnionBoolConstraint");
 
     [TestMethod]
     public void CheckUnionElementArrayDoor() => CheckTarget("UnionElementArrayDoor");
