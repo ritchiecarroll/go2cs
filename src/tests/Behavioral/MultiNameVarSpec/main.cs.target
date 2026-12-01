@@ -19,6 +19,8 @@ internal static ref nint boxed => ref ((StaticBox<nint>)Ꮡboxed).ValueSlot;
 
 internal static ж<nint> addr = Ꮡboxed;
 
+internal static @string sep = "x; // y", term = "end";
+
 internal static nint next() {
     i++;
     return i;
@@ -40,11 +42,13 @@ internal static void main() {
     inc();
     nint _ᴛ1 = next(), kept = 7;
     ж<nint> p = default, q = Ꮡk, r = default;
+    @string lit = "p; // q", after = "z";
 
     fmt.Println(c, python, java);
     fmt.Println(i, j, first, last, mixed, other, counted, addr.Value);
     fmt.Println(x, y, k, l, m, n, s, t, u, w, captured, plain, kept);
     fmt.Println(p == nil, q.Value, r == nil);
+    fmt.Println(sep, term, lit, after);
 }
 
 } // end main_package
