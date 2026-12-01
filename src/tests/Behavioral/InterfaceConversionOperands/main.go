@@ -34,6 +34,20 @@ func store[T any](v *T) []any { return []any{v, any(v)} }
 
 func (p P) String() string { return fmt.Sprint("p", p.n) }
 
+// A pointer RECEIVER converts as its pointer too, parenthesised or not.
+func (p *P) Ask() string {
+	p.n++
+	if s, ok := any(p).(fmt.Stringer); ok {
+		return s.String()
+	}
+	return "none"
+}
+
+func (p *P) Self() any      { p.n++; return interface{}(p) }
+func (p *P) SelfParen() any { return interface{}((p)) }
+func (p *P) AnyParen() any  { return any((p)) }
+func toNamedParen(v *P) PP  { v.n++; return PP((v)) }
+
 func main() {
 	p := &P{3}
 	q, ok := toAny(p).(*P)
@@ -61,6 +75,13 @@ func main() {
 	b := interface{}(r)
 	r.n = 6
 	fmt.Println(b.(*P).n)
+
+	// A pointer receiver, and a parenthesised pointer handed to a named pointer type.
+	rc := &P{1}
+	fmt.Println(rc.Ask(), rc.Self().(*P) == rc, rc.SelfParen().(*P) == rc, rc.AnyParen().(*P) == rc)
+	fmt.Println(rc.n)
+	fmt.Println((*P)(toNamedParen(rc)) == rc)
+	fmt.Println(rc.n)
 
 	// An untyped constant converted through the empty interface literal boxes at its default type,
 	// exactly as any(7) does: int, float64, rune.
