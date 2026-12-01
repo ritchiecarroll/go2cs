@@ -1579,6 +1579,23 @@ An address-taken zero (`var z T; p := &z`, or a named result a closure addresses
 `heap(builtin.GoZero<T>(), out var Ꮡz)`, or `heap(GoArrayZero.Of<T, TDims>(), …)` where a companion
 sizes it.
 
+In an unexported generic FUNCTION the companion sizes these zeros instead, and nothing is tested: `var z T`,
+`new(T)`, a map read of `T`, and a result named in the signature, which Go declares at its zero before the body runs
+whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`:
+<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:33-39 -->
+```csharp
+internal static T /*r*/ named<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{
+    T r = GoArrayZero.Of<T, Tᴀ>();
+
+    return r;
+}
+```
+<!-- 2026-12-01, P6, P3 123531Z item 2 (COORD 132432Z): a named result was not a zero sink, so
+     `func named[T any]() (r T)` took no companion and its zero refused where Go prints [0 0]. zeroSinkTypeParams
+     (src/go2cs/arrayDimsCompanion.go) now marks named results, a function literal's included. -->
+
 A `new(T)` whose zero the next statement overwrites, `p := new(T); *p = v` as in `Store`, builds no zero at all: the
 pair becomes one box built from the stored value, `var p = Ꮡ(v);`, so it runs for an array type argument as it does in
 Go. The pairing needs the store on the very next statement of the same block, a stored value of type `T` that does not
@@ -1620,7 +1637,8 @@ a hit, a blank miss, an ok-guarded miss, slice and int arguments run; exit and s
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
 two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
-zero golib's map reads).
+zero golib's map reads); `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
+assigned, sized by its companion, output-compared against `go run`).
 
 ---
 
