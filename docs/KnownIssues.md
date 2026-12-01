@@ -870,8 +870,12 @@ A named array type (`type A2 [2]int`) converts to a type that knows its length, 
 
 These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
 type assertion, and a composite literal that leaves a type-parameter field out, in generic code; and the zero value of
-a generic struct that holds both its type parameter and an array field of its own. A `[0]E` type argument panics
-where Go is right.
+a generic struct that holds both its type parameter and an array field of its own.
+
+A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
+any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
+`Table<@string, array<nint>>`, so a method sees the same type argument for both. Use a named type
+(`type Empty [0]int`) or a slice.
 
 **Workaround.** Use a pointer or a slice type argument (`Cell[*[2]int]`, `Cell[[]int]`). A named array type argument
 (`Cell[A2]`) also gives the right zero value. Giving the field a value (`Cell[[2]int]{V: [2]int{}}`) is right too,
@@ -886,7 +890,9 @@ The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds t
      g27e (named array). Workarounds measured against go run with probe g27w (set field, pointer, slice, named array
      all give Go's length). The copy compile failure reproduces at the master converter (g27c, g27e) and is not
      cured by this change. Census of C before the warning: std + cmd 3067 packages, 1150 behavioral and performance
-     module dirs, 28 module-cache roots, 0 sites. Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
+     module dirs, 28 module-cache roots, 0 sites. Census of [0]E type arguments (any instantiation, tests included),
+     COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
+     (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.UnsizedArrayZeroTests. -->
 
 ## Issues in older versions {#issues-in-older-versions}

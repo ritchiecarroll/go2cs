@@ -1450,7 +1450,8 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** Not covered: a receive from a closed channel, a failed type assertion and a composite literal
 that leaves a type-parameter field out, in generic code; and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
-reached). A `[0]E` type argument panics where Go is right. A copy of a concrete instantiation holding an
+reached). A `[0]E` type argument panics too, where Go's empty array is right: `[0]E` and `[2]E` are one
+C# type argument, `array<E>`, so no zero site can tell them apart. A copy of a concrete instantiation holding an
 array does not build (`ΔClone` is not defined on the generic struct). See
 [Known issues](../KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
 
