@@ -111,7 +111,7 @@ internal static void deferred() {
 
         Actionꓸꓸꓸ<@string, @string> f = show;
         var fʗ1 = f;
-        defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer func value spread:", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fʗ1, (@string)"defer func value spread:", ss, ref ᒐ);
 
         var args = slice<any>([deferˢ, fmtˢ, (nint)1]);
         defer(ᴛ1 => fmt.Println(ᴛ1.ꓸꓸꓸ), args, ref ᒐ);
@@ -311,6 +311,102 @@ internal static partial void goCallees() {
     ᐸꟷ(done);
 }
 
+internal delegate void cancel();
+
+internal static Actionꓸꓸꓸ<@string, @string> /*g*/ paramCallee(Actionꓸꓸꓸ<@string, @string> f, cancel c, Func<nint> r, Actionꓸꓸꓸ<@string> v) {
+    Actionꓸꓸꓸ<@string, @string> g = default;
+    GoFrame ᒐ = default;
+    try {
+        g = shown("result before");
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), g, (@string)"x", (@string)"1", ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, (@string)"x", (@string)"1", ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), c, ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), r, ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), v, ref ᒐ);
+        f = shown("param after");
+        c = [GoFunc("paramCallee.func1")] () => {
+            fmt.Println("named zero-argument param after");
+        };
+        r = [GoFunc("paramCallee.func2")] nint () => {
+            fmt.Println("result zero-argument param after");
+            return 0;
+        };
+        v = [GoFunc("paramCallee.func3")] (params ꓸꓸꓸstring _ʗp) => {
+            fmt.Println("variadic zero-argument param after");
+        };
+        g = shown("result after");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    return g;
+}
+
+internal static void deferredLocalCallees() {
+    GoFrame ᒐ = default;
+    try {
+        var ss = slice<@string>(["p", "q"]);
+        paramCallee(shown("param before"),
+            [GoFunc("deferredLocalCallees.func1")] () => {
+                fmt.Println("named zero-argument param before");
+            },
+            [GoFunc("deferredLocalCallees.func2")] () => {
+                fmt.Println("result zero-argument param before");
+                return 0;
+            },
+            [GoFunc("deferredLocalCallees.func3")] (params ꓸꓸꓸstring _ʗp) => {
+                fmt.Println("variadic zero-argument param before");
+            });
+
+        ref var f = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("literal reads before"), out var Ꮡf);
+        [GoFunc("deferredLocalCallees.func4")] void show() {
+            Ꮡf.ValueSlot("r");
+        }
+        show();
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), Ꮡf.ValueSlot, (@string)"x", (@string)"1", ref ᒐ);
+        f = shown("literal reads after");
+
+        ref var o = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("outer before"), out var Ꮡo);
+        var ssʗ1 = ss;
+        func([GoFunc("deferredLocalCallees.func5")] () => {
+            GoFrame ᒐ = default;
+            try {
+                defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), Ꮡo.ValueSlot, (@string)"x", ssʗ1, ref ᒐ);
+                Ꮡo.ValueSlot = shown("outer after");
+            }
+            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+            finally { ᒐ.Run(); }
+        })();
+
+        ref var w = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("literal writes before"), out var Ꮡw);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), Ꮡw.ValueSlot, (@string)"x", (@string)"1", ref ᒐ);
+        func([GoFunc("deferredLocalCallees.func6")] () => {
+            Ꮡw.ValueSlot = shown("literal writes after");
+        })();
+        fmt.Println("deferred local callees body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goLocalCallees() {
+    var c = new channel<@string>(0);
+    var ss = slice<@string>(["p", "q"]);
+    ref var w = ref heap<Actionꓸꓸꓸ<channel<@string>, @string>>([GoFunc("goLocalCallees.func1")] (channel<@string> cΔ1, params ꓸꓸꓸstring ssΔ1ʗp) => {
+        var ssΔ1 = ssΔ1ʗp.sslice();
+        cΔ1.ᐸꟷ(fmt.Sprint("go literal-read local before ", len(ssΔ1)));
+    }, out var Ꮡw);
+    [GoFunc("goLocalCallees.func2")] void peek() {
+        _ = Ꮡw.ValueSlot;
+    }
+    peek();
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), Ꮡw.ValueSlot, c, ss);
+    w = [GoFunc("goLocalCallees.func3")] (channel<@string> cΔ2, params ꓸꓸꓸstring ssΔ2ʗp) => {
+        var ssΔ2 = ssΔ2ʗp.sslice();
+        cΔ2.ᐸꟷ("go literal-read local after");
+    };
+    fmt.Println(ᐸꟷ(c));
+}
+
 internal static void main() {
     goroutines();
     deferred();
@@ -318,6 +414,8 @@ internal static void main() {
     goOperands();
     deferredCallees();
     goCallees();
+    deferredLocalCallees();
+    goLocalCallees();
 }
 
 } // end main_package
