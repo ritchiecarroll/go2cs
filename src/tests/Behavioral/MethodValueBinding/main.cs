@@ -30,6 +30,7 @@ partial struct node {
 }
 
 internal static nint Val(this node n) { return n.kind; }
+internal static nint Plus(this node n, nint d) { return n.kind + d; }
 internal static nint PVal(this ref node n) { return n.kind * 100; }
 internal static void show(this node n) { fmt.Println("show", n.kind); }
 internal static void pshow(this ref node n) { fmt.Println("pshow", n.kind); }
@@ -315,6 +316,7 @@ internal static partial void main() {
     gate.ᐸꟷ(true);
     fmt.Println("promoted go", ᐸꟷ(ic));
     leftCalls();
+    leftCalls2();
     deferPromoted();
 
     deferPair();
@@ -413,6 +415,39 @@ internal static Func<nint> useLf(nint a, Func<nint> f) {
         var evalᴛ1 = f();
         return a + evalᴛ1;
     };
+}
+
+internal static void leftCalls2() {
+    trace = default;
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    nint s = evalᴛ1 + twice(() => recvʗ1.Val());
+    var (ra, rf) = leftReturn();
+    var evalᴛ2 = hl();
+    var recvʗ2 = mk();
+    nint p = useP(evalᴛ2, (nint p1) => recvʗ2.Plus(p1));
+    leftDefer();
+    fmt.Println("left calls 2", s, ra, rf(), p, trace);
+}
+
+internal static (nint, Func<nint>) leftReturn() {
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    return (evalᴛ1, () => recvʗ1.Val());
+}
+
+internal static nint useP(nint a, Func<nint, nint> f) { return f(a); }
+
+internal static void leftDefer() {
+    GoFrame ᒐ = default;
+    try {
+        var evalᴛ1 = hl();
+        var recvʗ1 = mk();
+        defer(useL, evalᴛ1, () => recvʗ1.Val(), ref ᒐ);
+        trace = append(trace, (@string)"body");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
 }
 
 } // end main_package

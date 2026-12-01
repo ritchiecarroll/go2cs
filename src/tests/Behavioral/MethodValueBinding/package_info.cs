@@ -60,10 +60,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 180, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 306, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 313, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 344, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 181, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 307, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 314, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 346, 9, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -73,7 +73,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgtiUgICklICAyoKkkoKisgAjKICApICApJSUuJS4gICkgLaCgqaEgpKCgoKSgoKCgpKClKLSgpaCgoKCgoKClIKClJaCkoKCkoKWgoKCgoKCgpaCkoKCkoKCgpKCgoKSgoKCkoKCgoKCgpKCkoKCgpKCgoKCgoKCkpKCkoKYgqKCgqKCgoKCmJKSkpaCgoKCgpSWgoKCgpaigoKCloKSgoKCgpaCgqaigpKipKKCgoKSkJKSgoKCgoKipKKCgqKkooKSgqKmgoKisoKCooKCoqKmgIA=", "272-272:1;274-274:2;310-310:1", "93=main.node.Val;104=main.N.Get;108=main.N.Get;113=main.N.Get;118=main.B.Get;118=main.F.Get;118=main.S.Get;140=main.C.Get;143=main.C.Get;159=main.node.Val;162=main.node.Val;166=main.node.Val;170=main.node.Val;174=main.node.Val;181=main.node.Val;183=main.node.Val;187=main.node.Val;195=main.node.Val;196=main.node.Val;198=main.node.Val;205=main.N.Get;213=main.N.Get;217=main.buf.bump;217=main.node.Val;218=main.N.Get;219=main.node.Val;224=main.node.Val;227=main.node.Val;240=main.N.Get;298=main.node.Val;299=main.node.Val;302=main.node.Val;305=main.node.Val;306=main.node.Val", "", "180:29,306:25,313:25,330:27,344:29,350:31,366:21,378:21", "346:50,347:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAIyiAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiSkpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCloKCpqKCkqKkooKCgpKQkpKCgoKCgqKkooKCoqSigpKCoqaCgqKygoKigoKioqaAgMaCgqKCooKmgMSUoqKi", "274-274:1;276-276:2;312-312:1", "94=main.node.Val;105=main.N.Get;109=main.N.Get;114=main.N.Get;119=main.B.Get;119=main.F.Get;119=main.S.Get;141=main.C.Get;144=main.C.Get;160=main.node.Val;163=main.node.Val;167=main.node.Val;171=main.node.Val;175=main.node.Val;182=main.node.Val;184=main.node.Val;188=main.node.Val;196=main.node.Val;197=main.node.Val;199=main.node.Val;206=main.N.Get;214=main.N.Get;218=main.buf.bump;218=main.node.Val;219=main.N.Get;220=main.node.Val;225=main.node.Val;228=main.node.Val;241=main.N.Get;300=main.node.Val;301=main.node.Val;304=main.node.Val;307=main.node.Val;308=main.node.Val;317=main.node.Val;319=main.node.Plus;324=main.node.Val;329=main.node.Val", "", "181:29,307:25,314:25,332:27,346:29,352:31,368:21,380:21", "348:50,349:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

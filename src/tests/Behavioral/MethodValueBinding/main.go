@@ -25,10 +25,11 @@ func (s S) Get() S { return s }
 
 type node struct{ kind int }
 
-func (n node) Val() int   { return n.kind }
-func (n *node) PVal() int { return n.kind * 100 }
-func (n node) show()      { fmt.Println("show", n.kind) }
-func (n *node) pshow()    { fmt.Println("pshow", n.kind) }
+func (n node) Val() int       { return n.kind }
+func (n node) Plus(d int) int { return n.kind + d }
+func (n *node) PVal() int     { return n.kind * 100 }
+func (n node) show()          { fmt.Println("show", n.kind) }
+func (n *node) pshow()        { fmt.Println("pshow", n.kind) }
 
 type C struct{ n int }
 
@@ -250,6 +251,7 @@ func main() {
 	gate <- true
 	fmt.Println("promoted go", <-ic)
 	leftCalls()
+	leftCalls2()
 	deferPromoted()
 
 	// A value method deferred beside a pointer method on the same local, and beside a closure that sees a later write.
@@ -308,3 +310,22 @@ func leftCalls() {
 }
 
 func useLf(a int, f func() int) func() int { return func() int { return a + f() } }
+
+// The same order holds in a binary operand, a return, a method value with parameters and a deferred call.
+func leftCalls2() {
+	trace = nil
+	s := hl() + twice(mk().Val)
+	ra, rf := leftReturn()
+	p := useP(hl(), mk().Plus)
+	leftDefer()
+	fmt.Println("left calls 2", s, ra, rf(), p, trace)
+}
+
+func leftReturn() (int, func() int) { return hl(), mk().Val }
+
+func useP(a int, f func(int) int) int { return f(a) }
+
+func leftDefer() {
+	defer useL(hl(), mk().Val)
+	trace = append(trace, "body")
+}
