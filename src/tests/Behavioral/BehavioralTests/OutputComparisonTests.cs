@@ -347,6 +347,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckClosureCapturedPointerAddress() => CheckTarget("ClosureCapturedPointerAddress");
 
     [TestMethod]
+    public void CheckClosureDeepReceiver() => CheckTarget("ClosureDeepReceiver");
+
+    [TestMethod]
     public void CheckClosureDefer() => CheckTarget("ClosureDefer");
 
     [TestMethod]

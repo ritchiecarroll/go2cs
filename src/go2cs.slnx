@@ -434,6 +434,7 @@
     <Project Path="tests/Behavioral/ClosureBareReturnNamedResults/ClosureBareReturnNamedResults.csproj" />
     <Project Path="tests/Behavioral/ClosureCapturedPointerAddress/ClosureCapturedPointerAddress.csproj" />
     <Project Path="tests/Behavioral/ClosureDefer/ClosureDefer.csproj" />
+    <Project Path="tests/Behavioral/ClosureDeepReceiver/ClosureDeepReceiver.csproj" />
     <Project Path="tests/Behavioral/ClosureEmbeddedPromotedPtrMethod/ClosureEmbeddedPromotedPtrMethod.csproj" />
     <Project Path="tests/Behavioral/ClosureLocalNoHeapBox/ClosureLocalNoHeapBox.csproj" />
     <Project Path="tests/Behavioral/ClosureMixedReturnUnsigned/ClosureMixedReturnUnsigned.csproj" />
