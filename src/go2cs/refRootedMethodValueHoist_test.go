@@ -296,3 +296,35 @@ func TestMethodValueInAnIncDecIndexTakesNoCopy(t *testing.T) {
 		t.Errorf("the increment's index took a receiver copy; the limit is cured, retire this pin and its Known issues entry:\n%s", cs)
 	}
 }
+
+// closureInTypeSwitchGuardFixture assigns a captured local inside a func literal called in a type switch guard.
+const closureInTypeSwitchGuardFixture = `package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func main() {
+	i := 1
+	switch v := func() any { i = 2; return C{i} }().(type) {
+	case C:
+		fmt.Println(v.n, i)
+	}
+}
+`
+
+// TestClosureInATypeSwitchGuardDeclaresItsAssignment pins a limit present at master: an assignment to a captured local
+// inside a func literal in a type switch guard is emitted as a new declaration, so the write stays inside the lambda.
+// When the limit is cured this pin fails, and its Known issues entry goes with it.
+func TestClosureInATypeSwitchGuardDeclaresItsAssignment(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, closureInTypeSwitchGuardFixture)
+
+	if want := "nint i = 2;"; !strings.Contains(cs, want) {
+		t.Errorf("the guard's func literal no longer declares its assignment; the limit is cured, retire this pin and "+
+			"its Known issues entry:\n%s", cs)
+	}
+}

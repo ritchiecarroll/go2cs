@@ -862,6 +862,24 @@ itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
      stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
      made to fail once by inverting its copy check. -->
 
+## A func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+
+**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
+`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
+the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
+
+**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
+to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
+should.
+
+**Workaround.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+`switch v := x.(type)`.
+<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
+     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
+     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
+     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
+     changing its wanted line. -->
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
