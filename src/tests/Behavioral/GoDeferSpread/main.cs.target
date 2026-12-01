@@ -407,6 +407,54 @@ internal static partial void goLocalCallees() {
     fmt.Println(ᐸꟷ(c));
 }
 
+internal delegate void stopper(error _Δp0);
+
+internal static channel<@string> stopc = new channel<@string>(0);
+
+internal static void useStop(nint n, stopper s) {
+    if (s != nil) {
+        s(default);
+    }
+    fmt.Println("named", n, s == nil);
+}
+
+internal static void sendStop(nint n, stopper s) {
+    var evalᴛ1 = s == nil;
+    var evalᴛ2 = fmt.Sprint("go named ", n, " ", evalᴛ1);
+    stopc.ᐸꟷ(evalᴛ2);
+}
+
+internal static (nint, Action<error>) twoStop() {
+    return (4, [GoFunc("twoStop.func1")] (error _) => {
+        fmt.Println("stop called");
+    });
+}
+
+internal static (nint, Action<error>) twoStopNil() { return (5, default); }
+
+partial struct user {
+    internal @string tag;
+}
+
+internal static void use(this user u, nint n, stopper s) { fmt.Println(u.tag, n, s == nil); }
+
+internal static partial void spreadConversions() {
+    GoFrame ᒐ = default;
+    try {
+        defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+        ref var u = ref heap<user>(new user("method"), out var Ꮡu);
+        var uʗ1 = u;
+        defer(ᴛ1 => uʗ1.use(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil(), ref ᒐ);
+        goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop());
+        fmt.Println(ᐸꟷ(stopc));
+        goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil());
+        fmt.Println(ᐸꟷ(stopc));
+        fmt.Println("spread conversions body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static void main() {
     goroutines();
     deferred();
@@ -416,6 +464,7 @@ internal static void main() {
     goCallees();
     deferredLocalCallees();
     goLocalCallees();
+    spreadConversions();
 }
 
 } // end main_package
