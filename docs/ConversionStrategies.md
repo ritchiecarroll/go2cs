@@ -2937,6 +2937,27 @@ Go and C# both print `zeroValue true 0 0`, then `emptyLiteral false 0 0`. `@stri
 parameter, such as `"zeroValue"`, is a plain C# literal that golib converts once and shares
 ([Strings](#strings-string-and-sstring)). `.slice()` wraps a C# array as a non-nil golib slice.
 
+**A var spec with several names stays one declaration.** Go's `var x, y int` declares both names at once, and
+so does the C#, with each name's own initializer (a zero value reads `default`). A name whose declaration would
+read differently, such as a heap-boxed local or one of a different type, starts its own line:
+
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.go:28-30 -->
+```go
+	var x, y int
+	var k, l = 3, 4
+	var m, n float64 = 1.5, 2.5
+```
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.cs.target:28-32 -->
+```csharp
+    nint x = default, y = default;
+    ref var k = ref heap(new nint(), out var Ꮡk);
+    k = 3;
+    nint l = 4;
+    float64 m = 1.5D, n = 2.5D;
+```
+
+Here `k` is boxed because the program takes its address, so it keeps its own declaration ([detail](ConversionStrategies-Reference/nil-and-zero-values.md#a-var-spec-with-several-names-declares-a-run-of-same-head-names-once)).
+
 **Each nil value behaves as it does in Go.** The golib types, pointers included, give their nil value these
 behaviors:
 

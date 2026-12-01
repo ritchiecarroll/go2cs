@@ -594,6 +594,35 @@ internal static void assignDescriber(ref holder h, ж<Setting> s) {
 
 This is intentionally keyed on selector/index expression type instead of the root identifier, so struct fields such as `go/types`' `operand.expr ast.Expr` and ordinary behavioral fields both take the same path. Guarded by `PointerInterfaceStructField`, including the assignment case after the struct-literal cases.
 
+## A var spec with several names declares a run of same-head names once
+
+Go's `var c, python, java bool` reads as one declaration, and the C# keeps it one:
+`internal static bool c, python, java;`. The converter still writes one declaration per name, then merges each
+run of consecutive names whose declarations share a head (attributes, modifiers and type) into one line, keeping
+every initializer with its name and in Go's order. A comment written after the spec ends the merged line.
+
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.go:9-11 -->
+```go
+var c, python, java bool
+
+var i, j int = 1, 2
+```
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.cs.target:7-9 -->
+```csharp
+internal static bool c, python, java;
+
+internal static nint i = 1, j = 2;
+```
+
+A name whose declaration has a different head starts a new run, so the merge never changes what a name is:
+`var mixed, other = 1, "one"` declares an `nint` and an `@string` on two lines, a heap-boxed name (`ref var`, or
+a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
+anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
+wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
+<!-- The merge: src/go2cs/visitValueSpec.go:2020 `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string) {`;
+     the line it accepts: src/go2cs/visitValueSpec.go:1969 `func parseMultiNameDeclaration(segment, indent, name string) multiNameDeclaration {`.
+     Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
+
 <!-- Docs review 2026-10-22: point-in-time figures moved out of the prose (not re-measured by any guard).
      Narrow-unsigned fold: site count 754 -> 46 -> 12 -> 10 -> 2 across six three-target regenerations;
      the local darwin build was green at every step.
