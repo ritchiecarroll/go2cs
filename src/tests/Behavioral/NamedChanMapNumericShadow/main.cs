@@ -107,10 +107,10 @@ internal static void main() {
     var pʗ1 = p;
     var pc = () => pʗ1.Capacity();
     
-    var pʗ2 = pʗ1;
+    var pʗ2 = p;
     var pl = () => pʗ2.Length();
     
-    var pʗ3 = pʗ2;
+    var pʗ3 = p;
     var pic = () => pʗ3.IsClosed();
     fmt.Println("channel method values:", pc(), pl(), pic());
 
@@ -164,7 +164,7 @@ internal static void main() {
     var cʗ1 = c;
     var cl = () => cʗ1.Length();
     
-    var cʗ2 = cʗ1;
+    var cʗ2 = c;
     var cn = () => cʗ2.IsNil();
     fmt.Println("map method values:", cl(), cn());
     nint sum = 0;
