@@ -368,7 +368,7 @@ internal static error openMetaFile⁔(/*this*/ ref emitState s, /*[16]*/ array<b
     metaHash = metaHash.Clone();
 
     // Open meta-outfile for reading to see if it exists.
-    @string fn = fmt.Sprintf("%s.%x"u8, coverage.MetaFilePref, metaHash.Clone());
+    @string fn = fmt.Sprintf("%s.%x"u8, coverage.MetaFilePref, metaHash);
     s.mfname = filepath.Join(s.outdir, fn);
     var (fi, err) = os.Stat(s.mfname);
     if (err != nil || fi.Size() != (int64)metaLen) {
