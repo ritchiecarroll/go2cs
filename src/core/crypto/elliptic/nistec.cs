@@ -186,7 +186,6 @@ internal static (ж<big.Int> x, ж<big.Int> y) pointToAffine⁔<Point>(/*this*/ 
 {
     ж<big.Int> x = default;
     ж<big.Int> y = default;
-    p = p.ΔCopy();
 
     var @out = p.Bytes();
     if (len(@out) == 1 && @out[0] == 0) {
