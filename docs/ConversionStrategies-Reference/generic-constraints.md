@@ -289,9 +289,9 @@ internal static nint head<S>(S s)
 ```
 Without it the comparison bound `AreEqual(object, object)`, whose dynamic-type check answered false where Go answers true, and the set's literals, conversions, slices and maps did not compile.
 
-A conversion out of a set that admits a float, `int(v)` or `U(v)` between two numeric type parameters, depends on the source's kind, which only the instantiation knows: a float truncates toward zero, while an integer must keep every bit a route through `float64` would lose. Both, and a conversion to a NAMED numeric type such as `time.Duration(v)`, go through golib's `builtin.ConvertNumeric<TTo, TFrom>(v)`, which reads the source by its kind once per type: the built-in kinds by type, and a defined numeric type by what its go2cs-gen wrapper's own conversions do. A variable converted into such a set, `T(n)`, takes `ConvertToType<T>` with the operand widened to `long`, `ulong` or `double`.
+A conversion out of a set that admits a float, `int(v)` or `U(v)` between two numeric type parameters, depends on the source's kind, which only the instantiation knows: a float truncates toward zero, while an integer must keep every bit a route through `float64` would lose. Both, and a conversion to a NAMED numeric type such as `time.Duration(v)`, go through golib's `builtin.ConvertNumeric<TTo, TFrom>(v)`, which reads the source by its kind once per type: the built-in kinds by type, and a defined numeric type by what its go2cs-gen wrapper's own conversions do. A variable converted into such a set, `T(n)`, takes `ConvertToType<T>` with the operand widened to `long`, `ulong` or `double`; a `uintptr` operand widens to `ulong` through its implicit `nuint` operator, as a narrow unsigned one does, since a plain cast of it to the type parameter does not compile (CS0030).
 
-Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; `int(v)`, `int8(v)` and `U(v)` across the instantiations, including an int64 beyond 2^53; `time.Duration(v)`, `Count(v)` and `Celsius(v)`; output-compared against `go run`).
+Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; `int(v)`, `int8(v)` and `U(v)` across the instantiations, including an int64 beyond 2^53; `time.Duration(v)`, `Count(v)` and `Celsius(v)`; output-compared against `go run`) and by `TypeParamNumericConversion` (an `int`, a named float, a named integer, a `uintptr`, a `float32` and a `uint64` converted into a float-admitting set; `U(x)` between two such parameters at every pairing of sign, width and kind; conversions out to `int`, `uint8`, `float32` and `float64`; output-compared against `go run`).
 <!-- 2026-11-30 (C1, COORD ruling 23:03:04Z, from P3 224559Z item A and 224713Z). One walk, constraintTermTypes
      (convSliceExpr.go), asked by every type-set predicate, and type-set slice/map arms in getGenericDefinition for a set
      with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
@@ -558,6 +558,44 @@ One shape remains. A constraint with type TERMS beside its methods
 closed form `Str_T<myint>`: an interface with static abstract members cannot be a type argument, not
 even an attribute's (CS8920), so `myint` never implements it (CS0535, named or inline). (Guarded by
 `InlineConstraintLift`, output-compared vs Go.)
+
+## A method expression on a type parameter is a lambda over its receiver `p0`
+<!-- 2026-12-01, P6 type-param idioms seat (fdd9de1ac2, and P3's SF1 on it). -->
+
+Go's `T.String`, with T a type parameter constrained by a method-set interface, is a function value taking the
+receiver as its first argument. C# has no method group for a type parameter's interface method, so the expression
+emits a typed delegate over a lambda whose first parameter `p0` is the receiver and whose remaining parameters are
+the method's own; a direct call `T.String(x)` invokes that delegate:
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.go:41 -->
+```go
+func Apply[T fmt.Stringer](x T) string { return T.String(x) }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:49-51 -->
+```csharp
+public static @string Apply<T>(T x)
+    where T : fmt.Stringer
+{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
+```
+
+The call through `p0` binds against the constraint `where T : fmt.Stringer`, so it reaches the same method a call
+through a T value reaches. Inside a declaration that carries a SHAPE WITNESS for the parameter, T has no such
+constraint: a generic type instantiated at a pointer argument (`Bag[*Ref]`, where only `*Ref` has `String`) takes an
+extra witness parameter, `Bag<T, TΔStringer> where TΔStringer : struct, StringerΔshape<T>`, and its methods call
+through the witness. The method expression does the same:
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:81-83 -->
+```csharp
+internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+    where TΔStringer : struct, StringerΔshape<T>
+{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+```
+
+Guarded by the `TypeParamMethodExpression` behavioral test (a method value and a direct call on a type parameter,
+a method with its own argument, value, named and pointer type arguments with an explicit interface argument, and a
+generic type's methods at a pointer argument with a witness and at a value argument without one, output-compared
+vs Go).
 
 ## A SELF-REFERENTIAL generic method-set constraint uses a box-wrapping proxy as the type argument
 

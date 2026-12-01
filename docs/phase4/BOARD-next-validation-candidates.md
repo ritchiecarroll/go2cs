@@ -44342,4 +44342,26 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — C1 (2026-12-01)
 
+## CURED 2026-12-01 (P6, type-param idioms seat, COORD 084141Z): a type switch whose case label is a type parameter answered false for an interface argument's implementers
+
+A wrong value, not a compile error: `switch x.(type) { case T: }` emitted the C# type pattern `case T:`, which matches a
+nominal implementer only. With T instantiated at an interface, Go matches by method set, so `Is[error](valErr{})` and
+`Is[error](&ptrErr{})` printed false where Go prints true, and a bound label beside other cases or in a list took the
+wrong arm (`default`). The comma-ok form `x.(T)` already answered right.
+
+- **Cure.** The label takes the guard form the interface labels use, `case {} ᴛ0 when ᴛ0._<T>(out var _):`, through
+  the same `_<T>` the comma-ok assertion emits: by type test for a concrete argument, by method set for an interface one.
+- **Reach.** No type switch in the standard library has a type-parameter label (go/types census, windows, linux and
+  darwin amd64, tests included), so the corpus does not move.
+- **The seat's other cures are compile reds**, each guarded by its row: a type parameter's method expression (CS0452, and
+  CS1929 inside a witnessed generic type's method, P3's SF1), a constraint embedding `comparable` beside a method (CS0315,
+  and CS0308 when the `comparable` is reached through an embedded constraint, P3's FOUND 3), and `U(x)` into or out of a
+  float-admitting set (CS0030; restacked on C1's `ConvertNumeric` per COORD 093909Z, with a `uintptr` operand taking the
+  `ulong` overload at the shared site).
+
+Guard: `TypeParamCaseLabel` (Output red at master on five of its eight lines; interface arguments from value, pointer and
+anonymous-interface implementers, concrete arguments by identity, bound and multi-type labels, the comma-ok form).
+
+— P6 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
