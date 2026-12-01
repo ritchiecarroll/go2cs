@@ -828,6 +828,31 @@ convert as Go runs them. A package-level `var` has no such form; give its operan
      function-local two-name, one-value `var` declarations on each, 0 with a spread and 0 with a method value in the
      operand (predicate controlled both ways on the fixture: 1 and 1 with `var`, 0 with `:=`). -->
 
+## A local from a function of a self-referential func type reports the named type {#a-self-referential-func-local-reports-the-named-type}
+
+**Symptom.** A `:=` local takes a function or method value whose signature leads back to a package func type, as
+`st := lexStart` does beside `type stateFn func(*lexer) stateFn`, or `pp := pingStart` beside `type ping func(*lexer)
+pong` and `type pong func(*lexer) ping`. Go gives the local the unnamed func type. The converted program gives it the
+named one, so once the local is put in an interface it reports the wrong type: `fmt.Printf("%T", st)` prints
+`main.stateFn` where Go prints `func(*main.lexer) main.stateFn`, and `switch any(st).(type)` takes the `case stateFn`
+arm where Go takes `case func(*lexer) stateFn`. Nothing reports it.
+
+**Cause.** C# has no structural delegate for such a signature: a delegate type for `func(*lexer) stateFn` would
+have to name itself to return its own kind, so go2cs declares the local with the named delegate, which lets the local
+take the values reassigned into it (`st = st(l)`). Any other signature gets the unnamed type, as Go gives it
+([Value-Receiver Delegates](ConversionStrategies-Reference/value-receiver-delegates.md)).
+
+**Workaround.** None measured. Calls through the local and reassignments into it behave as in Go; only the local's
+dynamic type differs, so the symptom needs the local itself in an interface.
+<!-- C2, 2026-12-01. Found by P3 (163608Z NIT on claude/c2-methodvalue-local-type; probe c2mv2/pb), ruled a Known issue
+     entry on this branch by COORD 171322Z. Measured by C2 on a throwaway probe (deleted): go run printed
+     `func(*main.lexer) main.stateFn` / unnamed arm and `func(*main.lexer) main.pong` / unnamed arm; the converted
+     program, built for linux, printed `main.stateFn` / `case stateFn` and `main.ping` / `case ping`. Emission:
+     `stateFn st = lexStart;` and `ping pp = pingStart;`, the same before and after the method-value cure.
+     Pins: TestMethodlessFuncTypeNameNeverTypesALocal (methodlessFuncTypeLocal_test.go, `stateFn state = `) and, on
+     claude/c2-methodvalue-local-type, TestMethodValueLocalTakesTheUnnamedDelegate (`stateFn state = ` and
+     `ping pp = pingStart;`). A cure would need a structural form for a self-referential signature. -->
+
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
