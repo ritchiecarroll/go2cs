@@ -6,6 +6,8 @@ slice miss: true false
 int cell zero: {0}
 companion address-taken zero: [0 0]
 new then store: [3 4]
+stack pop: [3 4] true
+cache hit: [1 2] true
 var zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
 cell map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
@@ -14,3 +16,5 @@ new: panic: go2cs: the zero value of a type parameter whose type argument is an 
 address-taken zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 deferred named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
 struct zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
+empty stack pop: panic: go2cs: the zero value of a type parameter whose type argument is an array
+cache miss: panic: go2cs: the zero value of a type parameter whose type argument is an array

@@ -2,8 +2,9 @@ package main
 
 // The zero value of a type parameter whose type argument is an unnamed array, where no array-dims companion carries
 // the length: in a method of a generic type, or as a generic struct that holds the parameter. C# spells every [N]E as
-// one array<E>, so that zero would be a length-0 array; the conversion panics by name where it is built instead of
-// handing it on. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
+// one array<E>, so that zero has no length to give; the conversion builds it, copies and overwrites it freely, and
+// panics by name where it is READ, rather than show a length-0 array. A zero that is never read (a stack's `var zero T`
+// on a non-empty stack, named results a map hit overwrites) runs as in Go. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
 // prefix; the non-array arms and the forms that build no visible value (a blank or ok-guarded map miss) run as in Go.
 // The last arm is not recovered: the program ends on it.
 
@@ -91,6 +92,32 @@ func (t *Table[K, T]) Lookup(k K) string {
 	return "missing"
 }
 
+// A zero declared but read only when the stack is empty: Go never shows it on a non-empty stack.
+type Stack[T any] struct{ items []T }
+
+func (s *Stack[T]) Push(v T) {
+	s.items = append(s.items, v)
+}
+
+func (s *Stack[T]) Pop() (T, bool) {
+	var zero T
+	if len(s.items) == 0 {
+		return zero, false
+	}
+
+	v := s.items[len(s.items)-1]
+	s.items = s.items[:len(s.items)-1]
+	return v, true
+}
+
+// Named results that a hit overwrites before they are read.
+type Cache[K comparable, V any] struct{ m map[K]V }
+
+func (c *Cache[K, V]) Get(k K) (v V, ok bool) {
+	v, ok = c.m[k]
+	return
+}
+
 // An unexported generic function's struct zero, beside the companion its bare T carries.
 func zeroCell[T any]() Cell[T] {
 	var c Cell[T]
@@ -133,6 +160,13 @@ func main() {
 	try("int cell zero", func() string { return fmt.Sprint(zeroCell[int]()) })
 	try("companion address-taken zero", func() string { return fmt.Sprint(addrZero[[2]int]()) })
 	try("new then store", func() string { return fmt.Sprint(*t.Store([2]int{3, 4})) })
+
+	st := &Stack[[2]int]{}
+	st.Push([2]int{3, 4})
+	c := &Cache[string, [2]int]{m: map[string][2]int{"a": {1, 2}}}
+
+	try("stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
+	try("cache hit", func() string { v, ok := c.Get("a"); return fmt.Sprint(v, ok) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
@@ -141,6 +175,8 @@ func main() {
 	try("address-taken zero", func() string { return fmt.Sprint(t.AddrZero()) })
 	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
 	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
+	try("empty stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
+	try("cache miss", func() string { v, ok := c.Get("zz"); return fmt.Sprint(v, ok) })
 
 	fmt.Println("not reached in the conversion:", t.Zero())
 }
