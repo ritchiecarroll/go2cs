@@ -1,0 +1,150 @@
+# Reviewer hunt programs, 2026-11-30 to 2026-12-01 (lane P3)
+
+Go programs written while reading the train 22 seats. They are kept as regression cover: after .5 they
+are to be folded into a few multi-file behavioral projects, one per area, and compared with Go's output.
+
+**Go source only.** Every file is a complete `package main` program. Several files of one folder
+declare the same names, so a folder is not a package: run one file at a time.
+
+## Command
+
+```
+mkdir run && cp <area>/<name>.go run/main.go && cd run
+printf 'module go2cs/probe\n\ngo 1.26\n' > go.mod
+go run .                              # the oracle, Go 1.26.11
+go2cs -go2cspath <repo>/src . .       # the converter built at the base named below
+```
+
+Exceptions to the `go 1.26` line: `loopvar/p4lv-probe.go`, `p4lv-probe2.go` and `p4lv-probe3.go` are
+pre-1.22 loop variable programs and need `go 1.21`; `operand-order/opord.go` was written under `go 1.24`.
+The two programs in `package-init/` are several packages each: copy the folder as it is, add the same
+`go.mod` at its root, and run it in place (the module path `go2cs/probe` is what their imports name).
+
+## Result
+
+**No C# was built or run for any of these.** The review box has no .NET SDK. Each result is from reading
+the C# the converter emitted at the base named, and is written up in the lane's post of that time under
+`docs/phase4/inbox/COORD/<timestamp>-P3.md` on the mailbox branch. "Go" below is `go run .` on
+Go 1.26.11: exit code and number of stdout lines, the same on two runs for every program.
+
+A program listed as "matched" had no row whose emitted C# read differently from Go at its base. A program
+with wrong rows has them named in the post; the cure is the owning lane's seat.
+
+### array-copy (base: P2 `claude/p2-array-copy-sites` bb149d84c0, post 20261201T010144Z)
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| p2ac-probe.go | 0, 12 | implicit conversion to `any` and to an interface, fields, maps, slices, channels, returns | matched |
+| p2ac-probe2.go | 0, 8 | range, deref, swap, nested rows, literals, go/defer arguments, `Box[S]` copies, explicit conversions | wrong: `g := F(s)`, `e := any(s)` take no copy |
+| p2ac-probe3.go | 0, 4 | an explicit conversion to an interface type in eight positions, named array, plain array | wrong in every row |
+| p2ac-probe4.go | 0, 7 | methods of generic types (`Set`, `Get`, `Push`, `Top`), inferred generic calls, method values | wrong: `b.Set(a)`, `b.Get()`, `st.Top()`, `Box[T]`, `set := b.Set` |
+| p2ac-probe5.go | 0, 17 | returns, method values, method expression, defers, assertions, type switch, range, closures | matched |
+| p2ac-probe6.go | 0, 2 | generic call sites: `Wrap[E]` parameter, explicit instantiation, func value, variadic, constraints | wrong: `Hold(w)`, `Keep[[2]int](a)`, `kf(a)` |
+
+### method-value
+
+Bases: P1 `claude/p1-method-value-binding` e3f020deb4 (posts 20261201T010653Z, 20261201T011256Z) for
+`p1mv-*`; P1 nil-guard 15e8234115 and its base (post 20261130T215345Z) for `p1rc-*`; master 4e3850f0b8
+for `master-*`.
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| p1mv-probe.go | 0, 17 | named basic locals, promotion through a pointer, call/index/map receivers, package initializers, pointer receivers, interfaces, literals, loops, defers, a send, if/switch init | wrong: `psi.Get` (interface method promoted through a pointer) |
+| p1mv-probe2.go | 0, 2 | interface methods promoted through a pointer, as a method value and as a direct call; a nil pointer at the binding | wrong: `psi.Get`, `wp.Get` |
+| p1mv-probe3.go | 0, 11 | package-level initializers in every literal position, a var read before its declaration, func literals in package vars, named basic parameters, results and loop variables | matched |
+| p1mv-probe4.go | 0, 19 | defer and go over a named basic local, a boxed local, promoted value and pointer methods, package variables, interfaces, fields, a closure near miss | matched |
+| p1mv-probe5.go | 0, 5 | two-level promotion paths, receivers that are literals, a nil embed at the binding, pointers to pointers | matched |
+| p1mv-probe6.go | 0, 1 | a call written to the left of a method value whose receiver is a call, in a call, two literals, a defer and a go | wrong: the receiver call runs first |
+| p1mv-probe7.go | 0, 1 | the same order question in `:=`, `=`, a binary operand, a return, the with-parameters form and a receive | wrong in every row |
+| p1rc-probe.go to p1rc-probe5.go | 0 | method values over value and pointer receivers, array-holding receivers, `&&` operands, named types | master read the receiver at each call outside `:=`; see the post |
+| master-probe6.go | 0, 13 | a receiver that is a call: called once per method value, at its evaluation | wrong at master (called at each call of the func value) |
+| master-probe7.go | 0, 7 | field-chain and index receivers kept through a func value | wrong at master (read late) |
+| master-probe8.go | 0, 8 | pointer and value receivers from calls, a deferred `newSrv().Close()` | see the post |
+
+### defer-spread (base: C2 `claude/c2-defer-spread-receiver` 5e289124e4, post 20261201T011504Z)
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| c2d-probe.go | 0, 3 | `defer recv.m(g())` over nine receiver kinds, four callee kinds, spreads nested in arguments | wrong: named basic local, value method promoted through a pointer (both right on a union with P1 e3f020deb4) |
+| c2d-probe2.go | 0, 3 | package-level receivers and callees, nested spreads in an index, a literal, a conversion, an if, a switch, a deferred literal, a go | wrong: `defer gw.m(g())` (right on the same union) |
+| union-probe2.go | 0, 2 | method values beside nested spreads in go/defer arguments | wrong on the union: `defer use4(f(g()), mk().Get)` runs g, mk, f where Go runs g, f, mk |
+
+### loopvar (base: P4 `claude/p4-loopvar-version` fba31b18a07, post 20261201T003229Z)
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| p4lv-probe.go | 0, 11 | pre-1.22 three-clause and range loops, shadowing, defers | see the post |
+| p4lv-probe2.go | 0, 5 | pre-1.22 loops capturing struct and array-holding variables | see the post: a captured loop variable of non-basic type is still copied per closure |
+| p4lv-probe3.go | 0, 9 | pre-1.22 loops capturing pointer and interface variables, `&v` stored, defer and go closures | the same finding |
+| p4lv-probe-cap.go | 0, 7 | range variables written after a closure captured them in the same iteration | wrong at master as well (FOUND A of the post) |
+| master-probe-cap.go | 0, 5 | closure capture of a variable written through a pointer and directly, at master | see the post |
+
+### constants
+
+Bases: i9 `claude/i9-constant-fidelity` fa8cde0c60 (post 20261130T232837Z) for `i9c-*`, c909114742
+(post 20261201T003701Z) for `i9d-*`; P6 79164811fc for `fma.go` (post 20261201T001144Z); G
+`claude/g-constant-go-args` 74c46794da for `master-probe-g.go` (post 20261130T222149Z).
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| i9c-probe.go to i9c-probe5.go | 0 | untyped float and complex constant expressions, division of complex values, named float types | see the post: untyped float short declarations stepped in float64 at master |
+| i9d-probe.go | 0, 12 | the fold of the first read: complex division, `-0`, named complex types, increments | see the post |
+| i9d-probe2.go, i9d-probe3.go | 0, 5 each | constant float expressions outside `:=`: `var`, arguments, returns, fields | wrong: only `:=` folds exactly, the rest step in float64 |
+| i9d-probe4.go | 0, 2 | generic complex division through a map element and a call-indexed element | NIT: the indexed compound form keeps the plain operator |
+| fma.go | 0, 1 | `x*y + z` under `//go:noinline`: fused or not, by architecture | documentation question only |
+| master-probe-g.go | 0, 0 | constants of every kind as arguments of a `go` statement | see the post: string constants launched plain |
+
+### generics
+
+Bases: C1 `~string` 2d56f87780 (post 20261130T220023Z) for `c1as-*`; C1 08c2c9be8c (posts
+20261130T224559Z, 20261130T224713Z) for `c1b-*`, `master-probe-nest.go`, `master-probe-num.go`; C1
+`claude/c1-nested-constraint` a195e1a05b (post 20261201T004235Z) for `c1n-*`; H `claude/h-generic-impl`
+4f324952ec (post 20261130T233526Z) for `hgi-*`.
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| c1as-probe.go to c1as-probe3.go | 0 | `~string` type parameters: conversions, switches, comparisons, constraints joined with `comparable` | see the post: one silent and four compile-error shapes outside the ruled list |
+| c1b-probe.go to c1b-probe3.go | 0 | nested and joined constraints over strings, byte slices and numbers | see the posts |
+| master-probe-nest.go, master-probe-num.go | 0 | a constraint that embeds another: `v == 0`, literals, conversions, slices, maps | wrong at master, see the posts: `v == 0` is false; conversions and literals do not compile |
+| c1n-probe.go | 0, 7 | the nested-constraint seat's shapes over signed, unsigned, float and joined sets | see the post (no finding in the seat's diff) |
+| c1n-probe2.go | 0, 2 | a numeric type parameter converted to a named numeric type (`Count(v)`, `Celsius(v)`) | wrong at master: does not compile |
+| c1n-probe3.go | 0, 1 | `interface{ ~string \| ~[]byte; comparable }` | matched |
+| hgi-probe.go, hgi-probe-anon.go, hgi-probe-local.go | 0 | generic types whose method or field shares a type parameter's name; anonymous and local generic shapes | see the post: two shapes of the same class left |
+
+### golib-values (Go only; bases are G `claude/g-golib-value-fidelity` commits)
+
+| File | Go | What it holds | Result |
+|---|---|---|---|
+| gprobe.go | 0, 14 | map keys and equality over structs, arrays, interfaces, NaN, unhashable parts | read against d2d3c9f25a, post 20261130T233216Z |
+| gprobe2.go | 0, 4 | panic values of basic kinds | read against b2e3629675, post 20261201T003926Z |
+| gprobe3.go | 1, 0 | how the runtime prints a panic value of each kind (it exits by panicking; the text is on stderr) | same post: three NITs |
+| gprobe4.go | 0, 2 | a struct key with nine fields, one an interface holding an adapter or an unhashable value | read against b7c8ab9aa8, post 20261201T004538Z: nine or more fields keep the plain hash |
+
+### operand-order
+
+Bases: C2 `claude/c2-spread-left-calls` 368e8ef81b (post 20261130T212123Z) for `c2l-*`; 8943ac9895
+(post 20261130T230313Z) for `c2f-*`; P1 `claude/p1-operand-receiver-copy` ca02500c74 (post
+20261130T230423Z) for `p1u-*` and `master-probe-deref.go`.
+
+| File | Go | What it holds | Result at the base |
+|---|---|---|---|
+| c2l-probe.go, c2l-probe2.go | 0, 12 each | a multi-value spread in operands of `&&` and `\|\|`, with calls to its left and right | wrong at 368e8ef81b in the prefix form; cured at 8943ac9895 |
+| c2f-probe.go, c2f-probe2.go | 0 | the folds of those findings: prefix precedence, a spread's own receiver, two spreads in one statement | one two-spread shape left, disclosed at 5ef3f513a1 |
+| c2f-probe-defer.go | 0, 1 | a spread nested in a defer argument | did not compile until C2 a4053ba43c |
+| p1u-probe.go, p1u-probe2.go | 0 | spreads and receiver copies together on the merge of the two seats | matched |
+| master-probe-deref.go | 0, 1 | `go f(*&x, done)` and dereferenced arguments of go statements | see the post |
+| opord.go | 0, 18 | operand order across assignments, index expressions and calls that write their operands | written 11-24 for the operand-order seat; result not recorded here |
+
+### package-init (base: master 4e3850f0b8; posts 20261130T223702Z, 20261130T224338Z)
+
+| Folder | What it holds | Result at the base |
+|---|---|---|
+| order/ | five packages that register themselves from `init`; prints the order | wrong at master: depth-first where Go sorts by import path |
+| init/ | a package-level var initialized from a registry that a blank-imported driver fills in its `init` | wrong at master: the static constructor ran before the imports were forced |
+
+## Notes
+
+- Where a row says "see the post", the per-row result was not copied here; the post has it.
+- Names follow the scratch tree the program was converted in (`p2ac` is P2's array-copy tree, and so on).
+  A program converted at more than one base is kept once, under its first base.
+- Nothing here is third-party source, and no file names a machine path.
