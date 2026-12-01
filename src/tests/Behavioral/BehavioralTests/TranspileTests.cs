@@ -3058,6 +3058,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeSwitchNamedInterfaceCase() => CheckTarget("TypeSwitchNamedInterfaceCase");
 
     [TestMethod]
+    public void CheckTypeSwitchNilArm() => CheckTarget("TypeSwitchNilArm");
+
+    [TestMethod]
     public void CheckTypeSwitchNilPointer() => CheckTarget("TypeSwitchNilPointer");
 
     [TestMethod]
