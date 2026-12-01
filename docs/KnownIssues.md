@@ -886,6 +886,24 @@ answer false where Go answers true, so go2cs refuses those rather than convert t
      `AreEqual(v, 1)`, `v*2 + 1` emits bare literals. Go: isOne(complex(1, 0)) true. i9's generic complex division is
      at c909114742. -->
 
+## A logical not on a bool type parameter does not compile {#a-logical-not-on-a-bool-type-parameter-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS0023) when a generic function applies `!` to a value whose type is
+a type parameter constrained to bool or a defined bool type, such as `func not[T ~bool](a T) T { return !a }`.
+
+**Cause.** go2cs writes the operator as it stands, `!a`. C# has no `!` on a type parameter, and no .NET interface states
+one that a constraint could name. `==` and `!=` on the same parameter convert and run as in Go.
+
+**Workaround.** Write the negation on the concrete type and pass it in as a function value
+(`func not[T ~bool](a T, neg func(T) T) T`), or write the function for the concrete type.
+
+<!-- 2026-12-01 (R, r-union-constraint seat, COORD ruling 07:46:56Z item 3: a cure only if it is one line in the union
+     seat, else Known issues and a pin). Found while writing the wall 8 row (UnionBoolConstraint). Not one line: golib's
+     ConvertToType<T> has no bool overload and a defined bool type is a [GoType] struct, so a cure needs a golib helper.
+     Census (go/types, controlled): no type parameter whose set is bool alone, and none holding bool beside other kinds,
+     in the standard library on five targets with tests, nor in the nine nugetgo modules, logrus or testify; otel 1.44.0
+     holds four (sliceElem) and applies no `!` to them. Pin: TestBoolTypeParamNotEmissionPinned. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

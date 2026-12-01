@@ -4,9 +4,9 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial interface sliceElem<ΔT> /*operators = Comparable*/ {
+partial interface sliceElem<ΔT> {
     //  Type constraints: bool | int64 | float64 | string
-    // Derived operators: ==, !=
+    // Derived operators: none
 }
 
 partial struct B /*bool*/;
@@ -14,7 +14,7 @@ partial struct B /*bool*/;
 partial struct Flag /*bool*/;
 
 public static any SliceValue<T>(slice<T> v)
-    where T : /* sliceElem */ IEqualityOperators<T, T, bool>, new()
+    where T : /* sliceElem = bool | int64 | float64 | string */ new()
 {
     switch (len(v)) {
     case 0: {
@@ -31,15 +31,15 @@ public static any SliceValue<T>(slice<T> v)
 }
 
 public static bool Eq<T>(T a, T b)
-    where T : /* sliceElem */ IEqualityOperators<T, T, bool>, new()
+    where T : /* sliceElem = bool | int64 | float64 | string */ new()
 { return AreEqual(a, b); }
 
 public static bool Ne<T>(T a, T b)
-    where T : /* bool | int64 */ IEqualityOperators<T, T, bool>, new()
+    where T : /* bool | int64 */ new()
 { return !AreEqual(a, b); }
 
 public static nint Index<T>(slice<T> s, T x)
-    where T : /* bool | ~string */ IEqualityOperators<T, T, bool>, new()
+    where T : /* bool | ~string */ new()
 {
     foreach (var (i, v) in range(s)) {
         if (AreEqual(v, x)) {
@@ -50,7 +50,7 @@ public static nint Index<T>(slice<T> s, T x)
 }
 
 public static bool Same<T>(T a, T b)
-    where T : /* ~bool */ IEqualityOperators<T, T, bool>, new()
+    where T : /* ~bool */ new()
 { return AreEqual(a, b); }
 
 public static bool Less<T>(T a, T b)
