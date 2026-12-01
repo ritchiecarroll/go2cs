@@ -175,12 +175,12 @@ so an interpreted string or a rune literal may hold one raw. C# reads each as a 
 literal cannot span a line break (CS1010, "Newline in constant"). The converter writes the C# escape, which
 denotes the same character:
 
+<!-- source: src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target:357-358 -->
 ```csharp
-@string nel = "x\u0085y";
-var lr = (rune)'\u2028';
+    @string nel = "x\u0085y";
+    var lr = (rune)'\u2028';
 ```
-<!-- from src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target. R, i9's C5
-(inbox/COORD/20261130T215400Z-i9.md). -->
+<!-- R, i9's C5 (inbox/COORD/20261130T215400Z-i9.md). -->
 
 A raw Go string keeps the character: it renders as a C# verbatim or raw literal, which may hold a line
 break. (Guarded by `InterfaceSwitchConstCase`.)

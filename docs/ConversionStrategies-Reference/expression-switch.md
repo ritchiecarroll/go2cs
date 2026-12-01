@@ -177,22 +177,22 @@ Each such label takes the cast the interface `==` takes (`untypedConstBoxCast`, 
 [empty-interface](empty-interface.md)), in the constant switch, in the guarded pattern switch and in the
 fallthrough chain:
 
+<!-- source: src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target:22-34 -->
 ```csharp
-switch (x) {
-case (nint)1: {
-    return "int";
-}
-case 2.5D: {
-    return "float";
-}
-case (rune)'a': {
-    return "rune";
-}
-case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
-    return "string";
-}
+    switch (x) {
+    case (nint)1: {
+        return "int";
+    }
+    case 2.5D: {
+        return "float";
+    }
+    case (rune)'a': {
+        return "rune";
+    }
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+        return "string";
+    }
 ```
-<!-- from src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target, `kinds`. -->
 
 A `(nint)` constant is still a C# constant, so a multi-value clause keeps its pattern:
 `case (nint)10 or (nint)11 or (nint)12:`. A float literal (`2.5D`) and a rune literal (`(rune)'a'`) already
