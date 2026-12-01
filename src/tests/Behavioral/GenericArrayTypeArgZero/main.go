@@ -25,6 +25,21 @@ func zeroLen[T any]() int {
 	return len(fmt.Sprint(x))
 }
 
+// A result named in the signature is declared at its zero before the body runs, so it needs the companion too.
+func named[T any]() (r T) {
+	return
+}
+
+func pick[T any](a, b T, first bool) (r T) {
+	if first {
+		r = a
+	} else {
+		r = b
+	}
+
+	return
+}
+
 func main() {
 	a, b := z[[16]byte]()
 	fmt.Println("[16]byte:", a, b)
@@ -43,4 +58,7 @@ func main() {
 	fmt.Println("func value [64]byte:", a, b)
 
 	fmt.Println("zero [3]int prints as", zeroLen[[3]int](), "chars")
+
+	fmt.Println("named result [2]int:", named[[2]int]())
+	fmt.Println("named result picked [2]int:", pick([2]int{1, 1}, [2]int{2, 2}, true))
 }
