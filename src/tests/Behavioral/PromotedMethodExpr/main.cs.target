@@ -96,9 +96,8 @@ internal static void main() {
     
     var say = ((Func<own, @string, @string>)(main_package.Say));
     fmt.Println("own.Say:", say(new own("!"), "hi"));
-    var recvʗ1 = new own("?");
     
-    var sv = (@string p1) => recvʗ1.Say(p1);
+    var sv = (@string p1) => new own("?").Say(p1);
     fmt.Println("own{}.Say:", sv("why"));
 
     fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func([GoFunc("main.func1")] nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {
