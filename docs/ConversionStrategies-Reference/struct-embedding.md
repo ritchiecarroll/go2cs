@@ -212,6 +212,7 @@ already built from its zero; only the promoted embed took the argument as given.
 The constructor now builds an all-zero embed argument as `new T(nil)`, the way the `NilType` constructor builds
 every promoted value embed:
 
+<!-- source (not checked): go2cs-gen build output for src/tests/Behavioral/KeyedLiteralOmittedEmbed's `embeds` -->
 ```csharp
 internal embeds(global::go.main_package.inner inner = default!, nint N = default!)
 {
