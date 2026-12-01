@@ -113,3 +113,86 @@ func main() {
 		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, main)
 	}
 }
+
+// TestApproxStringMethodConstraintImporterDoesNotReRecord pins that a package converting a value of another
+// package's type at that package's method-and-term constraint does not record the pair when the declaring
+// package already records it (the typeof form, read back by parseExportedValueImplementLines and keyed on
+// the interface without its implementer argument). A second record made go2cs-gen compose a value adapter
+// class in the importer, which cannot implement the term's static operators. The behavioral guard is
+// ApproxStringMethodConstraintImport.
+func TestApproxStringMethodConstraintImporterDoesNotReRecord(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/approximport\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Kind string
+
+func (k Kind) String() string { return "kind " + string(k) }
+
+type Stringer interface {
+	~string
+	String() string
+}
+
+func Show[T Stringer](t T) string { return t.String() }
+
+var Default = Show(Kind("d"))
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"example.com/approximport/lib"
+	"fmt"
+)
+
+func main() {
+	fmt.Println(lib.Show(lib.Kind("k")))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", "approximport")
+	libInfo := readGenerated(t, filepath.Join(dir, "lib", "package_info.cs"))
+	mainInfo := readGenerated(t, filepath.Join(dir, "package_info.cs"))
+
+	if want := "[assembly: GoImplement(typeof(Kind), typeof(Stringer<Kind>))]"; !strings.Contains(libInfo, want) {
+		t.Errorf("the library does not record its own pair: missing %s", want)
+	}
+
+	for _, line := range strings.Split(mainInfo, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[assembly: GoImplement") && strings.Contains(line, "Kind") {
+			t.Errorf("the importer records the library's pair again: %s", strings.TrimSpace(line))
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("lib/package_info.cs:\n%s\npackage_info.cs:\n%s", libInfo, mainInfo)
+	}
+}

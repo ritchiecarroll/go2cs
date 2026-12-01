@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(go.ApproxStringMethodConstraintImport.lib_package.Kind), typeof(go.ApproxStringMethodConstraintImport.lib_package.Stringer<go.ApproxStringMethodConstraintImport.lib_package.Kind>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
