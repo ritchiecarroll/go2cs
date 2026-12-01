@@ -158,6 +158,11 @@ type Visitor struct {
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
 
+	// True while an assignment's operand-order plan is computed (visitAssignStmt): a method value written as a whole
+	// right-hand side there renders through the assignment arm, whose receiver copies differ from the value-argument
+	// arm's (methodValueReceiverSources).
+	operandOrderAssigns bool
+
 	// The prelude of the defer or go statement whose call visitDeferStmt/visitGoStmt are converting, or nil. Its
 	// arguments convert with no statement sink, so a value-receiver method value among them would read its receiver
 	// when the deferred or spawned call runs; Go saves it at the statement. The method-value argument arm declares its

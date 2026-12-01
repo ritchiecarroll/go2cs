@@ -2935,7 +2935,8 @@ func (v *Visitor) methodValueBindsReceiverAddress(sel *ast.SelectorExpr) bool {
 // methodValueTakesNoReceiverSnapshot reports a method value whose receiver the assignment path must not snapshot: one
 // that binds the receiver's address (methodValueBindsReceiverAddress), or a method promoted through a pointer, whose
 // emission copies the embed itself (pointerPromotedValuePath) or binds over the embedded interface
-// (pointerPromotedInterfacePath). A snapshot of the outer receiver would be declared and never read.
+// (pointerPromotedInterfacePath), or a receiver the assignment arm copies into its own temp. A snapshot of the outer
+// receiver would be declared and never read.
 func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool {
 	if v.methodValueBindsReceiverAddress(sel) {
 		return true
@@ -2943,7 +2944,17 @@ func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool
 
 	selection := v.info.Selections[sel]
 
-	return pointerPromotedValuePath(selection) != nil || pointerPromotedInterfacePath(selection) != nil
+	if pointerPromotedValuePath(selection) != nil || pointerPromotedInterfacePath(selection) != nil {
+		return true
+	}
+
+	// A receiver that is not an identifier, which the assignment arm copies into its own temp (`var recvʗ1 = vs[0];`),
+	// is never read through a snapshot either. An identifier receiver is the snapshot itself.
+	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); isIdent {
+		return false
+	}
+
+	return v.assignmentReceiverIsCopied(sel)
 }
 
 func (v *Visitor) isMethodValue(sel *ast.SelectorExpr, isCallExpr bool) bool {

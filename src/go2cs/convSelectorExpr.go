@@ -2131,14 +2131,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// read 9 where Go saved 7; and `twice((<-ch).Val)` received twice. This arm was first narrowed
 					// to a ref-lowered root, the shape that did not compile; a chain rooted at a pointer local
 					// (crypto/tls's `cipherSuite.hash.New`) compiled and read its receiver late. A PROMOTED method
-					// (selection depth > 1) reaches its receiver through the `.of(…)` hop machinery and keeps that
-					// emission, unless its path crosses a pointer (hoistPointerPromotedReceiver, above). A CONSTANT
+					// (selection depth > 1) through value embeds only copies the outer value, which copies the embed too
+					// (valuePromotedValuePath): `twice(mkv().Val)` called mkv at each call before. One whose path
+					// crosses a pointer copies the embed itself (hoistPointerPromotedReceiver, above). A CONSTANT
 					// receiver (`floatEncoder(32).encode`, encoding/json) or a composite literal of constants
 					// (`T{}.Name`) builds the same value at every call, so it stays inline: a temp would add a line
 					// and save nothing.
 					if snapshotName == "" && !v.receiverIsSameAtEveryCall(selectorExpr.X) {
 						if _, recvIsIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !recvIsIdent {
-							if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
+							if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && (len(sel.Index()) == 1 || valuePromotedValuePath(sel)) {
 								snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
 							}
 						}
@@ -3309,6 +3310,49 @@ func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
 	}
 
 	return promotedPathCrossingPointer(sel)
+}
+
+// valuePromotedValuePath reports a value method promoted through value embeds only (selection depth 2 or more, no
+// pointer on the path or in the receiver expression). A copy of the outer receiver copies the embed the method is
+// declared on, so the receiver temp that serves a direct method serves this one unchanged.
+func valuePromotedValuePath(sel *types.Selection) bool {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
+		return false
+	}
+
+	if _, recvIsPtr := types.Unalias(sel.Recv()).Underlying().(*types.Pointer); recvIsPtr {
+		return false
+	}
+
+	owner := sel.Recv()
+
+	for _, idx := range sel.Index()[:len(sel.Index())-1] {
+		structType, ok := types.Unalias(owner).Underlying().(*types.Struct)
+
+		if !ok || idx >= structType.NumFields() {
+			return false
+		}
+
+		field := structType.Field(idx)
+
+		if !field.Embedded() {
+			return false
+		}
+
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			return false
+		}
+
+		owner = field.Type()
+	}
+
+	return true
 }
 
 // pointerPromotedInterfacePath is pointerPromotedValuePath's twin for a method of an embedded INTERFACE: Go evaluates

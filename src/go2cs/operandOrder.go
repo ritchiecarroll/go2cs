@@ -65,6 +65,10 @@ type operandOrderWalk struct {
 	stack  []ast.Expr
 	events []operandOrderEvent
 
+	// copies are the method values whose receiver is copied ahead of the statement (methodValueCopies): each is one
+	// early form holding its receiver.
+	copies map[ast.Expr]bool
+
 	// spreads, when set, opens the ordered units that hold one of these spreads where it always runs (operandOrderPlan):
 	// an && or || whose left operand holds it, and a map literal. Their calls become events, so what Go runs before the
 	// spread can move ahead of it; an && or || keeps its right operand as one conditional unit, which never moves alone.
@@ -296,6 +300,13 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		w.walk(e.Index)
 		w.read(e)
 	case *ast.StarExpr, *ast.SelectorExpr:
+		// A method value whose receiver is copied ahead of the statement is evaluated where Go evaluates it, among the
+		// calls, as one early form holding its receiver (methodValueCopies).
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && w.copies[selector] {
+			w.walkUnit(selector, operandOrderEarly, nil, selector.X)
+			return
+		}
+
 		if !operandHoldsCall(v, e) && !operandHoldsLiteral(e) {
 			w.read(e)
 			return
@@ -791,14 +802,27 @@ func (v *Visitor) spreadSources(exprs []ast.Expr) map[ast.Expr]bool {
 	return sources
 }
 
-// methodValueReceiverSources returns, for each method value in exprs whose receiver the converter copies ahead of the
-// statement (a value method's receiver that is not an identifier and not the same at every call, or a value method
-// promoted through a pointer), the outermost call or receive its receiver holds, outside func literals. Go runs that
-// call at its lexical place among the statement's calls; the copy runs it in the prelude.
-func (v *Visitor) methodValueReceiverSources(exprs []ast.Expr) map[ast.Expr]bool {
-	var sources map[ast.Expr]bool
+// methodValueCopies returns the method values in exprs whose receiver the converter copies into a temp declared ahead
+// of the statement (hoistReceiverTemp, hoistPointerPromotedReceiver, or the snapshot of an identifier), outside func
+// literals. Go evaluates a method value, and so saves its receiver, at its lexical place among the statement's calls;
+// the copy runs in the prelude. So the walk records each one as an early form, and the plan takes each as a source:
+// what Go runs before it moves ahead of it, `use(h(), mk().Get)` runs h, then mk, and `use(c.Inc(), c.Get)` copies c
+// after Inc.
+//
+// assign is true for an assignment's operands, where a method value written as a whole right-hand side renders through
+// the assignment arm (hoistReceiverEvaluation), which copies every receiver kind but an interface one and an address
+// binding (assignmentReceiverIsCopied); anywhere else the value-argument arm decides (methodValueReceiverIsCopied).
+func (v *Visitor) methodValueCopies(exprs []ast.Expr, assign bool) map[ast.Expr]bool {
+	var copies map[ast.Expr]bool
 
 	callees := map[ast.Expr]bool{}
+	wholeOperands := map[ast.Expr]bool{}
+
+	if assign {
+		for _, expr := range exprs {
+			wholeOperands[ast.Unparen(expr)] = true
+		}
+	}
 
 	for _, expr := range exprs {
 		ast.Inspect(expr, func(node ast.Node) bool {
@@ -808,28 +832,35 @@ func (v *Visitor) methodValueReceiverSources(exprs []ast.Expr) map[ast.Expr]bool
 			case *ast.CallExpr:
 				callees[ast.Unparen(n.Fun)] = true
 			case *ast.SelectorExpr:
-				if callees[n] || !v.methodValueReceiverIsCopied(n) {
+				if callees[n] {
 					return true
 				}
 
-				if event := outermostCallOrReceive(n.X); event != nil {
-					if sources == nil {
-						sources = map[ast.Expr]bool{}
+				if wholeOperands[n] {
+					if !v.assignmentReceiverIsCopied(n) {
+						return true
 					}
-
-					sources[event] = true
+				} else if !v.methodValueReceiverIsCopied(n) {
+					return true
 				}
+
+				if copies == nil {
+					copies = map[ast.Expr]bool{}
+				}
+
+				copies[n] = true
 			}
 
 			return true
 		})
 	}
 
-	return sources
+	return copies
 }
 
-// methodValueReceiverIsCopied reports whether sel is a method value whose receiver expression the converter evaluates
-// into a receiver copy (hoistReceiverTemp, hoistPointerPromotedReceiver) rather than in place.
+// methodValueReceiverIsCopied reports whether sel is a method value whose receiver the value-argument arm evaluates
+// into a receiver copy rather than in place: a value method, direct or promoted, on any receiver that is not the same
+// at every call. An interface method and a pointer method bind a method group over the receiver in place.
 func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 	selection := v.info.Selections[sel]
 
@@ -841,7 +872,7 @@ func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 		return true
 	}
 
-	if len(selection.Index()) != 1 {
+	if len(selection.Index()) != 1 && !valuePromotedValuePath(selection) {
 		return false
 	}
 
@@ -861,38 +892,41 @@ func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 		return false
 	}
 
-	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); isIdent {
-		return false
-	}
-
 	return !v.receiverIsSameAtEveryCall(sel.X)
 }
 
-// outermostCallOrReceive returns the first call or receive a pre-order walk of expr meets, outside func literals: the
-// one whose operands hold any other, so it runs last of them.
-func outermostCallOrReceive(expr ast.Expr) ast.Expr {
-	var found ast.Expr
+// assignmentReceiverIsCopied reports whether sel, a method value that is a whole right-hand side of an assignment, has
+// its receiver expression evaluated into a receiver copy by the assignment arm: a pointer-promoted embed copy, the
+// snapshot of an identifier, or hoistReceiverEvaluation's temp for any other receiver not the same at every call. An
+// interface method binds a method group in place, and a pointer method over a value receiver binds its address.
+func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
+	selection := v.info.Selections[sel]
 
-	ast.Inspect(expr, func(node ast.Node) bool {
-		if found != nil {
-			return false
-		}
+	if selection == nil || selection.Kind() != types.MethodVal {
+		return false
+	}
 
-		switch n := node.(type) {
-		case *ast.FuncLit:
-			return false
-		case *ast.CallExpr:
-			found = n
-		case *ast.UnaryExpr:
-			if n.Op == token.ARROW {
-				found = n
-			}
-		}
+	if pointerPromotedValuePath(selection) != nil {
+		return true
+	}
 
-		return found == nil
-	})
+	fn, ok := selection.Obj().(*types.Func)
 
-	return found
+	if !ok {
+		return false
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) || v.methodValueBindsReceiverAddress(sel) {
+		return false
+	}
+
+	if v.receiverIsSameAtEveryCall(sel.X) {
+		return false
+	}
+
+	return len(selection.Index()) == 1 || !v.receiverExprIsAutoDerefdPointee(sel)
 }
 
 // operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
@@ -914,7 +948,9 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		return walk
 	}
 
-	walk := walkAll(&operandOrderWalk{v: v})
+	copies := v.methodValueCopies(append(append([]ast.Expr{}, stores...), exprs...), v.operandOrderAssigns)
+
+	walk := walkAll(&operandOrderWalk{v: v, copies: copies})
 
 	// A call must move when a read evaluated before it can see its write: a read whose every enclosing unit also
 	// encloses the call. A read inside an earlier call or early form is evaluated when that unit runs, before the call
@@ -944,15 +980,14 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
 	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
-	// A method value's receiver copy is declared ahead of the statement too (hoistReceiverTemp), so when its receiver
-	// holds a call or a receive, what Go runs before that call moves ahead of it the same way: `use(h(), mk().Get)`
-	// runs h, then mk.
-	for receiver := range v.methodValueReceiverSources(append(append([]ast.Expr{}, stores...), exprs...)) {
+	// A method value's receiver copy is declared ahead of the statement too (methodValueCopies), so what Go runs before
+	// the method value moves ahead of it the same way: `use(h(), mk().Get)` runs h, then mk.
+	for copied := range copies {
 		if sources == nil {
 			sources = map[ast.Expr]bool{}
 		}
 
-		sources[receiver] = true
+		sources[copied] = true
 	}
 
 	// A spread inside an ordered unit (an && or || left operand, a map literal) is evaluated ahead of the statement all
@@ -960,7 +995,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// `h() == f(g()) && ok` runs h, g, f. An opened && or || keeps its right operand as one conditional unit, which must
 	// never move alone; a plan that would move one keeps the units closed.
 	if last < 0 && len(sources) > 0 {
-		opened := walkAll(&operandOrderWalk{v: v, spreads: sources})
+		opened := walkAll(&operandOrderWalk{v: v, spreads: sources, copies: copies})
 
 		if hoists, ok := v.spreadOrderPlan(opened, sources, stores, exprs); ok {
 			return hoists
