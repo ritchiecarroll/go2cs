@@ -753,14 +753,17 @@ var fmtPrintFuncs = map[string]bool{
 //
 //   - fmt keeps no argument. Every member formats its operands into its own buffer and returns or
 //     writes that buffer; none stores an operand. (Errorf keeps a `%w` operand, but only an error,
-//     and fmtArgTypeOffersMethod refuses any type with an Error method.)
+//     and an error operand refuses the call below.)
 //   - Nothing writes between the argument's read and fmt's read of it, because the call's arguments
-//     hold no function call and no channel receive: a conversion, len and cap run no Go code, and
-//     nothing else in an argument list can. Without that condition `fmt.Println(a, f())` lets f
-//     write a after a is read.
-//   - fmt runs no Go code of the array's while it formats: fmtArgTypeOffersMethod (per argument)
-//     refuses a type with a String, GoString, Format or Error method anywhere fmt can reach, and any
-//     interface or type parameter, whose dynamic type is unknown.
+//     hold no function call and no channel receive (exprMayRunCode): a conversion, len and cap run
+//     no Go code, and every other call, builtins included (append and copy write), refuses the call.
+//     Without that condition `fmt.Println(a, f())` lets f write a after a is read.
+//   - fmt runs no Go code while it formats: no operand's type offers a String, GoString, Format or
+//     Error method anywhere fmt can reach, nor holds an interface or a type parameter, whose dynamic
+//     type is unknown (fmtArgTypeOffersMethod). The test covers EVERY operand, not only the array:
+//     fmt formats operands in order, so `fmt.Println(c, c.hits)` with a String method on *Counter
+//     that writes c.hits runs that method before fmt reads the array. The writer of Fprint* is not
+//     an operand: fmt formats every operand into its buffer and only then calls Write.
 //   - A deferred or spawned call is never exempt: its arguments are read at the statement and
 //     formatted later, so a write between them is exactly what the clone keeps out.
 func (v *Visitor) fmtPrintCallKeepsNoArgument(callExpr *ast.CallExpr, context LambdaContext) bool {
@@ -789,8 +792,16 @@ func (v *Visitor) fmtPrintCallKeepsNoArgument(callExpr *ast.CallExpr, context La
 		return false
 	}
 
-	for _, arg := range callExpr.Args {
+	for i, arg := range callExpr.Args {
 		if v.exprMayRunCode(arg) {
+			return false
+		}
+
+		if i == 0 && strings.HasPrefix(funcObj.Name(), "Fprint") {
+			continue
+		}
+
+		if fmtArgTypeOffersMethod(v.getExprType(arg)) {
 			return false
 		}
 	}

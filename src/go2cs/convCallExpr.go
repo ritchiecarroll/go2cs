@@ -2077,11 +2077,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	refLoweredPositions := v.refLoweredCalleePositions(callExpr)
 
 	// The fmt print family keeps no argument, so an array it formats takes no clone (see
-	// fmtPrintCallKeepsNoArgument for the proof, and fmtArgTakesNoClone for the per-argument test).
+	// fmtPrintCallKeepsNoArgument for the proof).
 	fmtKeepsNoArgument := v.fmtPrintCallKeepsNoArgument(callExpr, context)
-	fmtArgTakesNoClone := func(arg ast.Expr) bool {
-		return fmtKeepsNoArgument && !fmtArgTypeOffersMethod(v.getExprType(arg))
-	}
 
 	if funcSignature != nil {
 		// Check if any parameters of callExpr.Fun are interface or pointer types
@@ -2716,7 +2713,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 
 					for j := i; j <= lastArg; j++ {
-						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtArgTakesNoClone(callExpr.Args[j]) {
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
 							if callExprContext.cloneArrayArg == nil {
 								callExprContext.cloneArrayArg = make(map[int]bool)
 							}
@@ -2891,7 +2888,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
 					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). The fmt
 					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
-					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtArgTakesNoClone(callExpr.Args[j]) {
+					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
 						if callExprContext.cloneArrayArg == nil {
 							callExprContext.cloneArrayArg = make(map[int]bool)
 						}
