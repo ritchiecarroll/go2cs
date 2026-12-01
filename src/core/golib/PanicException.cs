@@ -96,10 +96,55 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <para>
     /// Go throws a fatal <c>"panic while printing panic value"</c> if that substitution itself
     /// panics. Reproducing the FATALITY from a <see cref="Exception.Message"/> getter would be
-    /// worse than the divergence it reports, so the text is returned instead of thrown.
+    /// worse than the divergence it reports, so the text is returned instead of thrown, and the
+    /// crash report (CrashReport, through <see cref="PanicText(object?, out Exception?)"/>) prints Go's
+    /// fatal form: <c>fatal error: panic while printing panic value: </c> and the inner value.
     /// </para>
     /// </remarks>
-    public static string PanicText(object? state)
+    public static string PanicText(object? state) => PanicText(state, out _);
+
+    /// <summary>
+    /// <see cref="PanicText(object?)"/>, and the exception that faulted the rendering, if one did: Go's preprintpanics
+    /// then throws a fatal error instead of printing the panic (CrashReport reports it, with
+    /// <see cref="PrintFaultValue"/>).
+    /// </summary>
+    internal static string PanicText(object? state, out Exception? fault)
+    {
+        fault = null;
+
+        try
+        {
+            return RenderPanicValue(state);
+        }
+        catch (Exception ex) when (ex is not GoexitException)
+        {
+            fault = ex;
+            return "panic while printing panic value";
+        }
+    }
+
+    /// <summary>
+    /// The text after Go's <c>fatal error: panic while printing panic value: </c> (runtime/panic.go preprintpanics): the
+    /// inner panic's value when it is a string, else <c>type T</c> with its dynamic type. A .NET exception that is not a
+    /// Go panic is named by its .NET type.
+    /// </summary>
+    internal static string PrintFaultValue(Exception fault)
+    {
+        if (CrashReport.TryUnwrapPanic(fault, out PanicException? panic, out _) && panic is not null)
+        {
+            return panic.State switch
+            {
+                @string text => text.ToString(),
+                string text => text,
+                null => "type <nil>",
+                object value => "type " + builtin.GetGoTypeName(value)
+            };
+        }
+
+        return "type " + fault.GetType().Name;
+    }
+
+    private static string RenderPanicValue(object? state)
     {
         switch (state)
         {
@@ -111,25 +156,18 @@ public class PanicException(object? state, Exception? innerException = null) :
                 return Indented(text.ToString());
         }
 
-        try
-        {
-            if (state is error goError)
-                return Indented(goError.Error().ToString());
+        if (state is error goError)
+            return Indented(goError.Error().ToString());
 
-            // The `error` arm above catches only what golib's own carrier holds. A CONVERTED Go
-            // error implements no managed interface at all — the converter emits a Go method as an
-            // extension method over its receiver — so the question has to be asked of the Go method
-            // set, exactly as Go's `case error:` asks it of the dynamic type's.
-            if (TryGoMethod(state, nameof(error.Error), out string errorText))
-                return Indented(errorText);
+        // The `error` arm above catches only what golib's own carrier holds. A CONVERTED Go
+        // error implements no managed interface at all — the converter emits a Go method as an
+        // extension method over its receiver — so the question has to be asked of the Go method
+        // set, exactly as Go's `case error:` asks it of the dynamic type's.
+        if (TryGoMethod(state, nameof(error.Error), out string errorText))
+            return Indented(errorText);
 
-            if (TryGoMethod(state, "String", out string stringer))
-                return Indented(stringer);
-        }
-        catch (Exception ex) when (ex is not GoexitException)
-        {
-            return "panic while printing panic value";
-        }
+        if (TryGoMethod(state, "String", out string stringer))
+            return Indented(stringer);
 
         // printpanicval's basic arms, then printanycustomtype's: a named basic type prints as T(v).
         if (BasicText(state) is { } basic)

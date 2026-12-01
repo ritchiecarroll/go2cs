@@ -257,14 +257,12 @@ namespace go.golib;
                 continue;
             }
 
-            try
-            {
-                values[i] = chain[i].Message;
-            }
-            catch (Exception)
-            {
-                values[i] = "panic while printing panic value";
-            }
+            // Go's preprintpanics renders each value through Error()/String(); if that panics, the runtime throws
+            // instead of printing the panics: "fatal error: panic while printing panic value: " and the inner value.
+            values[i] = PanicException.PanicText(chain[i].State, out Exception? fault);
+
+            if (fault is not null)
+                return $"fatal error: panic while printing panic value: {PanicException.PrintFaultValue(fault)}\n";
         }
 
         // printpanics, oldest first: a panic whose older neighbour it re-raised is not printed again.
