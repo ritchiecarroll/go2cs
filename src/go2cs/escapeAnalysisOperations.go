@@ -316,7 +316,14 @@ func (v *Visitor) analyzeBodyDeclaredVars(body *ast.BlockStmt) {
 // inherentlyHeapBindingAddressNeeded reports whether a type-switch binding of an inherently-heap type has a use that
 // needs its address: a bare `&v`, a pointer-receiver method value, or a capture-mode pointer-method call. These are
 // the reasons identHasHeapBox boxes such a type, so the binding is analyzed exactly when its box would be read.
+//
+// A binding whose every address-connected use feeds a ref-lowered position (`isNil(&v)` emitted as `isNil(ref v)`)
+// reverts to a plain stack local (refLoweringLocalReverts), as a value-typed binding does: no box is read there.
 func (v *Visitor) inherentlyHeapBindingAddressNeeded(obj types.Object, body *ast.BlockStmt) bool {
+	if refLoweringLocalReverts(obj) {
+		return false
+	}
+
 	return v.objectAddressTaken(obj, body, true) ||
 		v.pointerMethodValueAddressTaken(obj, body) ||
 		v.bodyCallsCaptureModeMethodOnObject(obj, body)
