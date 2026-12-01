@@ -93,6 +93,26 @@ func firstByte[T Seq](t T) byte { return t[0] }
 
 func size[T Seq](t T) int { return len([]byte(t)) }
 
+// 9. What GO2CS2018 lets through (P3 024626Z): two values of a complex-admitting set compared, a switch over one with a
+// value label, a constant compared over a set with no complex term, and a constant on a concrete complex128.
+type Cplx interface{ ~complex64 | ~complex128 }
+
+type MyC complex128
+
+func sameC[T Cplx](a, b T) bool { return a == b }
+
+func pickC[T Cplx](v, w T) int {
+	switch v {
+	case w:
+		return 1
+	}
+	return 0
+}
+
+func isOne[T Number](v T) bool { return v == 1 }
+
+func one128(v complex128) bool { return v == 1 }
+
 func main() {
 	fmt.Println(isZero(0), isZero(int8(0)), isZero(uint64(3)), isZero(float32(0)), isZero(0.5), isZero(Count(0)), isZero(Celsius(0)))
 	fmt.Println(nonZero(0), nonZero(int8(-1)), nonZero(uint64(0)), nonZero(Count(7)))
@@ -112,4 +132,7 @@ func main() {
 	fmt.Println(toDuration(1500), toDuration(int8(-2)), toDuration(uint64(7)), toDuration(Count(3)))
 	fmt.Println(toCount(7), toCount(int8(-2)), toCount(uint64(9)), toCount(float32(2.9)), toCount(-3.7), toCount(Celsius(4.5)))
 	fmt.Println(toCelsius(7), toCelsius(int8(-2)), toCelsius(uint64(9)), toCelsius(float32(2.5)), toCelsius(-3.75), toCelsius(Count(6)))
+	fmt.Println(sameC(complex(1, 2), complex(1, 2)), sameC(complex64(1i), complex64(2i)), sameC(MyC(3), MyC(3)))
+	fmt.Println(pickC(complex(1, 0), complex(1, 0)), pickC(complex64(1), complex64(2)), pickC(MyC(1i), MyC(1i)))
+	fmt.Println(isOne(1), isOne(int8(1)), isOne(1.5), isOne(Celsius(1)), one128(complex(1, 0)), one128(1i))
 }

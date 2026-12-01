@@ -25,6 +25,9 @@ func TestComplexConstantComparisonRefused(t *testing.T) {
 		{"not equal, constant on the left", `func f[T Cplx](v T) bool { return 1i != v }`, 1},
 		{"through a named term", `type Mixed interface{ Number | Cplx }; func f[T Mixed](v T) bool { return v == 0 }`, 1},
 		{"tagged switch labels", `func f[T Cplx](v T) int { switch v { case 1: return 1; case 2i: return 2 }; return 0 }`, 2},
+		{"declared variable", `func f[T Cplx](v T) bool { var o T = 1; return v == o }`, 1},
+		{"declared variable, named constant", `const one = 1; func f[T Cplx](v T) bool { var o T = one; return v == o }`, 1},
+		{"declared variables, two constants", `func f[T Cplx]() (T, T) { var a, b T = 1, 2i; return a, b }`, 2},
 
 		// Near misses: two values of T, a set with no complex term, a concrete complex type, arithmetic with a
 		// constant (a compile error, already loud), and a tagless switch over a non-constant comparison.
@@ -33,6 +36,8 @@ func TestComplexConstantComparisonRefused(t *testing.T) {
 		{"concrete complex", `func f(v complex128) bool { return v == 1 }`, 0},
 		{"arithmetic", `func f[T Cplx](v T) T { return v*2 + 1 }`, 0},
 		{"switch on a value of T", `func f[T Cplx](v, w T) int { switch v { case w: return 1 }; return 0 }`, 0},
+		{"declared variable from a value", `func f[T Cplx](v, w T) bool { var o T = w; return v == o }`, 0},
+		{"declared variable, no complex term", `func f[T Number](v T) bool { var o T = 1; return v == o }`, 0},
 	}
 
 	for _, c := range cases {

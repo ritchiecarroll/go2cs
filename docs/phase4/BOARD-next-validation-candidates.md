@@ -44328,6 +44328,11 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
   pinned by `TestComplexConstantComparisonRefused` (4 refused shapes, 5 near misses; neutering the site append fails
   exactly the 4). Census of the predicate (go/types): std 0 on windows, linux and darwin amd64, the behavioral tree 0,
   positive control 1. Arithmetic stays a compile error, already loud.
+- **Widened (COORD 025005Z, P3's SHOULD-FIX 1 on f374fb686f).** A variable declared as such a parameter with a constant
+  value (`var o T = 1`, emitted `any o = 1`, false where Go is true) joins GO2CS2018. Census of the widened predicate:
+  std 0 on windows, linux and darwin amd64, the behavioral tree 0, positive control 1. The shapes the refusal lets
+  through are behavioral rows in NestedConstraint (two values compared, a value switch label, a constant over a set
+  with no complex term, a constant on a concrete complex128), output-compared against `go run`.
 - **Published.** `docs/KnownIssues.md`, "A constant meeting a complex type parameter is not converted", and the
   DiagnosticCodes row, with the workaround.
 - **Fix shape.** A golib `ComplexToType<T>(Complex)` (complex64 and complex128 by type) plus a wrapper member for a

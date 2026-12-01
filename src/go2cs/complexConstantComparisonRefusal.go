@@ -13,8 +13,9 @@
 // binds AreEqual(object, object): false where Go answers true, with no error anywhere. Arithmetic with such a constant
 // (`v*2 + 1`) is not refused here: it fails the C# build, so it is already loud.
 //
-// The silent shapes refused: `==` and `!=` with a constant operand typed as such a parameter, and a tagged switch over
-// such a parameter with a constant case label. Known issues names the workaround; the cure is a golib complex
+// The silent shapes refused: `==` and `!=` with a constant operand typed as such a parameter, a tagged switch over
+// such a parameter with a constant case label, and a variable declared as such a parameter with a constant value
+// (`var o T = 1`, which would hold the plain number in an `any` and compare false where Go has a T). Known issues names the workaround; the cure is a golib complex
 // conversion plus a wrapper member for a defined complex type (BOARD, OPEN 2026-12-01).
 
 package main
@@ -99,6 +100,16 @@ func refuseComplexConstantComparisons(pkg *packages.Package) *complexConstantCom
 		})
 	}
 
+	// refuseDeclaration is the declared variable's form, `var o T = 1`: it would be declared as `any` holding the plain
+	// number, so what reads it compares or prints that number where Go has a T.
+	refuseDeclaration := func(pos token.Pos, constant ast.Expr, tp *types.TypeParam) {
+		sites = append(sites, complexConstantComparisonSite{
+			position: pkg.Fset.Position(pos),
+			text: fmt.Sprintf("a variable of type parameter %s, whose set admits a complex type, is declared with the constant %s. go2cs cannot convert a constant to such a parameter, so the variable would hold a plain number and compare false where Go has a %s. go2cs refuses this declaration; pass the value in as a %s from a call site whose type is concrete",
+				tp.Obj().Name(), types.ExprString(constant), tp.Obj().Name(), tp.Obj().Name()),
+		})
+	}
+
 	for _, file := range pkg.Syntax {
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch n := node.(type) {
@@ -112,6 +123,17 @@ func refuseComplexConstantComparisons(pkg *packages.Package) *complexConstantCom
 					if tp, ok := complexParam(side); ok && isConstant(side) {
 						refuse(n.OpPos, side, tp)
 						break
+					}
+				}
+			case *ast.ValueSpec:
+				// A declared type with a constant value (`var o T = 1`): Go types the constant as the declared parameter.
+				if n.Type == nil {
+					return true
+				}
+
+				for _, value := range n.Values {
+					if tp, ok := complexParam(value); ok && isConstant(value) {
+						refuseDeclaration(value.Pos(), value, tp)
 					}
 				}
 			case *ast.SwitchStmt:

@@ -868,13 +868,14 @@ method, converts and runs as in Go.
 
 **Symptom.** In a generic function whose type parameter admits a complex type (`[T ~complex64 | ~complex128]`, or a
 constraint built from one), comparing a value with a constant (`v == 1`, `v != 0`, or a `switch v` with a constant
-case) stops the conversion with error `GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`) converts
-and then does not compile.
+case), or declaring a variable of the parameter with a constant (`var o T = 1`), stops the conversion with error
+`GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`), and a
+constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
 
 **Cause.** Go types an untyped constant that meets `T` as `T`. go2cs turns that into a call that builds the value for
 the instantiation, and it has that call for integer and floating-point sets only. For a complex set the constant
-would stay a plain number: arithmetic finds no operator, and a comparison would answer false where Go answers true,
-so go2cs refuses the comparison rather than convert it wrong.
+would stay a plain number: arithmetic finds no operator, and a comparison, or a variable holding the number, would
+answer false where Go answers true, so go2cs refuses those rather than convert them wrong.
 
 **Workaround.** Pass the constant in as a `T` from a call site whose type is concrete
 (`isOne(v, complex(1, 0))`), or write the function for the concrete complex type.

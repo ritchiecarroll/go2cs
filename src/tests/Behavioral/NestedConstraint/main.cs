@@ -156,6 +156,34 @@ internal static nint size<T>(T t)
     where T : /* Seq */ IByteSeq<T, byte>, new()
 { return len(t.ToSlice()); }
 
+partial interface Cplx<ΔT> /*operators = Sum, Arithmetic, Comparable*/ {
+    //  Type constraints: ~complex64 | ~complex128
+    // Derived operators: +, -, *, /, ==, !=
+}
+
+partial struct MyC /*num:complex128*/;
+
+internal static bool sameC<T>(T a, T b)
+    where T : /* Cplx */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{ return AreEqual(a, b); }
+
+internal static nint pickC<T>(T v, T w)
+    where T : /* Cplx */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{
+    switch (v) {
+    case var ᴛ when AreEqual(ᴛ, w): {
+        return 1;
+    }}
+
+    return 0;
+}
+
+internal static bool isOne<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(v, builtin.ConvertToType<T>(1)); }
+
+internal static bool one128(complex128 v) { return v == 1D; }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string hLloˢ = "héllo"u8;
 
@@ -178,6 +206,9 @@ internal static void main() {
     fmt.Println(toDuration<nint>(1500), toDuration((int8)(-2)), toDuration((uint64)7), toDuration((Count)3));
     fmt.Println(toCount<nint>(7), toCount((int8)(-2)), toCount((uint64)9), toCount((float32)2.9F), toCount(-3.7D), toCount((Celsius)4.5D));
     fmt.Println(toCelsius<nint>(7), toCelsius((int8)(-2)), toCelsius((uint64)9), toCelsius((float32)2.5F), toCelsius(-3.75D), toCelsius((Count)6));
+    fmt.Println(sameC(complex(1D, 2D), complex(1D, 2D)), sameC((complex64)1F.i(), (complex64)2F.i()), sameC((MyC)3D, (MyC)3D));
+    fmt.Println(pickC(complex(1D, 0D), complex(1D, 0D)), pickC((complex64)1F, (complex64)2F), pickC((MyC)1D.i(), (MyC)1D.i()));
+    fmt.Println(isOne<nint>(1), isOne((int8)1), isOne(1.5D), isOne((Celsius)1D), one128(complex(1D, 0D)), one128(1D.i()));
 }
 
 } // end main_package
