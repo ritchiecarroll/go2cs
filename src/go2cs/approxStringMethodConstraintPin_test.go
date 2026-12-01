@@ -196,3 +196,84 @@ func main() {
 		t.Logf("lib/package_info.cs:\n%s\npackage_info.cs:\n%s", libInfo, mainInfo)
 	}
 }
+
+// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint that still do not compile,
+// recorded in docs/KnownIssues.md under "A constraint with a method and a type term does not compile" (Still
+// open on the master branch): an alias of the constraint used as a constraint, which emits the alias over the
+// generic interface without its type argument; and a value of the type parameter converted to an interface its
+// methods satisfy, which emits a plain assignment. When a fix changes either emission this test fails: retire
+// that line of the Known issue with it.
+func TestApproxConstraintOpenShapesPinned(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/approxopen\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Mode string
+
+func (m Mode) String() string { return "mode " + string(m) }
+
+type Stringer interface {
+	~string
+	String() string
+}
+
+type S2 = Stringer
+
+func viaAlias[T S2](t T) string { return t.String() }
+
+func toIface[T Stringer](t T) string {
+	var s fmt.Stringer = t
+	return s.String()
+}
+
+func main() {
+	fmt.Println(viaAlias(Mode("a")), toIface(Mode("b")))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "approxopen", "main.cs"))
+
+	for _, arm := range []struct{ name, want string }{
+		{"the alias names the generic interface without its type argument", "global using S2 = go.example.com.main_package.Stringer;"},
+		{"the alias is the type parameter's whole constraint", "where T : S2"},
+		{"the interface conversion is a plain assignment", "fmt.Stringer s = t;"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s (if a fix changed it, retire the matching Known issue line)", arm.name, arm.want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
+	}
+}

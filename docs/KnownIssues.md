@@ -865,6 +865,17 @@ workaround below.
 `func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
 (`fmt.Stringer`) where the body does not need the type term.
 
+**Still open on the master branch**, for a constraint with a type term (with or without a method):
+
+- An alias of the constraint (`type S2 = Stringer`, `type N2 = Number`) used as a constraint (`[T S2]`) converts to
+  `where T : S2` over `global using S2 = …Stringer;`, which names the generic interface without its type argument,
+  and the converter warns that `S2` is not an interface. The package does not compile. Use the constraint's own name
+  in the type parameter list.
+- A value of the type parameter converted to an interface its methods satisfy (`var s fmt.Stringer = t`, with
+  `[T Stringer]`) converts to a plain assignment, which does not compile, because the type parameter is constrained
+  only by the lifted interface. Call the method on the type parameter (`t.String()`), or convert a value of the
+  concrete type at a call site that names it.
+
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
      read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
