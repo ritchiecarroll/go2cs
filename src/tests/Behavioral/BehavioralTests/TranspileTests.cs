@@ -2149,6 +2149,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPanicValueRendering() => CheckTarget("PanicValueRendering");
 
     [TestMethod]
+    public void CheckPanicWhilePrintingPanic() => CheckTarget("PanicWhilePrintingPanic");
+
+    [TestMethod]
     public void CheckParallelAssignmentHazard() => CheckTarget("ParallelAssignmentHazard");
 
     [TestMethod]

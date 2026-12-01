@@ -2149,6 +2149,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPanicValueRendering() => CheckTarget("PanicValueRendering");
 
     [TestMethod]
+    public void CheckPanicWhilePrintingPanic() => CheckTarget("PanicWhilePrintingPanic");
+
+    [TestMethod]
     public void CheckParallelAssignmentHazard() => CheckTarget("ParallelAssignmentHazard");
 
     [TestMethod]
