@@ -803,7 +803,8 @@ on the division; the converted program panics first, so `bump` never runs.
 concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
 time, but a race can also go unnoticed: the program finishes, and the map can be left missing entries or with a
 damaged table. A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
-concurrent map read and map write`, when the read is the one that notices.
+concurrent map read and map write`, when the read notices it and its frame is still in the trace; with every
+frame inlined, it reads as two writers do.
 
 **Cause.** A Go map is a .NET `Dictionary` in the converted program, and golib reports Go's text when `Dictionary`
 notices the race, or when the table the race damaged fails on its next resize. Go checks a flag on every map write.

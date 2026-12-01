@@ -45,8 +45,7 @@ public class ConcurrentMapWriteTextTests
                 {
                     try
                     {
-                        for (nint i = 0; i < 200_000 && Volatile.Read(ref caught) is null; i++)
-                            m[i * 8 + offset] = i;
+                        race_package.Write(m, offset, ref caught);
                     }
                     catch (Exception ex)
                     {
@@ -66,6 +65,17 @@ public class ConcurrentMapWriteTextTests
         Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(caught), caught.ToString());
     }
 
+    // The writer, in a class named as converted code's package classes are (`_package`): with the map's frames inlined,
+    // the race's trace is this frame alone, and the classifier takes converted code's frame for a map's.
+    private static class race_package
+    {
+        internal static void Write(map<nint, nint> m, nint offset, ref Exception? caught)
+        {
+            for (nint i = 0; i < 200_000 && Volatile.Read(ref caught) is null; i++)
+                m[i * 8 + offset] = i;
+        }
+    }
+
     // The reader's side: Dictionary's FindValue raises the same exception when a lookup notices a write, and Go's
     // reader prints its own text. The classification reads the go.map frame nearest Dictionary.
     [TestMethod]
@@ -82,6 +92,12 @@ public class ConcurrentMapWriteTextTests
             "Operations that change non-concurrent collections must have exclusive access.",
             "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
             "   at go.map`2.set_Item(TKey key, TValue value)\n")));
+
+        // The indexer's getter reads too, when TryGetValue is inlined into it and the getter keeps its frame.
+        Assert.AreEqual("concurrent map read and map write", FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.FindValue(TKey key)\n" +
+            "   at go.map`2.get_Item(TKey key)\n")));
     }
 
     // One that arrives wrapped by the machinery it travelled through is read through the wrapper.
@@ -145,6 +161,13 @@ public class ConcurrentMapWriteTextTests
             "Operations that change non-concurrent collections must have exclusive access.",
             "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
             "   at System.Text.Json.JsonSerializer.Serialize(Object value)\n")), "the BCL's own");
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at go.GoFuncCookie.Of(Delegate func)\n")), "golib's own, in namespace go");
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at Host.Program.<>c__DisplayClass2_0.<Main>b__0()\n")), "a C# host's own frame, every map frame inlined");
 
         // The corruption arms need a Dictionary frame and then a go.map frame: an IndexOutOfRangeException in converted
         // code is an ordinary one.

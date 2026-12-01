@@ -144,19 +144,21 @@ namespace go.golib;
     /// </para>
     /// <para>
     /// Whose Dictionary it was is read from the first frame above the collection's own: a go.map's, or converted code's
-    /// when that frame is not golib's and not the BCL's. The second is the common case, not a fallback: under Release JIT
-    /// the go.map accessor and Dictionary's insert are inlined into the caller, and ThrowHelper hides its own frame, so
-    /// the trace of a real race is often the converted caller's frame alone (measured 2026-12-01: 83 of 100 caught races
-    /// in GolibTests' shape carried neither a go.map nor a Dictionary frame). A Dictionary golib or the BCL keeps for
-    /// itself keeps .NET's own report. An InvalidOperationException with no stack text (a Native AOT build without
+    /// (a frame in a package class, `_package.`). The second is the common case, not a fallback: under Release JIT the
+    /// go.map accessor and Dictionary's insert are inlined into the caller, and ThrowHelper hides its own frame, so the
+    /// trace of a real race is often the converted caller's frame alone (measured 2026-12-01: 83 of 100 caught races in
+    /// GolibTests' shape carried neither a go.map nor a Dictionary frame). Any other owner keeps .NET's own report: a
+    /// Dictionary golib keeps for itself, in go.golib or in namespace go (GoFuncCookie's, for one), whose race is
+    /// golib's defect and not the program's, and the BCL's. The cost of that line: a C# host's own code racing a go.map,
+    /// with every map frame inlined, keeps .NET's text too. An InvalidOperationException with no stack text (a Native AOT build without
     /// stack-trace data) is taken on its message alone. The corruption arms, an ArgumentException and an
     /// IndexOutOfRangeException, count only with a Dictionary frame and then a go.map frame in the trace: either is an
     /// ordinary exception anywhere else. So a corruption whose frames were all inlined keeps .NET's text (3 of 100 in
     /// the measurement above, each an IndexOutOfRangeException).
     /// </para>
     /// <para>
-    /// A go.map frame decides read or write: TryGetValue and ContainsKey (which every lookup form reaches) read,
-    /// everything else writes. Without one it is a write, the common case. An exception that arrives wrapped by
+    /// A go.map frame decides read or write: TryGetValue, ContainsKey and the indexer's getter (every lookup form reaches
+    /// one) read, everything else writes. Without one it is a write, the common case. An exception that arrives wrapped by
     /// machinery it travelled through (Task's AggregateException of one, reflection's TargetInvocationException) is read
     /// through the wrapper.
     /// </para>
@@ -209,13 +211,13 @@ namespace go.golib;
 
         bool goMap = owner?.StartsWith("go.map`2.", StringComparison.Ordinal) == true;
 
+        bool converted = owner?.Contains("_package.", StringComparison.Ordinal) == true;
+
         bool isFault = exception switch
         {
             InvalidOperationException => (exception.Message.StartsWith("Operations that change non-concurrent collections", StringComparison.Ordinal) ||
                                           exception.Message.Contains("ConcurrentOperationsNotSupported", StringComparison.Ordinal)) &&
-                                         (owner is null || goMap || !(owner.StartsWith("go.golib.", StringComparison.Ordinal) ||
-                                                                      owner.StartsWith("System.", StringComparison.Ordinal) ||
-                                                                      owner.StartsWith("Microsoft.", StringComparison.Ordinal))),
+                                         (owner is null || goMap || converted),
             ArgumentException => goMap && trace!.Contains("Dictionary`2", StringComparison.Ordinal) &&
                                  exception.Message.Contains("array was not long enough", StringComparison.Ordinal),
             IndexOutOfRangeException => goMap && trace!.Contains("Dictionary`2", StringComparison.Ordinal),
@@ -231,7 +233,7 @@ namespace go.golib;
             int paren = owner!.IndexOf('(', name);
             string method = paren < 0 ? "" : owner.Substring(name, paren - name);
 
-            if (method is "TryGetValue" or "ContainsKey")
+            if (method is "TryGetValue" or "ContainsKey" or "get_Item")
                 return "concurrent map read and map write";
         }
 
