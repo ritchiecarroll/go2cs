@@ -3357,6 +3357,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("GoArrayZero.New<%s, %s>()", typeName, companion)
 			}
 
+			// `new(T)` with no companion, or of a struct holding a type parameter by value: the box panics by name
+			// when the type argument is an array, whose length nothing here carries (arrayTypeArgZero.go).
+			if unsized := v.unsizedNew(newType); unsized != "" {
+				return unsized
+			}
+
 			return fmt.Sprintf("@new<%s>()", typeName)
 		}
 

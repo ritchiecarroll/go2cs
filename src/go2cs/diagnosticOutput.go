@@ -203,6 +203,11 @@ const (
 	// .syso file, which the side build never compiles. Code in it that runs on its own (a constructor) does not run
 	// (cgo Phase 4b, P3's MUST 2; cgoSideBuild.go, cgoSideUnlinkedWarning).
 	diagnosticCgoOwnFileUnlinked = "GO2CS2017"
+
+	// diagnosticArrayTypeArgStructZero: a WARNING. An instantiation of a generic struct that holds a type parameter by
+	// value, with an unnamed array type argument there: its zero value holds a length-0 array, since C# keeps an array's
+	// length in the value and not in its type (arrayTypeArgZero.go). GO2CS2018 is C1's complex-constant refusal.
+	diagnosticArrayTypeArgStructZero = "GO2CS2019"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

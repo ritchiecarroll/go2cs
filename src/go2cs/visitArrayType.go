@@ -351,7 +351,8 @@ func (v *Visitor) zeroValueInitializer(t types.Type) string {
 // every other type argument.
 func (v *Visitor) typeParamZero(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
-		return ""
+		// A struct that holds a type parameter by value (`var c Cell[T]`): its zero tests the parameter the same way.
+		return v.unsizedZero(t)
 	}
 
 	// A type parameter that carries an array-dims companion builds its zero from the dims the call
@@ -360,7 +361,9 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(t), companion)
 	}
 
-	return fmt.Sprintf("builtin.GoZero<%s>()", v.getCSharpTypeName(t))
+	// No companion: the zero panics by name when the type argument is an array, whose length nothing here carries
+	// (arrayTypeArgZero.go), and is builtin.GoZero<T>() for every other type argument.
+	return v.unsizedZero(t)
 }
 
 // arrayElemFactory renders the target-typed construction expression for one element of a

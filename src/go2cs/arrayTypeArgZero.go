@@ -1,0 +1,332 @@
+// arrayTypeArgZero.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"go/types"
+	"slices"
+	"strings"
+)
+
+// THE UNSIZED ZERO: loud where an array type argument's zero value would be silently short.
+//
+// C# spells every Go `[N]E` as the one `array<E>`, whose length lives in the INSTANCE, so the zero value of a type
+// parameter instantiated with an array has no length to build from. The array-dims companion (arrayDimsCompanion.go)
+// carries the length into an unexported generic FUNCTION. Two zero sites it does not reach:
+//
+//   - a METHOD of a generic type: its type parameters are the receiver's, and a method's arity is what interfaces
+//     and method values bind, so it takes no companion; and
+//   - the zero of a STRUCT that holds a type parameter by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`): the
+//     companion sizes a bare T only.
+//
+// Such a zero reads golib's GoArrayZero.Unsized, which folds to builtin.GoZero for every type argument but an
+// unnamed array and panics by name there: the value would be wrong, and only there (COORD ruling 2026-12-01, the
+// hunt's g27 family). A NAMED array type argument converts to a wrapper that knows its own length and is not short.
+// A map miss whose value is not seen builds nothing visible, so it is left alone: a blank value (`_, ok := m[k]`)
+// and an ok-guarded one (`if v, ok := m[k]; ok { ... }` with v unread in the else branch).
+//
+// A CONCRETE instantiation (`var c Cell[[2]int]`, outside any generic) has no type parameter to test at run time and
+// is warned at conversion instead (arrayTypeArgStructWarnings, GO2CS2019).
+
+// unsizedZeroMaxParams is the most type parameters golib's GoArrayZero.Unsized overloads test beside the zero type.
+const unsizedZeroMaxParams = 3
+
+// unsizedZeroParams returns the type parameters whose array type argument would leave t's zero value short: t itself
+// when it is a type parameter with no array-dims companion (an empty list when it has one), or each type parameter a
+// struct t holds by value, through nested structs and arrays. isParam reports that t is a type parameter.
+func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, isParam bool) {
+	if t == nil {
+		return nil, false
+	}
+
+	if typeParam, ok := types.Unalias(t).(*types.TypeParam); ok {
+		if v.arrayDimsCompanionFor(typeParam) != "" {
+			return nil, true
+		}
+
+		return []*types.TypeParam{typeParam}, true
+	}
+
+	if _, isStruct := t.Underlying().(*types.Struct); !isStruct {
+		return nil, false
+	}
+
+	seen := map[types.Type]bool{}
+
+	var walk func(types.Type)
+
+	walk = func(t types.Type) {
+		t = types.Unalias(t)
+
+		if typeParam, ok := t.(*types.TypeParam); ok {
+			if !slices.Contains(params, typeParam) {
+				params = append(params, typeParam)
+			}
+
+			return
+		}
+
+		if seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		switch underlying := t.Underlying().(type) {
+		case *types.Struct:
+			for i := range underlying.NumFields() {
+				walk(underlying.Field(i).Type())
+			}
+		case *types.Array:
+			walk(underlying.Elem())
+		}
+	}
+
+	walk(t)
+
+	return params, false
+}
+
+// unsizedZeroTypeArgs renders the GoArrayZero.Unsized type-argument list for t, or "" when t's zero needs no test.
+func (v *Visitor) unsizedZeroTypeArgs(t types.Type) string {
+	params, isParam := v.unsizedZeroParams(t)
+
+	if len(params) == 0 {
+		return ""
+	}
+
+	if isParam {
+		return v.getCSharpTypeName(t)
+	}
+
+	if len(params) > unsizedZeroMaxParams {
+		v.showWarning("go2cs: the zero value of %s holds %d type parameters; only the first %d are tested for an array type argument",
+			types.TypeString(t, nil), len(params), unsizedZeroMaxParams)
+
+		params = params[:unsizedZeroMaxParams]
+	}
+
+	names := []string{v.getCSharpTypeName(t)}
+
+	for _, param := range params {
+		names = append(names, v.getCSharpTypeName(param))
+	}
+
+	return strings.Join(names, ", ")
+}
+
+// unsizedZero renders t's zero value as GoArrayZero.Unsized, or "" when no type parameter can leave it short.
+func (v *Visitor) unsizedZero(t types.Type) string {
+	if typeArgs := v.unsizedZeroTypeArgs(t); typeArgs != "" {
+		return fmt.Sprintf("GoArrayZero.Unsized<%s>()", typeArgs)
+	}
+
+	return ""
+}
+
+// unsizedNew renders `new(t)` as GoArrayZero.UnsizedNew, or "" when no type parameter can leave t's zero short.
+func (v *Visitor) unsizedNew(t types.Type) string {
+	if typeArgs := v.unsizedZeroTypeArgs(t); typeArgs != "" {
+		return fmt.Sprintf("GoArrayZero.UnsizedNew<%s>()", typeArgs)
+	}
+
+	return ""
+}
+
+// unsizedMapReadZero renders the miss factory of a map read whose element's zero a type parameter can leave short,
+// or "" when it cannot or when the read's value is never seen on a miss (unsizedZeroExemptReads).
+func (v *Visitor) unsizedMapReadZero(elemType types.Type, indexExpr *ast.IndexExpr) string {
+	if indexExpr != nil && v.unsizedZeroExempt[indexExpr] {
+		return ""
+	}
+
+	if zero := v.unsizedZero(elemType); zero != "" {
+		return "() => " + zero
+	}
+
+	return ""
+}
+
+// collectUnsizedZeroExemptReads marks the file's comma-ok map reads whose value a miss never shows: a blank value,
+// and an `if v, ok := m[k]; ok` whose else branch does not read v.
+func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
+	v.unsizedZeroExempt = map[*ast.IndexExpr]bool{}
+
+	commaOkRead := func(lhs []ast.Expr, rhs []ast.Expr) (*ast.IndexExpr, bool) {
+		if len(lhs) != 2 || len(rhs) != 1 {
+			return nil, false
+		}
+
+		indexExpr, ok := ast.Unparen(rhs[0]).(*ast.IndexExpr)
+
+		return indexExpr, ok
+	}
+
+	isBlank := func(expr ast.Expr) bool {
+		ident, ok := expr.(*ast.Ident)
+		return ok && ident.Name == "_"
+	}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.AssignStmt:
+			if indexExpr, ok := commaOkRead(n.Lhs, n.Rhs); ok && isBlank(n.Lhs[0]) {
+				v.unsizedZeroExempt[indexExpr] = true
+			}
+		case *ast.ValueSpec:
+			if len(n.Names) == 2 && n.Names[0].Name == "_" && len(n.Values) == 1 {
+				if indexExpr, ok := ast.Unparen(n.Values[0]).(*ast.IndexExpr); ok {
+					v.unsizedZeroExempt[indexExpr] = true
+				}
+			}
+		case *ast.IfStmt:
+			init, ok := n.Init.(*ast.AssignStmt)
+
+			if !ok || init.Tok != token.DEFINE {
+				break
+			}
+
+			indexExpr, ok := commaOkRead(init.Lhs, init.Rhs)
+
+			if !ok {
+				break
+			}
+
+			value, valueOk := init.Lhs[0].(*ast.Ident)
+			okIdent, okOk := init.Lhs[1].(*ast.Ident)
+			cond, condOk := ast.Unparen(n.Cond).(*ast.Ident)
+
+			if !valueOk || !okOk || !condOk || v.info.Uses[cond] == nil || v.info.Uses[cond] != v.info.Defs[okIdent] {
+				break
+			}
+
+			valueObj := v.info.Defs[value]
+
+			if valueObj == nil || n.Else == nil || !nodeUsesObject(v.info, n.Else, valueObj) {
+				v.unsizedZeroExempt[indexExpr] = true
+			}
+		}
+
+		return true
+	})
+}
+
+// nodeUsesObject reports whether node reads obj anywhere.
+func nodeUsesObject(info *types.Info, node ast.Node, obj types.Object) bool {
+	found := false
+
+	ast.Inspect(node, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if ident, ok := n.(*ast.Ident); ok && info.Uses[ident] == obj {
+			found = true
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// reportArrayTypeArgStructs warns at each instantiation in file of a generic struct that holds a type parameter by
+// value, with an unnamed array type argument at that parameter (GO2CS2019). Its zero value (a var, new, make, a map
+// miss, a literal that leaves the field out) holds a length-0 array, and no type parameter is left to test at run
+// time. A named array type argument is not short, and is not warned.
+func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
+	type site struct {
+		pos  token.Pos
+		text string
+	}
+
+	var sites []site
+
+	for ident, instance := range v.info.Instances {
+		if ident.Pos() < file.Pos() || ident.Pos() > file.End() || instance.TypeArgs == nil {
+			continue
+		}
+
+		named, isNamed := instance.Type.(*types.Named)
+
+		if !isNamed {
+			continue
+		}
+
+		origin := named.Origin()
+		structType, isStruct := origin.Underlying().(*types.Struct)
+
+		if !isStruct {
+			continue
+		}
+
+		typeParams := origin.TypeParams()
+
+		for i := range min(typeParams.Len(), instance.TypeArgs.Len()) {
+			arg := instance.TypeArgs.At(i)
+
+			if _, isArray := types.Unalias(arg).(*types.Array); !isArray || !typeHoldsTypeParam(structType, typeParams.At(i)) {
+				continue
+			}
+
+			sites = append(sites, site{ident.Pos(), fmt.Sprintf(
+				"%s holds its type parameter %s by value, and the type argument %s is an array: the zero value of %s[...] "+
+					"(a var, new, make, a map miss, a literal that leaves the field out) holds a length-0 array, because C# keeps "+
+					"an array's length in the value and not in its type; give the field a value, or use a pointer or slice type argument",
+				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name())})
+
+			break
+		}
+	}
+
+	slices.SortFunc(sites, func(a, b site) int { return int(a.pos - b.pos) })
+
+	for _, s := range sites {
+		reportWarningDiagnostic(v.fset.Position(s.pos).String(), diagnosticArrayTypeArgStructZero, s.text)
+	}
+}
+
+// typeHoldsTypeParam reports whether t holds typeParam by value, through nested structs and arrays.
+func typeHoldsTypeParam(t types.Type, typeParam *types.TypeParam) bool {
+	seen := map[types.Type]bool{}
+
+	var holds func(types.Type) bool
+
+	holds = func(t types.Type) bool {
+		t = types.Unalias(t)
+
+		if t == typeParam {
+			return true
+		}
+
+		if _, isParam := t.(*types.TypeParam); isParam || seen[t] {
+			return false
+		}
+
+		seen[t] = true
+
+		switch underlying := t.Underlying().(type) {
+		case *types.Struct:
+			for i := range underlying.NumFields() {
+				if holds(underlying.Field(i).Type()) {
+					return true
+				}
+			}
+		case *types.Array:
+			return holds(underlying.Elem())
+		}
+
+		return false
+	}
+
+	return holds(t)
+}

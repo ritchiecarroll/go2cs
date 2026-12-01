@@ -71,4 +71,126 @@ namespace go;
     /// <param name="message">The converter's refusal.</param>
     /// <returns>Never returns.</returns>
     public static T Refuse<T>(string message) => throw builtin.panic(message);
+
+    /// <summary>
+    /// The zero value of <typeparamref name="T"/> where no array-dims companion carries its length: <c>var x T</c>, a map
+    /// miss or a named result, in a method of a generic type or a generic function without a companion. Panics by name
+    /// when <typeparamref name="T"/> is <see cref="array{T}"/>, whose Go length is not in its C# type, so the zero would
+    /// be a silently short array; for every other type argument it is <see cref="builtin.GoZero{T}()"/>.
+    /// </summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="T"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Unsized<T>()
+    {
+        Check<T>();
+        return builtin.GoZero<T>();
+    }
+
+    /// <summary>
+    /// The zero value of <typeparamref name="TZero"/>, a struct that holds type parameter <typeparamref name="T1"/> by
+    /// value, with no array-dims companion for it. Panics by name when <typeparamref name="T1"/> is an
+    /// <see cref="array{T}"/>; see <see cref="Unsized{T}()"/>.
+    /// </summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static TZero Unsized<TZero, T1>()
+    {
+        Check<T1>();
+        return builtin.GoZero<TZero>();
+    }
+
+    /// <summary>The form of <see cref="Unsized{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static TZero Unsized<TZero, T1, T2>()
+    {
+        Check<T1>();
+        Check<T2>();
+        return builtin.GoZero<TZero>();
+    }
+
+    /// <summary>The form of <see cref="Unsized{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <typeparam name="T3">The third type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static TZero Unsized<TZero, T1, T2, T3>()
+    {
+        Check<T1>();
+        Check<T2>();
+        Check<T3>();
+        return builtin.GoZero<TZero>();
+    }
+
+    /// <summary><c>new(T)</c> where no array-dims companion carries <typeparamref name="T"/>'s length; see <see cref="Unsized{T}()"/>.</summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <returns>The box <see cref="builtin.@new{T}()"/> returns.</returns>
+    public static ж<T> UnsizedNew<T>()
+    {
+        Check<T>();
+        return builtin.@new<T>();
+    }
+
+    /// <summary><c>new(S)</c> of a struct that holds type parameter <typeparamref name="T1"/> by value; see <see cref="Unsized{TZero, T1}()"/>.</summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="builtin.@new{T}()"/> returns.</returns>
+    public static ж<TZero> UnsizedNew<TZero, T1>()
+    {
+        Check<T1>();
+        return builtin.@new<TZero>();
+    }
+
+    /// <summary>The form of <see cref="UnsizedNew{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="builtin.@new{T}()"/> returns.</returns>
+    public static ж<TZero> UnsizedNew<TZero, T1, T2>()
+    {
+        Check<T1>();
+        Check<T2>();
+        return builtin.@new<TZero>();
+    }
+
+    /// <summary>The form of <see cref="UnsizedNew{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <typeparam name="T3">The third type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="builtin.@new{T}()"/> returns.</returns>
+    public static ж<TZero> UnsizedNew<TZero, T1, T2, T3>()
+    {
+        Check<T1>();
+        Check<T2>();
+        Check<T3>();
+        return builtin.@new<TZero>();
+    }
+
+    // The test folds to nothing for every type argument but array<E>, per closed T.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Check<T>()
+    {
+        if (UnsizedFacts<T>.IsArray)
+            throw builtin.panic(UnsizedFacts<T>.Message());
+    }
+
+    private static class UnsizedFacts<T>
+    {
+        // A NAMED array type converts to a generated wrapper that knows its own length, so only array<E> is short.
+        internal static readonly bool IsArray = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>);
+
+        internal static string Message() =>
+            "go2cs: the zero value of a type parameter whose type argument is an array " +
+            "has no length in C#: an array-dims companion reaches only an unexported generic function, not a method of a generic " +
+            "type or a struct holding the parameter (see Known issues)";
+    }
 }

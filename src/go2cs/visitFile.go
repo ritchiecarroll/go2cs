@@ -90,6 +90,10 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Index the file's function declarations for methodSetConstraintNeeded
 	v.collectFileFuncDecls(file)
 
+	// The comma-ok map reads whose value a miss never shows, and the warned array instantiations (arrayTypeArgZero.go)
+	v.collectUnsizedZeroExemptReads(file)
+	v.reportArrayTypeArgStructs(file)
+
 	v.commentGroups = file.Comments
 
 	if v.options.includeComments {
