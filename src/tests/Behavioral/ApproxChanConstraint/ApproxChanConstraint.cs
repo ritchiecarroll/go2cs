@@ -126,14 +126,14 @@ public static partial void CloseLater<C, E>(C c)
 
 public static bool IsNil<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
-{ return c == default; }
+{ return GoReflect.IsNilGoValue(c); }
 
 public static bool NotNil<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
-{ return c != default; }
+{ return !GoReflect.IsNilGoValue(c); }
 
 public static bool NilFirst<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
-{ return default == c; }
+{ return GoReflect.IsNilGoValue(c); }
 
 } // end main_package
