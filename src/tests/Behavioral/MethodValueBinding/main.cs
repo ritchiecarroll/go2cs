@@ -82,6 +82,18 @@ partial struct V {
     /*embed*/ public C C;
 }
 
+partial interface G {
+    nint Get();
+}
+
+partial struct SI {
+    /*embed*/ public G G;
+}
+
+partial struct WP {
+    /*embed*/ public ж<SI> SI;
+}
+
 partial struct pair {
     internal node a, b;
 }
@@ -96,6 +108,13 @@ internal static node mk() {
     trace = append(trace, (@string)"mk");
     return new node(1);
 }
+
+internal static nint hl() {
+    trace = append(trace, (@string)"h");
+    return 3;
+}
+
+internal static nint useL(nint a, Func<nint> f) { return a + f(); }
 
 internal static nint twice(Func<nint> f) { return f() + f(); }
 
@@ -171,17 +190,22 @@ internal static partial void main() {
 
     ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
     var recvʗ7 = w.C.Value;
-    
-    var wʗ1 = w;
     var wf = () => recvʗ7.Get();
     w.n = 9;
     var pv = Ꮡ(new V(new C(1)));
     var recvʗ8 = pv.Value.C;
-    
-    var pvʗ1 = pv;
     var pf = () => recvʗ8.Get();
     pv.n = 9;
     fmt.Println("promoted", wf(), pf());
+
+    var psi = Ꮡ(new SI(new C(1)));
+    var fpsi = psi.Value.G.Get;
+    var wp = new WP(Ꮡ(new SI(new C(1))));
+    var fwp = wp.SI.Value.G.Get;
+    keep(psi.Value.G.Get);
+    psi.G = new C(2);
+    wp.G = new C(2);
+    fmt.Println("promoted iface", fpsi(), fwp(), kept());
 
     trace = default;
     var recvʗ9 = mk();
@@ -255,6 +279,11 @@ internal static partial void main() {
 
     var recvʗ20 = new buf(new nint[]{1}.slice());
     fmt.Println("literal receivers", twice(() => new node(3).Val()), twice(() => recvʗ20.bump()));
+    
+    var fk = () => ((N)5).Get();
+    
+    var fl4 = () => new node(4).Val();
+    fmt.Println("literal assign", fk(), fl4());
 
     s[0].kind = 7;
     var ok = len(s) > 0 && (s[0] is var recvʗ21 && apply(() => recvʗ21.Val(), ref s[0]));
@@ -280,11 +309,12 @@ internal static partial void main() {
     fmt.Println("package", gf(), ᐸꟷ(ch));
 
     var ic = new channel<nint>(1);
-    var wʗ2 = w;
-    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2), wʗ2.C.Value, gate, ic);
+    var wʗ1 = w;
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2), wʗ1.C.Value, gate, ic);
     w.n = 3;
     gate.ᐸꟷ(true);
     fmt.Println("promoted go", ᐸꟷ(ic));
+    leftCalls();
     deferPromoted();
 
     deferPair();
@@ -351,6 +381,38 @@ internal static void deferPair() {
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
+}
+
+internal static void leftCalls() {
+    trace = default;
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    nint r = useL(evalᴛ1, () => recvʗ1.Val());
+    var evalᴛ2 = hl();
+    var recvʗ2 = mk();
+    nint a = evalᴛ2;
+    var f = () => recvʗ2.Val();
+    nint x = default;
+    Func<nint> k = default;
+    var evalᴛ3 = hl();
+    var recvʗ3 = mk();
+    (x, k) = (evalᴛ3, () => recvʗ3.Val());
+    var ch = new channel<node>(1);
+    ch.ᐸꟷ(new node(2));
+    var evalᴛ4 = hl();
+    var recvʗ4 = (ᐸꟷ(ch));
+    nint q = useL(evalᴛ4, () => recvʗ4.Val());
+    var evalᴛ5 = hl();
+    var recvʗ5 = mk();
+    var lit = new holder(f: useLf(evalᴛ5, () => recvʗ5.Val()));
+    fmt.Println("left calls", r, a, f(), x, k(), q, lit.f(), trace);
+}
+
+internal static Func<nint> useLf(nint a, Func<nint> f) {
+    return [GoFunc("useLf.func1")] () => {
+        var evalᴛ1 = f();
+        return a + evalᴛ1;
+    };
 }
 
 } // end main_package

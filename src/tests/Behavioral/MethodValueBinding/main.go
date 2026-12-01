@@ -58,6 +58,12 @@ type W struct{ *C }
 
 type V struct{ C }
 
+type G interface{ Get() int }
+
+type SI struct{ G }
+
+type WP struct{ *SI }
+
 type pair struct{ a, b node }
 
 type holder struct{ f func() int }
@@ -65,6 +71,10 @@ type holder struct{ f func() int }
 var trace []string
 
 func mk() node { trace = append(trace, "mk"); return node{1} }
+
+func hl() int { trace = append(trace, "h"); return 3 }
+
+func useL(a int, f func() int) int { return a + f() }
 
 func twice(f func() int) int { return f() + f() }
 
@@ -134,6 +144,16 @@ func main() {
 	pv.n = 9
 	fmt.Println("promoted", wf(), pf())
 
+	// A method of an embedded interface promoted through a pointer: Go saves the interface value.
+	psi := &SI{C{1}}
+	fpsi := psi.Get
+	wp := WP{&SI{C{1}}}
+	fwp := wp.Get
+	keep(psi.Get)
+	psi.G = C{2}
+	wp.G = C{2}
+	fmt.Println("promoted iface", fpsi(), fwp(), kept())
+
 	// A receiver that is a call, index, map read, assertion, receive or field chain, in every position.
 	trace = nil
 	t1 := twice(mk().Val)
@@ -195,6 +215,9 @@ func main() {
 	// A literal receiver: a struct literal of constants is the same at every call and stays inline; a slice
 	// literal shares one backing array between the calls of the saved receiver, so it is copied once.
 	fmt.Println("literal receivers", twice(node{3}.Val), twice(buf{1}.bump))
+	fk := N(5).Get
+	fl4 := node{4}.Val
+	fmt.Println("literal assign", fk(), fl4())
 
 	// Under && and in a loop condition, with a receiver that is not an identifier.
 	s[0].kind = 7
@@ -226,6 +249,7 @@ func main() {
 	w.n = 3
 	gate <- true
 	fmt.Println("promoted go", <-ic)
+	leftCalls()
 	deferPromoted()
 
 	// A value method deferred beside a pointer method on the same local, and beside a closure that sees a later write.
@@ -267,3 +291,20 @@ func deferPair() {
 	defer t.pshow()
 	t.kind = 5
 }
+
+// A call written to the left of a copied receiver still runs first.
+func leftCalls() {
+	trace = nil
+	r := useL(hl(), mk().Val)
+	a, f := hl(), mk().Val
+	var x int
+	var k func() int
+	x, k = hl(), mk().Val
+	ch := make(chan node, 1)
+	ch <- node{2}
+	q := useL(hl(), (<-ch).Val)
+	lit := holder{f: useLf(hl(), mk().Val)}
+	fmt.Println("left calls", r, a, f(), x, k(), q, lit.f(), trace)
+}
+
+func useLf(a int, f func() int) func() int { return func() int { return a + f() } }
