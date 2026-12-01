@@ -447,7 +447,7 @@ public static unsafe partial class NativeStructMarshal
             ref array<E> array = ref Unsafe.As<byte, array<E>>(ref field);
 
             // A zero-value array with no storage gets its Go length before the bytes land.
-            if (array.Length != length)
+            if (array.IsUnsized || array.Length != length)
                 array = new array<E>((int)length);
 
             image.CopyTo(MemoryMarshal.AsBytes(array.ToSpan()));

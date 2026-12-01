@@ -28,12 +28,13 @@ import (
 //   - the zero of a STRUCT that holds a type parameter by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`): the
 //     companion sizes a bare T only.
 //
-// golib's builtin.GoZero<T>() and @new<T>() panic by name for an unnamed array T and are the plain zero for every
-// other type argument (COORD ruling 2026-12-01, the hunt's g27 family), so a bare type parameter's zero keeps the line
-// it always had. A struct holding type parameters reads builtin.GoZero<S, T1, ...>() and @new<S, T1, ...>(), which
-// test each held parameter the same way. A NAMED array type argument converts to a wrapper that knows its own length
-// and is not short. A map read cannot use the indexer's own miss zero, which must not panic, so a read whose value a
-// miss shows passes builtin.GoZero as its miss factory; a read whose value is not seen builds nothing visible and is
+// golib's builtin.GoZero<T>() and @new<T>() build golib's UNSIZED zero for an unnamed array T, which panics by name
+// where it is READ and costs nothing where it is only copied, stored or overwritten, and are the plain zero for every
+// other type argument (COORD rulings 2026-12-01 033453Z and 132432Z, the hunt's g27 family), so a bare type
+// parameter's zero keeps the line it always had. A struct holding type parameters reads builtin.GoZero<S, T1, ...>()
+// and @new<S, T1, ...>(), which put the unsized zero in each field a held array parameter types. A NAMED array type argument converts to a wrapper that knows its own length
+// and is not short. A map read cannot use the indexer's own miss zero, which is golib's unchecked one, so a read whose
+// value a miss shows passes builtin.GoZero as its miss factory; a read whose value is not seen builds nothing visible and is
 // left alone: a blank value (`_, ok := m[k]`) and an ok-guarded one (`if v, ok := m[k]; ok { ... }` with v unread in
 // the else branch).
 //
@@ -283,8 +284,9 @@ func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
 
 // collectUnsizedNewStores pairs `p := new(T)` with a `*p = x` on the very next statement of the same list, where T's
 // zero a type parameter can leave short (unsizedZeroTypeArgs), x has type T and does not read p. Go reads the zero
-// nowhere in between, so the pair emits as one box built from x, `var p = Ꮡ(x);`, and the refusal @new<T>() makes for
-// an array type argument does not fire on a zero that is never seen (unique's newEntryNode: `k := new(T); *k = key`).
+// nowhere in between, so the pair emits as one box built from x, `var p = Ꮡ(x);`, and builds no zero at all (unique's
+// newEntryNode: `k := new(T); *k = key`). Since the unsized zero refuses only where it is read, the pairing no longer
+// decides whether such a site runs; it keeps the one box Go's two statements make.
 func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 	v.unsizedNewStores = map[*ast.CallExpr]ast.Expr{}
 	v.unsizedNewStoreStmts = map[ast.Stmt]bool{}

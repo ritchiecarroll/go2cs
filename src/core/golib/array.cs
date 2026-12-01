@@ -141,7 +141,7 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>
+public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArrayZero
 {
     // The debugger's view (DebuggerTypeProxy): the array's elements. Built only when a debugger expands one.
     internal sealed class DebugView(array<T> value)
@@ -160,6 +160,28 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     // m_array's own bounds.
     private readonly int m_low;
     private readonly int m_length;
+
+    // The UNSIZED zero (builtin.GoZero<T>() of a type parameter whose type argument is an array, which no array-dims
+    // companion sizes): a length-0 window over this one backing, which nothing else ever holds. Go's zero [N]E has N
+    // elements and C# spells every [N]E as one array<E>, so this value has no length to give. Building, copying,
+    // storing and overwriting it is free, as in Go, where such a zero may never be shown; every member that READS it
+    // refuses by name (RefuseIfUnsized). The test runs only where the length is already 0, so a sized array pays
+    // one compare it already made, or nothing.
+    private static readonly T[] s_unsizedBacking = new T[0];
+
+    internal static readonly array<T> Unsized = new(s_unsizedBacking, 0, 0);
+
+    // Whether this is the unsized zero above. Holds only at length 0.
+    internal bool IsUnsized => ReferenceEquals(m_array, s_unsizedBacking);
+
+    // Out of line: every caller reaches it only at length 0, so a sized array's member stays small enough to inline and
+    // pays one compare of a length it already holds.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal void RefuseIfUnsized()
+    {
+        if (ReferenceEquals(m_array, s_unsizedBacking))
+            throw builtin.UnsizedArrayZeroRead();
+    }
 
     public array()
     {
@@ -373,13 +395,31 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     // For an ALIAS window it is likewise the raw storage — the identity every address question is
     // asked about — so a consumer walking elements through it must add Low (ж<T>.CanonicalElement
     // does; everything else in the corpus holds a full-window array, where Low is 0).
-    public T[] Source => m_array;
+    public T[] Source
+    {
+        get
+        {
+            if (m_length == 0)
+                RefuseIfUnsized();
+
+            return m_array;
+        }
+    }
 
     /// <summary>
     /// Gets the offset of this array's first element inside <see cref="Source"/> — nonzero only for
     /// an <see cref="Alias"/> window over a slice's storage.
     /// </summary>
-    public nint Low => m_low;
+    public nint Low
+    {
+        get
+        {
+            if (m_length == 0)
+                RefuseIfUnsized();
+
+            return m_low;
+        }
+    }
 
     // Null-safe view of the backing store: `default(array<T>)` runs no constructor, so m_array is
     // null; treat that zero value as an EMPTY array for all reads (length, index, enumerate,
@@ -391,7 +431,30 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
 
     public Span<T> ꓸꓸꓸ => ToSpan(); // Spread operator
 
-    public nint Length => m_length;
+    public nint Length => m_length != 0 ? m_length : EmptyLength();
+
+    // Length's length-0 path, out of line so a sized array's Length stays one load and one compare.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private nint EmptyLength()
+    {
+        RefuseIfUnsized();
+        return 0;
+    }
+
+    // An index that failed its bounds check: the unsized zero refuses by name rather than reporting index out of range.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private Exception IndexFailure(long index)
+    {
+        RefuseIfUnsized();
+        return RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private Exception IndexFailure(ulong index)
+    {
+        RefuseIfUnsized();
+        return RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+    }
 
     // Returning by-ref value allows array to be a struct instead of a class and still allow read and write
     // Allows for implicit index support: https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/proposals/csharp-8.0/ranges#implicit-index-support
@@ -403,7 +466,7 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         get
         {
             if (index < 0 || index >= m_length)
-                throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+                throw IndexFailure(index);
 
             return ref Backing[m_low + index];
         }
@@ -415,7 +478,7 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         get
         {
             if (index < 0 || index >= m_length)
-                throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+                throw IndexFailure(index);
 
             return ref Backing[m_low + (int)index];
         }
@@ -431,12 +494,13 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         get
         {
             if (index >= (ulong)m_length)
-                throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+                throw IndexFailure(index);
 
             return ref Backing[m_low + (int)index];
         }
     }
 
+    // Slice2 refuses the unsized zero; its length, 0, only feeds the offsets that call checks.
     public slice<T> this[Range range] => Slice2(range.Start.GetOffset(m_length), range.End.GetOffset(m_length));
 
     // Go's 2-index a[low:high] over an array: high is checked against the array's LENGTH, then low against high,
@@ -445,10 +509,13 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     // "with capacity". The Range indexer and the sentinel-free .slice(low) / .slice(low, high) reach here.
     internal slice<T> Slice2(nint low, nint high)
     {
+        if (m_length == 0)
+            RefuseIfUnsized();
+
         if ((nuint)high > (nuint)m_length || (nuint)low > (nuint)high)
             throw RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, high, m_length);
 
-        return Slice((int)low, (int)(high - low));
+        return SliceWindow((int)low, (int)(high - low));
     }
 
     public slice<T> Slice(int start, int length)
@@ -457,8 +524,15 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         // has cap 4. Identical to the previous unbounded form for every full-window array (there
         // the array IS the backing); it is an Alias window that would otherwise report the rest of
         // the slice it aliases as spare capacity.
-        return new slice<T>(Backing, m_low + start, m_low + start + length, m_low + m_length);
+        if (m_length == 0)
+            RefuseIfUnsized();
+
+        return SliceWindow(start, length);
     }
+
+    // Slice's window, for a caller that has refused the unsized zero already.
+    private slice<T> SliceWindow(int start, int length) =>
+        new(Backing, m_low + start, m_low + start + length, m_low + m_length);
 
     public slice<T> Slice(nint start, nint length)
     {
@@ -467,6 +541,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
 
     public int IndexOf(in T item)
     {
+        if (m_length == 0)
+            RefuseIfUnsized();
+
         int index = Array.IndexOf(Backing, item, m_low, m_length);
         return index >= 0 ? index - m_low : -1;
     }
@@ -483,6 +560,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     {
         get
         {
+            if (m_length == 0)
+                RefuseIfUnsized();
+
             T[] backing = Backing;
             return m_low == 0 && m_length == backing.Length ? backing : AllocationCounter.CopyOf<T>(backing.AsSpan(m_low, m_length));
         }
@@ -500,6 +580,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
 
     public Span<T> ToSpan()
     {
+        if (m_length == 0)
+            RefuseIfUnsized();
+
         return new Span<T>(Backing, m_low, m_length);
     }
 
@@ -525,7 +608,16 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     internal static bool ElementAssignsInPlace => s_elementAssignsInPlace;
 
     // The window's start inside m_array, for Assign's overlap test (two windows over ONE backing, P5's C4).
-    internal int WindowLow => m_low;
+    internal int WindowLow
+    {
+        get
+        {
+            if (m_length == 0)
+                RefuseIfUnsized();
+
+            return m_low;
+        }
+    }
 
     // IGoValueAssign: `var d = this; d.Assign(source); return d;`. The copy shares this array's backing, so the elements
     // land there; a null-backed copy takes the clone, which the caller's write-back installs.
@@ -604,6 +696,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     /// </remarks>
     object IGoZeroShaped.GoZeroLike()
     {
+        if (m_length == 0)
+            RefuseIfUnsized();
+
         array<T> zero = new((nint)m_length);
 
         if (!builtin.ZeroIsDefault<T>())
@@ -707,6 +802,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         {
             // Backing, not m_array: `default(array<T>)` ran no constructor, so its backing is null and
             // its length is 0 — the same null-safe empty view every other read takes.
+            if (array.m_length == 0)
+                array.RefuseIfUnsized();
+
             m_backing = array.Backing;
             m_low = array.m_low;
             m_length = array.m_length;
@@ -793,6 +891,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
 
         internal RangeSnapshot(array<T> array)
         {
+            if (array.m_length == 0)
+                array.RefuseIfUnsized();
+
             m_backing = array.Backing;
             m_low = array.m_low;
             m_length = array.m_length;
@@ -1059,7 +1160,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         return Clone();
     }
 
-    Array IArray.Source => m_array;
+    Array IArray.Source => Source;
+
+    object IUnsizedArrayZero.UnsizedZero => Unsized;
 
     object? IArray.this[nint index]
     {
@@ -1135,6 +1238,12 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     #endregion
 }
 
+// The unsized zero of a closed array<E>, reached from a T known only to be some array<E> (builtin.GoZero<T>()).
+internal interface IUnsizedArrayZero
+{
+    object UnsizedZero { get; }
+}
+
 [EditorBrowsable(EditorBrowsableState.Never)] public static class ArrayExtensions
 {
     // Go's `a = b` on an EXISTING array location (a variable, a field, an element, *p) copies b's elements INTO a's own
@@ -1153,14 +1262,15 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     // copies its own length. A host ArgumentException out of Span.CopyTo is never reachable.
     public static void Assign<T>(ref this array<T> dest, in array<T> source)
     {
-        if (dest.m_array is null)
+        // The unsized zero (array<T>.Unsized) has no storage either: Go's `z = v` overwrites a zero it never shows.
+        if (dest.m_array is null || dest.IsUnsized)
         {
-            dest = source.Clone();
+            dest = source.IsUnsized ? source : source.Clone();
             return;
         }
 
         Span<T> target = dest.ToSpan();
-        ReadOnlySpan<T> from = source.ToSpan();
+        ReadOnlySpan<T> from = source.IsUnsized ? default : source.ToSpan();
 
         if (from.Length > target.Length)
             from = from[..target.Length];
@@ -1174,7 +1284,8 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         if (global::go.array<T>.ElementNeedsDeepCopy)
         {
             // A deep element that cannot take an in-place copy keeps Clone's deep copy (today's behavior for it).
-            source.Clone().ToSpan()[..from.Length].CopyTo(target);
+            if (from.Length > 0)
+                source.Clone().ToSpan()[..from.Length].CopyTo(target);
         }
         else
         {

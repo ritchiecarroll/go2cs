@@ -846,9 +846,9 @@ to build with CS1929.
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
-length in C#`, where Go runs. Or a conversion prints warning `GO2CS2019` at a generic struct used with an array type
-argument, such as `var c Cell[[2]int]` with `type Cell[T any] struct{ V T }`, and the converted program then reads
-`len(c.V)` as 0 where Go reads 2.
+length in C#, and this reads it`, where Go runs. Or a conversion prints warning `GO2CS2019` at a generic struct used
+with an array type argument, such as `var c Cell[[2]int]` with `type Cell[T any] struct{ V T }`, and the converted
+program then reads `len(c.V)` as 0 where Go reads 2.
 
 **Cause.** C# spells every Go `[N]E` as the one `array<E>`, so the length of an unnamed array is held in the array
 value and not in its type. A zero value built from the type alone has no length to build from. go2cs carries the
@@ -857,11 +857,12 @@ length into an unexported generic function (see
 and nowhere else:
 
 - In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, `new(T)`, a map miss
-  that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
-  with the message above when the type argument is an unnamed array. It is right for every other type argument. A
-  comma-ok map read whose value a miss never shows (`_, ok := m[k]`, or `if v, ok := m[k]; ok { ... }` that does not
-  read `v` in an `else`) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
-  builds no zero at all.
+  that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), has no
+  length when the type argument is an unnamed array. Building it, copying it, storing it and overwriting it run as in
+  Go, so a zero the program never shows does no harm: a stack's `var zero T` returned only when the stack is empty, or
+  named results that a map hit overwrites (`v, ok = c.m[k]; return`). The program panics with the message above where
+  it READS that zero: prints it, takes its length, indexes, ranges over, slices, copies out of or compares it.
+  Assigning it to an array that has a length zeroes that array, as in Go. It is right for every other type argument.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
@@ -873,8 +874,8 @@ These forms are not covered yet and build a length-0 array silently: a channel r
 type assertion, and a composite literal that leaves a type-parameter field out, in generic code; and the zero value of
 a generic struct that holds both its type parameter and an array field of its own.
 
-A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
-any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
+A `[0]E` type argument's zero panics too where it is read, where Go's zero value (an empty array) would be right. It
+cannot be told from any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
 `Table<@string, array<nint>>`, so a method sees the same type argument for both. Use a named type
 (`type Empty [0]int`) or a slice.
 
@@ -885,7 +886,15 @@ but the conversion still warns at that site, and a map miss has no field to set.
 A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
 
+A trimmed (Native AOT) build that keeps no field metadata for a generic struct cannot find the field that holds the
+zero, and refuses where that struct's zero is built instead (`no field of … could be found to hold it`).
+
 The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds the length-0 array silently.
+<!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: the refusal moved from where the zero is built to where it is
+     READ. golib's array<E>.Unsized is a length-0 window over a backing nothing else holds; array<E>'s members test it
+     only on their length-0 path (src/core/golib/array.cs RefuseIfUnsized), and the struct forms put it in each field
+     the parameter types (builtin.cs UnsizedFieldMarks). P3's shapes, a non-empty Stack.Pop and a Cache.Get hit, run;
+     GolibTests.GoZeroArrayRefusalTests invokes every member of array<E> on the unsized zero. -->
 <!-- 2026-12-01, P6 (claude/p6-array-type-arg-zero), COORD ruling 033453Z (refuse A and B at the zero, warn C).
      The hunt's g27 family: g27/g27a (method zero), g27b (a struct holding T), g27c/g27d (concrete instantiations),
      g27e (named array). Workarounds measured against go run with probe g27w (set field, pointer, slice, named array

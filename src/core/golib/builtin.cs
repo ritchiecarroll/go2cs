@@ -1649,25 +1649,26 @@ public static partial class builtin
     /// registers is built through that. GolibTests' GoZeroResidualTests pins both halves.
     /// </para>
     /// <para>
-    /// The bare fixed array PANICS BY NAME: when <typeparamref name="T"/> is itself an <see cref="array{T}"/> (not a
-    /// struct holding one), its Go length is not in its C# type and nothing registers a factory, so a zero built here
-    /// would have LENGTH 0 where Go's zero <c>[N]E</c> has N elements. The converter emits this call for the zero of a
-    /// type parameter that no array-dims companion sizes (a method of a generic type, or a generic function without a
-    /// companion), so the panic is that zero refusing to be silently short (src/go2cs/arrayTypeArgZero.go). The test
-    /// folds away per closed <typeparamref name="T"/>: a reference type never reaches it, and a value type reads one
-    /// static readonly bool. golib's own callers whose zero may be an array and must not refuse (a map miss, a receive
+    /// The bare fixed array is the UNSIZED zero, <c>array&lt;E&gt;.Unsized</c>: when <typeparamref name="T"/> is itself an
+    /// <see cref="array{T}"/> (not a struct holding one), its Go length is not in its C# type and nothing registers a
+    /// factory, so a zero built here has no length where Go's zero <c>[N]E</c> has N elements. The converter emits this
+    /// call for the zero of a type parameter that no array-dims companion sizes (a method of a generic type), so the
+    /// unsized zero is built, copied, stored and overwritten freely, as Go's zero is, and every member of
+    /// <see cref="array{T}"/> that READS it panics by name rather than show a length-0 array
+    /// (<see cref="UnsizedArrayZeroRead"/>; src/go2cs/arrayTypeArgZero.go). The test folds away per closed
+    /// <typeparamref name="T"/>: a reference type never reaches it, and a value type reads one static readonly bool. golib's own callers whose zero may be an array and must not refuse (a map miss, a receive
     /// from a closed channel, a failed type assertion, an address-taken local) call <see cref="GoZeroUnchecked{T}()"/>.
     /// The template overload above has no such gap, because the array it is handed carries its length.
     /// </para>
     /// </remarks>
     public static T GoZero<T>() =>
-        typeof(T).IsValueType && UnsizedZero<T>.IsArray ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+        typeof(T).IsValueType && UnsizedZero<T>.IsArray ? UnsizedZero<T>.Value : GoZeroUnchecked<T>();
 
     /// <summary>
     /// The zero value of <typeparamref name="TZero"/>, a struct that holds type parameter <typeparamref name="T1"/> by
-    /// value (<c>var c Cell[T]</c> in a generic body). Panics by name when <typeparamref name="T1"/> is an
-    /// <see cref="array{T}"/>, as <see cref="GoZero{T}()"/> does for a bare one: the struct's field would be a short
-    /// array.
+    /// value (<c>var c Cell[T]</c> in a generic body). When <typeparamref name="T1"/> is an <see cref="array{T}"/>, each
+    /// field it types holds the unsized zero <see cref="GoZero{T}()"/> builds for a bare one, which refuses where it is
+    /// read; a field declared with its own array type keeps its length.
     /// </summary>
     /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
     /// <typeparam name="T1">The type parameter it holds.</typeparam>
@@ -1675,8 +1676,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1>()
     {
-        UnsizedZero<T1>.Check();
-        return GoZeroUnchecked<TZero>();
+        return UnsizedZero<T1>.Mark(GoZeroUnchecked<TZero>());
     }
 
     /// <summary>The form of <see cref="GoZero{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
@@ -1687,9 +1687,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1, T2>()
     {
-        UnsizedZero<T1>.Check();
-        UnsizedZero<T2>.Check();
-        return GoZeroUnchecked<TZero>();
+        return UnsizedZero<T2>.Mark(UnsizedZero<T1>.Mark(GoZeroUnchecked<TZero>()));
     }
 
     /// <summary>The form of <see cref="GoZero{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
@@ -1701,15 +1699,13 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1, T2, T3>()
     {
-        UnsizedZero<T1>.Check();
-        UnsizedZero<T2>.Check();
-        UnsizedZero<T3>.Check();
-        return GoZeroUnchecked<TZero>();
+        return UnsizedZero<T3>.Mark(UnsizedZero<T2>.Mark(UnsizedZero<T1>.Mark(GoZeroUnchecked<TZero>())));
     }
 
     /// <summary>
-    /// <see cref="GoZero{T}()"/> without its refusal: <c>default(array&lt;E&gt;)</c>, length 0, for a bare array
-    /// <typeparamref name="T"/>. For golib's own callers whose zero must not panic; see <see cref="GoZero{T}()"/>.
+    /// <see cref="GoZero{T}()"/> without its unsized zero: <c>default(array&lt;E&gt;)</c>, length 0, for a bare array
+    /// <typeparamref name="T"/>. For golib's own callers whose zero must not panic when read; see
+    /// <see cref="GoZero{T}()"/>.
     /// </summary>
     /// <typeparam name="T">Type whose Go zero value is wanted.</typeparam>
     /// <returns>The Go zero value of <typeparamref name="T"/>, short for a bare array.</returns>
@@ -1718,24 +1714,133 @@ public static partial class builtin
         ZeroFacts<T>.IsConstructed ? ConstructedZero<T>() :
         default!;
 
-    // The bare-array test behind GoZero's refusal, per closed T. A NAMED array type converts to a generated wrapper
+    // The bare-array test behind GoZero's unsized zero, per closed T. A NAMED array type converts to a generated wrapper
     // that knows its own length, so only array<E> is short.
     private static class UnsizedZero<T>
     {
         internal static readonly bool IsArray = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>);
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static void Check()
+        // array<E>.Unsized, reached through the instance interface on default(T), as ConstructedZero reaches its hook.
+        internal static readonly T Value = IsArray ? (T)((IUnsizedArrayZero)(object)default(T)!).UnsizedZero : default!;
+
+        // A struct zero that holds T by value, with T's unsized zero in every field T types (nested structs and fixed
+        // arrays included), so the struct refuses where that field is read. The test folds per closed T; only an array
+        // T reaches the walk.
+        internal static TZero Mark<TZero>(TZero value)
         {
-            if (typeof(T).IsValueType && IsArray)
-                throw Refusal();
+            if (!(typeof(T).IsValueType && IsArray) || value is null)
+                return value;
+
+            object boxed = value;
+
+            // The converter passes T only for a struct that holds it by value, so a walk that finds no field T types
+            // read no field metadata (a trimmed build): the zero is refused where it is built, never left short.
+            if (UnsizedFieldMarks.Mark(boxed, typeof(T), Value!, 0) == 0)
+                throw UnmarkableArrayZero(typeof(TZero));
+
+            return (TZero)boxed;
+        }
+    }
+
+    private static PanicException UnmarkableArrayZero(Type zero) => panic(
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#, and no field " +
+        $"of {zero} could be found to hold it (a trimmed build keeps no field metadata for the struct; see Known issues)");
+
+    // The walk behind UnsizedZero<T>.Mark: reflection over the converted struct's own instance fields, as GoReflect reads
+    // them. A field of the parameter's type takes the unsized zero; a fixed array of it takes it in every element; a
+    // nested converted struct, or a fixed array of them, is walked in turn. golib's and the BCL's own types are not
+    // walked: no field of theirs is typed by a converted generic's parameter.
+    private static class UnsizedFieldMarks
+    {
+        private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        // Returns how many fields the parameter types (a fixed array of it counts once, whatever its length).
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "A converted struct's fields, read as GoReflect reads them.")]
+        internal static int Mark(object boxed, Type parameter, object unsized, int depth)
+        {
+            int found = 0;
+
+            if (depth > 64)
+                return found;
+
+            foreach (FieldInfo field in boxed.GetType().GetFields(InstanceFields))
+            {
+                Type type = field.FieldType;
+
+                if (type == parameter && TypedByParameter(field, element: false))
+                {
+                    field.SetValue(boxed, unsized);
+                    found++;
+                }
+                else if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(array<>))
+                {
+                    Type element = type.GetGenericArguments()[0];
+
+                    bool marked = element == parameter && TypedByParameter(field, element: true);
+
+                    if (marked)
+                        found++;
+
+                    if ((marked || IsWalked(element)) && field.GetValue(boxed) is IArray items)
+                    {
+                        for (nint i = 0; i < items.Length; i++)
+                        {
+                            if (marked)
+                            {
+                                items[i] = unsized;
+                            }
+                            else if (items[i] is { } item)
+                            {
+                                found += Mark(item, parameter, unsized, depth + 1);
+                                items[i] = item;
+                            }
+                        }
+                    }
+                }
+                else if (IsWalked(type) && field.GetValue(boxed) is { } nested)
+                {
+                    found += Mark(nested, parameter, unsized, depth + 1);
+                    field.SetValue(boxed, nested);
+                }
+            }
+
+            return found;
         }
 
-        internal static PanicException Refusal() => panic(
-            "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
-            "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
-            "struct holding the parameter (see Known issues)");
+        // Whether the field is declared with a type parameter of its struct (`x T`), or with a fixed array of one
+        // (`xs [3]T`), rather than with a type that only closes to the same array<E> (`y [2]int` beside `x T` when T is
+        // [2]int): the second keeps the length its own declaration gives it.
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "A converted struct's fields, read as GoReflect reads them.")]
+        private static bool TypedByParameter(FieldInfo field, bool element)
+        {
+            Type? owner = field.DeclaringType;
+
+            if (owner is null || !owner.IsGenericType)
+                return false;
+
+            Type? declared = owner.GetGenericTypeDefinition().GetField(field.Name, InstanceFields)?.FieldType;
+
+            if (element)
+                declared = declared is { IsGenericType: true } && declared.GetGenericTypeDefinition() == typeof(array<>) ? declared.GetGenericArguments()[0] : null;
+
+            return declared is { IsGenericParameter: true };
+        }
+
+        private static bool IsWalked(Type type) =>
+            type.IsValueType && !type.IsPrimitive && !type.IsEnum &&
+            type.Assembly != typeof(UnsizedFieldMarks).Assembly && type.Assembly != typeof(object).Assembly;
     }
+
+    /// <summary>
+    /// The refusal of a READ of an unsized array zero (<c>array&lt;E&gt;.Unsized</c>): the zero value of a type parameter
+    /// whose type argument is an array, built where no array-dims companion carries the length. Go's zero <c>[N]E</c>
+    /// has N elements; this one has no length to give, so a read panics by name rather than seeing a length-0 array.
+    /// </summary>
+    /// <returns>The panic to throw.</returns>
+    internal static PanicException UnsizedArrayZeroRead() => panic(
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#, and this " +
+        "reads it: an array-dims companion sizes only an unexported generic function's own zero, not one built in a " +
+        "method of a generic type or in a struct holding the parameter (see Known issues)");
 
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
@@ -3178,13 +3283,14 @@ public static partial class builtin
     /// an EMPTY backing array, which Activator ran before; <c>default</c> leaves that backing null. Both read as length
     /// 0 and compare equal to their default, and the zero a fixed-size <c>[N]E</c> needs is built by
     /// <see cref="GoArrayZero.New{T, TDims}"/>, whose companion carries the length; without one, a bare array
-    /// <typeparamref name="T"/> panics by name, as <see cref="GoZero{T}()"/> does.
+    /// <typeparamref name="T"/> boxes the unsized zero <see cref="GoZero{T}()"/> builds, which refuses where it is read.
     /// </para>
     /// </remarks>
-    public static ж<T> @new<T>()
-    {
-        T value = GoZero<T>();
+    public static ж<T> @new<T>() => NewBox(GoZero<T>());
 
+    // new(T)'s box around the zero it is handed.
+    private static ж<T> NewBox<T>(T value)
+    {
         // the same type gate as Ꮡ<T>(): a consumer type's box carries the field-view slot
         ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(value) : new StandardBox<T>(value);
 
@@ -3194,8 +3300,8 @@ public static partial class builtin
     }
 
     /// <summary>
-    /// <c>new(S)</c> of a struct that holds type parameter <typeparamref name="T1"/> by value. Panics by name when
-    /// <typeparamref name="T1"/> is an <see cref="array{T}"/>; see <see cref="GoZero{TZero, T1}()"/>.
+    /// <c>new(S)</c> of a struct that holds type parameter <typeparamref name="T1"/> by value: the box around
+    /// <see cref="GoZero{TZero, T1}()"/>.
     /// </summary>
     /// <typeparam name="TZero">The struct type.</typeparam>
     /// <typeparam name="T1">The type parameter it holds.</typeparam>
@@ -3203,8 +3309,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1>()
     {
-        UnsizedZero<T1>.Check();
-        return @new<TZero>();
+        return NewBox(GoZero<TZero, T1>());
     }
 
     /// <summary>The form of <see cref="@new{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
@@ -3215,9 +3320,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1, T2>()
     {
-        UnsizedZero<T1>.Check();
-        UnsizedZero<T2>.Check();
-        return @new<TZero>();
+        return NewBox(GoZero<TZero, T1, T2>());
     }
 
     /// <summary>The form of <see cref="@new{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
@@ -3229,10 +3332,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1, T2, T3>()
     {
-        UnsizedZero<T1>.Check();
-        UnsizedZero<T2>.Check();
-        UnsizedZero<T3>.Check();
-        return @new<TZero>();
+        return NewBox(GoZero<TZero, T1, T2, T3>());
     }
 
     // Until 2026-11-28 `new(T)` built its zero with Activator.CreateInstance<T>(), carving the slice, map and chan
