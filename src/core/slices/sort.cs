@@ -177,6 +177,8 @@ public static (nint, bool) BinarySearch<S, E>(S x, E target)
 public static (nint, bool) BinarySearchFunc<S, E, T>(S x, T target, Func<E, T, nint> cmp)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
+    target = target.ΔCopy();
+
     nint n = len(x);
     // Define cmp(x[-1], target) < 0 and cmp(x[n], target) >= 0 .
     // Invariant: cmp(x[i - 1], target) < 0, cmp(x[j], target) >= 0.

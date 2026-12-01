@@ -36,6 +36,8 @@ public static Handle<T> Make<T>(T value) => Make<T, ᴀnone>(value);
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static Handle<T> Make<T, Tᴀ>(T value)
     where Tᴀ : IGoArrayDims
 {
+    value = value.ΔCopy();
+
     // Find the map for type T.
     var typ = abi.TypeFor<T, Tᴀ>();
     if (typ.Size() == 0) {

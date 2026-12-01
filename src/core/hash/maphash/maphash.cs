@@ -293,12 +293,15 @@ internal static (hash.Cloner, error) Clone⁔(/*this*/ ref Hash h) {
 // such that Comparable(s, v1) == Comparable(s, v2) if v1 == v2.
 // If v != v, then the resulting hash is randomly distributed.
 public static uint64 Comparable<T>(Seed seed, T v) {
+    v = v.ΔCopy();
+
     abi.EscapeNonString(v);
     return comparableHash(v, seed);
 }
 
 // WriteComparable adds x to the data hashed by h.
 public static void WriteComparable<T>(ж<Hash> Ꮡh, T x) {
+    x = x.ΔCopy();
     ref var h = ref Ꮡh.DerefOrNull();
 
     abi.EscapeNonString(x);

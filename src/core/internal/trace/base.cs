@@ -117,6 +117,8 @@ internal static error insert⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id, E
 internal static EI append⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, E data)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
+    data = data.ΔCopy();
+
     if (d.sparse == nil) {
         d.sparse = new map<EI, E>();
     }

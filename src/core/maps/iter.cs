@@ -61,6 +61,7 @@ public static void Insert<Map, K, V>(Map m, iter.Seq2<K, V> seq)
     var rangeᴛ1 = new golib.RangeFuncState();
     seq([GoFunc("Insert[...]-range1")] (K k, V v) => {
         k = k.ΔCopy();
+        v = v.ΔCopy();
         rangeᴛ1.Enter();
         m[k] = v.ΔCopy();
         return rangeᴛ1.Continue();

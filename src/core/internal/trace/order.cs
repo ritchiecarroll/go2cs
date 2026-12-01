@@ -1451,6 +1451,8 @@ partial struct queue<T> {
 
 // push adds a new event to the back of the queue.
 internal static void push⁔<T>(/*this*/ ref queue<T> q, T value) {
+    value = value.ΔCopy();
+
     if (q.end - q.start == len(q.buf)) {
         q.grow();
     }

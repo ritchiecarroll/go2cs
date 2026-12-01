@@ -25,6 +25,7 @@ internal static nint maxSlice = 8;
 // add adds a key-value pair to the mapping.
 internal static void add⁔<K, V>(/*this*/ ref mapping<K, V> h, K k, V v) {
     k = k.ΔCopy();
+    v = v.ΔCopy();
 
     if (h.m == nil && len(h.s) < maxSlice) {
         h.s = append(h.s, new entry<K, V>(k.ΔCopy(), v.ΔCopy()));

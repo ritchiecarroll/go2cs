@@ -335,6 +335,8 @@ partial struct entry<T> {
 }
 
 internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, uintptr hash) {
+    key = key.ΔCopy();
+
     var k = @new<T>();
     k.ValueSlot = key.ΔCopy();
     ref var wp = ref heap<weak.Pointer<T>>(weak.Make<T>(k), out var Ꮡwp);
@@ -349,6 +351,7 @@ internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, ui
 //
 // Returns the key's canonical pointer and the weak pointer for that canonical pointer.
 internal static (ж<T>, weak.Pointer<T>) lookup⁔<T>(/*this*/ ж<entry<T>> Ꮡe, T key) {
+    key = key.ΔCopy();
     ref var e = ref Ꮡe.DerefOrNull();
 
     while (Ꮡe != nil) {

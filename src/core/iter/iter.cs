@@ -284,6 +284,7 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
                 return;
             }
             var yield = [GoFunc("Pull[...].func1.1")] (V v1) => {
+                v1 = v1.ΔCopy();
                 if (Ꮡpull.Value.done) {
                     return false;
                 }
@@ -414,6 +415,8 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
                 return;
             }
             var yield = [GoFunc("Pull2[...].func1.1")] (K k1, V v1) => {
+                k1 = k1.ΔCopy();
+                v1 = v1.ΔCopy();
                 if (Ꮡpull.Value.done) {
                     return false;
                 }

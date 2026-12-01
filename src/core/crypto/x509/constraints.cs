@@ -485,6 +485,7 @@ partial struct constraints<T, V> {
 internal static error checkConstraints<T, V, P>(constraints<T, V> c, V s, P p)
     where P : /* string | net.IP | parsedURI | rfc2821Mailbox */ new()
 {
+    s = s.ΔCopy();
     p = p.ΔCopy();
 
     if (c.permitted != nil) {
