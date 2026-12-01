@@ -206,11 +206,118 @@ internal static partial void goOperands() {
     fmt.Println(ᐸꟷ(c));
 }
 
+partial struct fns {
+    internal Actionꓸꓸꓸ<@string, @string> f;
+    internal Actionꓸꓸꓸ<channel<@string>, @string> w;
+}
+
+internal static Actionꓸꓸꓸ<@string, @string> shown(@string prefix) {
+    return [GoFunc("shown.func1")] (@string _, params ꓸꓸꓸstring ssʗp) => {
+        var ss = ssʗp.slice();
+        var evalᴛ1 = len(ss);
+        var evalᴛ2 = strings.Join(ss, ",");
+        fmt.Println(prefix, evalᴛ1, evalᴛ2);
+    };
+}
+
+internal static Actionꓸꓸꓸ<@string, @string> pkgf = shown("package var before");
+
+internal static ж<fns> geth(@string label) {
+    fmt.Println("callee holder evaluated:", label);
+    return Ꮡ(new fns(f: shown("holder call")));
+}
+
+internal static Actionꓸꓸꓸ<@string> getv(@string label) {
+    fmt.Println("callee call evaluated:", label);
+    return [GoFunc("getv.func1")] (params ꓸꓸꓸstring ssʗp) => {
+        var ss = ssʗp.sslice();
+        fmt.Println("zero-argument callee call:", label, len(ss));
+    };
+}
+
+internal static void deferredCallees() {
+    GoFrame ᒐ = default;
+    try {
+        var ss = slice<@string>(["p", "q"]);
+        var h = Ꮡ(new fns(f: shown("field before")));
+        var hʗ1 = h;
+        defer((ᴛ1, ᴛ2) => hʗ1.f(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        h.f = shown("field after");
+        var hʗ2 = h;
+        defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => hʗ2.f(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (@string)"x", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+        h.f = shown("field last");
+        var fs = slice<Actionꓸꓸꓸ<@string, @string>>([shown("element before")]);
+        var fsʗ1 = fs;
+        defer((ᴛ1, ᴛ2) => fsʗ1[0](ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        fs[0] = shown("element after");
+        var fm = new map<@string, Actionꓸꓸꓸ<@string, @string>>{["k"] = shown("map before")};
+        var fmʗ1 = fm;
+        defer((ᴛ1, ᴛ2) => fmʗ1["k"](ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        fm["k"] = shown("map after");
+        ref var f = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("deref before"), out var Ꮡf);
+        var pf = Ꮡf;
+        var pfʗ1 = pf;
+        defer((ᴛ1, ᴛ2) => pfʗ1.ValueSlot(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        pf.ValueSlot = shown("deref after");
+        defer((ᴛ1, ᴛ2) => pkgf(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        pkgf = shown("package var after");
+        defer((ᴛ1, ᴛ2) => geth("defer").f(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer(() => getv("defer")(), ref ᒐ);
+        fmt.Println("deferred callees body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goCallees() {
+    var c = new channel<@string>(0);
+    var ss = slice<@string>(["p", "q"]);
+    var h = Ꮡ(new fns(w: [GoFunc("goCallees.func1")] (channel<@string> cΔ1, params ꓸꓸꓸstring ssΔ1ʗp) => {
+        var ssΔ1 = ssΔ1ʗp.sslice();
+        cΔ1.ᐸꟷ(fmt.Sprint("go field before ", len(ssΔ1)));
+    }));
+    var hʗ1 = h;
+    goǃ((ᴛ1, ᴛ2) => hʗ1.w(ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    h.w = [GoFunc("goCallees.func2")] (channel<@string> cΔ2, params ꓸꓸꓸstring ssΔ2ʗp) => {
+        var ssΔ2 = ssΔ2ʗp.sslice();
+        cΔ2.ᐸꟷ("go field after");
+    };
+    fmt.Println(ᐸꟷ(c));
+
+    var ws = new Actionꓸꓸꓸ<channel<@string>, @string>[]{[GoFunc("goCallees.func3")] (channel<@string> cΔ3, params ꓸꓸꓸstring ssΔ3ʗp) => {
+        var ssΔ3 = ssΔ3ʗp.sslice();
+        cΔ3.ᐸꟷ("go element before");
+    }}.slice();
+    var wsʗ1 = ws;
+    goǃ((ᴛ1, ᴛ2) => wsʗ1[0](ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    ws[0] = [GoFunc("goCallees.func4")] (channel<@string> cΔ4, params ꓸꓸꓸstring ssΔ4ʗp) => {
+        var ssΔ4 = ssΔ4ʗp.sslice();
+        cΔ4.ᐸꟷ("go element after");
+    };
+    fmt.Println(ᐸꟷ(c));
+
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ(() => func([GoFunc("goCallees.func5")] Actionꓸꓸꓸ<@string> (@string label) => {
+        fmt.Println("callee call evaluated:", label);
+        var doneʗ2 = doneʗ1;
+        return [GoFunc("goCallees.func5.1")] (params ꓸꓸꓸstring ssΔ5ʗp) => {
+            var ssΔ5 = ssΔ5ʗp.sslice();
+            fmt.Println("go zero-argument callee call:", len(ssΔ5));
+            doneʗ2.ᐸꟷ(true);
+        };
+    })("go")());
+    fmt.Println("after go zero-argument callee call");
+    ᐸꟷ(done);
+}
+
 internal static void main() {
     goroutines();
     deferred();
     deferredOperands();
     goOperands();
+    deferredCallees();
+    goCallees();
 }
 
 } // end main_package

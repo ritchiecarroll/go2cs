@@ -170,9 +170,82 @@ func goOperands() {
 	fmt.Println(<-c)
 }
 
+// A callee that is a func value other than a local variable is evaluated at the statement as well: a field through a
+// pointer, an element, a map value, a dereference, a package-level variable, a field of a call result, and a call with
+// no arguments.
+
+type fns struct {
+	f func(string, ...string)
+	w func(chan string, ...string)
+}
+
+func shown(prefix string) func(string, ...string) {
+	return func(_ string, ss ...string) { fmt.Println(prefix, len(ss), strings.Join(ss, ",")) }
+}
+
+var pkgf = shown("package var before")
+
+func geth(label string) *fns {
+	fmt.Println("callee holder evaluated:", label)
+	return &fns{f: shown("holder call")}
+}
+
+func getv(label string) func(...string) {
+	fmt.Println("callee call evaluated:", label)
+	return func(ss ...string) { fmt.Println("zero-argument callee call:", label, len(ss)) }
+}
+
+func deferredCallees() {
+	ss := []string{"p", "q"}
+	h := &fns{f: shown("field before")}
+	defer h.f("x", ss...)
+	h.f = shown("field after")
+	defer h.f("x", "a", "b", "c")
+	h.f = shown("field last")
+	fs := []func(string, ...string){shown("element before")}
+	defer fs[0]("x", ss...)
+	fs[0] = shown("element after")
+	fm := map[string]func(string, ...string){"k": shown("map before")}
+	defer fm["k"]("x", ss...)
+	fm["k"] = shown("map after")
+	f := shown("deref before")
+	pf := &f
+	defer (*pf)("x", ss...)
+	*pf = shown("deref after")
+	defer pkgf("x", ss...)
+	pkgf = shown("package var after")
+	defer geth("defer").f("x", ss...)
+	defer getv("defer")()
+	fmt.Println("deferred callees body done")
+}
+
+func goCallees() {
+	c := make(chan string)
+	ss := []string{"p", "q"}
+	h := &fns{w: func(c chan string, ss ...string) { c <- fmt.Sprint("go field before ", len(ss)) }}
+	go h.w(c, ss...)
+	h.w = func(c chan string, ss ...string) { c <- "go field after" }
+	fmt.Println(<-c)
+
+	ws := []func(chan string, ...string){func(c chan string, ss ...string) { c <- "go element before" }}
+	go ws[0](c, ss...)
+	ws[0] = func(c chan string, ss ...string) { c <- "go element after" }
+	fmt.Println(<-c)
+
+	done := make(chan bool)
+	go func(label string) func(...string) {
+		fmt.Println("callee call evaluated:", label)
+		return func(ss ...string) { fmt.Println("go zero-argument callee call:", len(ss)); done <- true }
+	}("go")()
+	fmt.Println("after go zero-argument callee call")
+	<-done
+}
+
 func main() {
 	goroutines()
 	deferred()
 	deferredOperands()
 	goOperands()
+	deferredCallees()
+	goCallees()
 }
