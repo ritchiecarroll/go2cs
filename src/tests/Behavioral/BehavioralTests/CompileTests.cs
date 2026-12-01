@@ -3220,6 +3220,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUntypedIntInterfaceBox() => CheckTarget("UntypedIntInterfaceBox");
 
     [TestMethod]
+    public void CheckUntypedIntUnsignedArithmetic() => CheckTarget("UntypedIntUnsignedArithmetic");
+
+    [TestMethod]
     public void CheckUntypedIntWideShift() => CheckTarget("UntypedIntWideShift");
 
     [TestMethod]

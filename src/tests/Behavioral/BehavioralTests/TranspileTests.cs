@@ -3220,6 +3220,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUntypedIntInterfaceBox() => CheckTarget("UntypedIntInterfaceBox");
 
     [TestMethod]
+    public void CheckUntypedIntUnsignedArithmetic() => CheckTarget("UntypedIntUnsignedArithmetic");
+
+    [TestMethod]
     public void CheckUntypedIntWideShift() => CheckTarget("UntypedIntWideShift");
 
     [TestMethod]

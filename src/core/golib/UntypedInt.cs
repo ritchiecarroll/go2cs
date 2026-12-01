@@ -142,21 +142,44 @@ namespace go;
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool operator >=(UntypedInt left, UntypedInt right) => Compare(left, right) >= 0;
 
-    public static UntypedInt operator +(UntypedInt left, UntypedInt right) => left.m_value + right.m_value;
+    // Arithmetic is over the same MATHEMATICAL integer Compare reads, never over the signed payload: with
+    // m = 0xc6a4a7935bd1e995 the payload operators made `m >> 62` -1 where Go has 3, `m % 1000` -123 where Go has 493,
+    // and `m - 1 > 0` false, and a sum, product or left shift past MaxInt64 wrapped negative. Each operator computes in
+    // Int128, which holds every operand (at most 65 bits) and every sum, difference, quotient, remainder and shift of
+    // them; a product past 127 bits wraps and keeps its low 64 bits. FromValue stores the result signed where it fits
+    // int64 and unsigned where it fits only uint64.
+    private Int128 Value => m_unsigned ? (Int128)CastTo<uint64>(m_value) : (Int128)m_value;
 
-    public static UntypedInt operator -(UntypedInt left, UntypedInt right) => left.m_value - right.m_value;
+    // A result past both 64-bit ranges has no exact home here; it keeps its low 64 bits, as every operator did before.
+    private static UntypedInt FromValue(Int128 value)
+    {
+        if (value >= int64.MinValue && value <= int64.MaxValue)
+            return new UntypedInt(unchecked((int64)value));
 
-    public static UntypedInt operator -(UntypedInt value) => -(int64)value.m_value;
+        if (value >= 0 && value <= uint64.MaxValue)
+            return new UntypedInt(unchecked((uint64)value));
 
-    public static UntypedInt operator *(UntypedInt left, UntypedInt right) => left.m_value * right.m_value;
+        return new UntypedInt(unchecked((int64)value));
+    }
 
-    public static UntypedInt operator /(UntypedInt left, UntypedInt right) => left.m_value / right.m_value;
+    public static UntypedInt operator +(UntypedInt left, UntypedInt right) => FromValue(left.Value + right.Value);
 
-    public static UntypedInt operator %(UntypedInt left, UntypedInt right) => left.m_value % right.m_value;
+    public static UntypedInt operator -(UntypedInt left, UntypedInt right) => FromValue(left.Value - right.Value);
 
-    public static UntypedInt operator <<(UntypedInt left, int right) => left.m_value << right;
+    public static UntypedInt operator -(UntypedInt value) => FromValue(-value.Value);
 
-    public static UntypedInt operator >>(UntypedInt left, int right) => left.m_value >> right;
+    public static UntypedInt operator *(UntypedInt left, UntypedInt right) => FromValue(left.Value * right.Value);
+
+    public static UntypedInt operator /(UntypedInt left, UntypedInt right) => FromValue(left.Value / right.Value);
+
+    public static UntypedInt operator %(UntypedInt left, UntypedInt right) => FromValue(left.Value % right.Value);
+
+    // A count of 64 or more leaves no bit of a 64-bit home (Int128 would mask the count to 7 bits).
+    public static UntypedInt operator <<(UntypedInt left, int right) => right >= 64 ? new UntypedInt(0L) : FromValue(left.Value << right);
+
+    // Int128 shifts arithmetically, which on the mathematical value is Go's shift of a constant; any count of 127 or more
+    // leaves only the sign.
+    public static UntypedInt operator >>(UntypedInt left, int right) => FromValue(left.Value >> (right > 127 ? 127 : right));
 
     public override string ToString() => m_unsigned ? CastTo<uint64>(m_value).ToString() : m_value.ToString();
 

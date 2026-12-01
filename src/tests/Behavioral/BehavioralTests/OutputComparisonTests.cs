@@ -3152,6 +3152,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUntypedIntInterfaceBox() => CheckTarget("UntypedIntInterfaceBox");
 
     [TestMethod]
+    public void CheckUntypedIntUnsignedArithmetic() => CheckTarget("UntypedIntUnsignedArithmetic");
+
+    [TestMethod]
     public void CheckUntypedIntWideShift() => CheckTarget("UntypedIntWideShift");
 
     [TestMethod]

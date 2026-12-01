@@ -1,0 +1,33 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+internal static UntypedInt m => 0xc6a4a7935bd1e995;
+
+internal static UntypedInt half => /* 1 << 62 */ 4611686018427387904;
+
+internal static T mulShift<T>(T x)
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return x * builtin.ConvertToType<T>(m >> 62); }
+
+internal static T addMod<T>(T x)
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return x + builtin.ConvertToType<T>(m % 1000); }
+
+internal static T addDiv<T>(T x)
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return x + builtin.ConvertToType<T>(m / (4611686018427387904L)); }
+
+internal static void main() {
+    fmt.Println(mulShift<int64>(1), addMod<int64>(0), addDiv<int64>(0));
+    fmt.Println(mulShift<float64>(2D), addMod<float64>(0.5D), addDiv<float64>(1D));
+    fmt.Println(m >> 60 == 12, m % 2 == 1, m - 1 > 0);
+    fmt.Println(half + half > half, half * 2 > half, half << 1 > half, -(half + half) < 0);
+    uint64 u = /* m >> 33 */ 1666339785UL;
+    uint64 h = half + half;
+    fmt.Println(u, h);
+}
+
+} // end main_package

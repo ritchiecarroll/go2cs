@@ -1,0 +1,87 @@
+// UntypedIntUnsignedArithmeticTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using go;
+
+namespace GolibTests;
+
+// A Go untyped integer constant is an exact mathematical integer. golib's UntypedInt holds one above MaxInt64 as its
+// uint64 bit pattern with an unsigned flag, and its comparisons already read that value; its arithmetic operators read
+// the signed int64 payload instead, so `m >> 62` with m = 0xc6a4a7935bd1e995 was -1 where Go has 3, `m % 1000` -123
+// where Go has 493, `m - 1 > 0` false, and a sum or product past MaxInt64 wrapped negative. Each operator must compute
+// the mathematical value and keep it: signed where it fits int64, unsigned where it fits only uint64. Values are
+// compared as text, which reads the representation the way Go prints the constant.
+[TestClass]
+public class UntypedIntUnsignedArithmeticTests
+{
+    private static readonly UntypedInt M = 0xc6a4a7935bd1e995UL; // 14313749767032793493
+
+    private static readonly UntypedInt Two63 = 9223372036854775808UL;
+
+    private static string Text(UntypedInt value) => value.ToString();
+
+    [TestMethod]
+    public void RightShiftOfAnUnsignedConstantIsLogical()
+    {
+        Assert.AreEqual("3", Text(M >> 62));
+        Assert.AreEqual("12", Text(M >> 60));
+        Assert.AreEqual("1", Text(Two63 >> 63));
+        Assert.IsTrue(M >> 60 == 12);
+    }
+
+    [TestMethod]
+    public void DivisionAndRemainderOfAnUnsignedConstantAreUnsigned()
+    {
+        Assert.AreEqual("3", Text(M / (UntypedInt)4611686018427387904L));
+        Assert.AreEqual("493", Text(M % 1000));
+        Assert.AreEqual("1", Text(M % 2));
+        Assert.AreEqual("4771249922344264497", Text(M / 3));
+        Assert.IsTrue(M % 2 == 1);
+    }
+
+    [TestMethod]
+    public void SubtractionKeepsAValuePastMaxInt64()
+    {
+        Assert.AreEqual("14313749767032793492", Text(M - 1));
+        Assert.IsTrue(M - 1 > 0);
+        Assert.AreEqual("9223372036854775807", Text(Two63 - 1));
+    }
+
+    [TestMethod]
+    public void NegationOf2To63IsMinInt64AndBack()
+    {
+        Assert.AreEqual("-9223372036854775808", Text(-Two63));
+        Assert.AreEqual("9223372036854775808", Text(-(-Two63)));
+    }
+
+    [TestMethod]
+    public void SumAndProductPastMaxInt64AreUnsigned()
+    {
+        Assert.AreEqual("9223372036854775808", Text((UntypedInt)9223372036854775807L + 1));
+        Assert.AreEqual("9223372037000250000", Text((UntypedInt)3037000500L * 3037000500L));
+        Assert.AreEqual("14313749767032793494", Text(M + 1));
+    }
+
+    [TestMethod]
+    public void LeftShiftPastMaxInt64IsUnsigned()
+    {
+        Assert.AreEqual("9223372036854775808", Text((UntypedInt)1 << 63));
+        Assert.AreEqual("18446744073709551614", Text((UntypedInt)9223372036854775807L << 1));
+    }
+
+    // Controls: signed arithmetic inside int64 reads as it did.
+    [TestMethod]
+    public void SignedArithmeticIsUnchanged()
+    {
+        Assert.AreEqual("-3", Text((UntypedInt)(-7) / 2));
+        Assert.AreEqual("-1", Text((UntypedInt)(-7) % 2));
+        Assert.AreEqual("-4", Text((UntypedInt)(-8) >> 1));
+        Assert.AreEqual("-15", Text((UntypedInt)(-5) * 3));
+        Assert.AreEqual("40", Text((UntypedInt)5 << 3));
+        Assert.AreEqual("-9223372036854775808", Text((UntypedInt)(-9223372036854775807L) - 1));
+    }
+}

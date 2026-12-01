@@ -1,0 +1,29 @@
+// Regression test: a named untyped integer constant above MaxInt64 is an exact integer in Go. golib's UntypedInt holds
+// it as its uint64 bit pattern with an unsigned flag, and its comparisons read that value, but its arithmetic read the
+// signed payload: where the converter leaves such an expression to run (a type-parameter operand whose value fits
+// int32, a constant comparison), `m >> 62` was -1 where Go has 3, `m % 1000` -123 where Go has 493, and `m-1 > 0`
+// false. A sum, product or left shift past MaxInt64 wrapped negative the same way.
+package main
+
+import "fmt"
+
+const m = 0xc6a4a7935bd1e995
+
+const half = 1 << 62
+
+func mulShift[T ~int64 | ~float64](x T) T { return x * (m >> 62) }
+
+func addMod[T ~int64 | ~float64](x T) T { return x + m%1000 }
+
+func addDiv[T ~int64 | ~float64](x T) T { return x + m/(1<<62) }
+
+func main() {
+	fmt.Println(mulShift[int64](1), addMod[int64](0), addDiv[int64](0))
+	fmt.Println(mulShift[float64](2), addMod[float64](0.5), addDiv[float64](1))
+	fmt.Println(m>>60 == 12, m%2 == 1, m-1 > 0)
+	fmt.Println(half+half > half, half*2 > half, half<<1 > half, -(half+half) < 0)
+	// near misses: the same constants folded where they are typed
+	var u uint64 = m >> 33
+	var h uint64 = half + half
+	fmt.Println(u, h)
+}
