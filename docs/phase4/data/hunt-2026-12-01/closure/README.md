@@ -29,16 +29,18 @@ until the rest built: 16,869 cells ran in both, 650 did not compile. The prelude
 `results/differing-cells.tsv` lists the 2,182 cells whose output differs (Go's line, then the C#'s);
 `results/compile-failing-cells.tsv` the 650 that did not compile, with the first error.
 
+Routed by COORD on 2026-12-01: R1 and C1 to P4; R3, R9 and C4 to P1; R7 to H; R8 to P2. F1, C2 and F2 were G's.
+
 ## Arms (dedupe against train 22)
 
 - **union**: master + `claude/p1-method-value-binding` (with operand-receiver-copy and found1) +
   `claude/p4-clause-method-write` (with loopvar-version) + `claude/p4-variadic-spread-shares`; one conflict in
   `convIdent.go`, resolved by keeping both guards. P2's branch conflicts with P1's in the method-value receiver hoist,
-  so it is its own arm.
-- **P2**: `claude/p2-array-copy-sites` alone.
+  so it is its own arm. Run on all 11 kinds.
+- **P2**: `claude/p2-array-copy-sites` alone (`local` and `for`).
 - **M:N**: `-direct` programs (main calls each cell, so main is twinned), built with `GoTwinsFor` and the tree's
   `Directory.Build.targets` imported, run with `GO2CS_MN=1`: `mainꞏtwin` present and a `READING go-scheduler` line
-  (`local` and `typeswitch`). The differing cells are exactly the plain run's.
+  (all 11 kinds). The differing cells are exactly the plain run's in every kind.
 
 ## Roots
 
@@ -57,11 +59,11 @@ same programs on the arm; no arm cell differed where master's did not.
 | R7 | type-switch clause variable (slice, map, pointer, interface, func, chan, type parameter) captured, then `&v` or a pointer-method value: writes land in a copy | 222 | open (master and union) |
 | R8 | `for` clause variable holding an array: the per-iteration copy shares the array with the next iteration's | 81 | open (master, union and P2) |
 | R9 | value-method value on a func-typed parameter, receiver or named result reads late | 6 | open (master and union) |
-| C2 | `&v` of a pointer parameter or receiver that a closure captures: CS0029 | 50 | open (master and union) |
+| C2 | `&v` of a pointer parameter or receiver that a closure captures: CS0029 | 50 | cured on `claude/g-closure-ptr-param` (2fcf3bb2b3, 3a5caeee1b): wider than the grid, CS0029 or CS1503 with or without a closure; all 50 cells match Go |
 | C3 | `&v` or a pointer-method value on a `range`/`for` variable inside a captor: CS0103 / CS1662 | 298 | cured on the union (P4) |
 | C4 | `defer v.arr[0].Add(…)` on a parameter, receiver or named result: CS0103 | 5 | open (master and union) |
-| F1 | the converter crashes (`fatal error: concurrent map writes`): per-file escape-analysis goroutines write the package-wide `packageCaptureModeBoxIdents` unlocked (`escapeAnalysisOperations.go`, the `isInherentlyHeapAllocatedType` arm) | 1 of 10 conversions of a 12-file program | open |
-| F2 | a pointer method on a named func type: CS8337 | the prelude | open; the grid has no pointer method on its func type |
+| F1 | the converter crashes (`fatal error: concurrent map writes`): per-file escape-analysis goroutines write the package-wide `packageCaptureModeBoxIdents` unlocked (`escapeAnalysisOperations.go`, the `isInherentlyHeapAllocatedType` arm) | 1 of 10 conversions of a 12-file program | cured on `claude/g-converter-map-race` (df5245d8ea, train 22) |
+| F2 | a pointer method on a named func type: CS8337 | the prelude | cured on `claude/g-closure-ptr-param` (c7be84d4e1); the grid has no pointer method on its func type |
 
 `witness/` holds one standalone program per open root, each printing Go's answer. Run one with `go run <file>`; to
 compare, copy it alone into an empty module, convert that folder with go2cs, build and run the converted project.
