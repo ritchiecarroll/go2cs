@@ -184,6 +184,84 @@ func readOnly() {
 	fmt.Println("read only:", fs[0](), fs[1]())
 }
 
+// The loops below sit inside a func literal. The literal declares the loop variable, so it does not capture it: the
+// closures inside the loop body do, exactly as in a function body.
+func inLiteral() {
+	var fs []func() int
+	func() {
+		for _, t := range []T{{1}, {2}} {
+			fs = append(fs, func() int { return t.n })
+			t.n += 10
+		}
+	}()
+	fmt.Println("in a literal:", fs[0](), fs[1]())
+}
+
+func inGoroutine() {
+	var fs []func() int
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for _, t := range []T{{1}, {2}} {
+			fs = append(fs, func() int { return t.n })
+			t.n += 10
+		}
+	}()
+	wg.Wait()
+	fmt.Println("in a goroutine:", fs[0](), fs[1]())
+}
+
+func inLiteralClosureWrites() {
+	var fs []func() int
+	func() {
+		for _, t := range []T{{1}, {2}} {
+			add := func() { t.n += 10 }
+			add()
+			fs = append(fs, func() int { return t.n })
+		}
+	}()
+	fmt.Println("in a literal, another closure writes:", fs[0](), fs[1]())
+}
+
+func inLiteralDeferred() {
+	func() {
+		for _, t := range []T{{1}, {2}} {
+			defer func() { fmt.Print(t.n, " ") }()
+			t.n += 10
+		}
+		fmt.Print("in a literal, deferred closures: ")
+	}()
+	fmt.Println()
+}
+
+// Controls in a literal: two three-clause loops over a struct (one with two clause variables, one whose condition and
+// post read the variable), a write before the capture, and a variable that is not a loop variable, written after the
+// capture.
+func inLiteralControls() {
+	var fs []func() int
+	var gs []func() int
+	var h func() int
+	func() {
+		for i, t := 0, (T{1}); i < 2; i++ {
+			fs = append(fs, func() int { return t.n })
+			t.n += 10
+		}
+		for t := (T{0}); t.n < 30; t.n++ {
+			fs = append(fs, func() int { return t.n })
+			t.n += 10
+		}
+		for _, t := range []T{{1}, {2}} {
+			t.n += 10
+			gs = append(gs, func() int { return t.n })
+		}
+		x := T{1}
+		h = func() int { return x.n }
+		x.n = 5
+	}()
+	fmt.Println("in a literal, controls:", fs[0](), fs[1](), fs[2](), fs[3](), fs[4](), gs[0](), gs[1](), h())
+}
+
 func main() {
 	structWrite()
 	sliceAppend()
@@ -203,4 +281,9 @@ func main() {
 	clauseSlice()
 	writeBefore()
 	readOnly()
+	inLiteral()
+	inGoroutine()
+	inLiteralClosureWrites()
+	inLiteralDeferred()
+	inLiteralControls()
 }
