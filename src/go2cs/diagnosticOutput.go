@@ -206,7 +206,8 @@ const (
 
 	// diagnosticArrayTypeArgStructZero: a WARNING. An instantiation of a generic struct that holds a type parameter by
 	// value, with an unnamed array type argument there: its zero value holds a length-0 array, since C# keeps an array's
-	// length in the value and not in its type (arrayTypeArgZero.go). GO2CS2018 is C1's complex-constant refusal.
+	// length in the value and not in its type (arrayTypeArgZero.go). The number before it is held for C1's
+	// complex-constant refusal.
 	diagnosticArrayTypeArgStructZero = "GO2CS2019"
 )
 
