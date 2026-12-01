@@ -41,10 +41,14 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<C, G>(Pointer = true)]
 [assembly: GoImplement<C, G>]
+[assembly: GoImplement<CI, G>(Pointer = true)]
+[assembly: GoImplement<CI, G>]
 [assembly: GoImplement<SI, G>(Promoted = true)]
 [assembly: GoImplement<SI, G>]
 [assembly: GoImplement<V, G>]
+[assembly: GoImplement<VN, I>]
 [assembly: GoImplement<W, G>]
+[assembly: GoImplement<WI, G>]
 [assembly: GoImplement<WP, G>(Promoted = true)]
 [assembly: GoImplement<node, I>]
 // </InterfaceImplementations>
@@ -60,10 +64,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 181, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 307, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 314, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 346, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 185, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 312, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 319, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 353, 9, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -73,7 +77,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAIyiAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiSkpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCloKCpqKCkqKkooKCgpKQkpKCgoKCgqKkooKCoqSigpKCoqaCgqKygoKigoKioqaAgMaCgqKCooKmgMSUoqKi", "274-274:1;276-276:2;312-312:1", "94=main.node.Val;105=main.N.Get;109=main.N.Get;114=main.N.Get;119=main.B.Get;119=main.F.Get;119=main.S.Get;141=main.C.Get;144=main.C.Get;160=main.node.Val;163=main.node.Val;167=main.node.Val;171=main.node.Val;175=main.node.Val;182=main.node.Val;184=main.node.Val;188=main.node.Val;196=main.node.Val;197=main.node.Val;199=main.node.Val;206=main.N.Get;214=main.N.Get;218=main.buf.bump;218=main.node.Val;219=main.N.Get;220=main.node.Val;225=main.node.Val;228=main.node.Val;241=main.N.Get;300=main.node.Val;301=main.node.Val;304=main.node.Val;307=main.node.Val;308=main.node.Val;317=main.node.Val;319=main.node.Plus;324=main.node.Val;329=main.node.Val", "", "181:29,307:25,314:25,332:27,346:29,352:31,368:21,380:21", "348:50,349:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKWgoKmooKSoqSigoKCkpCSkoKCgoKCoqSigoKipKKCkoKipoKCorKCgqKCgqKipoCAxoKCooKigqaAxJSioqKkgICigICogoKikoKSkJKCsuqSgID6lICAooCApoKCoqKCoqKCog==", "278-278:1;280-280:2;316-316:1;348-348:1", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;304=main.node.Val;305=main.node.Val;308=main.node.Val;311=main.node.Val;312=main.node.Val;321=main.node.Val;323=main.node.Plus;328=main.node.Val;333=main.node.Val;344=main.node.Val;345=main.node.Val;347=main.node.Val;348=main.node.Val;370=main.CI.Get;371=main.CI.Get;373=main.CI.Get;374=main.node.Val;376=main.node.Val", "", "185:29,312:25,319:25,339:27,353:29,359:31,375:21,387:21", "355:50,356:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -99,12 +103,15 @@ public static partial class main_package
     public partial interface I {}
     public partial struct B {}
     public partial struct C {}
+    public partial struct CI {}
     public partial struct F {}
     public partial struct N {}
     public partial struct S {}
     public partial struct SI {}
     public partial struct V {}
+    public partial struct VN {}
     public partial struct W {}
+    public partial struct WI {}
     public partial struct WP {}
     // </TypeAccessibility>
 

@@ -103,6 +103,10 @@ partial struct holder {
     internal Func<nint> f;
 }
 
+partial struct VN {
+    /*embed*/ internal node node;
+}
+
 internal static slice<@string> trace;
 
 internal static node mk() {
@@ -278,8 +282,9 @@ internal static partial void main() {
     pn.kind = 8;
     fmt.Println("near miss", fv(), fi(), fp(), callN(() => ((N)4).Get()));
 
+    var evalᴛ1 = twice(() => new node(3).Val());
     var recvʗ20 = new buf(new nint[]{1}.slice());
-    fmt.Println("literal receivers", twice(() => new node(3).Val()), twice(() => recvʗ20.bump()));
+    fmt.Println("literal receivers", evalᴛ1, twice(() => recvʗ20.bump()));
     
     var fk = () => ((N)5).Get();
     
@@ -317,6 +322,8 @@ internal static partial void main() {
     fmt.Println("promoted go", ᐸꟷ(ic));
     leftCalls();
     leftCalls2();
+    valuePromoted();
+    copiedLeft();
     deferPromoted();
 
     deferPair();
@@ -448,6 +455,88 @@ internal static void leftDefer() {
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
+}
+
+internal static VN mkvn() {
+    trace = append(trace, (@string)"mkvn");
+    return new VN(new node(3));
+}
+
+internal static ж<node> mkpn() {
+    trace = append(trace, (@string)"mkpn");
+    return Ꮡ(new node(2));
+}
+
+internal static void valuePromoted() {
+    trace = default;
+    var evalᴛ1 = hl();
+    var recvʗ1 = mkvn();
+    nint b = useL(evalᴛ1, () => recvʗ1.Val());
+    var recvʗ2 = mkvn();
+    nint t = twice(() => recvʗ2.Val());
+    var vs = slice<VN>([new(new node(5))]);
+    var recvʗ3 = vs[0];
+    var g = () => recvʗ3.Val();
+    var recvʗ4 = vs[0];
+    var keep = func([GoFunc("valuePromoted.func1")] Func<nint> (Func<nint> fΔ1) => {
+        return fΔ1;
+    })(() => recvʗ4.Val());
+    vs[0].kind = 9;
+    var evalᴛ2 = hl();
+    var recvʗ5 = mkpn();
+    nint a = evalᴛ2;
+    var f = () => recvʗ5.PVal();
+    fmt.Println("value promoted", b, t, g(), keep(), a, f(), trace);
+}
+
+partial struct CI {
+    internal nint n;
+}
+
+public static nint Get(this CI c) { return c.n; }
+
+public static nint Inc(this ref CI c) {
+    c.n++;
+    return 0;
+}
+
+partial struct WI {
+    /*embed*/ public ж<CI> CI;
+}
+
+internal static CI pci;
+internal static slice<node> tis = [new(1)];
+
+internal static nint bumpPci() {
+    pci.n = 10;
+    return 0;
+}
+
+internal static nint writeTis() {
+    tis[0].kind = 9;
+    return 0;
+}
+
+internal static void copiedLeft() {
+    CI c = default;
+    var evalᴛ1 = c.Inc();
+    var cʗ1 = c;
+    nint a = useL(evalᴛ1, () => cʗ1.Get());
+    var evalᴛ2 = bumpPci();
+    var pciʗ1 = pci;
+    nint b = useL(evalᴛ2, () => pciʗ1.Get());
+    var w = new WI(Ꮡ(new CI()));
+    var evalᴛ3 = w.Inc();
+    var recvʗ1 = w.CI.Value;
+    nint d = useL(evalᴛ3, () => recvʗ1.Get());
+    var evalᴛ4 = writeTis();
+    var recvʗ2 = tis[0];
+    nint e = useL(evalᴛ4, () => recvʗ2.Val());
+    tis[0].kind = 1;
+    var evalᴛ5 = writeTis();
+    var recvʗ3 = tis[0];
+    var m = new map<nint, Func<nint>>{[evalᴛ5] = () => recvʗ3.Val()};
+    fmt.Println("copied left", a, b, d, e, m[0]());
 }
 
 } // end main_package

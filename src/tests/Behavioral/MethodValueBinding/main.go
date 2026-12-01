@@ -69,6 +69,8 @@ type pair struct{ a, b node }
 
 type holder struct{ f func() int }
 
+type VN struct{ node }
+
 var trace []string
 
 func mk() node { trace = append(trace, "mk"); return node{1} }
@@ -252,6 +254,8 @@ func main() {
 	fmt.Println("promoted go", <-ic)
 	leftCalls()
 	leftCalls2()
+	valuePromoted()
+	copiedLeft()
 	deferPromoted()
 
 	// A value method deferred beside a pointer method on the same local, and beside a closure that sees a later write.
@@ -328,4 +332,47 @@ func useP(a int, f func(int) int) int { return f(a) }
 func leftDefer() {
 	defer useL(hl(), mk().Val)
 	trace = append(trace, "body")
+}
+
+func mkvn() VN    { trace = append(trace, "mkvn"); return VN{node{3}} }
+func mkpn() *node { trace = append(trace, "mkpn"); return &node{2} }
+
+// A value method promoted through value embeds copies the outer value at binding; a pointer method on a call's
+// pointer result keeps its call in Go's order under :=.
+func valuePromoted() {
+	trace = nil
+	b := useL(hl(), mkvn().Val)
+	t := twice(mkvn().Val)
+	vs := []VN{{node{5}}}
+	g := vs[0].Val
+	keep := func(f func() int) func() int { return f }(vs[0].Val)
+	vs[0].kind = 9
+	a, f := hl(), mkpn().PVal
+	fmt.Println("value promoted", b, t, g(), keep(), a, f(), trace)
+}
+
+type CI struct{ n int }
+
+func (c CI) Get() int  { return c.n }
+func (c *CI) Inc() int { c.n++; return 0 }
+
+type WI struct{ *CI }
+
+var pci CI
+var tis = []node{{1}}
+
+func bumpPci() int  { pci.n = 10; return 0 }
+func writeTis() int { tis[0].kind = 9; return 0 }
+
+// A copied receiver with no call of its own is still copied after the calls written to its left.
+func copiedLeft() {
+	var c CI
+	a := useL(c.Inc(), c.Get)
+	b := useL(bumpPci(), pci.Get)
+	w := WI{&CI{}}
+	d := useL(w.Inc(), w.Get)
+	e := useL(writeTis(), tis[0].Val)
+	tis[0].kind = 1
+	m := map[int]func() int{writeTis(): tis[0].Val}
+	fmt.Println("copied left", a, b, d, e, m[0]())
 }
