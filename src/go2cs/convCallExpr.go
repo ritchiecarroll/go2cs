@@ -8405,23 +8405,3 @@ func (v *Visitor) reflectHeaderDataOperand(arg ast.Expr) (ast.Expr, bool) {
 
 	return nil, false
 }
-
-// spreadParamTypes is the parameter type each of count spread results lands in: its own parameter, or for a variadic
-// tail the slice's element. A result past a non-variadic signature's parameters has none (nil).
-func spreadParamTypes(sig *types.Signature, count int) []types.Type {
-	params := sig.Params()
-	result := make([]types.Type, count)
-
-	for i := range count {
-		switch {
-		case sig.Variadic() && i >= params.Len()-1:
-			if slice, ok := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); ok {
-				result[i] = slice.Elem()
-			}
-		case i < params.Len():
-			result[i] = params.At(i).Type()
-		}
-	}
-
-	return result
-}
