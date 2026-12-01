@@ -154,7 +154,8 @@ func main() {
 // and the bare name `gv` named no type there either (CS0305). gv satisfies worker by VALUE through the embed alone, so
 // its promotion is recorded by its definition. An interface over the struct's OWN type parameters (src[T]) can be
 // named by no open record (`typeof(src<T>)` leaves T unbound), so neither form is written for it, while the
-// forwarders still are: gxa promotes next() and gxb promotes reset(). gxb is reachable only through the
+// forwarders still are: gxa promotes next() and gxb promotes reset(), and gy, whose value satisfies src[T], takes value
+// forwarders for both. gxb is reachable only through the
 // self-instantiation, since go/types reads *gxb as not implementing src[T] over the bare definition.
 func TestEmbeddedInterfaceOfGenericIsRecordedByDefinition(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -236,13 +237,9 @@ func main() {
 		t.Fatalf("ConvertModule: %v", convertErr)
 	}
 
-	// The warning names the shape that still does not build, gy (its value satisfies src[T] through the embed alone),
-	// and not gxa or gxb, whose pointer adapters build since go2cs-gen re-opens a pointer record's interface.
-	if !strings.Contains(stderr, "gy embeds src[T]") {
-		t.Errorf("no warning names gy; stderr:\n%s", stderr)
-	}
-
-	for _, quiet := range []string{"gxa embeds", "gxb embeds"} {
+	// No pair is warned: gxa and gxb build through go2cs-gen's re-open of a pointer record's interface, and gy (its value
+	// satisfies src[T] through the embed alone) through the value forwarders below, which the re-open validates.
+	for _, quiet := range []string{"gxa embeds", "gxb embeds", "gy embeds"} {
 		if strings.Contains(stderr, quiet) {
 			t.Errorf("a pair that builds is warned (%s); stderr:\n%s", quiet, stderr)
 		}
@@ -262,7 +259,8 @@ func main() {
 		}
 	}
 
-	for _, want := range []string{"next<T>(this gxa<T> recvᴛ) => recvᴛ.src.next()", "reset<T>(this gxb<T> recvᴛ) => recvᴛ.src.reset()"} {
+	for _, want := range []string{"next<T>(this gxa<T> recvᴛ) => recvᴛ.src.next()", "reset<T>(this gxb<T> recvᴛ) => recvᴛ.src.reset()",
+		"next<T>(this gy<T> recvᴛ) => recvᴛ.src.next()", "reset<T>(this gy<T> recvᴛ) => recvᴛ.src.reset()"} {
 		if !strings.Contains(source, want) {
 			t.Errorf("main.cs is missing the promoted forwarder %s", want)
 		}
