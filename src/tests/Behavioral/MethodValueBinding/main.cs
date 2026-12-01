@@ -551,8 +551,11 @@ internal static nint use3(nint a, Func<nint> f, nint b) { return a + f() + b; }
 
 internal static nint store(Func<nint> f) {
     kept = f;
+    stores++;
     return 0;
 }
+
+internal static nint stores;
 
 internal static nint setCI(ref CI p, nint v) {
     p.n = v;
@@ -615,6 +618,18 @@ internal static void switchCopies() {
         fmt.Println("switch fallthrough", kept());
     }
 
+    var g = new CI(4);
+    stores = 0;
+    var gʗ1 = g;
+    var switchᴛ1 = ((any)store(() => gʗ1.Get()));
+    switch (switchᴛ1.type()) {
+    case nint _:
+    case @string _: {
+        var v = switchᴛ1;
+        g.Inc();
+        fmt.Println("switch guard", v, kept(), stores);
+        break;
+    }}
 }
 
 internal static void tupleSnapshots() {
