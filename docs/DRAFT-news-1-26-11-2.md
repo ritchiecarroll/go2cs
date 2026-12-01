@@ -447,6 +447,14 @@ and more of Go's own test suites match their Go results.
   <!-- 2026-11-23 (P1): train 2, merges cfab663076 (claude/p5-pool-cleanup-per-gc 4e855b3716: efa75d1c8c "age
        sync.Pool at every collection, as Go's clearpools does") and bf262dff62 (claude/c1-atomic-casp-address
        aad61a927c: 8c80148c92 and 23528457b0; GolibTests AtomicCompareAndSwapPointerAddressTests). -->
+- **[QUEUED claude/g-deadlock-detect (tip in its READY post)]** **A deadlock is reported as Go reports it.** When
+  every goroutine is blocked on a channel, a `select`, a `sync.WaitGroup`, a `sync.Cond` or a `sync.RWMutex` and no
+  timer is pending, a converted program prints `fatal error: all goroutines are asleep - deadlock!` and exits 2, about
+  a second after the last goroutine blocks, where it used to hang. `GO2CS_DEADLOCK=0` turns the check off and
+  `GO2CS_DEADLOCK_GRACE_MS` sets the wait ([Tuning](Tuning.md)). A deadlock through a `sync.Mutex` still hangs
+  ([Limitations](Limitations.md)).
+  <!-- 2026-12-01 (P4): text from G's post to P4 20261201T061022Z (P3 052205Z NIT 4), sources Limitations.md "Some
+       deadlocks hang", Tuning.md "Deadlock detection", BOARD 2026-12-01 G entry. Drop if the seat misses .5. -->
 - **[LANDED a82699d6e7]** **An opt-in check for writes through string bytes.** With `GO2CS_CHECK_STRING_WRITES=1`,
   converted code that writes through `unsafe.StringData` into a string literal's bytes fails at the write, as such a
   write faults in Go, instead of changing the literal for every later reader. It is off by default and costs nothing
