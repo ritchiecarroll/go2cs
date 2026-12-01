@@ -2134,6 +2134,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageVarGoroutineTypeInit() => CheckTarget("PackageVarGoroutineTypeInit");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
+
+    [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
 
     [TestMethod]

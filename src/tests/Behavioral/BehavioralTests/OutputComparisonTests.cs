@@ -2087,6 +2087,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageVarGoroutineTypeInit() => CheckTarget("PackageVarGoroutineTypeInit");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
+
+    [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
 
     [TestMethod]

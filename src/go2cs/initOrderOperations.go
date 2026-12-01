@@ -93,6 +93,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 	funcVarRefs := map[*types.Func]map[*types.Var]bool{}
 	funcFuncRefs := map[*types.Func]map[*types.Func]bool{}
 	funcConstRefs := map[*types.Func]map[*types.Const]bool{}
+	funcStartsGoroutine := map[*types.Func]bool{}
 
 	collectRefs := func(node ast.Node, vars map[*types.Var]bool, funcs map[*types.Func]bool, consts map[*types.Const]bool) {
 		ast.Inspect(node, func(n ast.Node) bool {
@@ -141,6 +142,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 			funcs := map[*types.Func]bool{}
 			consts := map[*types.Const]bool{}
 			collectRefs(funcDecl.Body, vars, funcs, consts)
+			funcStartsGoroutine[funcObj] = containsGoStmt(funcDecl.Body)
 			funcVarRefs[funcObj] = vars
 			funcFuncRefs[funcObj] = funcs
 			funcConstRefs[funcObj] = consts
@@ -271,6 +273,45 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 		return result
 	}
 
+	// Does a function TRANSITIVELY start a goroutine? An initializer that does must not run as a field initializer of
+	// a package outside GOROOT: field initializers run inside the class's type initializer (initPackageVars), and a
+	// goroutine that reads a static of the class waits for that type initializer to finish, so an initializer that waits
+	// for the goroutine never returns (hunt program m17). Relocated into ᴛᴛinit it runs after the type initializer; in a
+	// program, on the startup thread. A library or test host runs ᴛᴛinit inside its module initializer, where the read
+	// still waits (KnownIssues: package initialization outside the standard library), and a goroutine started through
+	// an interface or a function value is not in this closure. Same memoized, cycle-safe shape as above.
+	goroutineCache := map[*types.Func]bool{}
+	goroutineInProgress := map[*types.Func]bool{}
+
+	var startsGoroutineClosure func(fn *types.Func) bool
+
+	startsGoroutineClosure = func(fn *types.Func) bool {
+		if cached, ok := goroutineCache[fn]; ok {
+			return cached
+		}
+
+		if goroutineInProgress[fn] {
+			return false
+		}
+
+		goroutineInProgress[fn] = true
+		result := funcStartsGoroutine[fn]
+
+		if !result {
+			for callee := range funcFuncRefs[fn] {
+				if startsGoroutineClosure(callee) {
+					result = true
+					break
+				}
+			}
+		}
+
+		delete(goroutineInProgress, fn)
+		goroutineCache[fn] = result
+
+		return result
+	}
+
 	fileOf := func(pos token.Pos) string {
 		if pos == token.NoPos {
 			return ""
@@ -331,13 +372,29 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 
 		observable := currentPackageOutsideGoroot && observableInitializer(info, scope, initializer.Rhs)
 
+		startsGoroutine := false
+
+		// Only an initializer that runs something (observable) can start a goroutine while it runs; a function literal
+		// held as a value starts nothing.
+		if observable {
+			startsGoroutine = containsGoStmt(initializer.Rhs)
+
+			for fn := range directFuncs {
+				if startsGoroutine {
+					break
+				}
+
+				startsGoroutine = startsGoroutineClosure(fn)
+			}
+		}
+
 		if len(deps) == 0 && len(constDeps) == 0 && !readsHoisted && !observable {
 			continue
 		}
 
 		// A hoisted-field reader on its own forces the move — the initializer need not depend on
 		// any package var at all (`var greeting = greet()` where greet returns a hoisted literal).
-		mustMove := readsHoisted
+		mustMove := readsHoisted || startsGoroutine
 
 		if observable {
 			lhsFile := fileOf(initializer.Lhs[0].Pos())
@@ -720,4 +777,19 @@ func writeTestVariantInitFile(outputDir, fileName, packageNamespace, packageClas
 
 	_, err := writeSourceIfChanged(filepath.Join(outputDir, fileName), []byte(sb.String()))
 	return err
+}
+
+// containsGoStmt reports whether node holds a `go` statement, inside a function literal included.
+func containsGoStmt(node ast.Node) bool {
+	found := false
+
+	ast.Inspect(node, func(n ast.Node) bool {
+		if _, isGo := n.(*ast.GoStmt); isGo {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }

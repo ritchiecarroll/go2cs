@@ -6,7 +6,8 @@ partial class main_package {
 
 internal static nint limit = 3;
 
-internal static bool ready = start();
+internal static bool ready;
+internal static void initᴛready() { ready = start(); }
 
 internal static partial bool start() {
     var done = new channel<nint>(0);

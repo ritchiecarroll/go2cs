@@ -9,8 +9,9 @@
 // Pins the emitted shapes behind two limits of docs/KnownIssues.md, "Package initialization outside the standard
 // library: the limits", so a change to either shape fails here and the entry is read again:
 //
-//   - A package variable whose initializer waits for a goroutine that reads the package hangs: the initializer stays
-//     a C# static field initializer, which runs inside the class's type initializer (initPackageVars).
+//   - A package variable whose initializer waits for a goroutine that reads the package: since the m17 seat the
+//     initializer relocates into ᴛᴛinit, out of the class's type initializer, so a program no longer hangs; a library
+//     or test host still runs ᴛᴛinit inside its module initializer, which the next arm pins.
 //   - Without a converted Go program, packages initialize in .NET's order: a library runs its ᴛᴛinit from its own
 //     module initializer (builtin.initLibrary), which runs when .NET loads it.
 //
@@ -99,15 +100,12 @@ func main() {
 		t.Fatalf("conversion of the program failed: %v", err)
 	}
 
-	// The waiting initializer: a static field initializer of the package class, never a relocated initᴛ method.
+	// The waiting initializer: relocated into an initᴛ method, so it runs from ᴛᴛinit after the type initializer.
 	mainCs := readGenerated(t, filepath.Join(appOut, "main.cs"))
 
-	if !regexp.MustCompile(`(?m)^\s*internal static bool ready = start\(\);`).MatchString(mainCs) {
-		t.Errorf("the initializer that waits for a goroutine is no longer a static field initializer; read the first limit again:\n%s", mainCs)
-	}
-
-	if strings.Contains(mainCs, "initᴛready") {
-		t.Errorf("the initializer that waits for a goroutine was relocated; read the first limit again:\n%s", mainCs)
+	if !regexp.MustCompile(`(?m)^\s*internal static bool ready;`).MatchString(mainCs) ||
+		!strings.Contains(mainCs, "internal static void initᴛready() { ready = start(); }") {
+		t.Errorf("the initializer that waits for a goroutine is not relocated, so it runs inside the type initializer and hangs:\n%s", mainCs)
 	}
 
 	// The library: its own module initializer runs its ᴛᴛinit unless a program registered.
