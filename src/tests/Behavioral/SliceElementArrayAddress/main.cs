@@ -218,7 +218,7 @@ partial struct Ap /*[2]Elp*/;
 internal static void k3EmbedPtrUnderArrayElement() {
     Ap r = new Ap(new Elp[]{new Elp(Ꮡ(new Ep(e: new S(n: 1)))), new Elp(Ꮡ(new Ep(e: new S(n: 1))))}.array());
     {
-        var p = Ꮡr.at<Elp>(1).of(Elp.Ꮡe);
+        var p = Ꮡ(r[1]).of(Elp.Ꮡe);
         p.n += 5;
     }
     fmt.Println("k3 array-embedptr", r[1].e.n);

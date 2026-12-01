@@ -207,6 +207,23 @@ internal static void k7UnderEmbed() {
     fmt.Println("k7 embed-array3", r.e[1][1][1].n);
 }
 
+partial struct Ep {
+    internal S e;
+}
+partial struct Elp {
+    /*embed*/ public ж<Ep> Ep;
+}
+partial struct Ap /*[2]Elp*/;
+
+internal static void k3EmbedPtrUnderArrayElement() {
+    Ap r = new Ap(new Elp[]{new Elp(Ꮡ(new Ep(e: new S(n: 1)))), new Elp(Ꮡ(new Ep(e: new S(n: 1))))}.array());
+    {
+        var p = Ꮡ(r[1]).of(Elp.Ꮡe);
+        p.n += 5;
+    }
+    fmt.Println("k3 array-embedptr", r[1].e.n);
+}
+
 internal static void nearMisses() {
     var s = slice<outer>([new(), new()]);
     var pm = Ꮡ(s, 1).Ꮡmids;
@@ -237,6 +254,7 @@ internal static void main() {
     k3UnderElement();
     k4ArrayOfArrays();
     k7UnderEmbed();
+    k3EmbedPtrUnderArrayElement();
     nearMisses();
 }
 

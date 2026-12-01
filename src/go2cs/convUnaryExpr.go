@@ -769,6 +769,18 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// IndexExpr base — a boxed base reaches the same emission either way, so no
 					// existing site moves.
 					if indexExpr, ok := selectorExpr.X.(*ast.IndexExpr); ok && v.exprIsIndexableElement(indexExpr) {
+						// A field reached through an EMBEDDED POINTER of an element of an array that has no box of its
+						// own (`&r[1].e`, `r` a local array whose element embeds `*E`) lives behind that pointer, so the
+						// element's copy reaches the same storage: `Ꮡ(r[1]).of(T.Ꮡe)`. Recursing for the element's address
+						// named a box the array does not have (`Ꮡr.at<T>(1)`, CS0103; G's address-chain root K3).
+						if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() && !v.arrayOperandRoutesThroughBox(indexExpr) {
+							if baseType := v.info.TypeOf(indexExpr.X); baseType != nil {
+								if _, isArray := baseType.Underlying().(*types.Array); isArray {
+									return fmt.Sprintf("%s(%s)%s", AddressPrefix, structExpr, step)
+								}
+							}
+						}
+
 						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 						return baseAddr + step
 					}
