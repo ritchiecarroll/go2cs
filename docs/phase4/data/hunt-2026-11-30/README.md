@@ -163,6 +163,35 @@ The same rules and command as above. Each row names its own base and post.
 | array-copy/p2fx-probe2.go | 0, 7 | the same | an explicit conversion to an interface in about twenty positions; defer, go and a func value of `fmt.Println` | matched; the converter refuses the anonymous interface conversion `i16`, so remove that line to read the rest |
 | array-copy/p2fx-probe3.go | 0, 9 | the same | a pointer `String` that writes its own array field, printed in the same call; `go fmt.Fprintln`; `any(t)` in a generic body | wrong: `fmt.Println(c, c.hits)`; `gen` takes no copy (a generic-body shape) |
 
+### Third batch, added 2026-12-01 (programs written after 02:30Z)
+
+A new folder, `switch-literals`, holds the programs about constant case labels. `switch-literals/rsl-pc.go`
+holds the characters U+2028, U+2029 and U+0085 raw, in literals and in comments: that is what it tests, so
+do not normalize the file.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| operand-order/c2sw-probe.go, c2sw-probe2.go | 0, 20 and 0, 10 | C2 `claude/c2-switch-tag-spread` 8e4d84c7cf, post 20261201T023347Z | a spread call in a switch tag: with an init statement, labeled, nested, in a go literal, over interface, pointer, bool, string, uint8 and named tags; a type-switch guard and tagless cases | the tag cure reads right in 17 rows; wrong (compile error, same at master): a spread in a type-switch guard and in a tagless `f(g()) == 4` case |
+| switch-literals/c2sw-probe3.go, c2sw-probe4.go | 0, 5 each | master 4e3850f0b8, post 20261201T023821Z (withdrawn 024932Z: it is R's seat) | untyped constant case labels under an interface tag: integers, named constants, strings, errors, a loop over `[]any` | wrong at master: an untyped integer label never matches the boxed value |
+| defer-spread/p4gd-probe.go, p4gd-probe2.go | 0, 28 and 0, 26 | P4 `claude/p4-go-defer-variadic` 41fe2e2b78, post 20261201T024326Z | defer and go of a spread call over identifier, index, map, pointer and call receivers, func values, method values and method expressions, a named slice type | wrong: a receiver that is not an identifier, and a callee that is a call, are read when the deferred call runs |
+| defer-spread/p4gd-probe3.go | 0, 15 | the same | defer and go of a callee that is a call, an index, a map element, a field, a literal or a dereference, without a spread | see the post, item 2: a variadic callee that is a call runs late (same at master) |
+| defer-spread/p4gd-probe4.go | 0, 4 | the same | a select receive into a map element: value and ok targets, a map of maps, a named map, a type-parameter map | matched, except the type-parameter map (item 4) |
+| defer-spread/p4gd-probe5.go | 0, 1 | the same | a select receive into an element of a map of arrays | wrong: does not compile (the indexer chosen has no setter) |
+| defer-spread/p4gd-probe6.go | 0, 5 | the same | `go` of a spread call over an index and a call receiver | wrong: `go as[0].add(xs...)`, `go mk().add(xs...)` |
+| generics/c1cx-probe.go | 0, 5 | C1 `claude/c1-nested-constraint` f374fb686f, post 20261201T024626Z | fifteen ways a constant meets a type parameter whose set admits a complex type | thirteen fail the C# build by reading; the comparison is refused; the declared variable is silent (next row) |
+| generics/c1cx-probe2.go | 0, 3 | the same | a variable declared as such a parameter with a constant value, a named constant, a mixed set | wrong at that base: `any o = 1`, silent; refused from f2fa929709 |
+| generics/c1g-pa.go | 0, 6 | C1 f2fa929709 and master, post 20261201T032331Z | twenty-two functions in which a constant meets such a parameter | three declarations refused; every other form fails the C# build by reading |
+| generics/c1g-pb.go | 0, 1 | the same | the declared variable in a generic type's method, a function literal, a mixed set, a parenthesized constant | refused at all four |
+| generics/c1g-pc.go | 0, 3 | the same | the refusal's near misses: a variable declared from a value, from a constant over a set with no complex term, and with no value | matched |
+| generics/hgi2-pa.go | 0, 5 | H `claude/h-generic-impl` 805157db10, post 20261201T030002Z | local named types and anonymous structs in generic functions, with fields named like a type parameter | matched, except `f4` (a field named like a parameter reached only through a nested local type) |
+| generics/hgi2-pb.go | 0, 2 | the same, and master | a lifted anonymous struct reused by a function with another parameter order; a local type and an anonymous struct in a method of a generic type | wrong: the reuse takes the reading function's order; the method's lifts lose the receiver's parameters (same at master) |
+| generics/hgi2-pc.go | 0, 5 | the same | methods promoted two levels down through generic embeds | wrong: the forwarder keeps the deepest struct's type parameter |
+| constants/i9g-p4.go | 0, 9 | i9 `claude/i9-constant-fidelity` 67b0d0370d, post 20261201T031142Z | constants declared from expressions (untyped, typed, a named float type, local) and their uses | matched |
+| constants/i9g-p5.go | 0, 4 | the same | literal sub-expressions inside expressions over named constants | matched |
+| switch-literals/rsl-pa.go | 0, 6 | R `claude/r-switch-literals` 85753342e6 and master, post 20261201T031600Z | forty values through switches over an `any` tag: untyped integer, rune, float and string labels, labels beyond 32 bits, typed labels, mixed lists | matched, except a literal label beyond 32 bits (read as a compile error, same at master) |
+| switch-literals/rsl-pb.go | 0, 5 | the same | what must not move: type-parameter tags, a `~string` tag, a comparable tag, an interface tag with a struct label, error and nil, named-type labels | matched; one line differs from master, the cure |
+| switch-literals/rsl-pc.go | 0, 2 | the same, correction 20261201T031841Z | the three separators in a string, a rune, a byte slice, a constant, a case label, raw strings and comments | matched for every literal; a line comment keeps the raw separator |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
