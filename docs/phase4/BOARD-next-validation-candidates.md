@@ -44509,4 +44509,15 @@ GoDeferSpread that moved in its golden.
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 addendum to the entry above (function-value callee): CNR moved one behavioral project the census did not cover
+
+The census above read the standard library only. CNR at 0f9ff7df33 (1,276 behavioral and 18 Performance packages,
+13 platform-exclusive skipped) moved GoDeferSpread's golden, already re-baselined, and one more file:
+DeferCallOrder.cs, `go makeStop("go-stopped", msgs)()`, a zero-argument call callee of the named func type `stopFn`.
+It now reads `goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgsʗ1.AsSendOnly()));`, so `makeStop` runs at the statement as
+in Go; it has no side effect, so the output is unchanged. Re-baselined; the row passes all four phases, default and
+M:N.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
