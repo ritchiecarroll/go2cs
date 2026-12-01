@@ -255,7 +255,7 @@ flush("callee call")
 
 fmt.Println(mk().add(g()))
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-125 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:121-128 -->
 ```csharp
 var evalᴛ1 = pick();
 var (ᴛ1, ᴛ2) = g();
@@ -275,7 +275,7 @@ A `go` or `defer` statement whose own call is the spread evaluates its callee at
 ```go
 defer pickNote()(g())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:214-215 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:217-218 -->
 ```csharp
 var evalᴛ13 = pickNote();
 defer(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
@@ -294,7 +294,7 @@ if ok && spick()(sg()) {
 	snote("then")
 }
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:78-80 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:80-82 -->
 ```csharp
 if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
     snote("then");
