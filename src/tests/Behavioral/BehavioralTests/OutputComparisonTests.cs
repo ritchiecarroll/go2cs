@@ -551,6 +551,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedFuncTypeIdentity() => CheckTarget("DefinedFuncTypeIdentity");
 
     [TestMethod]
+    public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
