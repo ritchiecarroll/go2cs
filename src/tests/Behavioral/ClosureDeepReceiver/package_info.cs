@@ -50,7 +50,7 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("ClosureDeepReceiver.cs", 50, 5, 0)]
+[assembly: GoBoundedGoroutine("ClosureDeepReceiver.cs", 49, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgqKClIKogoKykJKiuIKCkJKCgqiCgoKClIKogoKQkoKogoKSgoKUgoKCgoK6goKQkoKCgqiCgpCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKSgpSCqIKCkpCSlIKoopCSkoKUgoKCqIKCkJKCqIKCgqKQkoKUpoKCgoKCgoKCgoKCgoKCgg==", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1", "", "60=Invoke/1/1/3", "", "65:60,66:17")]
+[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgpKClIKogoKigJKiuIKCgJKCgqiCgoKClIKogoKAkoKogoKCgoKUgoKCgoK6goKAkoKCgqiCgoCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKCgpSCqIKCgoCSlIKoooCSgoKUgoKCqIKCgJKCqIKCgqKAkoKUpoKCgoKCgoKCgoKCgoKCgg==", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1", "", "59=Invoke/1/1/3", "", "62:60,63:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
