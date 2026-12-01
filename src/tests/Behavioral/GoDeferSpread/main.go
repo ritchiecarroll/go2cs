@@ -296,6 +296,40 @@ func goLocalCallees() {
 	fmt.Println(<-c)
 }
 
+// A go or defer call whose only argument is a call of several results passes a func result to a parameter of a
+// named func type: the result converts where it lands, as it does in a plain call.
+type stopper func(error)
+
+var stopc = make(chan string)
+
+func useStop(n int, s stopper) {
+	if s != nil {
+		s(nil)
+	}
+	fmt.Println("named", n, s == nil)
+}
+
+func sendStop(n int, s stopper) { stopc <- fmt.Sprint("go named ", n, " ", s == nil) }
+
+func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop called") } }
+
+func twoStopNil() (int, func(error)) { return 5, nil }
+
+type user struct{ tag string }
+
+func (u user) use(n int, s stopper) { fmt.Println(u.tag, n, s == nil) }
+
+func spreadConversions() {
+	defer useStop(twoStop())
+	u := user{"method"}
+	defer u.use(twoStopNil())
+	go sendStop(twoStop())
+	fmt.Println(<-stopc)
+	go sendStop(twoStopNil())
+	fmt.Println(<-stopc)
+	fmt.Println("spread conversions body done")
+}
+
 func main() {
 	goroutines()
 	deferred()
@@ -305,4 +339,5 @@ func main() {
 	goCallees()
 	deferredLocalCallees()
 	goLocalCallees()
+	spreadConversions()
 }
