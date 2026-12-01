@@ -258,6 +258,7 @@ func main() {
 	copiedLeft()
 	copiedRight()
 	boundRight()
+	conditionCopies()
 	switchCopies()
 	tupleSnapshots()
 	deferPromoted()
@@ -466,4 +467,46 @@ func boundRight() {
 	p := &CI{7}
 	b := use3(0, p.PGet, func() int { p = &CI{8}; return 0 }())
 	fmt.Println("bound right", a, b)
+}
+
+var pcc = CI{50}
+var pkgRight = use3(0, pcc.Get, pcc.Inc())
+
+// A copy sequenced inside a condition (a lone label, a second label, the right operand of &&, a loop condition) reads
+// its receiver after the condition's calls as well, and a value method through a pointer copies the pointee after them.
+func conditionCopies() {
+	b := CI{100}
+	switch {
+	case use3(0, b.Get, b.Inc()) == 101:
+		fmt.Println("condition lone label case")
+	default:
+		fmt.Println("condition lone label default")
+	}
+	k := CI{0}
+	switch {
+	case use3(0, k.Get, k.Inc()) == 1, store(k.Get) == 7:
+		fmt.Println("condition two labels case")
+	default:
+		fmt.Println("condition two labels default")
+	}
+	a := CI{100}
+	if len(trace) >= 0 && use3(0, a.Get, a.Inc()) == 101 {
+		fmt.Println("condition and true")
+	} else {
+		fmt.Println("condition and false")
+	}
+	d := CI{100}
+	n := 0
+	for use3(0, d.Get, d.Inc()) < 103 && n < 10 {
+		n++
+	}
+	e := &CI{100}
+	x := use3(0, e.Get, e.Inc())
+	v := &VI{CI{100}}
+	y := use3(0, v.Get, v.Inc())
+	z := 0
+	if use3(0, e.Get, e.Inc()) == 102 {
+		z = 1
+	}
+	fmt.Println("condition loop and pointee", n, d.n, x, y, z, pkgRight)
 }
