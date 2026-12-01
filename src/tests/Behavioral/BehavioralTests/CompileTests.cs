@@ -2428,6 +2428,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRangeVarReassign() => CheckTarget("RangeVarReassign");
 
     [TestMethod]
+    public void CheckRangeVarWriteAfterCapture() => CheckTarget("RangeVarWriteAfterCapture");
+
+    [TestMethod]
     public void CheckRawConnSyncSocketIO() => CheckTarget("RawConnSyncSocketIO");
 
     [TestMethod]

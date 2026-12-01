@@ -1,0 +1,282 @@
+namespace go;
+
+using fmt = fmt_package;
+using slices = slices_package;
+using Δsync = sync_package;
+using iter = iter_package;
+
+partial class main_package {
+
+partial struct T {
+    internal nint n;
+}
+
+partial struct Counter {
+    internal nint n;
+}
+
+internal static void inc(this ref Counter c) { c.n++; }
+
+internal static void structWrite() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("structWrite.func1")] () => tʗ1.n);
+        t.n += 10;
+    }
+    fmt.Println("struct written after capture:", fs[0](), fs[1]());
+}
+
+internal static void sliceAppend() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<slice<nint>>([[1], [2]]))) {
+        var s = vᴛ1;
+
+        var sʗ1 = s;
+        fs = append(fs, [GoFunc("sliceAppend.func1")] () => len(sʗ1));
+        s = append(s, (nint)9);
+    }
+    fmt.Println("slice appended after capture:", fs[0](), fs[1]());
+}
+
+internal static void mapReassign() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<map<@string, nint>>([new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2}]))) {
+        var m = vᴛ1;
+
+        var mʗ1 = m;
+        fs = append(fs, [GoFunc("mapReassign.func1")] () => mʗ1["a"]);
+        m = new map<@string, nint>{["a"] = m["a"] + 100};
+    }
+    fmt.Println("map reassigned after capture:", fs[0](), fs[1]());
+}
+
+internal static void pointerReassign() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<ж<T>>([Ꮡ(new T(1)), Ꮡ(new T(2))]))) {
+        var p = vᴛ1;
+
+        var pʗ1 = p;
+        fs = append(fs, [GoFunc("pointerReassign.func1")] () => pʗ1.n);
+        p = Ꮡ(new T(p.n + 20));
+    }
+    fmt.Println("pointer reassigned after capture:", fs[0](), fs[1]());
+}
+
+internal static void interfaceReassign() {
+    slice<Func<any>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<any>([(nint)1, (@string)"b"]))) {
+        var x = vᴛ1;
+
+        var xʗ1 = x;
+        fs = append(fs, [GoFunc("interfaceReassign.func1")] () => xʗ1);
+        x = fmt.Sprint(x, "!");
+    }
+    fmt.Println("interface reassigned after capture:", fs[0](), fs[1]());
+}
+
+internal static void methodAfter() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<Counter>([new(1), new(5)]))) {
+        var c = vᴛ1;
+
+        var cʗ1 = c;
+        fs = append(fs, [GoFunc("methodAfter.func1")] () => cʗ1.n);
+        c.inc();
+    }
+    fmt.Println("pointer method after capture:", fs[0](), fs[1]());
+}
+
+internal static void addressStored() {
+    slice<Func<nint>> fs = default;
+    slice<ж<T>> ps = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        ps = append(ps, Ꮡt);
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("addressStored.func1")] () => tʗ1.n);
+    }
+    ps[0].n = 9;
+    ps[1].Value = new T(8);
+    fmt.Println("address stored, written through:", fs[0](), fs[1]());
+}
+
+internal static void keyWrite() {
+    slice<Func<@string>> fs = default;
+    foreach (var iᴛ1 in range(len(slice<T>([new(1), new(2)])))) {
+        var k = iᴛ1;
+        fs = append(fs, [GoFunc("keyWrite.func1")] () => fmt.Sprint(k));
+        k *= 10;
+    }
+    fmt.Println("index written after capture:", fs[0](), fs[1]());
+}
+
+internal static void deferred() {
+    GoFrame ᒐ = default;
+    try {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            t = vᴛ1;
+
+            var tʗ1 = t;
+            defer([GoFunc("deferred.func1")] () => {
+                fmt.Print(tʗ1.n, " ");
+            }, ref ᒐ);
+            t.n += 100;
+        }
+        fmt.Print("deferred closures: ");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goroutine() {
+    var @out = new slice<nint>(2);
+    foreach (var (i, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+        var start = new channel<EmptyStruct>(0);
+        Ꮡwg.Add(1);
+        var outʗ1 = @out;
+        var startʗ1 = start;
+        var tʗ1 = t;
+        goǃ([GoFunc("goroutine.func1")] () => {
+            ᐸꟷ(startʗ1);
+            outʗ1[i] = tʗ1.n;
+            Ꮡwg.Done();
+        });
+        t.n += 30;
+        close(start);
+        Ꮡwg.Wait();
+    }
+    fmt.Println("goroutine:", @out[0], @out[1]);
+}
+
+internal static void closureWrites() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        var tʗ1 = t;
+        [GoFunc("closureWrites.func1")] void bump() {
+            tʗ1.n += 5;
+        }
+        var tʗ2 = t;
+        fs = append(fs, [GoFunc("closureWrites.func2")] () => tʗ2.n);
+        bump();
+    }
+    fmt.Println("another closure writes:", fs[0](), fs[1]());
+}
+
+internal static void rangeFunc() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    // for _, t := range slices.All([]T{…})
+    var seqᴛ1 = slices.All<slice<T>, T>(slice<T>([new(1), new(2)]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("rangeFunc-range1")] (nint _, T t) => {
+        rangeᴛ1.Enter();
+        Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("rangeFunc.func1")] () => t.n);
+        t.n += 40;
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    fmt.Println("range over func:", fs[0](), fs[1]());
+}
+
+internal static void Δchannel() {
+    var ch = new channel<T>(2);
+    ch.ᐸꟷ(new T(1));
+    ch.ᐸꟷ(new T(2));
+    close(ch);
+    slice<Func<nint>> fs = default;
+    foreach (var iᴛ1 in ch) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = iᴛ1;
+
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("channel.func1")] () => tʗ1.n);
+        t.n += 50;
+    }
+    fmt.Println("range over channel:", fs[0](), fs[1]());
+}
+
+internal static void clauseWrite() {
+    slice<Func<nint>> fs = default;
+    for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
+        ref var t = ref heap<T>(out var Ꮡt);
+        t = tᴛ1;
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("clauseWrite.func1")] () => tʗ1.n);
+        t.n += 10;
+        tᴛ1 = t;
+    }
+    fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]());
+}
+
+internal static void clauseSlice() {
+    slice<Func<nint>> fs = default;
+    for (var sᴛ1 = slice<nint>([1]); len(sᴛ1) < 4; sᴛ1 = append(sᴛ1, (nint)0)) {
+        var s = sᴛ1;
+        var sʗ1 = s;
+        fs = append(fs, [GoFunc("clauseSlice.func1")] () => len(sʗ1));
+        s = append(s, (nint)7);
+        sᴛ1 = s;
+    }
+    fmt.Println("for clause slice appended after capture:", fs[0](), fs[1]());
+}
+
+internal static void writeBefore() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        t.n += 10;
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("writeBefore.func1")] () => tʗ1.n);
+    }
+    fmt.Println("written before capture:", fs[0](), fs[1]());
+}
+
+internal static void readOnly() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("readOnly.func1")] () => tʗ1.n);
+    }
+    fmt.Println("read only:", fs[0](), fs[1]());
+}
+
+internal static void main() {
+    structWrite();
+    sliceAppend();
+    mapReassign();
+    pointerReassign();
+    interfaceReassign();
+    methodAfter();
+    addressStored();
+    keyWrite();
+    deferred();
+    fmt.Println();
+    goroutine();
+    closureWrites();
+    rangeFunc();
+    Δchannel();
+    clauseWrite();
+    clauseSlice();
+    writeBefore();
+    readOnly();
+}
+
+} // end main_package
