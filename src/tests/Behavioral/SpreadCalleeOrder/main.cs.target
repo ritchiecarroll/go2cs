@@ -179,7 +179,8 @@ internal static partial void main() {
     goǃ([GoFunc("main.func1")] () => {
         var evalᴛ10 = pick();
         var (ᴛ24, ᴛ25) = g();
-        doneʗ1.ᐸꟷ(evalᴛ10(ᴛ24, ᴛ25));
+        var evalᴛ11 = evalᴛ10(ᴛ24, ᴛ25);
+        doneʗ1.ᐸꟷ(evalᴛ11);
     });
     flush(fmt.Sprintf("go %d"u8, ᐸꟷ(done)));
 
@@ -189,9 +190,9 @@ internal static partial void main() {
             defer([GoFunc("main.func2.1")] () => {
                 flush("deferred ran");
             }, ref ᒐ);
-            var evalᴛ11 = pick();
+            var evalᴛ12 = pick();
             var (ᴛ26, ᴛ27) = g();
-            defer(ᴛ1 => fmt.Println(ᴛ1), evalᴛ11(ᴛ26, ᴛ27), ref ᒐ);
+            defer(ᴛ1 => fmt.Println(ᴛ1), evalᴛ12(ᴛ26, ᴛ27), ref ᒐ);
             flush("defer");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -199,9 +200,9 @@ internal static partial void main() {
     })();
 
     var ch = new channel<nint>(0);
-    var evalᴛ12 = sendTo(ch);
+    var evalᴛ13 = sendTo(ch);
     var chʗ1 = ch;
-    goǃ(ᴛ1 => evalᴛ12(ᴛ1.Item1, ᴛ1.Item2), g());
+    goǃ(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g());
     nint v = ᐸꟷ(ch);
     flush(fmt.Sprintf("go spread %d"u8, v));
 
@@ -211,8 +212,8 @@ internal static partial void main() {
             defer([GoFunc("main.func3.1")] () => {
                 flush("deferred spread ran");
             }, ref ᒐ);
-            var evalᴛ13 = pickNote();
-            defer(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
+            var evalᴛ14 = pickNote();
+            defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
             flush("defer spread");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -222,6 +223,7 @@ internal static partial void main() {
     printPackageLevel();
     printShortCircuit();
     printLeftCalls();
+    printThunkSpreads();
 }
 
 } // end main_package

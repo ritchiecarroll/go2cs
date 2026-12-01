@@ -54,36 +54,38 @@ internal static partial void main() {
 
     log = default;
     var chans = slice<channel<nint>>([default, ch]);
-    var chanᴛ1 = chans[idx()];
+    var evalᴛ3 = idx();
     var (ᴛ5, ᴛ6) = pair();
-    chanᴛ1.ᐸꟷ(must(ᴛ5, ᴛ6));
-    var evalᴛ3 = ᐸꟷ(ch);
-    fmt.Println("index:", log, evalᴛ3);
+    var evalᴛ4 = must(ᴛ5, ᴛ6);
+    chans[evalᴛ3].ᐸꟷ(evalᴛ4);
+    var evalᴛ5 = ᐸꟷ(ch);
+    fmt.Println("index:", log, evalᴛ5);
 
     log = default;
     var done = new channel<bool>(0);
     var chʗ1 = ch;
     var doneʗ1 = done;
     goǃ([GoFunc("main.func1")] () => {
-        var evalᴛ4 = chanFor(chʗ1);
+        var evalᴛ6 = chanFor(chʗ1);
         var (ᴛ7, ᴛ8) = pair();
-        evalᴛ4.ᐸꟷ(must(ᴛ7, ᴛ8));
+        evalᴛ6.ᐸꟷ(must(ᴛ7, ᴛ8));
         doneʗ1.ᐸꟷ(true);
     });
     ᐸꟷ(done);
-    var evalᴛ5 = ᐸꟷ(ch);
-    fmt.Println("go:", log, evalᴛ5);
+    var evalᴛ7 = ᐸꟷ(ch);
+    fmt.Println("go:", log, evalᴛ7);
 
     log = default;
     deferredSend(ch);
-    var evalᴛ6 = ᐸꟷ(ch);
-    fmt.Println("defer:", log, evalᴛ6);
+    var evalᴛ8 = ᐸꟷ(ch);
+    fmt.Println("defer:", log, evalᴛ8);
 
     log = default;
     var (ᴛ9, ᴛ10) = pair();
-    ch.ᐸꟷ(must(ᴛ9, ᴛ10));
-    var evalᴛ7 = ᐸꟷ(ch);
-    fmt.Println("bare:", log, evalᴛ7);
+    var evalᴛ9 = must(ᴛ9, ᴛ10);
+    ch.ᐸꟷ(evalᴛ9);
+    var evalᴛ10 = ᐸꟷ(ch);
+    fmt.Println("bare:", log, evalᴛ10);
 }
 
 } // end main_package
