@@ -1101,8 +1101,23 @@ internal class StructTypeTemplate : TemplateBase
             List<MethodInfo> promotedStructMethods = [];
             Dictionary<string, int> promotedMethodNames = new(StringComparer.Ordinal);
 
-            void offerPromotedMethod(MethodInfo method, int depth)
+            // substitution spells a method declared below the direct embed in the DIRECT embed's type parameters, the
+            // FIELD walk's rule (GetPromotedStructMembers' collect): `Pair<K, V>` embeds `Box<V>`, so Box's `Get()`,
+            // declared over Box's `T`, is offered over Pair's `V`, and typeArgMap below finishes it into the
+            // instantiation's argument. Without it a method two levels down kept Box's `T`, out of scope in the outer
+            // struct (CS0246 in `static T Get(this Named target)`; `Named{ Pair[string, []int] }`). The receiver slot
+            // (Parameters[0]) is never substituted; the forwarder writes its own.
+            void offerPromotedMethod(MethodInfo method, int depth, Dictionary<string, string> substitution)
             {
+                if (substitution.Count > 0)
+                {
+                    method = method with
+                    {
+                        ReturnType = SubstituteTypeParameters(method.ReturnType, substitution),
+                        Parameters = [.. method.Parameters.Select((param, index) => index == 0 ? param : (SubstituteTypeParameters(param.type, substitution), param.name))]
+                    };
+                }
+
                 if (promotedMethodNames.TryGetValue(method.Name, out int keptDepth))
                 {
                     if (depth >= keptDepth)
@@ -1135,13 +1150,13 @@ internal class StructTypeTemplate : TemplateBase
             List<MethodInfo> crossMethods = [];
             HashSet<string> crossMethodNames = new(StringComparer.Ordinal);
 
-            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue);
+            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs);
 
             // PATH-scoped for the same reason as countPromotedMethods above (increment E2c).
             // pathHasPointer is carried down the same path and stamped on every method harvested
             // along it (MethodInfo.PathHasPointer): whether a POINTER embed lies between the
             // enclosing struct and the type declaring the method.
-            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue)
+            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution)
             {
                 // Go forbids embedding cycles, but guard anyway.
                 if (!seenTypes.Add(typeName))
@@ -1186,19 +1201,19 @@ internal class StructTypeTemplate : TemplateBase
                     (List<MethodInfo> metadataValueMethods, List<MethodInfo> metadataBoxMethods) = GetMetadataPromotedMethods(typeName);
 
                     foreach (MethodInfo m in metadataValueMethods.Where(m => !m.IsCrossPackage))
-                        offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth);
+                        offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth, substitution);
 
                     if (pathHasPointer || pathIsPlainValue)
                     {
                         foreach (MethodInfo m in metadataBoxMethods.Where(m => !m.IsCrossPackage))
-                            offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth);
+                            offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth, substitution);
                     }
 
                     return;
                 }
 
                 foreach (MethodInfo m in decl.GetExtensionMethods(comp!) ?? [])
-                    offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth);
+                    offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth, substitution);
 
                 // BOX-receiver primaries (`this ж<T>`) reached through a pointer anywhere on the path promote
                 // unchanged — at depth 1 the hop `target.<embed>` is a ж<T>, so the value/pointer forwarders
@@ -1233,7 +1248,7 @@ internal class StructTypeTemplate : TemplateBase
                 if (pathHasPointer || pathIsPlainValue)
                 {
                     foreach (MethodInfo m in decl.GetBoxReceiverExtensionMethods(comp!))
-                        offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth);
+                        offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth, substitution);
                 }
 
                 // Recurse into nested embedded struct fields. The converter emits every embed -
@@ -1246,7 +1261,7 @@ internal class StructTypeTemplate : TemplateBase
                 foreach ((string memberType, string memberName, _, bool isEmbedded, _) in decl.GetStructMembers(comp!, true))
                 {
                     if (isEmbedded)
-                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType));
+                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)));
                 }
             }
 
