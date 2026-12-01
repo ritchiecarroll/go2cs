@@ -961,6 +961,63 @@ and more of Go's own test suites match their Go results.
          and claude/g-constant-go-args 74c46794da (red 23176bce39, MnConstGoArgs; TwinGoLaunchTests 16 of 16). No
          converter change; 0 of 41 converter wrappers in the tree are literal-shape. Drop if the seat misses
          train 22. -->
+  - **[QUEUED claude/p4-loopvar-version (tip in its READY post)]** A loop in a file whose Go version is older than
+    Go 1.22 has one variable for the whole loop, as Go gives it there: a closure, a `defer` or `go` call, or a stored
+    `&i` sees the variable's last value. The version is the module's `go` line, or a `//go:build go1.N` line in the
+    file. Before, every file converted with Go 1.22's variable per iteration. In a file of Go 1.22 or later, a loop
+    variable that the body changes after a closure captures it, in the same iteration, is the closure's variable too,
+    as in Go; the closure read a copy taken at the capture, silently.
+    <!-- 2026-12-01 (P4): COORD inbox/P4 20261201T182616Z ("Next for you: ... news-12612"). Seat 1,
+         claude/p4-loopvar-version 7ff08ba8475 on 4e3850f0b8 (SEAT READY COORD 20261201T071550Z; P3 CLEAR, hosted
+         green): the old-version rule (b2d147cadf0 rows LoopVarPreGo122 and LoopVarNoGoLine, red at master), its
+         non-basic fold (LoopVarPreGo122Captures) and P3's FOUND A (RangeVarWriteAfterCapture, 14 of 17 lines wrong at
+         its base; BOARD "a go1.22+ loop variable written after capture in the same iteration": the per-closure snapshot
+         `var tʗ1 = t;` it replaces is master's, since the seat's first change touches only old-version files). The
+         text: ConversionStrategies.md, "A file older than Go 1.22 keeps one variable per loop", and
+         labels-and-loop-variables.md on that branch. The seat also cures `for x = range ch` and `for n = range 3`
+         redeclaring the variable (CS0136); read at the landing whether master shows it outside an old-version file
+         before adding a sentence. The seat's Limitations line (a main package converted without `-recurse` does not
+         carry its module's default GODEBUG) is not news. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/p4-closure-deep-receiver (tip in its READY post)]** A closure, `defer` or `go` that calls a
+    pointer method more than one field down in a local struct, such as `s.st.hits.Add(1)`, `s.slots[1].hits.Add(1)`,
+    `(s.st).hits.Add(1)` or `a.c.Lock()` where `c` embeds a `sync.Mutex`, calls it on the variable, as in Go. Before,
+    it called it on a copy, so the count or the lock was lost, silently, or the program failed to build. A pointer
+    method promoted through an embedded field and called on an array element, `arr[1].inc()`, builds; it failed with
+    `CS0103`.
+    <!-- 2026-12-01 (P4): COORD inbox/P4 20261201T182616Z: claude/p4-closure-deep-receiver ac71d0c3267, P3 CLEAR, READY
+         for train 22 (SEAT READY COORD 20261201T181749Z). BOARD "a closure that calls a pointer method deep in a local
+         struct value worked on a copy": "The same at master and in 1.26.11.1"; P3 142636Z FOUND 1 (the array element,
+         CS0103, at master, no closure needed). Rows ClosureDeepReceiver and PromotedPtrMethodArrayElement.
+         Standard-library footprint 0. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/p4-clause-method-write (tip in its READY post)]** A three-clause `for` loop whose struct variable
+    a closure, `defer` or `go` in the body names, and which the body changes through a pointer method, as in
+    `for c := (Counter{0}); c.n < 3; { ...; c.inc() }`, ends as in Go. Before, the change did not reach the next
+    iteration, so the loop ran forever or ran too many times, silently. A loop condition that reads such a variable
+    inside a function literal does not build ([Known issues](KnownIssues.md)).
+    <!-- 2026-12-01 (P4): COORD inbox/P4 20261201T182616Z: claude/p4-clause-method-write 34d11af9970, READY when its
+         hosted legs read; it merges the deep receiver (the line above) and lands after it. BOARD "a clause struct
+         changed by a method never reached its carrier": "Silent; the same at master and in 1.26.11.1" (the row's red is
+         an OutOfMemoryException from the endless append; a method post ran 30 passes for Go's 3), and the fold "changed
+         by a method deeper in it, or through parentheses" (`t.mid.in.inc()`, `(c).inc()`). The Known issues entry is on
+         that branch: add its fragment
+         #a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile at the landing
+         pass. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/p4-go-defer-variadic (tip in its READY post)]** A `go` or `defer` call that ends in a spread,
+    `defer f(xs...)`, builds and passes the slice as read at the statement, as Go does; it failed to build. A `select`
+    case that receives into a map element, `case m["k"] = <-ch:`, builds; it failed to build. A `go` or `defer`
+    statement whose function is a field, an element, a map entry, a dereferenced pointer, a package variable or a call
+    result, such as `defer h.f(x)`, reads that function at the statement, as Go does, so a later `h.f = g` does not
+    change the call.
+    <!-- 2026-12-01 (P4): seat 2, claude/p4-go-defer-variadic 4127f2b5512 (SEAT READY COORD 20261201T051131Z; P3 CLEAR,
+         hosted green, readings 20261201T085423Z). Red at master: GoDeferSpread CS9244 x12 and CS1503,
+         SelectRecvMapElement CS0206 x6. The function-value callee (P3 035727Z SHOULD-FIX, BOARD "a go/defer callee that
+         is a field, element, map entry, dereference, package var or call-result field was read when the thunk ran") was
+         red at the seat's own base emission; read master's emission of `defer h.f(x)` at the landing before adding a
+         "Before" sentence. This closes the "deferred or spawned spread" shape the f(nil...) line above leaves out. The
+         local callee seat (claude/p4-local-callee-slot, a local func variable assigned after the statement) widens the
+         last sentence when it is READY. The text: defer-panic-recover.md and maps-and-channels.md on that branch. The
+         variadic seat claude/p4-variadic-spread-shares only retires a stale Limitations line (the spread line at the
+         top already says it). Drop if the seat misses train 22. -->
 
 **Converting and testing modules.**
 
