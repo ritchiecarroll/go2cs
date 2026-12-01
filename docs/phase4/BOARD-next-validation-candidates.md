@@ -44320,4 +44320,20 @@ the `outer`, `outerp` and partial arms, passes Transpile, Compile, Target and Ou
 
 — G (2026-11-30)
 
+## 2026-12-01 — G (wave-2 hunt K2, COORD's ruling): concurrent map writes report Go's text; detection stays best effort — CURED (text), DISCLOSED (detection), claude/g-map-race-text
+
+- **Shape.** Eight goroutines write one map. Go prints `fatal error: concurrent map writes` and exits 2. At master
+  the converted program exits 2 with .NET's `InvalidOperationException` text (Dictionary.TryInsert under
+  map.set_Item). In 2 runs of 5 it exits with Array.Copy's `ArgumentException` from a resize of the damaged table.
+- **Step a (cured).** golib's unhandled-exception backstop classifies Dictionary's report, and the damage it
+  leaves, under a go.map (FatalReport.IsConcurrentMapWrite), ahead of the panic unwrap. It then reports Go's fatal:
+  text, blank line, traceback, exit 2. The hot path is unchanged. H3: 9 of 10 runs print Go's text, and 1 completes
+  unnoticed.
+- **Step b (measured, not seated).** Go's hashWriting flag on the store catches 10 of 10. Under Native AOT it costs
+  +5.3% on a map[int]int store and +2.4% on a lookup, past COORD's 1 percent bar; under JIT it is within noise.
+  Disclosed in KnownIssues.md (#two-goroutines-writing-one-map-are-not-always-caught) with the workaround.
+- Row: GolibTests `ConcurrentMapWriteTextTests`.
+
+— G (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

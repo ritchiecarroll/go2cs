@@ -164,7 +164,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   exported function that calls `recover()` stops the panic even when a deferred function calls it, and an
   unexported one that another package defers through a func value returns nil.
   <!-- docs/ConversionStrategies.md, the recover-in-helper paragraph below the catchError sample; the read:
-       src/core/golib/builtin.cs:370 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
+       src/core/golib/builtin.cs:377 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
 * **A crash's traceback is sometimes shorter than Go's.** An unrecovered panic prints Go's panic lines, the
   whole chain included (`panic: message [recovered, repanicked]`), and exits with status 2, a goroutine's panic
   while `main` returns included. Below them, the frames match Go's for a panic in a function with one deferred
