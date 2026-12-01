@@ -44731,4 +44731,30 @@ merge moved visitGoStmt.go's cited line, so its provenance note in ConversionStr
 
 — P1 (2026-12-01, fifth addendum)
 
+## 2026-12-01 — P1 (G's closure grid, COORD 125731Z): a deferred pointer-method call bound a copy of its variable (R3, C4), and a method value on a func-typed parameter read it late (R9) — CURED on claude/p1-defer-param-receiver
+
+Grid: claude/g-hunt-programs e84dfbf67f, docs/phase4/data/hunt-2026-12-01/closure (R3 29 cells, R9 6, C4 5).
+
+- R3 (silent): `defer s.Bump(3)` or `go s.Bump(3)` with a pointer-receiver method on a value parameter, named
+  result, value receiver or basic-typed local bound a copy (`var sʗ1 = s; defer(Ꮡ(sʗ1).Bump, …)`), so the method's
+  writes were lost. C4 (loud): the same through an array element (`defer v.arr[0].Add(3)`) named an undeclared box
+  (`Ꮡvʗ2.arr.at<Inner>(0)`, CS0103). One root: pointerMethodValueAddressTaken counted a method value but not the
+  call of a defer or go statement, which Go also evaluates as `&v` at the statement. It now does, so the variable is
+  boxed and the call binds the box (`defer(Ꮡs.Bump, 3)`, `Ꮡv.at(SA.Ꮡarr, 0).Add`); a struct LOCAL already boxed
+  through the defer arm of the local escape walk and is the row's control.
+- R9 (silent): `peek := v.Peek; v = g` on a func-typed parameter, receiver or named result called g.
+  identReadLiveInLambda now mirrors the capture analysis, which copies a func type only when it escapes (a local
+  does; these do not), so the receiver hoist copies it: `var recvʗ1 = v; NF peek = () => recvʗ1.Peek();`.
+- Rows: DeferPointerReceiver (new, registered, output-compared): CS0103 x3 at 06a06c2e06; without the element rows
+  `param end 1`, `result 1`, `local end 1`, `receiver end 1`, `go param 1`, `go local 1` where go run prints 4, 4,
+  11, 4, 5, 11. MethodValueBinding/funcrecv.go: `func param 2 2`, `func receiver 2 2`, `func result 2 2` at base,
+  go run `1 2` each; `func defer 1` already matched (control).
+- Footprint, predicted before measurement (three named hunk kinds, count unknown): 0 files on linux, windows and
+  darwin against 06a06c2e06. Instrument check: the same two binaries give 2 copy-binds vs 2 box-binds over the R3
+  witness and 0 vs 2 receiver temps over the R9 probe. CNR: no regression across 1284 packages.
+- Found on the way, in this lane's own pushed round: the comment parity census was red at 06a06c2e06 (the seat's
+  src/core regen adds six hoisted temp lines) and the round-8 go test read it from the test cache. Baseline updated
+  on claude/p1-method-value-binding (1eefb5a4f0) with the attribution checked; gates now run go test -count=1.
+  — P1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
