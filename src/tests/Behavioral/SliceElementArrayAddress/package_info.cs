@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCqIKCgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -85,10 +85,13 @@ public static partial class main_package
     public partial struct A1 {}
     public partial struct A2 {}
     public partial struct A3 {}
+    public partial struct Ap {}
     public partial struct Arr {}
     [GoValueClone("e")] public partial struct E {}
     [GoValueClone("e")] public partial struct E3 {}
     [GoValueClone("f")] public partial struct El {}
+    public partial struct Elp {}
+    public partial struct Ep {}
     public partial struct Grid {}
     public partial struct O {}
     [GoValueClone("f")] public partial struct R {}

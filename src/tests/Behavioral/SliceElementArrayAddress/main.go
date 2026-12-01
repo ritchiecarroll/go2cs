@@ -181,6 +181,20 @@ func k7UnderEmbed() {
 	fmt.Println("k7 embed-array3", r.e[1][1][1].n)
 }
 
+// G's K3 under a local array: a field reached through an element's EMBEDDED POINTER, the array itself unboxed.
+type Ep struct{ e S }
+type Elp struct{ *Ep }
+type Ap [2]Elp
+
+func k3EmbedPtrUnderArrayElement() {
+	var r Ap = Ap{Elp{&Ep{e: S{n: 1}}}, Elp{&Ep{e: S{n: 1}}}}
+	{
+		p := &r[1].e
+		p.n += 5
+	}
+	fmt.Println("k3 array-embedptr", r[1].e.n)
+}
+
 // Near misses: the whole array of a slice element, and an element of a local array (no slice on the chain).
 func nearMisses() {
 	s := []outer{{}, {}}
@@ -212,5 +226,6 @@ func main() {
 	k3UnderElement()
 	k4ArrayOfArrays()
 	k7UnderEmbed()
+	k3EmbedPtrUnderArrayElement()
 	nearMisses()
 }
