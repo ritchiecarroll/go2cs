@@ -301,6 +301,58 @@ func v4(procs int) {
 	fmt.Println("V4 every wake ran:", len(lat) == wakes)
 }
 
+// computer waits at the gate (its park point), computes for step once, and reports.
+func computer(gate chan struct{}, step time.Duration, done chan<- int) {
+	<-gate
+	if busy(step) == -1 {
+		done <- 0
+		return
+	}
+	done <- 1
+}
+
+// v8 (F2, MN_INV_ONLY=V8 only): sets the thread ceiling to MN_INV_V8_MAX (default 2P; 0 leaves it), then n goroutines
+// (MN_INV_V8_N, default twice the ceiling) each compute for 50 ms once. Go completes it: compute needs Ps, not threads.
+func v8(procs int) {
+	max := 2 * procs
+	if s, err := strconv.Atoi(os.Getenv("MN_INV_V8_MAX")); err == nil && s >= 0 {
+		max = s
+	}
+	n := 2 * max
+	if s, err := strconv.Atoi(os.Getenv("MN_INV_V8_N")); err == nil && s > 0 {
+		n = s
+	}
+	if max > 0 {
+		fmt.Println("V8 SetMaxThreads returned the old ceiling:", debug.SetMaxThreads(max))
+	}
+	var i0 int64
+	if counters != nil {
+		_, _, i0, _, _ = counters()
+	}
+	// step is a variable, not the constant expression: a go statement with a computed argument is emitted as a lambda,
+	// which has no twin, so the goroutine would run on its own thread and the row would measure nothing.
+	step := 50 * time.Millisecond
+	gate, done := make(chan struct{}), make(chan int, n)
+	for i := 0; i < n; i++ {
+		go computer(gate, step, done)
+	}
+	began := time.Now()
+	close(gate)
+	c := 0
+	for i := 0; i < n; i++ {
+		c += <-done
+	}
+	if reading {
+		var i1 int64
+		if counters != nil {
+			_, _, i1, _, _ = counters()
+		}
+		fmt.Fprintf(os.Stderr, "reading: V8 n=%d max=%d procs=%d elapsed_ms=%d injections=%d\n", n, max, procs,
+			time.Since(began).Milliseconds(), i1-i0)
+	}
+	fmt.Println("V8 compute goroutines past the thread ceiling completed:", c == n)
+}
+
 func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 
 // The census rows. Each blocks k goroutines in one call, and main releases them after the scheduler has had time to
@@ -558,6 +610,9 @@ func main() {
 	case "V7":
 		fmt.Println("V7 SetMaxThreads returned the old ceiling:", debug.SetMaxThreads(16))
 		v2(k)
+		return
+	case "V8":
+		v8(procs)
 		return
 	case "C-dns":
 		census("C-dns", k, censusDNS)

@@ -285,6 +285,59 @@ internal static partial void v4(nint procs) {
     fmt.Println("V4 every wake ran:", len(lat) == wakes);
 }
 
+internal static void computer(channel<EmptyStruct> gate, time.Duration step, channel/*<-*/<nint> done) {
+    ᐸꟷ(gate);
+    if (busy(step) == -1) {
+        done.ᐸꟷ(0);
+        return;
+    }
+    done.ᐸꟷ(1);
+}
+
+internal static partial void v8(nint procs) {
+    nint max = 2 * procs;
+    {
+        var (s, err) = strconv.Atoi(Δos.Getenv("MN_INV_V8_MAX")); if (err == nil && s >= 0) {
+            max = s;
+        }
+    }
+    nint n = 2 * max;
+    {
+        var (s, err) = strconv.Atoi(Δos.Getenv("MN_INV_V8_N")); if (err == nil && s > 0) {
+            n = s;
+        }
+    }
+    if (max > 0) {
+        fmt.Println("V8 SetMaxThreads returned the old ceiling:", debug.SetMaxThreads(max));
+    }
+    int64 i0 = default;
+    if (counters != nil) {
+        (_, _, i0, _, _) = counters();
+    }
+    var step = 50 * time.Millisecond;
+    var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(n));
+    for (nint i = 0; i < n; i++) {
+        goǃ(computer, gate, step, done.AsSendOnly());
+    }
+    var began = time.Now();
+    close(gate);
+    nint c = 0;
+    for (nint i = 0; i < n; i++) {
+        c += ᐸꟷ(done);
+    }
+    if (reading) {
+        int64 i1 = default;
+        if (counters != nil) {
+            (_, _, i1, _, _) = counters();
+        }
+        var evalᴛ1 = time.Since(began);
+        var evalᴛ2 = evalᴛ1.Milliseconds();
+        fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "reading: V8 n=%d max=%d procs=%d elapsed_ms=%d injections=%d\n"u8, n, max, procs,
+            evalᴛ2, i1 - i0);
+    }
+    fmt.Println("V8 compute goroutines past the thread ceiling completed:", c == n);
+}
+
 internal static float64 ms(time.Duration d) { return (float64)d.Microseconds() / 1000D; }
 
 internal static void pipeReader(channel<EmptyStruct> gate, ж<Δos.File> r, channel/*<-*/<nint> done) {
@@ -561,6 +614,10 @@ internal static void main() {
     case {} when exprᴛ1 == "V7"u8: {
         fmt.Println("V7 SetMaxThreads returned the old ceiling:", debug.SetMaxThreads(16));
         v2(k);
+        return;
+    }
+    case {} when exprᴛ1 == "V8"u8: {
+        v8(procs);
         return;
     }
     case {} when exprᴛ1 == "C-dns"u8: {
