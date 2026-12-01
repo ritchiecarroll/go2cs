@@ -2353,9 +2353,18 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 	// call must share the var, not a copy (a copy's counter or lock is a different one). A field reached through a
 	// pointer re-roots the address at that pointer's target, which a copy shares: such a chain does not match.
 	ident := v.receiverStorageRoot(sel.X)
+	indirectProjection := false
 
 	if ident == nil {
-		return false
+		// A single field projection promoted through a POINTER embed (`r.e.get()`, r embedding *Mid with field e):
+		// a copy would share the target, but the emission renders the call through the variable's box
+		// (`Ꮡr.of(Outer.Ꮡe).get()`), which a copy does not have (CS0103), so the var is shared as before. Only the
+		// exact pointee arm below matches it; a method promoted further keeps the snapshot.
+		if ident = v.pointerEmbedFieldProjectionRoot(sel.X); ident == nil {
+			return false
+		}
+
+		indirectProjection = true
 	}
 
 	if v.info.ObjectOf(ident) != varObj {
@@ -2407,6 +2416,10 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 	// and the snapshot (which copies the pointer) stays sound there.
 	// Through a field projection the same holds for a method promoted by the field's own value embeds
 	// (`a.c.Lock()` with c embedding sync.Mutex): the address is still inside the var.
+	if indirectProjection {
+		return false
+	}
+
 	selection, ok := v.info.Selections[sel]
 
 	if !ok || selection.Kind() != types.MethodVal || len(selection.Index()) < 2 {
@@ -2432,6 +2445,36 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 	}
 
 	return true
+}
+
+// pointerEmbedFieldProjectionRoot returns the root identifier of `x.f`, a field of a struct variable x that Go reaches
+// through a pointer embed (an indirect selection, which receiverStorageRoot declines), or nil for any other expression.
+func (v *Visitor) pointerEmbedFieldProjectionRoot(expr ast.Expr) *ast.Ident {
+	fieldSel, isSel := expr.(*ast.SelectorExpr)
+
+	if !isSel {
+		return nil
+	}
+
+	ident, isIdent := fieldSel.X.(*ast.Ident)
+
+	if !isIdent {
+		return nil
+	}
+
+	if _, isField := v.info.ObjectOf(fieldSel.Sel).(*types.Var); !isField {
+		return nil
+	}
+
+	if _, isStruct := v.getType(fieldSel.X, true).(*types.Struct); !isStruct {
+		return nil
+	}
+
+	if selection, ok := v.info.Selections[fieldSel]; !ok || !selection.Indirect() {
+		return nil
+	}
+
+	return ident
 }
 
 // receiverStorageRoot walks a method receiver expression through parentheses, VALUE-struct field selections and
