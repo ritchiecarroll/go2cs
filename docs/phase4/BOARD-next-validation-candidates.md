@@ -44401,4 +44401,22 @@ lf(lmk(2).pair())`: Go runs lpr's calls first, C# lpp's. No KnownIssues entry; r
 
 — C2 (2026-11-30)
 
+## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 1): a read trigger beside a spread kept C#'s order — CURED on claude/c2-read-spread
+
+`x := s[idx()] + f(g())` ran g, idx, f (Go idx, g, f) at master 4e3850f0b8 and on the spread-left seat: a statement the
+read trigger orders kept C#'s order whenever a multi-value call was among its hoists. dropHeldSpreads (operandOrder.go)
+drops a spread from the hoists when its holder is hoisted too; rendering the holder's hoist spills the spread just
+ahead of it. Other tuple hoists keep C#'s order.
+
+- SpreadCalleeOrder/spreadleft.go rows, an element the spread's call writes: at 5ef3f513a1 C# printed g,idx,f and
+  g,idx,k,f with a wrong value (13; Go 18); equal to go run after. TestSpreadJoinsTheReadTriggersHoists 2/2 red at
+  5ef3f513a1; the left-calls test's named-limit pin re-pinned to the cured form.
+- CNR: exactly PlainSendOperandOrder (.cs, package_info.cs) and SpreadCalleeOrder (main.cs, package_info.cs,
+  spreadleft.cs), as predicted (010837Z, measured beforehand by converting both projects with both converters).
+  PlainSendOperandOrder's two sends take the ordered form: the read trigger fired there and bailed on the tuple.
+- Census, upper bound, positive-controlled 3/3: std production 1-2 sites per target (lazytemplate.go:32,
+  os/stat_<goos>.go:16), converted with both converters: identical.
+
+Known issues keeps only the later-spread shape. — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

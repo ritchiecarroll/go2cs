@@ -126,10 +126,12 @@ left operand of the first, or anywhere in the second, still runs whenever the un
 plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
 an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
-temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Three limits are named: a statement
-whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
-multi-value call among its hoists always has; so does a statement where a later spread follows an opened `&&` or `||`
-whose right operand calls (`return h() == f(g()) && ok(), f(g2())`), since its plan would move that right operand alone
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. A statement whose read trigger moves a
+call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the spread's own hoist is dropped when its
+holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
+g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. Two limits are named: a statement
+where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
+f(g2())`) keeps C#'s order, since its plan would move that right operand alone
 ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
 compile, since no prelude sink is live while the tag renders
 ([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).

@@ -241,8 +241,8 @@ func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
 
 // spreadLeftCallsFixture holds a call written to the LEFT of a spread in each place a spread's results spill: a
 // statement, a return, an && operand, a case, a package-level holder and a relocated var's init method; a call to the
-// right of the spread, which stays where it is; and a read that already moves a call past the spread, which keeps C#'s
-// order (the named limit).
+// right of the spread, which stays where it is; and a read that already moves a call past the spread, whose hoists
+// the spread joins.
 const spreadLeftCallsFixture = `package main
 
 import "fmt"
@@ -303,8 +303,8 @@ func TestSpreadMovesTheCallsToItsLeftAheadOfIt(t *testing.T) {
 		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
 		// A call to the right of the spread stays where it is.
 		"var (ᴛ11, ᴛ12) = g();\n    _ = k(f(ᴛ11, ᴛ12), h());",
-		// The named limit: a read that moves a call past the spread keeps C#'s order for the statement.
-		"var (ᴛ13, ᴛ14) = g();\n    _ = s[idx()] + f(ᴛ13, ᴛ14);",
+		// A read that moves a call past the spread: the spread joins the read trigger's hoists, in Go's order.
+		"var evalᴛ4 = idx();\n    var (ᴛ13, ᴛ14) = g();\n    var evalᴛ5 = f(ᴛ13, ᴛ14);\n    _ = s[evalᴛ4] + evalᴛ5;",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -484,6 +484,44 @@ func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
 	for _, want := range []string{
 		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
 		"var (ᴛ3, ᴛ4) = g2();\n    return (evalᴛ1, f(ᴛ3, ᴛ4));",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+// spreadReadTriggerFixture holds a read the operand order already orders (`s[idx()]`, an element a later call can
+// write) beside a spread. The read trigger hoists every call up to the last one after the read, and the spread with
+// them: rendering its holder's hoist spills the spread's results just ahead of it, so idx, g and f keep Go's order.
+const spreadReadTriggerFixture = `package main
+
+import "fmt"
+
+var s = []int{10, 20}
+
+func g() (int, int)  { s[0] = 5; return 1, 2 }
+func f(a, b int) int { return a + b }
+func idx() int       { return 0 }
+func k(a int) int    { return a }
+
+func main() {
+	x := s[idx()] + f(g())
+	y := k(s[idx()]) + s[0] + f(g())
+	fmt.Println(x, y)
+}
+`
+
+func TestSpreadJoinsTheReadTriggersHoists(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadReadTriggerFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = idx();\n    var (ᴛ1, ᴛ2) = g();\n    var evalᴛ2 = f(ᴛ1, ᴛ2);\n    nint x = s[evalᴛ1] + evalᴛ2;",
+		"var evalᴛ3 = idx();\n    var evalᴛ4 = k(s[evalᴛ3]);\n    var (ᴛ3, ᴛ4) = g();\n    var evalᴛ5 = f(ᴛ3, ᴛ4);\n    nint y = evalᴛ4 + s[0] + evalᴛ5;",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)

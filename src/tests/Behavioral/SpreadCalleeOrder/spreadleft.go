@@ -73,6 +73,13 @@ var llater = 1
 
 func lret() int { return lh() + lf(lg()) }
 
+// lrs is read by statements that also call lgw, which writes it: the read trigger orders those statements.
+var lrs = []int{10, 20}
+
+func lgw() (int, int) { lnote("g"); lrs[0] = 5; return 1, 2 }
+
+func lidx() int { lnote("idx"); return 0 }
+
 func lretAnd(p bool) bool { return lh() == lf(lg()) && p }
 
 func lb2i(b bool) int {
@@ -186,6 +193,12 @@ func printLeftCalls() {
 	lflush("right of the spread")
 	_ = lh() + lf(lmk(5).pair())
 	lflush("inside the spread")
+	// A read the operand order orders, beside a spread: the spread joins the read trigger's hoists in Go's order.
+	rx := lrs[lidx()] + lf(lgw())
+	lflush(fmt.Sprintf("read beside a spread %d", rx))
+	lrs[0] = 10
+	ry := lk(lrs[lidx()], 0) + lrs[0] + lf(lgw())
+	lflush(fmt.Sprintf("read beside a spread, later read %d", ry))
 	fmt.Println(x, y, z, a, b, p, n, r)
 
 	func() {

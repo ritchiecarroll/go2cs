@@ -275,10 +275,10 @@ A `go` or `defer` statement whose own call is the spread evaluates its callee at
 ```go
 defer pickNote()(g())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:214-215 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:215-216 -->
 ```csharp
-var evalᴛ13 = pickNote();
-defer(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
+var evalᴛ14 = pickNote();
+defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
 ```
 
 Without it, `pickNote()` sat inside the thunk and ran at unwind. (Guarded by the behavioral test `SpreadCalleeOrder`, output-compared against `go run`, and `TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst`; `hoistSpreadCallee` and `beginSpreadCalleeOrder` in `operandOrder.go` own the rule.)
@@ -308,18 +308,18 @@ With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted
 
 Go runs a statement's calls in lexical order, so a call written to the left of a spread runs before the spread's argument call. The spread's results are evaluated ahead of the expression that holds them, so whatever Go runs before the spread moves ahead of it too, in order, as the operand order's own hoists (`evalᴛN`):
 
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:91 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:98 -->
 ```go
 x := lh() == lf(lg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:157-159 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:170-172 -->
 ```csharp
 var evalᴛ1 = lh();
 var (ᴛ9, ᴛ10) = lg();
 var x = evalᴛ1 == lf(ᴛ9, ᴛ10);
 ```
 
-Go runs `lh`, `lg`, `lf`; before this the converted program ran `lg` first. A call that runs before the spread moves as one unit, so `k(h()) + f(g())` hoists `k(h())` whole, and a call to the right of the spread (`k(f(g()), h())`) stays where it is. A receive or an early form (`len(s)`, a conversion that copies) to the left moves the same way, since gc orders them among the calls. In an `&&` or `||` operand or a `case` the moved call leads the sequencing prefix, `ok && ((lh()) is var evalᴛ12 && lg() is var (ᴛ31, ᴛ32) && evalᴛ12 == lf(ᴛ31, ᴛ32))`, parenthesized because C#'s `is` binds tighter than `==`, `&&` and `||`, and in a package-level initializer it becomes a hidden static field ahead of the tuple field, as a callee does. A call inside the spread itself, such as the receiver in `template.Must(template.New(n).Parse(t))`, runs as part of the spread and stays. A spread in the left operand of `&&` or `||`, or in a map literal, runs whenever they do, so the calls before it move the same way: `return lh() == lf(lg()) && p` hoists `lh()` and the spread ahead of the return, while the right operand stays where it is. A statement that also reads an operand a call in it can write, where the operand order already moves a call past the spread (`s[idx()] + f(g())`), keeps C#'s order ([Known issues](../KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). (Guarded by `SpreadCalleeOrder`'s left-call rows, output-compared against `go run`, `TestSpreadMovesTheCallsToItsLeftAheadOfIt`, `TestSpreadPrefixParenthesizesTheMovedUnit`, `TestSpreadKeepsACallInsideTheSpread` and `TestSpreadOpensALeftOperandAndAMapLiteral`; `operandOrderPlan` in `operandOrder.go` owns the rule.)
+Go runs `lh`, `lg`, `lf`; before this the converted program ran `lg` first. A call that runs before the spread moves as one unit, so `k(h()) + f(g())` hoists `k(h())` whole, and a call to the right of the spread (`k(f(g()), h())`) stays where it is. A receive or an early form (`len(s)`, a conversion that copies) to the left moves the same way, since gc orders them among the calls. In an `&&` or `||` operand or a `case` the moved call leads the sequencing prefix, `ok && ((lh()) is var evalᴛ12 && lg() is var (ᴛ31, ᴛ32) && evalᴛ12 == lf(ᴛ31, ᴛ32))`, parenthesized because C#'s `is` binds tighter than `==`, `&&` and `||`, and in a package-level initializer it becomes a hidden static field ahead of the tuple field, as a callee does. A call inside the spread itself, such as the receiver in `template.Must(template.New(n).Parse(t))`, runs as part of the spread and stays. A spread in the left operand of `&&` or `||`, or in a map literal, runs whenever they do, so the calls before it move the same way: `return lh() == lf(lg()) && p` hoists `lh()` and the spread ahead of the return, while the right operand stays where it is. A statement that also reads an operand a call in it can write, where the operand order already moves a call past the spread (`s[idx()] + f(g())`), takes the spread into those moves: `idx()` and `f(…)` become temps and `g()`'s results spill just ahead of `f`, so the element is read after every call, as in Go. A later spread after an opened `&&` or `||` whose right operand calls still keeps C#'s order ([Known issues](../KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). (Guarded by `SpreadCalleeOrder`'s left-call rows, output-compared against `go run`, `TestSpreadMovesTheCallsToItsLeftAheadOfIt`, `TestSpreadPrefixParenthesizesTheMovedUnit`, `TestSpreadKeepsACallInsideTheSpread`, `TestSpreadOpensALeftOperandAndAMapLiteral` and `TestSpreadJoinsTheReadTriggersHoists`; `operandOrderPlan` in `operandOrder.go` owns the rule.)
 <!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d the probe for these shapes differed from go on
      24 of 30 lines and SpreadCalleeOrder's new rows on 23 of 90; 0 after. Population at go1.26.11: 0 production sites
      in std on windows, linux and darwin; 2 test sites (html/template, text/template exec_test.go tVal); 5 behavioral
