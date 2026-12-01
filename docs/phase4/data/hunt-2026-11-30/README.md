@@ -242,6 +242,43 @@ their oracle is `go test .` as well, and they were converted with `go2cs -tests 
 | package-init/p5pv-tb/ | 0, 1 | the same | an imported package whose variable is built from a string constant declared in a later file; a main package with a variable set by a call | wrong at the tip: the variable is never assigned (item 2); right at master by reading |
 | package-init/p5pv-tc/ | `go test` ok | the same | a library whose only relocated initializers and init function are in its test files | matched: every emitted file is byte for byte master's |
 
+### Sixth batch, added 2026-12-01 (programs written from 07:50Z to 08:25Z)
+
+No new folder. Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| loopvar/p4lv3-pz.go | 0, 13 | P4 `claude/p4-loopvar-version` 7ff08ba8475, post 20261201T080002Z | the fold's shapes: a literal in the condition, two levels of literals, a literal's parameter and named result, continue with a copy-back, a pointer-receiver call after the capture, nested loops, a literal's local, a method and a generic, a range over func | see the post: the fold reads right |
+| loopvar/p4lv3-qa.go | 0, 5 | the same, and master | a func literal in the loop condition or post statement that reads or writes the clause variable, struct and int | wrong, same at master: the struct variable is read before its declaration (compile error by reading, FOUND 2); the int rows read right |
+| loopvar/p4lv3-qb.go | 0, 7 | the same, and master | an inner clause reading an outer boxed variable, a labeled continue, method calls in the clauses, a literal's own loop, break with a boxed clause variable | see the post, FOUND 1 for the method-call rows |
+| loopvar/p4lv3-qc.go | 0, 6 | the same, and master | a struct clause variable written only through a pointer method after a closure captures it, with and without a post statement | wrong, same at master: the write is never copied back, so `for t := (T{0}); t.n < 3; { ...; t.Inc() }` does not end (FOUND 1) |
+| loopvar/p4lv3-qd.go | 0, 6 | the same, and master | the same write through a field op-assign, an address passed on and a reassignment from a call | see the post, FOUND 1 |
+| loopvar/p4lv3-qe.go | 0, 2 | the same, and master | the smallest form of FOUND 1 | wrong, same at master |
+| generics/p6c3-a.go | 0, 1 | P6 `claude/p6-ptr-method-constraint-refusal` 1449b1c3ba, post 20261201T080312Z | the seat's shape: a pointer core with a method, `P(&t).Parse(s)` | refused by name, as designed |
+| generics/p6c3-b.go | 0, 1 | the same | the same generic functions declared and never instantiated | converts with the old warning (NIT) |
+| generics/p6c3-c.go | 0, 1 | the same | the pointer core reached through an embedded constraint | wrong: not refused, the emitted call does not compile by reading (SHOULD-FIX) |
+| generics/p6c3-d.go | 0, 1 | the same | the constraint written inline | refused by name |
+| generics/p6c3-e.go | 0, 2 | the same | P as a result and as a map value | refused by name |
+| generics/p6c3-h.go | 0, 2 | the same | the pair passed on to another generic function; a generic type over the pair | refused by name |
+| generics/p6c4-a.go | 0, 6 | P6 `claude/p6-typeparam-local-rename` 078e3faa16, post 20261201T080527Z | a local named like a type parameter: range variables, a comma-ok, a literal's parameter and result, a block with a closure and an address, a local type, a func value, a renamed receiver parameter, a const, a select, a multi-define, a var declaration | matched (17 forms) |
+| generics/p6c4-b.go | 0, 1 | the same, and master | `switch T := x.(type)` inside `kind[T any]` | wrong, same at master: the binding is not renamed (compile error by reading, SHOULD-FIX) |
+| variadic-spread/p6sp-a.go | 0, 19 | P6 `claude/p6-spread-func-results` e3e4f8dbad, post 20261201T080736Z | a call's results spread into parameters of another func type: named and plain func types, a generic callee, a variadic tail, methods and interface methods, wrappers that return the spread, a called func literal | see the post: 15 call forms read right; the called func literal is SHOULD-FIX 2 |
+| variadic-spread/p6sp-b.go | 0, 1 | the same, master and C2 b50aaadec5 | `defer useNamed(two())` and `go useNamed(two())` | wrong at all three: the thunk passes the result with no conversion (compile error by reading, FOUND 1) |
+| interfaces/p6pa-a.go | 0, 15 | P6 `claude/p6-ptr-param-conversion` 2281849229, post 20261201T081027Z | `interface{}(x)` and `any(x)` over pointer operands: receivers, fields, map elements, call results, addresses, literals, named pointer types, pointers to pointers | see the post: about 40 operands; master boxed a copy for each pointer operand |
+| interfaces/p6pa-b.go | 0, 2 | the same | a pointer receiver converted to an interface and asserted or compared | wrong: `any(p).(fmt.Stringer)` in a pointer-receiver method does not compile by reading (SHOULD-FIX 1) |
+| generics/p6tp-a.go | 0, 8 | P6 `claude/p6-type-param-idioms` f5b5fc49f7, post 20261201T082046Z | a type switch whose case label is a type parameter: two labels, a list, `case []T`, a constrained T, a switch on `any(v)`, a generic type's method, a typed nil | matched |
+| generics/p6tp-b.go | 0, 3 | the same | the zero of an array type argument at sinks: a named result, `make([]T, n)`, `[2]T`, a struct field, a closed-channel receive, a failed assertion | see the post: these sinks have no companion at this tip (left for the array-type-arg-zero seat) |
+| generics/p6tp-c.go | 0, 11 | the same, and master | `U(x)` into and out of a numeric type parameter, integer and float sets, constants, named numeric targets | matched for basic targets; the named targets are the next row |
+| generics/p6tp-d.go | 0, 1 | the same, and master | a type parameter converted to a named numeric type: `Duration(n)`, `Celsius(x)` | wrong, same at master: the inner cast does not compile by reading (SHOULD-FIX 2) |
+| generics/p6tp-e.go | 0, 5 | the same, master and 1449b1c3ba | method expressions on a type parameter (stored, called, parenthesized, a variadic two-result method, a generic type's method) and comparable-plus-method constraints | the function rows read right; the generic type's method is p6tp-h; `Keyed2` is p6tp-f |
+| generics/p6tp-f.go | 0, 5 | the same, and master | comparable beside a method: a constraint that embeds such a constraint and adds a method, a three-part constraint, a generic set type, pointer type arguments | wrong, same at master: `where K : Keyed2<K>, new()` beside a non-generic interface (FOUND 3); a pointer type argument has neither a proxy nor a refusal (FOUND 4) |
+| generics/p6tp-g.go | 0, 3 | the same, and master | p6tp-f without the calls under the wider constraints | matched for the value type arguments |
+| generics/p6tp-h.go | 0, 2 | the same, and master | `f := T.String` inside a method of a generic type that is also used with a pointer type argument | wrong, at master too: the lambda calls the method on an unconstrained T (compile error by reading, SHOULD-FIX 1) |
+| generics/hgi3-pk.go | 0, 4 | H `claude/h-generic-impl` ce44c352e1, post 20261201T075223Z | the five generic shapes the Known-issue entry names: a generic type declared in a function, a local alias of a generic anonymous struct, a named-type field walk, a reused lift with reordered parameters, the lifted struct against the same struct spelled closed | none builds by reading; each is pinned by H's emission test |
+| method-value/p1mv8-pk.go | 0, 18 | P1 `claude/p1-method-value-binding` 06a06c2e06, post 20261201T082540Z | round 8: type switch guards (an init that declares the receiver, in a loop with nil and default arms, in a func literal), comma-ok forms (`var`, if-init, an indexed store, a receive), select receives (comma-ok, assignment, two cases, a send beside a receive, default in a loop), a package-level comma-ok | reads as Go's output; the `var` row has no receiver copy (next row) |
+| method-value/p1mv8-pl.go | 0, 6 | the same, and master | a method value that outlives a `var` comma-ok declaration, local and package level, beside the `:=` form and a `var` pair | wrong, same at master: `var f1, ok1 = any(g.Get).(func() int)` binds late (Go 0, C# 1 by reading) |
+| method-value/p1mv8-pm.go | 0, 11 | the same, master and C2 b50aaadec5 | a `var` comma-ok declaration whose operand holds a spread, beside the `:=` form and a single-value `var` | wrong at all three: `var w, has = m[idx()+add(two())]` does not spill the spread (compile error by reading) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
