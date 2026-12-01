@@ -3,6 +3,7 @@
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
 
@@ -32,6 +33,9 @@ public class PanicValuePrintTests
 
         // A struct with no Error or String method: printpanicval's default arm.
         public struct pt { public nint X; public nint Y; }
+
+        // A named func type, as the converter declares `type fn func()`.
+        public delegate void fn();
     }
 #pragma warning restore CS8981
 
@@ -113,6 +117,17 @@ public class PanicValuePrintTests
         AssertTypeAndAddress("map[string]int", new map<@string, nint> { [(@string)"a"] = 1 }, "map");
         AssertTypeAndAddress("[2]int", (array<nint>)new nint[] { 1, 2 }, "array");
         AssertTypeAndAddress("chan int", new channel<nint>(1), "chan");
+        AssertTypeAndAddress("func()", (System.Action)(() => { }), "func");
+        AssertTypeAndAddress("main.fn", (main_package.fn)(() => { }), "named func");
+        AssertTypeAndAddress("unsafe.Pointer", @unsafe.Pointer.FromBox(builtin.@new<nint>()), "unsafe.Pointer");
+    }
+
+    // Go prints a nil pointer, map or func as `(T) 0x0`: the interface's data word is nil.
+    [TestMethod]
+    public void ANilPointerOrMapPrintsAZeroAddress()
+    {
+        Assert.AreEqual("(*int) 0x0", PanicException.PanicText(global::go.ж<nint>.NilBox), "nil pointer");
+        Assert.AreEqual("(map[string]int) 0x0", PanicException.PanicText(default(map<@string, nint>)), "nil map");
     }
 
     [TestMethod]

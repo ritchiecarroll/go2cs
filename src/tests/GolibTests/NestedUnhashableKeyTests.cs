@@ -23,6 +23,30 @@ public class NestedUnhashableKeyTests
 {
     private static array<object> HoldingASlice() => new object[] { (slice<nint>)new nint[] { 1 } };
 
+    // A struct of nine compared fields, as go2cs-gen writes one: field-wise ==, and a hash that binds
+    // go.golib.HashCode.Combine's params form (the typed overloads stop at eight).
+    private readonly struct Wide(object x) : System.IEquatable<Wide>
+    {
+        private readonly nint A = 1, B = 2, C = 3, D = 4, E = 5, F = 6, G = 7, H = 8;
+        private readonly object X = x;
+
+        public bool Equals(Wide other) => A == other.A && B == other.B && C == other.C && D == other.D && E == other.E &&
+            F == other.F && G == other.G && H == other.H && builtin.AreEqual(X, other.X);
+
+        public override bool Equals(object? obj) => obj is Wide other && Equals(other);
+
+        public override int GetHashCode() => go.golib.HashCode.Combine(A, B, C, D, E, F, G, H, X);
+    }
+
+    [TestMethod]
+    public void AWideStructKeyWhoseInterfaceFieldHoldsASlicePanics()
+    {
+        map<Wide, nint> m = new();
+        m[new Wide((nint)1)] = 1;
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[new Wide(HoldingASlice()[0])] = 2).Message, "hash of unhashable type []int");
+        Assert.AreEqual(1, m.Count);
+    }
+
     [TestMethod]
     public void ComparingArraysOfInterfacesHoldingSlicesPanicsAsGo()
     {

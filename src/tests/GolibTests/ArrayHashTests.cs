@@ -51,5 +51,17 @@ public class ArrayHashTests
 
         array<nint> a = new nint[] { 1, 2, 3 }, b = new nint[] { 1, 2, 3 };
         Assert.AreEqual(a.GetHashCode(), b.GetHashCode());
+
+        array<float> f32 = new[] { 0.0f }, f32n = new[] { -0.0f };
+        Assert.IsTrue(f32 == f32n, "float32 +0 == -0");
+        Assert.AreEqual(f32.GetHashCode(), f32n.GetHashCode(), "float32");
+
+        array<System.Numerics.Complex> c = new[] { new System.Numerics.Complex(0, 0) }, cn = new[] { new System.Numerics.Complex(-0.0, -0.0) };
+        Assert.IsTrue(c == cn, "complex128 (+0+0i) == (-0-0i)");
+        Assert.AreEqual(c.GetHashCode(), cn.GetHashCode(), "complex128");
+
+        array<global::go.ж<nint>> nilNull = new global::go.ж<nint>[] { null! }, nilBox = new[] { global::go.ж<nint>.NilBox };
+        Assert.IsTrue(nilNull == nilBox, "the two nils are one nil");
+        Assert.AreEqual(nilNull.GetHashCode(), nilBox.GetHashCode(), "nil pointer");
     }
 }

@@ -23,6 +23,11 @@ partial struct holder {
     public any E;
 }
 
+partial struct wide {
+    public nint A, B, C, D, E, F, G, H;
+    public any X;
+}
+
 internal static void main() {
     stringer s = new time_Durationᴠstringer(((time.Duration)5));
     var p = Ꮡ(new sq(2));
@@ -40,6 +45,11 @@ internal static void main() {
     mh[new holder(s)] = 1;
     mh[new holder(a)] = 2;
     fmt.Println("struct field:", mh[new holder((time.Duration)5)], mh[new holder(p.OrTypedNil())], len(mh));
+
+    var mw = new map<wide, nint>{};
+    mw[new wide(X: s)] = 1;
+    mw[new wide(A: 1, X: a)] = 2;
+    fmt.Println("wide struct field:", mw[new wide(X: ((time.Duration)5))], mw[new wide(A: 1, X: p.OrTypedNil())], len(mw));
 
     var mi = new map<any, nint>{};
     mi[s] = 1;

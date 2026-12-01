@@ -21,6 +21,12 @@ func (q *sq) Area() int { return q.s * q.s }
 
 type holder struct{ E any }
 
+// Nine compared fields: a struct key past the eight a typed hash call takes.
+type wide struct {
+	A, B, C, D, E, F, G, H int
+	X                      any
+}
+
 func main() {
 	var s stringer = time.Duration(5)
 	p := &sq{2}
@@ -38,6 +44,11 @@ func main() {
 	mh[holder{s}] = 1
 	mh[holder{a}] = 2
 	fmt.Println("struct field:", mh[holder{time.Duration(5)}], mh[holder{p}], len(mh))
+
+	mw := map[wide]int{}
+	mw[wide{X: s}] = 1
+	mw[wide{A: 1, X: a}] = 2
+	fmt.Println("wide struct field:", mw[wide{X: time.Duration(5)}], mw[wide{A: 1, X: p}], len(mw))
 
 	mi := map[any]int{}
 	mi[s] = 1
