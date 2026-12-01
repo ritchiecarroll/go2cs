@@ -16,11 +16,12 @@ import (
 	"testing"
 )
 
-// TestApproxStringMethodConstraintEmissionPinned pins what the converter writes today for a constraint with a method
-// and a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. That
-// emission does not compile, and docs/KnownIssues.md discloses it: the constraint lifts to a generic interface that
-// takes the type argument, while the GoImplement record names it without one. The pin exists so a change to this
-// emission, the fix included, fails here and points at the entry, which must then be updated or retired.
+// TestApproxStringMethodConstraintEmissionPinned pins what the converter writes for a constraint with a method and
+// a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. The
+// constraint lifts to a generic interface over its implementer, so the record names it with the type argument
+// (`GoImplement<Mode, Stringer<Mode>>`), and a string-only term keeps IByteSeq beside it for len, indexing and
+// the string and byte conversions. Before the cure the record was written bare and the emission did not compile;
+// the behavioral guard is ApproxStringMethodConstraint.
 func TestApproxStringMethodConstraintEmissionPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -76,14 +77,12 @@ func main() {
 	info := readGenerated(t, filepath.Join(dir, "package_info.cs"))
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-constraint-with-a-method-and-a-type-term-does-not-compile"
-
 	for _, arm := range []struct {
 		name, text, want string
 	}{
 		{"the constraint lifts to a generic interface", info, "partial interface Stringer<ΔT>"},
-		{"the type parameter is constrained by it", main, "where T : Stringer<T>, new()"},
-		{"the record names it without its type argument", info, "[assembly: GoImplement<Mode, Stringer>]"},
+		{"the type parameter is constrained by it and by the byte sequence", main, "where T : Stringer<T>, IByteSeq<T, byte>, new()"},
+		{"the record names it with its type argument", info, "[assembly: GoImplement<Mode, Stringer<Mode>>]"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -91,7 +90,6 @@ func main() {
 	}
 
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\npackage_info.cs:\n%s\nmain.cs:\n%s",
-			entry, info, main)
+		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, main)
 	}
 }

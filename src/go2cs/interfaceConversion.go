@@ -201,6 +201,15 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 
+	// A constraint with a type term beside its methods (`interface{ ~string; String() string }`) is arity 0 in
+	// Go but lifts to a generic C# interface over its implementer (`Stringer<ΔT>`, visitInterfaceType), and a
+	// type argument meets it only where `where T : Stringer<T>` is checked, as `Mode : Stringer<Mode>`. Name the
+	// record that way, the form a Go-generic constraint's record already takes (`Lesser<age>`); written bare,
+	// it named an interface of the wrong arity (CS0305) and go2cs-gen implemented it with ΔT unbound.
+	if constraintInterfaceTakesImplementer(interfaceType) {
+		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+	}
+
 	// Register the interface's DECLARED embeds so the inheritance PRUNE sees CROSS-ASSEMBLY
 	// relations too — elf's errorReader records both io.ReadSeeker and io.Reader; C#'s
 	// ReadSeeker : Reader (structural inheritance emitted at io's own declaration) makes the
@@ -1423,4 +1432,19 @@ func interfaceEmbedsType(iface *types.Interface, target types.Type, depth int) b
 	}
 
 	return false
+}
+
+// constraintInterfaceTakesImplementer reports whether interfaceType is a named, non-generic interface that lists
+// both methods and a type term, the constraint visitInterfaceType emits with the implementer as its type
+// argument (`Stringer<ΔT>`). An interface whose only non-method element is `comparable` adds no term and stays
+// arity 0.
+func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
+	named, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok || named.TypeParams().Len() > 0 {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
+	return ok && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
 }

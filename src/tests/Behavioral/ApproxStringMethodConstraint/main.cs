@@ -15,24 +15,24 @@ partial interface Stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
 }
 
 internal static @string show<T>(T t)
-    where T : Stringer<T>, new()
-{ return t.String() + "/"u8 + new @string(t); }
+    where T : Stringer<T>, IByteSeq<T, byte>, new()
+{ return t.String() + "/"u8 + t.ToGoString(); }
 
 internal static T join<T>(T a, T b)
-    where T : Stringer<T>, new()
+    where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return a + b; }
 
 internal static bool less<T>(T a, T b)
-    where T : Stringer<T>, new()
+    where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return a < b; }
 
 internal static (nint, byte, T) first<T>(T t)
-    where T : Stringer<T>, new()
+    where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return (len(t), t[0], t[1..]); }
 
 internal static slice<byte> bytesOf<T>(T t)
-    where T : Stringer<T>, new()
-{ return slice<byte>(t); }
+    where T : Stringer<T>, IByteSeq<T, byte>, new()
+{ return t.ToSlice(); }
 
 partial struct Level /*num:nint*/;
 

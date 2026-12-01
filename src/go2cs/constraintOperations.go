@@ -1350,7 +1350,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// boxed the concrete struct on every one. See golib IByteSeq.
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 					suppressLiftedConstraints = true
-				} else if typeParamIsByteSeqString(typeParam) {
+				} else if typeParamIsByteSeqString(typeParam) && iface.NumMethods() == 0 {
 					// A string-only type set with no methods (`~string`, `string`, a named
 					// `interface{ ~string }`) takes the same self-referential IByteSeq<T, byte>, so an index
 					// reads a byte and a sub-slice returns T, and KEEPS the lifted operator constraints:
@@ -1550,6 +1550,13 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else {
 					// If interface has methods, can safely assume generic type must implement it directly
 					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+
+					// A string-only type set beside its methods (`interface{ ~string; String() string }`) keeps the
+					// byte-sequence surface the methodless set takes above: the lifted interface carries the
+					// operators, and IByteSeq carries len, the index, the sub-slice and the conversions.
+					if typeParamIsByteSeqString(typeParam) {
+						constraintName = fmt.Sprintf("%s, IByteSeq<%s, byte>", constraintName, typeParamNames[i])
+					}
 				}
 
 				constraintName = fmt.Sprintf("%s, new()", constraintName)
