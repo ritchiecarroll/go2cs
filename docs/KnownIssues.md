@@ -860,7 +860,8 @@ and nowhere else:
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`, or `if v, ok := m[k]; ok { ... }` that does not
-  read `v` in an `else`) does not panic.
+  read `v` in an `else`) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
+  builds no zero at all.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that

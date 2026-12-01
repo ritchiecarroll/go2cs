@@ -1520,6 +1520,12 @@ func (t *Table[K, T]) New() *T {
 	return new(T)
 }
 
+func (t *Table[K, T]) Store(v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+
 func (t *Table[K, T]) AddrZero() T {
 	var z T
 	p := &z
@@ -1532,7 +1538,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:26-75 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:26-80 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();
@@ -1553,6 +1559,11 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
     return @new<T>();
 }
 
+public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
+    var p = Ꮡ(v);
+    return p;
+}
+
 public static T AddrZero<K, T>(this ref Table<K, T> t) {
     ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
@@ -1567,6 +1578,11 @@ public static bool Has<K, T>(this ref Table<K, T> t, K k) {
 An address-taken zero (`var z T; p := &z`, or a named result a closure addresses) boxes the same zero:
 `heap(builtin.GoZero<T>(), out var Ꮡz)`, or `heap(GoArrayZero.Of<T, TDims>(), …)` where a companion
 sizes it.
+
+A `new(T)` whose zero the next statement overwrites, `p := new(T); *p = v` as in `Store`, builds no zero at all: the
+pair becomes one box built from the stored value, `var p = Ꮡ(v);`, so it runs for an array type argument as it does in
+Go. The pairing needs the store on the very next statement of the same block, a stored value of type `T` that does not
+read `p`, and a `T` whose zero would be tested; any other shape keeps `@new<T>()` and its separate store.
 
 The map read passes `builtin.GoZero` as its miss factory, called only on a miss, because the map's own
 miss zero must not panic: golib's map, channel and type-assertion zeros read an internal unchecked form.
@@ -1592,14 +1608,18 @@ array does not build (`ΔClone` is not defined on the generic struct). See
      included. DESIGN-array-type-argument-length.md 3.3 said methods are refused; before this the code did
      neither. Code: src/go2cs/arrayTypeArgZero.go; golib builtin.GoZero and @new in src/core/golib/builtin.cs.
      COORD 074642Z: the refusal moved inside builtin.GoZero<T>() and @new<T>() so the emitted line reads as it always
-     did; it was GoArrayZero.Unsized<T>() before. golib's own callers take GoZeroUnchecked<T>(). -->
+     did; it was GoArrayZero.Unsized<T>() before. golib's own callers take GoZeroUnchecked<T>().
+     The new-then-store pairing (collectUnsizedNewStores) followed: with the refusal inside @new, unique's newEntryNode
+     (`k := new(T); *k = key`) refused for an array key (GolibTests UniqueMakeWithDimsKeysOnTheValue); a census of Go's
+     tree found two type-parameter members, that one and a bcache test. -->
 
 Guarded by: `ArrayTypeArgZeroRefusals` (a method's `var` zero, map miss, struct-of-T map miss, named
 result, `new(T)`, address-taken `var` zero, named result a deferred closure addresses, and a struct zero
-each panic by name; an unexported generic function's address-taken `var` zero is sized by its companion;
+each panic by name; a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
 a hit, a blank miss, an ok-guarded miss, slice and int arguments run; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
-two unnamed-array sites); `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
+two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);
+`GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
 zero golib's map reads).
 
 ---

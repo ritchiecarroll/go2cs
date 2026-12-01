@@ -92,6 +92,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	// The comma-ok map reads whose value a miss never shows, and the warned array instantiations (arrayTypeArgZero.go)
 	v.collectUnsizedZeroExemptReads(file)
+	v.collectUnsizedNewStores(file)
 	v.reportArrayTypeArgStructs(file)
 
 	v.commentGroups = file.Comments

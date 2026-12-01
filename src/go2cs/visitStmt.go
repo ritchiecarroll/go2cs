@@ -109,6 +109,11 @@ func (v *Visitor) visitListStmt(stmt ast.Stmt) {
 }
 
 func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
+	// `*p = x` right after `p := new(T)`: the box was built from x (collectUnsizedNewStores).
+	if v.unsizedNewStoreStmts[stmt] {
+		return
+	}
+
 	v.lastStatementWasReturn = false
 	// Position map: this statement's Go line, carried in the text so the block-builder swaps
 	// and hoisted-declaration splices below move it with the statement (positionMapOperations).

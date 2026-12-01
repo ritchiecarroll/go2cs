@@ -48,6 +48,11 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
     return @new<T>();
 }
 
+public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
+    var p = Ꮡ(v);
+    return p;
+}
+
 public static T AddrZero<K, T>(this ref Table<K, T> t) {
     ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
@@ -143,26 +148,28 @@ internal static void main() {
     @try("int cell zero", [GoFunc("main.func6")] () => fmt.Sprint(zeroCell<nint>()));
     @try("companion address-taken zero", [GoFunc("main.func7")] () => fmt.Sprint(addrZero<array<nint>, ᴀ2>()));
     var tʗ4 = t;
-    @try("var zero", [GoFunc("main.func8")] () => fmt.Sprint(tʗ4.Zero()));
+    @try("new then store", [GoFunc("main.func8")] () => fmt.Sprint(tʗ4.Store(array<nint>([3, 4])).Value));
     var tʗ5 = t;
-    @try("map miss", [GoFunc("main.func9")] () => {
-        var (v, ok) = tʗ5.Get((@string)"zz");
-        return fmt.Sprint(v, ok);
-    });
+    @try("var zero", [GoFunc("main.func9")] () => fmt.Sprint(tʗ5.Zero()));
     var tʗ6 = t;
-    @try("cell map miss", [GoFunc("main.func10")] () => {
-        var (v, ok) = tʗ6.GetCell((@string)"zz");
+    @try("map miss", [GoFunc("main.func10")] () => {
+        var (v, ok) = tʗ6.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ7 = t;
-    @try("named result", [GoFunc("main.func11")] () => fmt.Sprint(tʗ7.Named()));
+    @try("cell map miss", [GoFunc("main.func11")] () => {
+        var (v, ok) = tʗ7.GetCell((@string)"zz");
+        return fmt.Sprint(v, ok);
+    });
     var tʗ8 = t;
-    @try("new", [GoFunc("main.func12")] () => fmt.Sprint(tʗ8.New().Value));
+    @try("named result", [GoFunc("main.func12")] () => fmt.Sprint(tʗ8.Named()));
     var tʗ9 = t;
-    @try("address-taken zero", [GoFunc("main.func13")] () => fmt.Sprint(tʗ9.AddrZero()));
+    @try("new", [GoFunc("main.func13")] () => fmt.Sprint(tʗ9.New().Value));
     var tʗ10 = t;
-    @try("deferred named result", [GoFunc("main.func14")] () => fmt.Sprint(tʗ10.DeferNamed()));
-    @try("struct zero", [GoFunc("main.func15")] () => fmt.Sprint(zeroCell<array<nint>>()));
+    @try("address-taken zero", [GoFunc("main.func14")] () => fmt.Sprint(tʗ10.AddrZero()));
+    var tʗ11 = t;
+    @try("deferred named result", [GoFunc("main.func15")] () => fmt.Sprint(tʗ11.DeferNamed()));
+    @try("struct zero", [GoFunc("main.func16")] () => fmt.Sprint(zeroCell<array<nint>>()));
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }

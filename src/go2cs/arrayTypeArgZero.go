@@ -281,6 +281,85 @@ func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
 	})
 }
 
+// collectUnsizedNewStores pairs `p := new(T)` with a `*p = x` on the very next statement of the same list, where T's
+// zero a type parameter can leave short (unsizedZeroTypeArgs), x has type T and does not read p. Go reads the zero
+// nowhere in between, so the pair emits as one box built from x, `var p = Ꮡ(x);`, and the refusal @new<T>() makes for
+// an array type argument does not fire on a zero that is never seen (unique's newEntryNode: `k := new(T); *k = key`).
+func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
+	v.unsizedNewStores = map[*ast.CallExpr]ast.Expr{}
+	v.unsizedNewStoreStmts = map[ast.Stmt]bool{}
+
+	pair := func(list []ast.Stmt) {
+		for i := 0; i+1 < len(list); i++ {
+			define, ok := list[i].(*ast.AssignStmt)
+
+			if !ok || define.Tok != token.DEFINE || len(define.Lhs) != 1 || len(define.Rhs) != 1 {
+				continue
+			}
+
+			pointer, ok := define.Lhs[0].(*ast.Ident)
+			call, callOk := ast.Unparen(define.Rhs[0]).(*ast.CallExpr)
+
+			if !ok || !callOk || len(call.Args) != 1 {
+				continue
+			}
+
+			if fun, ok := ast.Unparen(call.Fun).(*ast.Ident); !ok || fun.Name != "new" {
+				continue
+			}
+
+			if builtin, ok := v.info.Uses[ast.Unparen(call.Fun).(*ast.Ident)].(*types.Builtin); !ok || builtin.Name() != "new" {
+				continue
+			}
+
+			typeArg, ok := v.info.Types[call.Args[0]]
+
+			if !ok || !typeArg.IsType() || v.unsizedZeroTypeArgs(typeArg.Type) == "" {
+				continue
+			}
+
+			store, ok := list[i+1].(*ast.AssignStmt)
+
+			if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 {
+				continue
+			}
+
+			star, ok := ast.Unparen(store.Lhs[0]).(*ast.StarExpr)
+
+			if !ok {
+				continue
+			}
+
+			target, ok := ast.Unparen(star.X).(*ast.Ident)
+			pointerObj := v.info.Defs[pointer]
+
+			if !ok || pointerObj == nil || v.info.Uses[target] != pointerObj || nodeUsesObject(v.info, store.Rhs[0], pointerObj) {
+				continue
+			}
+
+			if valueType := v.info.TypeOf(store.Rhs[0]); valueType == nil || !types.Identical(valueType, typeArg.Type) {
+				continue
+			}
+
+			v.unsizedNewStores[call] = store.Rhs[0]
+			v.unsizedNewStoreStmts[store] = true
+		}
+	}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.BlockStmt:
+			pair(n.List)
+		case *ast.CaseClause:
+			pair(n.Body)
+		case *ast.CommClause:
+			pair(n.Body)
+		}
+
+		return true
+	})
+}
+
 // nodeUsesObject reports whether node reads obj anywhere.
 func nodeUsesObject(info *types.Info, node ast.Node, obj types.Object) bool {
 	found := false
