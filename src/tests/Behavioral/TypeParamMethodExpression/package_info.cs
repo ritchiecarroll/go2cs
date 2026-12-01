@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -58,10 +61,12 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0Y2NgACRCWooKCgpSokJaigoKClKaCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0Y2NgACRCWooKCgpSokJaigoKClAAIDKKCgoKUppCUgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -76,6 +81,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface Sizer {}
     public partial interface Stringer {}
+    public partial struct Bag<T, TΔStringer> {}
     public partial struct Box {}
     public partial struct ID {}
     public partial struct Name {}
@@ -92,4 +98,36 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface StringerΔshape<T> { static abstract @string String(T self); }
+    public readonly struct RefжStringerΔshape : StringerΔshape<ж<Ref>> { public static @string String(ж<Ref> self) => self.String(); }
+    public readonly struct StringerΔshapeOf<T> : StringerΔshape<T> where T : Stringer { public static @string String(T self) => self.String(); }
+    // </ShapeWitnesses>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.Bag<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛBag;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛBag {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔStringer>(this Bag<T, TΔStringer> b) where TΔStringer : struct, StringerΔshape<T> => main_package.Names⁔<T, TΔStringer>(b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, TΔStringer>(this Bag<T, TΔStringer> b) where TΔStringer : struct, StringerΔshape<T> => main_package.First⁔<T, TΔStringer>(b);
+}
+// </MethodForwarders>
