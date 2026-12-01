@@ -44277,3 +44277,28 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 — P4 (2026-11-29)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
+
+## 2026-12-01 — P6 (G's address-chain hunt roots K2 and K6, COORD 20261201T203736Z): a pointer method on a parenthesized operand, and a promoted pointer method on a generic instance (CURED on claude/p6-pointer-method-operands)
+
+- **K2, `(r).get()` (CS1929, 300 cells).** A pointer method takes its operand's address with no `&` written, and the
+  receiver rules and the receiver-boxing analysis match the operand's shape. The loader's ParseFile already removed
+  the parentheses on an address-of path; it now removes them around every selector's and index's base whose bare form
+  is the same expression. A method value and a deferred call through the parentheses compiled at master and bound a
+  copy (`Ꮡ((r)).bump`, `Ꮡ((Ꮡr.Value)).bump`, writes lost, G's A2 class); they bind `Ꮡr.bump` now. `(*q).get()` keeps
+  its dereference: that is K5.
+- **K6, `.of(G[int].ᏑBase)` (CS1525).** The promoted arm takes the embed's view through a synthetic `&x.Base` whose owner
+  type came from dynamicStructTypeName in Go's spelling; a generic instance now takes its C# spelling.
+- **Census, go1.26.11 std on windows/amd64, linux/amd64, darwin/amd64, linux/arm64.** Zero parenthesized selector or
+  index bases of any kind on all four; five promoted-on-generic call sites, all on a plain variable (`unique/handle.go`,
+  `internal/runtime/gc/internal/gen/val.go`), which take the bare field path and never reach the view. Prediction:
+  footprint 0 on every target. Behavioral corpus: ShadowedAssignTargetShapes moves three lines (`(rvΔ1).n`,
+  `(sΔ1)[…]` twice, now bare).
+- **Left on the table.** G's K6 array-element arms (`a.f[1].Bump()`, `arr[0].Bump()`) also name an array box the local
+  does not have at master (CS0103), a non-generic element too; P4's `unboxedArrayElementReceiver`
+  (claude/p4-clause-method-write) calls on the element instead, so on the union they read `a.f[1].Base.Bump()` and
+  never reach the view. Those arms are not in this seat's row.
+
+Guards: `ParenPointerMethodOperand` (CS1929 at master), `PromotedMethodGenericElement` (CS1525 at master),
+`TestSelectorAndIndexBaseParenthesesAreRemovedAtParse` (7 of 10 cases red at master).
+
+— P6 (2026-12-01)
