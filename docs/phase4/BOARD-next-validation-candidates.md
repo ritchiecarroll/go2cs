@@ -44703,4 +44703,32 @@ run 6 byte for byte on all three targets and no new hunk. CNR: no regression acr
 
 — P1 (2026-12-01, fourth addendum)
 
+Addendum, COORD 065120Z: MUST-FIX 1 in, on C2's chain tip b50aaadec5 (merged at 8680555be6); FOUND 2 cured through
+the comma-ok gate.
+
+- MUST-FIX 1: a type switch guard holding a copied method value and a call to its right ran the copy first. The guard
+  now opens its operand-order prelude (visitTypeSwitchStmt.go). Rows: switchCopies' guard right-call rows (k, a
+  pointer p, a package var reset in the guard): `100 101 100 100` at 669668d96f, go run `101 102 101 200`.
+- FOUND 2: a copied method value in a comma-ok form (type assertion, map index) or a select receive's channel operand
+  took its copy before a call to its right. The comma-ok gate (visitAssignStmt.go) now also takes an operand holding a
+  copy, and a select receive's channel operand opens the operand order in the select's prelude. Rows: commaOkCopies:
+  `comma ok 100 true  false -1` at 8680555be6, go run `comma ok 101 true x true 7`.
+- Side cure of the select change: C2's named select receive spread case (`case s := <-chs[idx()+f(g())]:`) now runs
+  idx, g, f. Row "select receive" in SpreadCalleeOrder/spreadleft.go (g,idx,f at 876b7ea5fc); C2's pin in
+  TestSpreadInACommaOkFormOrdersItsOperand re-pinned to the cured order; its Known issues entry keeps only the
+  later-spread shape.
+- The C2 union: spreadThunks rows (a spread's receiver and callee in defer and go, written after the statement):
+  N 30 and C 40 at 3219b773e3, go run N 3 and C 4.
+- FOUND, present at master (ca02500c74), not widened per COORD: an assignment to a captured local inside a func
+  literal called in a type switch guard is emitted as a declaration (`nint i = 2;`), so the write stays in the lambda.
+  A Known issues entry {#a-func-literal-in-a-type-switch-guard-loses-its-writes}, pinned by
+  TestClosureInATypeSwitchGuardDeclaresItsAssignment. Probe: 2 1 converted, go run 2 2. A plain statement's func
+  literal converts as it should.
+
+Footprint, predicted before measurement (run 7 byte for byte, plus possible hunks of three named kinds expected 0):
+HELD, run 7 byte for byte on all three targets and no new hunk. CNR: no regression across 1283 packages. The chain
+merge moved visitGoStmt.go's cited line, so its provenance note in ConversionStrategies.md is re-cited (:277 to :287).
+
+— P1 (2026-12-01, fifth addendum)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
