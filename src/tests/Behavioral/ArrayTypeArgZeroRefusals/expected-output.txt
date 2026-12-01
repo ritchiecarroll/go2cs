@@ -8,6 +8,8 @@ companion address-taken zero: [0 0]
 new then store: [3 4]
 stack pop: panic: go2cs: the zero value of a type parameter whose type argument is an array
 cache hit: panic: go2cs: the zero value of a type parameter whose type argument is an array
+maps.Equal miss: false
+maps.Equal hit: true
 var zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
 cell map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array

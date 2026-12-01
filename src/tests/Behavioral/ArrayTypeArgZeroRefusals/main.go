@@ -11,6 +11,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 )
 
@@ -169,6 +170,12 @@ func main() {
 
 	try("stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
 	try("cache hit", func() string { v, ok := c.Get("a"); return fmt.Sprint(v, ok) })
+
+	// maps.Equal reads its comma-ok value only on a hit (`!ok || v1 != v2`), so a key missing from the second map
+	// builds no visible zero.
+	m1 := map[string][2]int{"a": {1, 2}}
+	try("maps.Equal miss", func() string { return fmt.Sprint(maps.Equal(m1, map[string][2]int{"b": {1, 2}})) })
+	try("maps.Equal hit", func() string { return fmt.Sprint(maps.Equal(m1, map[string][2]int{"a": {1, 2}})) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
