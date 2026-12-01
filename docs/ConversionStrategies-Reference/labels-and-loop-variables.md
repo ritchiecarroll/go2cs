@@ -1,4 +1,5 @@
 # Labeled Control Flow and Loop Variables
+<!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#labeled-control-flow-and-loop-variables)
 Go restricts a label to immediately precede the enclosing statement (e.g. a `for`). Equivalent behavior is produced with a placed label and a `goto`:
@@ -321,7 +322,7 @@ func rangeSliceAddress() {
 	fmt.Println("range slice address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
 }
 ```
-<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:114-125 -->
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:116-127 -->
 ```csharp
 internal static void rangeSliceAddress() {
     slice<ж<nint>> ps = default;
@@ -378,7 +379,7 @@ for p := (&T{1}); p.n < 3; p = (&T{p.n + 1}) {
 }
 show("three-clause pointer", fs)
 ```
-<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:105-111 -->
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:104-111 -->
 ```csharp
 fs = default;
 {
@@ -387,6 +388,7 @@ fs = default;
         fs = append(fs, [GoFunc("main.func10")] () => Ꮡp.ValueSlot.n);
     }
 }
+show("three-clause pointer", fs);
 ```
 
 Go prints `struct element: 2 2` and `three-clause pointer: 3 3`, and so does the C#. A closure that writes the
@@ -1263,3 +1265,5 @@ Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared
 ---
 
 [← Implicit Pointer Dereferencing](implicit-dereferencing.md) · [Index](README.md) · [The `go.golib` support namespace →](golib-namespace.md)
+
+<!-- {% endraw %} -->
