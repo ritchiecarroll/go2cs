@@ -982,6 +982,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]
+    public void CheckGenericLiftAndDeepEmbed() => CheckTarget("GenericLiftAndDeepEmbed");
+
+    [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
 
     [TestMethod]

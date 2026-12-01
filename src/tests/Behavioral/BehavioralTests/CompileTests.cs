@@ -979,6 +979,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]
+    public void CheckGenericLiftAndDeepEmbed() => CheckTarget("GenericLiftAndDeepEmbed");
+
+    [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
 
     [TestMethod]
