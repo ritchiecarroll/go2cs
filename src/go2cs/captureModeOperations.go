@@ -576,7 +576,14 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		// as a capture-mode method does, and a value receiver at a call site is boxed for them.
 		_, recvIsFunc := types.Unalias(pointer.Elem()).Underlying().(*types.Signature)
 
-		if recvIsFunc || bodyTakesReceiverFieldAddress(funcDecl.Body, recvName, recvObj, info) || bodyReturnsReceiver(funcDecl.Body, recvName) || bodyReassignsReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyUsesReceiverAsPointerValue(funcDecl.Body, recvName, info) || bodyCapturesReceiverInClosure(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasPointerMethodValueOnReceiver(funcDecl.Body, recvName, info) || bodyCapturesReceiverInValueMethodValue(funcDecl.Body, recvName, info) || bodyHasGoStmtLambdaCapturingReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasGoStmtBoxMethodGroupOnReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyPassesReceiverAsPointerArg(funcDecl.Body, recvName, info) || bodyWrappedInDeferContext(funcDecl.Body, recvName, info) || bodyCallsValueMethodOnReceiver(funcDecl.Body, recvName, info) {
+		// A body that takes the receiver's OWN address (`q := &n`, `advance(&n)`) declares the receiver as a
+		// pointer-typed local boxed at entry (addressTakenPointerParams, pointerParamIsBoxedLocal). Outside this
+		// set a by-ref receiver took the value-receiver preamble instead and boxed a COPY of the pointee, so
+		// `n.v++` beside `q := &n` never reached the caller (P3's read of C2): the box is the receiver here too,
+		// so the declaration, the body and the call sites read one source.
+		recvAddressTaken := recvObj != nil && addressTakenPointerParams(funcDecl, info)[recvObj]
+
+		if recvIsFunc || recvAddressTaken || bodyTakesReceiverFieldAddress(funcDecl.Body, recvName, recvObj, info) || bodyReturnsReceiver(funcDecl.Body, recvName) || bodyReassignsReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyUsesReceiverAsPointerValue(funcDecl.Body, recvName, info) || bodyCapturesReceiverInClosure(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasPointerMethodValueOnReceiver(funcDecl.Body, recvName, info) || bodyCapturesReceiverInValueMethodValue(funcDecl.Body, recvName, info) || bodyHasGoStmtLambdaCapturingReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasGoStmtBoxMethodGroupOnReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyPassesReceiverAsPointerArg(funcDecl.Body, recvName, info) || bodyWrappedInDeferContext(funcDecl.Body, recvName, info) || bodyCallsValueMethodOnReceiver(funcDecl.Body, recvName, info) {
 			// Key by the generic origin so instantiated call sites (Set[int]) match.
 			origin := funcObj.Origin()
 			packageCaptureModeMethods[origin] = true

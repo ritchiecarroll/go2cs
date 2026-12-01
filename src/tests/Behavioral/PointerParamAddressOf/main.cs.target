@@ -125,6 +125,28 @@ internal static @string receiverInClosure(this ж<Node> nʗp) {
     return n.String();
 }
 
+internal static void touch(this ж<Node> nʗp) {
+    ref var n = ref heap(nʗp, out var Ꮡn);
+
+    var q = Ꮡn;
+    _ = q;
+    n.val++;
+}
+
+internal static bool touchCompared(this ж<Node> nʗp) {
+    ref var n = ref heap(nʗp, out var Ꮡn);
+
+    n.val += 10;
+    return Ꮡn != nil;
+}
+
+internal static @string hop(this ж<Node> nʗp) {
+    ref var n = ref heap(nʗp, out var Ꮡn);
+
+    advance(ref n);
+    return n.String();
+}
+
 internal static void main() {
     var list = Ꮡ(new Node(val: 1, next: Ꮡ(new Node(val: 2, next: Ꮡ(new Node(val: 3))))));
 
@@ -138,6 +160,23 @@ internal static void main() {
     fmt.Println("nil:", nilParam(nil));
     fmt.Println("receiver:", list.receiverRebind(), list.OrTypedNil());
     fmt.Println("receiver closure:", list.receiverInClosure(), list.OrTypedNil());
+
+    var ptr = Ꮡ(new Node(val: 1, next: Ꮡ(new Node(val: 2))));
+    ptr.touch();
+    fmt.Println("touch on a pointer:", ptr.val);
+    var compared = ptr.touchCompared();
+    fmt.Println("compared on a pointer:", compared, ptr.val);
+    ref var val = ref heap(new Node(), out var Ꮡval);
+
+    val = new Node(val: 5, next: Ꮡ(new Node(val: 6)));
+    Ꮡval.touch();
+    fmt.Println("touch on a value:", val.val);
+    compared = Ꮡval.touchCompared();
+    fmt.Println("compared on a value:", compared, val.val);
+    @string hopped = ptr.hop();
+    fmt.Println("hop on a pointer:", hopped, ptr.val);
+    hopped = Ꮡval.hop();
+    fmt.Println("hop on a value:", hopped, val.val);
 }
 
 } // end main_package

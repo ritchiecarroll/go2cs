@@ -92,6 +92,26 @@ func (n *Node) receiverInClosure() string {
 	return n.String()
 }
 
+// touch takes its receiver's address and then writes through the receiver: the write must reach the
+// caller's node, not a copy of it (P3's read of C2).
+func (n *Node) touch() {
+	q := &n
+	_ = q
+	n.val++
+}
+
+// touchCompared only compares the address it takes.
+func (n *Node) touchCompared() bool {
+	n.val += 10
+	return &n != nil
+}
+
+// hop passes the receiver's address as a **Node.
+func (n *Node) hop() string {
+	advance(&n)
+	return n.String()
+}
+
 func main() {
 	list := &Node{val: 1, next: &Node{val: 2, next: &Node{val: 3}}}
 
@@ -104,4 +124,19 @@ func main() {
 	fmt.Println("nil:", nilParam(nil))
 	fmt.Println("receiver:", list.receiverRebind(), list)
 	fmt.Println("receiver closure:", list.receiverInClosure(), list)
+
+	ptr := &Node{val: 1, next: &Node{val: 2}}
+	ptr.touch()
+	fmt.Println("touch on a pointer:", ptr.val)
+	compared := ptr.touchCompared()
+	fmt.Println("compared on a pointer:", compared, ptr.val)
+	var val Node = Node{val: 5, next: &Node{val: 6}}
+	val.touch()
+	fmt.Println("touch on a value:", val.val)
+	compared = val.touchCompared()
+	fmt.Println("compared on a value:", compared, val.val)
+	hopped := ptr.hop()
+	fmt.Println("hop on a pointer:", hopped, ptr.val)
+	hopped = val.hop()
+	fmt.Println("hop on a value:", hopped, val.val)
 }
