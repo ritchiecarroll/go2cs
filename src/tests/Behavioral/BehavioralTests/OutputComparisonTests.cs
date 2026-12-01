@@ -878,6 +878,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncTypeParam() => CheckTarget("FuncTypeParam");
 
     [TestMethod]
+    public void CheckFuncTypePointerMethod() => CheckTarget("FuncTypePointerMethod");
+
+    [TestMethod]
     public void CheckFuncTypeVerbs() => CheckTarget("FuncTypeVerbs");
 
     [TestMethod]
