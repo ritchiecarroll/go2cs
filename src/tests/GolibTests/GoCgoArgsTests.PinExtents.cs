@@ -87,6 +87,26 @@ public unsafe partial class GoCgoArgsTests
         GC.KeepAlive(wide);
     }
 
+    // RESIDUAL, docs/Limitations.md, the cgo bullet's row 8 ("a number taken inside a method with a pointer receiver,
+    // from a pointer of the receiver's own type"): the converter mints that number with unsafe.Pointer.FromRef, which
+    // reads the address under `fixed` for one statement and holds no pin, so the number names no extent and crosses the
+    // door as any number golib does not know does. The control is the same storage minted by FromPinnedBox, which pins
+    // it and is refused. When the first assertion fails, a FromRef number is now held or refused: retire row 8 from
+    // that bullet and from DESIGN-cgo-pin-extents.md's table, and turn this row into the refusal.
+    [TestMethod]
+    public void ResidualANumberMintedWithNoPinCrossesTheDoor()
+    {
+        ж<long> box = new StandardBox<long>(5L);
+        nuint unpinned = (nuint)(void*)@unsafe.Pointer.FromRef(ref box.Value);
+
+        Assert.IsTrue(Crosses(unpinned), "row 8: a FromRef number over unpinned Go memory now does not cross; retire row 8 and flip this row");
+
+        nuint pinned = (nuint)(void*)@unsafe.Pointer.FromPinnedBox(box);
+
+        Assert.IsFalse(Crosses(pinned), "the control: the same storage minted by FromPinnedBox is refused");
+        GC.KeepAlive(box);
+    }
+
     // R8, lane G's hazard (it bites at 3.2): a pinned buffer whose last user reference is gone while something that holds
     // its address is still running. The door's find answers a STRONG reference, and while that is held the buffer, its
     // pin and its entry survive a forced collection, so the bytes cannot move under a native call. Under 3.1 the door

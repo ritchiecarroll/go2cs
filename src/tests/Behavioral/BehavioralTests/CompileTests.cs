@@ -2599,6 +2599,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckResolveErrIdentity() => CheckTarget("ResolveErrIdentity");
 
     [TestMethod]
+    public void CheckRetiredLimitationShapes() => CheckTarget("RetiredLimitationShapes");
+
+    [TestMethod]
     public void CheckReturnPointerFieldOfParam() => CheckTarget("ReturnPointerFieldOfParam");
 
     [TestMethod]

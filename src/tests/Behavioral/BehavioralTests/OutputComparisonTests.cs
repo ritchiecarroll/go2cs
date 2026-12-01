@@ -2543,6 +2543,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckResolveErrIdentity() => CheckTarget("ResolveErrIdentity");
 
     [TestMethod]
+    public void CheckRetiredLimitationShapes() => CheckTarget("RetiredLimitationShapes");
+
+    [TestMethod]
     public void CheckReturnPointerFieldOfParam() => CheckTarget("ReturnPointerFieldOfParam");
 
     [TestMethod]
