@@ -689,8 +689,8 @@ replacement. Hoisting the results into statement-time locals instead would also 
 buys nothing and costs a name: the thunk's parameters are already `ᴛ1…ᴛN`, so the hoisted temps
 would collide with them in the enclosing scope (CS0136).
 
-Each component converts to its parameter as a plain call's spread does ([A multi-value call spread into a call's
-parameters](interfaces.md#a-multi-value-call-spread-into-a-calls-parameters-in-an-assignment-hoists-into-temps)):
+Each component converts to its parameter as a plain call's spread does
+([A multi-value call spread into a call's parameters](interfaces.md#a-multi-value-call-spread-into-a-calls-parameters-in-an-assignment-hoists-into-temps)):
 the parameter types come from the callee's own signature, and a `func(error)` result that lands in a parameter of
 the named func type `stopper` takes the delegate conversion inside the thunk, on the component it reads, when the
 call runs:
