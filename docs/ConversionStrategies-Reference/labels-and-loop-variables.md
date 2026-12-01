@@ -192,7 +192,7 @@ for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
 }
 ```
 
-An unlabeled `continue` copies back at its own site, and the copy-back at the end of the body feeds the post clause. A write is an assignment to the variable or to a field or element of it, or a call of a pointer-receiver method on it (`c.inc()`), so a struct clause variable changed by a method copies back too (the `RangeVarWriteAfterCapture` test's clause rows).
+An unlabeled `continue` copies back at its own site, and the copy-back at the end of the body feeds the post clause. A write is an assignment to the variable or to a field or element of it, or a call of a pointer-receiver method on it or on a value field of it, through parentheses too (`c.inc()`, `(c).inc()`, `t.mid.in.inc()`, `(t.mid).in.inc()`), so a struct clause variable changed by a method copies back too (the `RangeVarWriteAfterCapture` test's clause rows).
 
 A **heap-boxed** clause variable allocates a *fresh box* each pass — the same rule as the [per-iteration range-variable box](pointers.md#pointers): a stored `&i` must be a distinct pointer per iteration — and always copies back (writes through the pointer are not syntactically detectable):
 
