@@ -394,9 +394,7 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) (safe
 		switch e := n.(type) {
 		case *ast.CallExpr:
 			if !inNestedFunc {
-				// LEN only. A spread's view spans its length window (variadicPack.cs, sslice.cs), so cap would
-				// read the length where Go reads the caller's capacity: a pack whose cap is read keeps the heap
-				// prologue, which returns the caller's slice itself.
+				// LEN only: a spread's view spans its length window, so cap would read len (cap keeps .slice()).
 				if fn, ok := e.Fun.(*ast.Ident); ok && fn.Name == "len" {
 					if builtin, ok := v.info.ObjectOf(fn).(*types.Builtin); ok && builtin.Name() == "len" {
 						for _, arg := range e.Args {
