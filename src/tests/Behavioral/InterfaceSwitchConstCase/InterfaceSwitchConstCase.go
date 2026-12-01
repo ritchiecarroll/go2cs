@@ -298,4 +298,51 @@ func main() {
 	nel, lr := "xy", ' '
 	raw := `p q r`
 	fmt.Println(" ", len(nel), nel == "x\u0085y", lr == '\u2028', len(raw), raw == "p\u2028q\u2029r")
+
+	// P3's probe (023821Z): a shift, a hex literal, named untyped integer and float labels.
+	fmt.Println("pick")
+	for _, v := range []any{1, 2, -1, 1024, 16, 3, 0.25, int32(1), int64(3), uint8(16), float32(0.25), "x"} {
+		fmt.Printf("  %T %v -> %s\n", v, v, pick(v))
+	}
+
+	// P3's early read: labels beyond 32 bits, literal and named (NITs 1 and 3).
+	fmt.Println("wide")
+	for _, v := range []any{1 << 31, int64(1 << 31), uint32(1 << 31), Big + 1, int64(Big + 1), -1 << 33, 1} {
+		fmt.Printf("  %T %v -> %s\n", v, v, wide(v))
+	}
+}
+
+const big = 3       // untyped integer constant
+const quarter = .25 // untyped float constant
+
+func pick(v any) string {
+	switch v {
+	case 1, 2:
+		return "small"
+	case -1:
+		return "minus one"
+	case 1 << 10:
+		return "kilo"
+	case 0x10:
+		return "sixteen"
+	case big:
+		return "big"
+	case quarter:
+		return "quarter"
+	}
+	return "other"
+}
+
+const Big = 1 << 40 // untyped integer constant beyond 32 bits
+
+func wide(v any) string {
+	switch v {
+	case 0x80000000:
+		return "2^31"
+	case Big + 1:
+		return "Big+1"
+	case -1 << 33:
+		return "-2^33"
+	}
+	return "other" // a line comment holding a raw line separator: it ends no line in Go (NIT 2)
 }

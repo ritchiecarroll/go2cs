@@ -358,6 +358,60 @@ internal static void main() {
     var lr = (rune)'\u2028';
     @string raw = @"p q r";
     fmt.Println(" ", len(nel), nel == "x\u0085y"u8, lr == '\u2028', len(raw), raw == "p\u2028q\u2029r"u8);
+
+    fmt.Println("pick");
+    foreach (var (_, v) in range(slice<any>([(nint)1, (nint)2, (nint)(-1), (nint)1024, (nint)16, (nint)3, 0.25D, (int32)1, (int64)3, (uint8)16, (float32)0.25F, (@string)"x"]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, v, v, pick(v));
+    }
+
+    fmt.Println("wide");
+    foreach (var (_, v) in range(slice<any>([unchecked((nint)(2147483648L)), (int64)(2147483648L), (uint32)((uint32)1 << 31), unchecked((nint)(1099511627777L)), (int64)(1099511627777L), unchecked((nint)(-8589934592L)), (nint)1]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, v, v, wide(v));
+    }
+}
+
+internal static UntypedInt big => 3;
+internal static UntypedFloat quarter => .25;
+
+internal static @string pick(any v) {
+    switch (v) {
+    case (nint)1 or (nint)2: {
+        return "small";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nint)(-1)): {
+        return "minus one";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nint)(1 << 10)): {
+        return "kilo";
+    }
+    case (nint)0x10: {
+        return "sixteen";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nint)(big)): {
+        return "big";
+    }
+    case var ᴛ when AreEqual(ᴛ, (float64)(quarter)): {
+        return "quarter";
+    }}
+
+    return "other";
+}
+
+public static UntypedInt Big => /* 1 << 40 */ 1099511627776;
+
+internal static @string wide(any v) {
+    switch (v) {
+    case unchecked((nint)0x80000000L): {
+        return "2^31";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nint)(unchecked((nint)(1099511627777L)))): {
+        return "Big+1";
+    }
+    case var ᴛ when AreEqual(ᴛ, unchecked((nint)(-8589934592L))): {
+        return "-2^33";
+    }}
+
+    return "other";
 }
 
 } // end main_package
