@@ -1982,7 +1982,7 @@ partial struct grid {
 …
     var g = new grid();
     g.cells[1] = 7;
-    fmt.Println("grid:", g.cells.Clone(), len(g.cells), g.name == ""u8);
+    fmt.Println("grid:", g.cells, len(g.cells), g.name == ""u8);
 ```
 
 go2cs-gen gives every converted struct a parameterless constructor whose body is the `T(NilType _)`

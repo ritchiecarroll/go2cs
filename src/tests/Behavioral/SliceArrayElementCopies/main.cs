@@ -48,7 +48,7 @@ internal static void copyArms() {
     var from = GoReflect.WithElemDims(new slice<array<nint>>(2, () => new(2)), 2);
     copy(from, GoReflect.WithElemDims(arr[..], 2));
     arr[0][0] = 5;
-    fmt.Println("from an array:", from, arr.Clone());
+    fmt.Println("from an array:", from, arr);
 
     var g = new grid(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2));
     var h = new grid(GoReflect.WithElemDims(new slice<array<nint>>(1, () => new(2)), 2));
@@ -111,7 +111,7 @@ internal static void appendArms() {
     var one = array<nint>([1, 2]);
     var single = append(GoReflect.WithElemDims(new array<nint>[]{}.slice(), 2), one.Clone());
     one[0] = 9;
-    fmt.Println("one element:", single, one.Clone());
+    fmt.Println("one element:", single, one);
 }
 
 internal static slice<array<nint>> addAll(slice<array<nint>> dst, params variadic<array<nint>> moreʗp) {
@@ -148,13 +148,13 @@ internal static void otherArms() {
     var s = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     var a = new array<array<nint>>(s, 2);
     s[0][0] = 9;
-    fmt.Println("slice to array:", a.Clone(), s);
+    fmt.Println("slice to array:", a, s);
 
     var dst = GoReflect.WithElemDims(new slice<array<nint>>(1, () => new(2)), 2);
     var p = Ꮡ(dst, 0);
     copy(dst, GoReflect.WithElemDims(new array<nint>[]{array<nint>([4, 5])}.slice(), 2));
     p.Value[1] = 6;
-    fmt.Println("element pointer:", p.Value.Clone(), dst);
+    fmt.Println("element pointer:", p.Value, dst);
 }
 
 } // end main_package

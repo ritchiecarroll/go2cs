@@ -94,7 +94,7 @@ internal static void main() {
     var arr = array<C64>([1F, 2F]);
     var p = new pair(a: 4D, b: 5F);
     var mv = new map<@string, C64>{["k"] = 9F};
-    fmt.Println("composite:", s, arr.Clone(), p, mv["k"]);
+    fmt.Println("composite:", s, arr, p, mv["k"]);
 
     var c = (C128)2D;
     c = c * 2D;

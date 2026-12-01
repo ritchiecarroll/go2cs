@@ -13,26 +13,26 @@ internal static void main() {
     var q = Ꮡ(new MyArray(new array<byte>(4)));
     q.Value[0] = 7;
     q.Value[3] = 8;
-    fmt.Println("B1 fresh:", q.Value.Clone(), "len:", len(q.Value));
+    fmt.Println("B1 fresh:", q.Value, "len:", len(q.Value));
 
     var z = Ꮡ(new MyEmptyArray(new array<byte>(0)));
-    fmt.Println("B2 zero-length:", z.Value.Clone(), "len:", len(z.Value));
+    fmt.Println("B2 zero-length:", z.Value, "len:", len(z.Value));
 
     var n = Ꮡ(new MyInts(new array<nint>(3)));
     n.Value[1] = 5;
-    fmt.Println("B3 ints:", n.Value.Clone(), "len:", len(n.Value));
+    fmt.Println("B3 ints:", n.Value, "len:", len(n.Value));
 
     var a = Ꮡ(new MyArray(new array<byte>(4)));
     var b = Ꮡ(new MyArray(new array<byte>(4)));
     a.Value[0] = 1;
-    fmt.Println("B4 independent:", a.Value.Clone(), b.Value.Clone());
+    fmt.Println("B4 independent:", a.Value, b.Value);
 
     ж<MyEmptyArray> nilp = ж<MyEmptyArray>.NilBoxOfDims(0L);
     fmt.Println("C1 nil:", nilp == nil);
 
     var c = Ꮡ(new MyArray(new byte[]{1, 2, 3, 4}.array()));
     c.Value[1] = 9;
-    fmt.Println("C2 composite:", c.Value.Clone());
+    fmt.Println("C2 composite:", c.Value);
 
     ref var sraw = ref heap<slice<byte>>(slice<byte>([1, 2, 3]), out var Ꮡsraw);
     var sp = Ꮡsraw.Reinterpret<slice<byte>, MyBytes>();

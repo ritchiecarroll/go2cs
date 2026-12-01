@@ -34,7 +34,7 @@ internal static void main() {
 
     var deref = p.Value.Clone();
     deref[1] = 0x00;
-    fmt.Println("deref copy:", deref.Clone(), "still through pointer:", p.Value[1]);
+    fmt.Println("deref copy:", deref, "still through pointer:", p.Value[1]);
 
     var view = p.slice();
     view[2] = 0x7f;
@@ -53,7 +53,7 @@ internal static void main() {
         raw[i] = (byte)i;
     }
     bumpAll(Ꮡraw.at<byte>(3));
-    fmt.Println("fixed array:", raw.Clone());
+    fmt.Println("fixed array:", raw);
 
     var buf = slice<byte>([0, 1, 2, 3, 4, 5, 6, 7]);
     var tail = buf[4..];

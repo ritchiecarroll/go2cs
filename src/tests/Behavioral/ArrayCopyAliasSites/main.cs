@@ -18,7 +18,7 @@ public static nint First(this A a) {
 public static void Show(this A a, @string label) {
     a = a.ΔClone();
 
-    fmt.Println(label, a.Arr.Clone());
+    fmt.Println(label, a.Arr);
 }
 
 public static nint PtrFirst(this ref A a) { return a.Arr[0]; }
@@ -81,24 +81,24 @@ internal static void assertions() {
     any j = array<nint>([1, 2]);
     var k = j._<array<nint>>();
     k[1] = 7;
-    fmt.Println("assert:", j, k.Clone());
+    fmt.Println("assert:", j, k);
 
     var (k2, ok) = j._<array<nint>>(ᐧ);
     k2[0] = 8;
-    fmt.Println("comma-ok:", j, k2.Clone(), ok);
+    fmt.Println("comma-ok:", j, k2, ok);
 
     switch (j.type()) {
     case array<nint> v: {
         v = v.Clone();
         v[0] = 9;
-        fmt.Println("type-switch:", j, v.Clone());
+        fmt.Println("type-switch:", j, v);
         break;
     }}
 
     any s = new A(array<nint>([1, 2]));
     var sa = s._<A>();
     sa.Arr[0] = 5;
-    fmt.Println("assert struct:", s, sa.ΔClone());
+    fmt.Println("assert struct:", s, sa);
 
     var xs = slice<any>([array<nint>([1, 2]), new A(array<nint>([3, 4]))]);
     foreach (var (_, x) in range(xs)) {
@@ -124,11 +124,11 @@ internal static void assertions() {
     var m = new map<@string, any>{["a"] = array<nint>([1, 2])};
     var ma = m["a"]._<array<nint>>();
     ma[0] = 4;
-    fmt.Println("map value:", m, ma.Clone());
+    fmt.Println("map value:", m, ma);
 
     var fresh = ((any)array<nint>([1, 2]))._<array<nint>>();
     fresh[0] = 3;
-    fmt.Println("assert fresh:", fresh.Clone());
+    fmt.Println("assert fresh:", fresh);
 }
 
 internal static void methodValues() {
@@ -229,6 +229,21 @@ internal static void interfaceConversions() {
     a.Arr[0] = 22;
     fmt.Println("any element:", xa[0]);
 
+    var xe = (any)a.ΔClone();
+    var af2 = ((F)a.ΔClone());
+    a.Arr[0] = 23;
+    fmt.Println("explicit any:", xe, af2.First());
+
+    var na = new NA(new nint[]{1, 2}.array());
+    var nf = ((F)na.Clone());
+    var ne = (any)na.Clone();
+    na[0] = 7;
+    fmt.Println("explicit named array:", nf.First(), ne._<NA>()[0]);
+
+    takeAny((any)a.ΔClone());
+    a.Arr[0] = 24;
+    fmt.Println("explicit any argument:", keptAny);
+
     var p = new Plain(1);
     F pf = p;
     p.x = 2;
@@ -238,11 +253,11 @@ internal static void interfaceConversions() {
 internal static void variadicArgs() {
     var a = array<nint>([1, 2]);
     vm(a.Clone());
-    fmt.Println("variadic element:", a.Clone());
+    fmt.Println("variadic element:", a);
 
     var s = new A(array<nint>([1, 2]));
     vs(s.ΔClone(), s.ΔClone());
-    fmt.Println("variadic struct elements:", s.ΔClone());
+    fmt.Println("variadic struct elements:", s);
 
     var xs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     vm(xs.ꓸꓸꓸ);
@@ -282,6 +297,37 @@ internal static partial void goArgs() {
     fmt.Println("go arg:", evalᴛ1);
 }
 
+partial struct Tick /*[1]nint*/;
+
+internal static array<Tick> ticks = new(2);
+
+public static @string String(this Tick t) {
+    t = t.Clone();
+
+    ticks[1][0]++;
+    return fmt.Sprint("t", t[0]);
+}
+
+internal static array<nint> bumped = new(2);
+
+internal static nint bump() {
+    bumped[0] = 7;
+    return 1;
+}
+
+internal static void fmtArgs() {
+    var a = array<nint>([1, 2]);
+    fmt.Println("fmt exempt:", a);
+    var s = new A(array<nint>([1, 2]));
+    fmt.Printf("fmt exempt %v %d\n"u8, s, len(a));
+
+    ticks.Assign(new Tick[]{new nint[]{1}.array(), new nint[]{5}.array()}.array());
+    fmt.Println("fmt refused method:", ticks.Clone());
+
+    var evalᴛ1 = bump();
+    fmt.Println("fmt refused call:", bumped.Clone(), evalᴛ1);
+}
+
 internal static void main() {
     assertions();
     methodValues();
@@ -289,6 +335,7 @@ internal static void main() {
     variadicArgs();
     deferArgs();
     goArgs();
+    fmtArgs();
 }
 
 } // end main_package

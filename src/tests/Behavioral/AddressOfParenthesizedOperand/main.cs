@@ -52,7 +52,7 @@ internal static void main() {
     pe.Value = 9;
     var pa = Ꮡarr.at<nint>(2);
     pa.Value = 8;
-    fmt.Println("element:", arr.Clone());
+    fmt.Println("element:", arr);
 
     ref var n = ref heap<nint>(1, out var Ꮡn);
     var pn = Ꮡn;

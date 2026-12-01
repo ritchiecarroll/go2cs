@@ -42,8 +42,8 @@ internal static void initᴛAddressed() {
 
 internal static void main() {
     var p = ᏑAddressed;
-    fmt.Println("A:", A.Clone());
-    fmt.Println("Addressed:", p.Value.Clone());
+    fmt.Println("A:", A);
+    fmt.Println("Addressed:", p.Value);
 }
 
 } // end main_package

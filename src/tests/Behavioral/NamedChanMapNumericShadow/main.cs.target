@@ -257,7 +257,7 @@ internal static void main() {
     foreach (var (i, e) in range(pv.Value‿)) {
         sum3 += i * e;
     }
-    fmt.Println("type Value:", pv.Value‿.Clone(), v1.Clone(), pv.Value‿[..2], 3, sum3, pv != nil);
+    fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], 3, sum3, pv != nil);
     fmt.Println("type Value len/cap through a call:", len(through(pv).Value‿), cap(through(pv).Value‿));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
     ValueSlot ps = Ꮡsl;
@@ -285,7 +285,7 @@ internal static void main() {
     pa.Value[0] = 70;
     var pe = pa.Δat<nint>(2);
     pe.Value = 90;
-    fmt.Println("type at:", pa.Value[0], pa.Value[1], three.Clone(), pa.Value[1..], len(pa.Value[..2]));
+    fmt.Println("type at:", pa.Value[0], pa.Value[1], three, pa.Value[1..], len(pa.Value[..2]));
 }
 
 } // end main_package

@@ -164,7 +164,7 @@ internal static void main() {
     fmt.Println("type Capacity:", c, len(c));
     Length l = default;
     l[1] = 9;
-    fmt.Println("type Length:", l.Clone(), len(l));
+    fmt.Println("type Length:", l, len(l));
 }
 
 } // end main_package

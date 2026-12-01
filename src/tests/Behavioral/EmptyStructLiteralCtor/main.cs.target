@@ -53,11 +53,11 @@ internal static void main() {
 
     var g = new grid();
     g.cells[1] = 7;
-    fmt.Println("grid:", g.cells.Clone(), len(g.cells), g.name == ""u8);
+    fmt.Println("grid:", g.cells, len(g.cells), g.name == ""u8);
 
     var n = new nested();
     n.board.cells[2] = 9;
-    fmt.Println("nested:", n.at, n.board.cells.Clone(), n.tags == nil, n.seen == nil);
+    fmt.Println("nested:", n.at, n.board.cells, n.tags == nil, n.seen == nil);
 
     var q = new pair<@string>();
     q.a = "a";
@@ -65,7 +65,7 @@ internal static void main() {
 
     var bx = new boxed<nint>();
     bx.items[1] = 5;
-    fmt.Println("boxed:", bx.items.Clone(), bx.last);
+    fmt.Println("boxed:", bx.items, bx.last);
 
     var w = new wrapped(new point());
     w.y = 4;
@@ -74,7 +74,7 @@ internal static void main() {
     var e = new embeds();
     e.cells[0] = 1;
     e.x = 2;
-    fmt.Println("embeds:", e.point, e.grid.cells.Clone(), e.label == ""u8);
+    fmt.Println("embeds:", e.point, e.grid.cells, e.label == ""u8);
 
     var z = new empty();
     fmt.Println("empty:", z == new empty());
@@ -85,7 +85,7 @@ internal static void main() {
 
     var pg = Ꮡ(new grid());
     pg.cells[0] = 6;
-    fmt.Println("pointer grid:", pg.cells.Clone());
+    fmt.Println("pointer grid:", pg.cells);
 
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
 

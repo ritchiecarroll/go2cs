@@ -40,7 +40,7 @@ internal static void main() {
     keptGrids = append(keptGrids, Ꮡh);
     mark(ref h, 1);
     h.name = "h";
-    fmt.Println("g:", g.cells.Clone(), g.name, "h:", h.cells.Clone(), h.name, "kept:", keptGrids[0].cells.Clone(), keptGrids[1].cells.Clone(), keptInts[0].Value);
+    fmt.Println("g:", g.cells, g.name, "h:", h.cells, h.name, "kept:", keptGrids[0].cells, keptGrids[1].cells, keptInts[0].Value);
 
     ref var c = ref heap<nint>(1, out var Ꮡc);
     [GoFunc("main.func1")] void inc() {

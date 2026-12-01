@@ -123,7 +123,7 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
         return (default, fmt.Errorf("small AIX archive not supported"u8));
     }
     default: {
-        return (default, fmt.Errorf("unrecognised archive magic: 0x%x"u8, magic.Clone()));
+        return (default, fmt.Errorf("unrecognised archive magic: 0x%x"u8, magic));
     }}
 
     ref var fhdr = ref heap(new bigarFileHeader(), out var Ꮡfhdr);
@@ -136,7 +136,7 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
 
     var (off, err) = parseDecimalBytes(fhdr.Flfstmoff[..]);
     if (err != nil) {
-        return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr.ΔClone(), err));
+        return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr, err));
     }
 
     if (off == 0) {
@@ -146,7 +146,7 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
 
     (var lastoff, err) = parseDecimalBytes(fhdr.Fllstmoff[..]);
     if (err != nil) {
-        return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr.ΔClone(), err));
+        return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr, err));
     }
 
     // Read members
@@ -169,14 +169,14 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
 
         var (size, errΔ6) = parseDecimalBytes(mhdr.Arsize[..]);
         if (errΔ6 != nil) {
-            return (default, fmt.Errorf("error parsing size in member header(%q); %v"u8, mhdr.ΔClone(), errΔ6));
+            return (default, fmt.Errorf("error parsing size in member header(%q); %v"u8, mhdr, errΔ6));
         }
         member.Size = (uint64)size;
 
         // Read name
         (var namlen, errΔ6) = parseDecimalBytes(mhdr.Arnamlen[..]);
         if (errΔ6 != nil) {
-            return (default, fmt.Errorf("error parsing name length in member header(%q); %v"u8, mhdr.ΔClone(), errΔ6));
+            return (default, fmt.Errorf("error parsing name length in member header(%q); %v"u8, mhdr, errΔ6));
         }
         var name = new slice<byte>((nint)(namlen));
         var errΔ7 = binary.Read(new io.SectionReaderжReader(sr), binary.BigEndian, name); if (errΔ7 != nil) {
@@ -209,7 +209,7 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
         }
         (off, errΔ6) = parseDecimalBytes(mhdr.Arnxtmem[..]);
         if (errΔ6 != nil) {
-            return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr.ΔClone(), errΔ6));
+            return (default, fmt.Errorf("error parsing offset of first member in archive header(%q); %v"u8, fhdr, errΔ6));
         }
     }
 

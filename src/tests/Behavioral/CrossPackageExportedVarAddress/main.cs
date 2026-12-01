@@ -46,7 +46,7 @@ internal static void main() {
 
     var e = lib.ᏑArr.at<nint>(1);
     e.Value = 7;
-    fmt.Println("element pointer:", lib.Arr[1], lib.Arr.Clone());
+    fmt.Println("element pointer:", lib.Arr[1], lib.Arr);
 
     var t = lib.ᏑTable;
     t.ValueSlot = append(t.ValueSlot, (nint)4);

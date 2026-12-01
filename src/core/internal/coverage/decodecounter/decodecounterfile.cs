@@ -51,7 +51,7 @@ public static (ж<CounterDataReader>, error) NewCounterDataReader(@string fn, io
         }
     }
     if (cdr.debug) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= counter file header: %+v\n"u8, cdr.hdr.ΔClone());
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= counter file header: %+v\n"u8, cdr.hdr);
     }
     if (!checkMagic(cdr.hdr.Magic)) {
         return (default, fmt.Errorf("invalid magic string: not a counter data file"u8));

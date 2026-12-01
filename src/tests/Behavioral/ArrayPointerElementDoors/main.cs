@@ -193,7 +193,7 @@ internal static void goMemory() {
     ref var buf = ref heap(new array<byte>(8), out var Ꮡbuf);
     var m = (uintptr)Ꮡbuf.at<byte>(4);
     @unsafe.Pointer.ElementRef<byte>(ptr(m), 1, 4) = (byte)'e';
-    fmt.Printf("element by its number   : %q\n"u8, buf.Clone());
+    fmt.Printf("element by its number   : %q\n"u8, buf);
 
     var x = @new<uint64>();
     x.Value = 0x0102030405060708UL;
@@ -219,11 +219,11 @@ internal static void goMemory() {
     var stored = y.Value;
     var loaded = @unsafe.Pointer.LoadArray<byte>(yp, 4);
     y.Value = 0;
-    fmt.Printf("whole array, a uint32   : %#x %v\n"u8, stored, loaded.Clone());
+    fmt.Printf("whole array, a uint32   : %#x %v\n"u8, stored, loaded);
 
     ref var dst = ref heap(new array<int32>(4), out var Ꮡdst);
     @unsafe.Pointer.StoreArray<int32>(ptr((uintptr)Ꮡdst), 4, array<int32>([1, 2, 3, 4]));
-    fmt.Println("whole array, by number  :", dst.Clone());
+    fmt.Println("whole array, by number  :", dst);
 }
 
 internal static void lengths() {

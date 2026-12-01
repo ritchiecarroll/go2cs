@@ -32,46 +32,46 @@ internal static Counts global = new();
 internal static void main() {
     Counts c = new();
     c.vals[1] = 5;
-    fmt.Println("zero:", len(c.vals), c.vals.Clone(), c.n);
+    fmt.Println("zero:", len(c.vals), c.vals, c.n);
 
     var p = @new<Counts>();
     p.Value.vals[3] = 7;
-    fmt.Println("new:", len((~p).vals), (~p).vals.Clone());
+    fmt.Println("new:", len((~p).vals), (~p).vals);
 
     var l = new Counts(new counts(n: 1));
     l.vals[2] = 9;
-    fmt.Println("literal:", len(l.vals), l.vals.Clone(), l.n);
+    fmt.Println("literal:", len(l.vals), l.vals, l.n);
 
     var d = c.ΔClone();
     d.vals[0] = 11;
-    fmt.Println("copy:", c.vals.Clone(), d.vals.Clone());
+    fmt.Println("copy:", c.vals, d.vals);
 
     global.vals[0] = 3;
-    fmt.Println("global:", len(global.vals), global.vals.Clone());
+    fmt.Println("global:", len(global.vals), global.vals);
 
     Grid g = new();
     g.cells[1][2] = 6;
-    fmt.Println("nested:", len(g.cells), len(g.cells[1]), g.cells.Clone());
+    fmt.Println("nested:", len(g.cells), len(g.cells[1]), g.cells);
 
     Path pa = new();
     pa.pts[2].Y = 8;
-    fmt.Println("structs:", len(pa.pts), pa.pts.Clone());
+    fmt.Println("structs:", len(pa.pts), pa.pts);
 
     array<Counts> arr = new(3, () => new());
     arr[1].vals[1] = 5;
-    fmt.Println("array:", len(arr[1].vals), arr[1].vals.Clone(), arr[2].vals.Clone());
+    fmt.Println("array:", len(arr[1].vals), arr[1].vals, arr[2].vals);
 
     holder h = new();
     h.c.vals[2] = 4;
-    fmt.Println("field:", len(h.c.vals), h.c.vals.Clone(), h.id);
+    fmt.Println("field:", len(h.c.vals), h.c.vals, h.id);
 
     var hl = new holder(id: 1);
     hl.c.vals[3] = 6;
-    fmt.Println("field literal:", len(hl.c.vals), hl.c.vals.Clone(), hl.id);
+    fmt.Println("field literal:", len(hl.c.vals), hl.c.vals, hl.id);
 
     var s = new slice<Counts>(2, () => new());
     s[1].vals[3] = 2;
-    fmt.Println("slice:", len(s[1].vals), s[1].vals.Clone(), s[0].vals.Clone());
+    fmt.Println("slice:", len(s[1].vals), s[1].vals, s[0].vals);
 }
 
 partial struct holder {

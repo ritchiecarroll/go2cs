@@ -85,7 +85,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         array<byte> sign = new(4);
         r.ReadAt(sign[..], signoff);
         if (!(sign[0] == 'P' && sign[1] == 'E' && sign[2] == 0 && sign[3] == 0)) {
-            return (default, fmt.Errorf("invalid PE file signature: % x"u8, sign.Clone()));
+            return (default, fmt.Errorf("invalid PE file signature: % x"u8, sign));
         }
         @base = signoff + 4;
     } else {

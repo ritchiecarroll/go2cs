@@ -54,7 +54,7 @@ internal static error readHeader⁔(/*this*/ ж<CoverageMetaDataDecoder> Ꮡd) {
         return err;
     }
     if (d.debug) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= after readHeader: %+v\n"u8, d.hdr.ΔClone());
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= after readHeader: %+v\n"u8, d.hdr);
     }
     return default;
 }

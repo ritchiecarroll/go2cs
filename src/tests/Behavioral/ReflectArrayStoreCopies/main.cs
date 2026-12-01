@@ -58,7 +58,7 @@ internal static void setMapIndexThenSet() {
     elemP.Elem().Index(1).SetInt(8);
     mv.SetMapIndex(reflect.ValueOf("k"), elemP.Elem());
     elemP.Elem().Set(reflect.ValueOf(array<nint>([1, 2])));
-    fmt.Println("SetMapIndex then Set:", m["k", () => new array<nint>(2)].Clone());
+    fmt.Println("SetMapIndex then Set:", m["k", () => new array<nint>(2)]);
 }
 
 internal static void setMapIndexStruct() {
@@ -68,7 +68,7 @@ internal static void setMapIndexStruct() {
     elemP.Elem().Field(0).Index(1).SetInt(9);
     mv.SetMapIndex(reflect.ValueOf("k"), elemP.Elem());
     elemP.Elem().SetZero();
-    fmt.Println("SetMapIndex struct then SetZero:", m["k"].ΔClone());
+    fmt.Println("SetMapIndex struct then SetZero:", m["k"]);
 }
 
 internal static void appendThenSetZero() {
@@ -133,7 +133,7 @@ internal static void gobRoundTrip() {
         var k = vᴛ1.Clone();
 
         var v = @out.Marr[k, () => new array<ж<float64>>(2)].Clone();
-        fmt.Println("gob", k.Clone(), v[0] != nil && v[0].Value == @in.Marr[k, () => new array<ж<float64>>(2)][0].Value, v[1] != nil && v[1].Value == @in.Marr[k, () => new array<ж<float64>>(2)][1].Value);
+        fmt.Println("gob", k, v[0] != nil && v[0].Value == @in.Marr[k, () => new array<ж<float64>>(2)][0].Value, v[1] != nil && v[1].Value == @in.Marr[k, () => new array<ж<float64>>(2)][1].Value);
     }
 }
 
@@ -147,7 +147,7 @@ internal static void jsonMapOfArrays() {
         fmt.Println("json:", err);
         return;
     }
-    fmt.Println("json", v.M["a", () => new array<nint>(2)].Clone(), v.M["b", () => new array<nint>(2)].Clone());
+    fmt.Println("json", v.M["a", () => new array<nint>(2)], v.M["b", () => new array<nint>(2)]);
 }
 
 } // end main_package

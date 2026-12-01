@@ -11,7 +11,7 @@ internal static (@string addr, nint port, bool ok) describe(syscall.Sockaddr sa)
         return (fmt.Sprintf("%d.%d.%d.%d"u8, s.Addr[0], s.Addr[1], s.Addr[2], s.Addr[3]), s.Port, true);
     }
     case ж<syscall.SockaddrInet6> s: {
-        return (fmt.Sprintf("%x"u8, s.Addr.Clone()), s.Port, true);
+        return (fmt.Sprintf("%x"u8, s.Addr), s.Port, true);
     }}
     return ("", 0, false);
 }
@@ -136,7 +136,7 @@ internal static void decodeRawAny(@string label, uint16 family, Action<Action<ni
         break;
     }
     case ж<syscall.SockaddrInet6> s: {
-        fmt.Printf("%s decode: inet6 addr=%x port=%d zone=%d\n"u8, label, s.Addr.Clone(), s.Port, s.ZoneId);
+        fmt.Printf("%s decode: inet6 addr=%x port=%d zone=%d\n"u8, label, s.Addr, s.Port, s.ZoneId);
         break;
     }
     case ж<syscall.SockaddrUnix> s: {

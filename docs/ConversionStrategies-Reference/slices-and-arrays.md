@@ -283,28 +283,28 @@ alone; a short literal passes its declared length first, and the builtin zero-fi
 ```
 <!-- source: src/tests/Behavioral/ArrayLiteralBuiltin/main.cs.target:34-55 -->
 ```csharp
-    fmt.Println(primes.Clone(), len(primes));
+    fmt.Println(primes, len(primes));
     var @short = array<byte>(8, [1, 2]);
-    fmt.Println(@short.Clone(), len(@short));
+    fmt.Println(@short, len(@short));
     var dots = array<@string>(["a", "b", "c"]);
-    fmt.Println(dots.Clone(), len(dots));
+    fmt.Println(dots, len(dots));
     fmt.Println(table[3]);
 
     var (a, b) = (fresh(), fresh());
     a[0] = 9;
-    fmt.Println(a.Clone(), b.Clone());
+    fmt.Println(a, b);
 
     triple t = array<nint>([4, 5, 6]);
     var d = new digits(new nint[]{7, 8, 9}.array());
-    fmt.Println(t.Clone(), d.Clone());
+    fmt.Println(t, d);
 
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
     var mixed = array<any>([(nint)1, oneˢ]);
-    fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
+    fmt.Println(keyed, empty, mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
-    fmt.Println(grid.Clone(), len(grid[1]));
+    fmt.Println(grid, len(grid[1]));
 ```
 
 The builtin has two overloads, `builtin.array<T>(T[])` and `builtin.array<T>(nint, T[])`. The collection expression
@@ -702,6 +702,21 @@ return h.arr                           // return              → return h.arr.C
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
 ```
+
+An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
+because no callee copies an interface on entry the way one with a value parameter does; so does a variadic or
+generic slot. An EXPLICIT conversion to an interface clones its operand inside the cast, as the implicit spelling
+does: `e := any(s)` emits `var e = (any)s.ΔClone();`.
+
+**The fmt print family takes its arguments as they are.** `fmt.Println(a)` emits `fmt.Println(a)`: Print, Println,
+Printf, Sprint*, Fprint*, Append* and Errorf keep no argument, so the clone is unobservable when nothing can write
+between the argument's read and fmt's read of it. Two conditions make that so (`fmtPrintCallKeepsNoArgument`,
+`arrayCloneOperations.go`): no argument of the call holds a call (other than a conversion, `len` or `cap`) or a
+receive, and the argument's type offers fmt no method to call (String, GoString, Format or Error on the type, its
+pointer, or anything fmt prints inside it, and no interface or type parameter there). Otherwise the clone stays:
+`fmt.Println(ticks)` where an element's `String` writes `ticks` prints Go's copy, and `fmt.Println(g, f())` keeps
+`g.Clone()`. A deferred or spawned call always clones, since its arguments are read at the statement and formatted
+later. Guarded by `ArrayCopyAliasSites` (its `fmtArgs` and explicit-conversion rows, output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY

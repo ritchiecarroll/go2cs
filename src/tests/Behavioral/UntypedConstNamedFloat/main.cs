@@ -42,7 +42,7 @@ internal static void uncast() {
     var s = slice<Limit>([limit, half]);
     var a = array<Limit>([limit, half]);
     var m = new map<Limit, ratio>{[half] = limit};
-    fmt.Println(s, a.Clone(), m[half], len(m));
+    fmt.Println(s, a, m[half], len(m));
 }
 
 internal static void main() {

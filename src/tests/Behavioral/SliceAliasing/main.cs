@@ -30,7 +30,7 @@ internal static partial void run() {
     var f = arr[2..5];
     var g = f[1..3];
     g[0] = 31;
-    fmt.Println(arr.Clone(), g[0], len(g), cap(g));
+    fmt.Println(arr, g[0], len(g), cap(g));
 
     var h = @base.slice(1, 3, 4);
     h[0] = 77;

@@ -818,8 +818,8 @@ internal static error writeHeapInternal(io.Writer w, nint debug, @string default
 
     fmt.Fprintf(w, "# NextGC = %d\n"u8, s.NextGC);
     fmt.Fprintf(w, "# LastGC = %d\n"u8, s.LastGC);
-    fmt.Fprintf(w, "# PauseNs = %d\n"u8, s.PauseNs.Clone());
-    fmt.Fprintf(w, "# PauseEnd = %d\n"u8, s.PauseEnd.Clone());
+    fmt.Fprintf(w, "# PauseNs = %d\n"u8, s.PauseNs);
+    fmt.Fprintf(w, "# PauseEnd = %d\n"u8, s.PauseEnd);
     fmt.Fprintf(w, "# NumGC = %d\n"u8, s.NumGC);
     fmt.Fprintf(w, "# NumForcedGC = %d\n"u8, s.NumForcedGC);
     fmt.Fprintf(w, "# GCCPUFraction = %v\n"u8, s.GCCPUFraction);

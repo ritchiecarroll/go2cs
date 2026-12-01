@@ -26,23 +26,23 @@ internal static void main() {
     var s = new A(array<nint>([1, 2]));
     var t = id(s.ΔClone());
     t.Arr[0] = 9;
-    fmt.Println("type-parameter argument:", s.ΔClone(), t.ΔClone());
+    fmt.Println("type-parameter argument:", s, t);
 
     var a = array<nint>([1, 2]);
     mutate(a.Clone(), [GoFunc("main.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
         p.Value[0] = 7;
     });
-    fmt.Println("type-parameter argument, address taken:", a.Clone());
+    fmt.Println("type-parameter argument, address taken:", a);
 
     var b = put<array<nint>>(array<nint>([1, 2]));
     var c = b.ΔClone();
     c.V[0] = 9;
-    fmt.Println("generic struct copy:", b.ΔClone(), c.ΔClone());
+    fmt.Println("generic struct copy:", b, c);
 
     var bs = put<A>(new A(array<nint>([1, 2])));
     var cs = bs.ΔClone();
     cs.V.Arr[0] = 9;
-    fmt.Println("generic struct copy, struct argument:", bs.ΔClone(), cs.ΔClone());
+    fmt.Println("generic struct copy, struct argument:", bs, cs);
 
     nint n = 5;
     nint m = id(n);
