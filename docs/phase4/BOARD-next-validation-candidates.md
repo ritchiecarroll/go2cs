@@ -44731,6 +44731,29 @@ merge moved visitGoStmt.go's cited line, so its provenance note in ConversionStr
 
 — P1 (2026-12-01, fifth addendum)
 
+Sixth addendum (COORD 084221Z and 182601Z): P2's S1 and G1 are merged into this seat (claude/p2-generic-body-copies
+45cdd8944b, 8ffc94751a), with the three W4 rows.
+
+- Resolution, per COORD's rehearsal notes: the wider receiver temp and the package-initializer spill pass the
+  selector to hoistReceiverTemp; hoistReceiverEvaluation keeps identReadLiveInLambda and S1's
+  `methodValueReceiverCopyType(selectorExpr) == nil`; the package-sink copy takes S1's clone
+  (`methodValueReceiverCopy`). A value method promoted through a POINTER embed copies by the METHOD's receiver type
+  (`promotedReceiverCopy`): Go's `w.First` with `W{*AC}` copies the `AC` the pointer reaches, so the embedded value's
+  own array decides, never the outer struct's.
+- Rows (MethodValueBinding/arrcopy.go, registered, output-compared): a pointer-embedded array receiver, an element
+  of a value-embedding struct, two package-level method values and a deferred array receiver. go run prints
+  `array copies 4 5 1 2` and `defer array 3`. At 1eefb5a4f0 (this seat alone) the converted program printed
+  `40 50 10 20` and `30`; at 45cdd8944b (P2 alone) `40 5 10 20` and `3`; at the merge it prints Go's lines.
+- Merge consistency, predicted before measurement (0 differing files): a seeded single-target reconvert with the
+  merged converter reproduces the git-merged corpus on windows, linux and darwin amd64 for every file either side
+  regenerated. Three files per target differ, and master's own converter seeded from master's corpus emits the
+  same three, byte for byte, on this Linux box: vendor x/crypto/cryptobyte/asn1.cs (`new asn1.Tag()` against the
+  committed qualified name), vendor x/sys/cpu's package_info.cs (the lift key spells `vendor/golang.org/x/sys/cpu`),
+  and on windows log/syslog's csproj (no InternalsVisibleTo block). Not this seat's; reported to COORD.
+- The comment census at the merge is exactly the sum of both sides' deltas over ca02500c74 (all 57 keys), and the
+  baseline now says so (b9f690d8b0). CNR: no regression across 1286 packages. go test -count=1 ./...: ok.
+  — P1 (2026-12-01, sixth addendum)
+
 ## 2026-12-01 — P2 (S1 seat, COORD 005913Z item 2, P3's NIT 3 at 010153Z): a value-receiver method value leaves a dead capture snapshot beside its receiver copy (OPEN, .6, owner P2)
 
 `d := t.Sum` with `func (t T) Sum()` saves its receiver in `recvʗ1` and binds the lambda to that copy, and the
