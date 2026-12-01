@@ -15,6 +15,14 @@ type Stringer interface {
 
 func show[T Stringer](t T) string { return t.String() + "/" + string(t) }
 
+// The inline spelling: the lifted constraint takes the implementer too (`inline_T<Mode>`).
+func inline[T interface {
+	~string
+	String() string
+}](t T) string {
+	return t.String() + "|" + string(t)
+}
+
 // The ~string term's own surface beside the method: operators, len, an index, a sub-slice and the
 // byte conversion, which a methodless ~string set reads through IByteSeq.
 func join[T Stringer](a, b T) T { return a + b }
@@ -39,10 +47,53 @@ func describe[T Leveler](t T) string { return t.String() + fmt.Sprint(int(t)+1) 
 
 func next[T Leveler](t T) T { return t + 1 }
 
+// A slice, a map and a string-or-bytes term beside a method keep their surface: range, len, the
+// index, a map read.
+type Ints []int
+
+func (s Ints) Len() int { return len(s) }
+
+type Lener interface {
+	~[]int
+	Len() int
+}
+
+func sum[T Lener](t T) (int, int) {
+	n := 0
+	for _, x := range t {
+		n += x
+	}
+	return n, t.Len() + len(t) + t[0]
+}
+
+type Table map[string]int
+
+func (t Table) Name() string { return "table" }
+
+type Namer interface {
+	~map[string]int
+	Name() string
+}
+
+func get[T Namer](t T, k string) string { return fmt.Sprint(t.Name(), t[k], len(t)) }
+
+type Text string
+
+func (t Text) Kind() string { return "text" }
+
+type Texty interface {
+	~string | ~[]byte
+	Kind() string
+}
+
+func size[T Texty](t T) string { return fmt.Sprint(t.Kind(), len(t), t[0]) }
+
 func main() {
-	fmt.Println(show(Mode("on")))
+	fmt.Println(show(Mode("on")), inline(Mode("in")))
 	fmt.Println(join(Mode("a"), Mode("b")), less(Mode("a"), Mode("b")), less(Mode("b"), Mode("a")))
 	n, b, rest := first(Mode("xyz"))
 	fmt.Println(n, b, rest, bytesOf(Mode("hi")))
 	fmt.Println(describe(Level(2)), next(Level(4)), next(Level(4)).String())
+	fmt.Println(sum(Ints{1, 2, 3}))
+	fmt.Println(get(Table{"a": 4}, "a"), size(Text("xyz")))
 }

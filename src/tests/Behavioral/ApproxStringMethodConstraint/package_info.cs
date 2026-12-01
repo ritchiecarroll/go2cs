@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e737472696e677d", "inline_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,8 +37,12 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Ints), typeof(Lener<Ints>))]
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
+[assembly: GoImplement(typeof(Table), typeof(Namer<Table>))]
+[assembly: GoImplement(typeof(Text), typeof(Texty<Text>))]
+[assembly: GoImplement<Mode, inline_T>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pCYkJSQlJCUkLr+kJSQxIKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pD2qKqQlJCUkJSQuv6QlJC8/qKCgpTK/pC4/pDEgoKCgoKCkg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,10 +72,17 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface inline_T<ΔT> {}
+    public partial interface Lener<ΔT> {}
     public partial interface Leveler<ΔT> {}
+    public partial interface Namer<ΔT> {}
     public partial interface Stringer<ΔT> {}
+    public partial interface Texty<ΔT> {}
+    public partial struct Ints {}
     public partial struct Level {}
     public partial struct Mode {}
+    public partial struct Table {}
+    public partial struct Text {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
