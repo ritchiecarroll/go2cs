@@ -644,6 +644,15 @@ func (v *Visitor) float32ConstRefLiteral(expr ast.Expr) string {
 		}
 	}
 
+	// A conversion to float32 is left to its argument, which go/types types float32 too and which meets this hook in
+	// turn: `float32(MaxFloat32)` keeps its form where its double already rounds to Go's float32, and
+	// `float32(tie)` is `(float32)/* tie */ 1.0000001F`.
+	if call, ok := ast.Unparen(expr).(*ast.CallExpr); ok && len(call.Args) == 1 {
+		if isConversion, _ := v.isTypeConversion(call); isConversion {
+			return ""
+		}
+	}
+
 	if stepped, ok := v.steppedEmittedValue(expr); ok && float32(stepped) == goValue {
 		return ""
 	}

@@ -110,7 +110,7 @@ public class NumericWrapperConversionTests
             .Where(method => method.Name is "ConvertToType" or "ConvertToUInt64" or "ConvertToFloat64" or "ConvertToFloat32")
             .ToArray();
 
-        Assert.AreEqual(6, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
+        Assert.AreEqual(9, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
 
         string[] annotated = conversions
             .Where(method => method.GetGenericArguments().Any(parameter => parameter.IsDefined(typeof(DynamicallyAccessedMembersAttribute))))
