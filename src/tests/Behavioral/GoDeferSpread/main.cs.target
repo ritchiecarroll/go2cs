@@ -111,7 +111,7 @@ internal static void deferred() {
 
         Actionꓸꓸꓸ<@string, @string> f = show;
         var fʗ1 = f;
-        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fʗ1, (@string)"defer func value spread:", ss, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer func value spread:", ss, ref ᒐ);
 
         var args = slice<any>([deferˢ, fmtˢ, (nint)1]);
         defer(ᴛ1 => fmt.Println(ᴛ1.ꓸꓸꓸ), args, ref ᒐ);

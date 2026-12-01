@@ -835,16 +835,20 @@ func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
 	return v.lateFuncValue(call.Fun)
 }
 
-// lateFuncValue reports whether a callee is a func VALUE: a variable (package-level or local, a parameter or a named
-// result included), a field, an element, a dereference or a type assertion. A declared function, a method and a
-// generic instantiation are names, not values. A local takes the slot like any other value: the capture hoist does
-// not reach a parameter, a named result, a local a func literal reads or writes, or an outer local deferred inside a
-// literal, and any of them can be assigned before the deferred call runs.
+// lateFuncValue reports whether a callee is a func VALUE that a thunk would read when it runs: a variable (package-level
+// or local, a parameter or a named result included), a field, an element, a dereference or a type assertion. A declared
+// function, a method and a generic instantiation are names, not values. A local the statement's capture copies holds
+// is read at the statement already; one it does not copy (a parameter, a named result, a local a func literal reads
+// or writes, an outer local deferred inside a literal, a boxed callee) can be assigned before the deferred call runs.
 func (v *Visitor) lateFuncValue(fun ast.Expr) bool {
 	switch fun := ast.Unparen(fun).(type) {
 	case *ast.Ident:
-		_, isVar := v.info.ObjectOf(fun).(*types.Var)
-		return isVar
+		if _, isVar := v.info.ObjectOf(fun).(*types.Var); !isVar {
+			return false
+		}
+
+		// A local the statement copies (`var cancelʗ1 = cancel;`) is already read at the statement.
+		return !v.calleeHasCaptureCopy(fun)
 	case *ast.SelectorExpr:
 		selection, isSelection := v.info.Selections[fun]
 
@@ -983,6 +987,18 @@ func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
 	if box := v.lateCalleeBox(call); box != nil {
 		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
+}
+
+// calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable
+// (prepareStmtCaptures), which reads it at the statement.
+func (v *Visitor) calleeHasCaptureCopy(callee *ast.Ident) bool {
+	if v.lambdaCapture == nil {
+		return false
+	}
+
+	info, ok := v.lambdaCapture.pendingCaptures[callee.Name]
+
+	return ok && info.origIdent == callee
 }
 
 // isPlainIdentifier reports whether s is a single C# identifier (no member access, call or cast).
