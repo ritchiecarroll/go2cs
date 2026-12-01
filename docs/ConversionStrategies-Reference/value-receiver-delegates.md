@@ -407,7 +407,7 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:153-154, 197-198, 216-217 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:154-155, 198-199, 217-218 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
@@ -423,7 +423,7 @@ func main() {
 var gs = []node{{1}}
 var pkgIndex = gs[0].Val
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:59-60 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:60-61 -->
 ```csharp
 internal static node recvᴛ1ʗ = gs[0];
 internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
@@ -436,7 +436,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:402-404 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:405-407 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -456,7 +456,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:526-529 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:529-532 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();
@@ -470,8 +470,10 @@ inside the label's own condition: `case {} when (d is var dʗ1 && store(() => d�
 that writes the receiver still runs first there, as its own pattern ahead of the copy's: `case {} when ((b.Inc()) is
 var evalᴛ1 && b is var bʗ1 && use3(0, () => bʗ1.Get(), evalᴛ1) is 101):`, and the right operand of `&&` and a loop
 condition take the same order. A type switch guard is evaluated once, ahead of the switch, also when an arm with more
-than one type re-binds it. In a tuple, the snapshot names the method value's receiver alone: `fn, p := g.Get, &g`
-takes the address of `g` itself.
+than one type re-binds it, and a call in it runs before the copy: `var evalᴛ1 = k.Inc(); var kʗ1 = k;`. A comma-ok
+form (`v, ok := any(use3(0, g.Get, g.Inc())).(int)`, a map index) and a select receive's channel operand order their
+calls ahead of the copy the same way. In a tuple, the snapshot names the method value's receiver alone:
+`fn, p := g.Get, &g` takes the address of `g` itself.
 
 A value method through a pointer (`e.Get`, where `e` is a `*C`) copies the pointee, `var recvʗ1 = ~e;`, and that copy
 is read after the statement's calls like any other: `use3(0, e.Get, e.Inc())` binds the incremented value.
@@ -493,7 +495,8 @@ and the value-promoted argument rows read the receiver late. At its third, the r
 the old value, the switch rows read the receiver late, and two tuple rows named a box nothing declares; at the
 merge with C2's switch-tag seat, the interface and pointer twins bound the old receiver. At its fourth, the
 condition rows and a value method through a pointer bound the old receiver, and at the merge with C2's type switch
-fold a type switch guard ran twice for an arm that re-binds it.)
+fold a type switch guard ran twice for an arm that re-binds it. At its fifth, a call in a type switch guard, a comma-ok
+operand or a select receive's channel ran after the copy.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
