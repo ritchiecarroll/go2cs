@@ -142,6 +142,27 @@ Bases: C2 `claude/c2-spread-left-calls` 368e8ef81b (post 20261130T212123Z) for `
 | order/ | five packages that register themselves from `init`; prints the order | wrong at master: depth-first where Go sorts by import path |
 | init/ | a package-level var initialized from a registry that a blank-imported driver fills in its `init` | wrong at master: the static constructor ran before the imports were forced |
 
+### Second batch, added 2026-12-01 (programs written after 01:15Z)
+
+The same rules and command as above. Each row names its own base and post.
+
+| File | Go | Base and post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/c1n2-probe.go | 0, 6 | C1 fold fd58324372, post 20261201T012254Z | a numeric type parameter converted to named numeric types and `time.Duration`, methods of `Box[T Number]` | see the post: the named-numeric cure reads right |
+| constants/i9f-probe.go | 0, 18 | i9 `claude/i9-constant-fidelity` 4a6ebf0ad0, post 20261201T015708Z | constant float expressions over typed and untyped named constants, float32, conversions, unary forms, comparisons, package vars, `any` and generic slots, complex | see the post: typed constants are right; a unary minus over a parenthesized constant sum steps in float64 |
+| constants/i9f-probe2.go | 0, 7 | the same | unary plus and minus over a parenthesized constant sum; a named float type with a `String` method | wrong: `-(a1 + b2)` prints -0.30000000000000004 (same at master); `Radians(math.Pi) / 2` loses its type |
+| constants/i9f-probe3.go | 0, 8 | the same | a constant expression of a named float, float32 or integer type in `any`, generic, return, literal, map and channel positions | wrong: the fold emits a bare double literal, so the named type is lost in every inferred slot |
+| operand-order/c2rs-probe.go | 0, 27 | C2 `claude/c2-read-spread` 769bb7ecd3, post 20261201T021312Z | a multi-value spread beside an indexed read (`s[idx()] + f(g())`) in `:=`, `&&`, `\|\|`, a `for` condition, a `switch` tag, a return, a store and further statement forms | see the post: 54 of the 60 rows of the five programs read as Go |
+| operand-order/c2rs-probe2.go | 0, 19 | the same | reads of maps, strings, arrays, nested slices, struct fields, pointers and captured locals beside a spread; `len`; a go statement, a select send, a tuple assignment | see the post |
+| operand-order/c2rs-probe3.go | 0, 7 | the same | a spread inside an index or key: comma-ok map index, plain map and slice index, a store, an `if` with a comma-ok initializer | wrong: in `v, ok := m[idx()+f(g())]` g runs before idx (same at master) |
+| operand-order/c2rs-probe4.go | 0, 8 | the same | the same inside a comma-ok receive, a comma-ok assertion, a comma-ok assignment, a slice bound, a literal key, a receive, a range operand and `delete` | wrong in the three comma-ok rows (same at master) |
+| operand-order/c2rs-probe5.go | 0, 1 | the same | a send whose channel is indexed out of a slice that the spread rewrites | matched: Go indexes the channel slice at the send |
+| method-value/p1mv2-probe.go | 0, 20 | P1 `claude/p1-method-value-binding` d634cae223, post 20261201T021604Z | a call written to the left of a method value over call, promoted, pointer, interface, index, field, deref and receive receivers; three arguments, a spread, `&&` | wrong: an index, field or deref receiver that holds no call is copied ahead of the left call |
+| method-value/p1mv2-probe2.go | 0, 13 | the same | the same question over plain identifiers (local, package, promoted) and a value method promoted through a value embed on a call receiver | wrong: `use(c.Inc(), c.Get)` Go 1, C# 0; `use(h(), mkw().Get)` binds late |
+| array-copy/p2fx-probe.go | 0, 13 | P2 `claude/p2-array-copy-sites` 8d1e34ead4, post 20261201T022702Z | the fmt print family beside another operand whose `String` or `Error` writes the array; a writer that writes it; explicit conversions to `any` and to an interface | wrong: the exempt array is read after the other operand's method ran (rows 1 to 7) |
+| array-copy/p2fx-probe2.go | 0, 7 | the same | an explicit conversion to an interface in about twenty positions; defer, go and a func value of `fmt.Println` | matched; the converter refuses the anonymous interface conversion `i16`, so remove that line to read the rest |
+| array-copy/p2fx-probe3.go | 0, 9 | the same | a pointer `String` that writes its own array field, printed in the same call; `go fmt.Fprintln`; `any(t)` in a generic body | wrong: `fmt.Println(c, c.hits)`; `gen` takes no copy (a generic-body shape) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
