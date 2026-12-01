@@ -16,11 +16,11 @@ import (
 	"testing"
 )
 
-// TestBoolTypeParamNotEmissionPinned pins what the converter writes today for `!` on a value of a type parameter
-// whose type set is bool (`[T ~bool]`). That emission does not compile (CS0023: C# has no `!` on a type parameter,
-// and no .NET interface states it), and docs/KnownIssues.md discloses it. The pin exists so a change to this
-// emission, the fix included, fails here and points at the entry, which must then be updated or retired. The
-// equality beside it (`a == b`, through AreEqual) is the part that already converts and runs.
+// TestBoolTypeParamNotEmissionPinned pins what the converter writes today for `!` and `&&` on values of a type
+// parameter whose type set is bool (`[T ~bool]`). That emission does not compile (C# has no logical operator on a type
+// parameter, and no .NET interface states one), and docs/KnownIssues.md discloses it with the other bool forms. The
+// pin exists so a change to this emission, the fix included, fails here and points at the entry, which must then be
+// updated or retired. The equality beside it (`a == b`, through AreEqual) is the part that already converts and runs.
 func TestBoolTypeParamNotEmissionPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -36,10 +36,12 @@ type Flag bool
 
 func not[T ~bool](a T) T { return !a }
 
+func and[T ~bool](a, b T) T { return a && b }
+
 func same[T ~bool](a, b T) bool { return a == b }
 
 func main() {
-	fmt.Println(not(Flag(true)), same(Flag(true), Flag(true)))
+	fmt.Println(not(Flag(true)), and(Flag(true), Flag(false)), same(Flag(true), Flag(true)))
 }
 `)
 
@@ -70,12 +72,13 @@ func main() {
 	dir := filepath.Join(options.go2csPath, "src", "example.com", "boolnot")
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-logical-not-on-a-bool-type-parameter-does-not-compile"
+	const entry = "docs/KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile"
 
 	for _, arm := range []struct {
 		name, want string
 	}{
 		{"the not is written as is", "{ return !a; }"},
+		{"the and is written as is", "{ return a && b; }"},
 		{"the bool set lifts no operator constraint", "where T : /* ~bool */ new()"},
 		{"the equality beside it routes through AreEqual", "{ return AreEqual(a, b); }"},
 	} {

@@ -100,7 +100,7 @@ public static bool Eq<T>(T a, T b)
 ```
 
 A set without `bool` keeps every operator it had (`int64 | float64` still lifts the arithmetic, equality and ordering
-interfaces). `!` on a `~bool` parameter does not convert ([Known issues](../KnownIssues.md#a-logical-not-on-a-bool-type-parameter-does-not-compile)).
+interfaces). `!`, `&&`, `||`, conditions, constants and conversions on a `~bool` parameter do not convert ([Known issues](../KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile)).
 (Guarded by `UnionBoolConstraint`: otel's `sliceElem` and `SliceValue`, `==` and `!=` over unions holding `bool`,
 `~bool` alone and a defined bool type, values vs Go.)<!-- 2026-12-01 (R, H's wall 8, COORD 235827Z): census in the
 seat's RED/CURE messages; std 0 sites on five targets, otel 1.44.0 four type parameters and one interface. -->
