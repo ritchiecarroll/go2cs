@@ -48,6 +48,8 @@ func main() {
 	useNamed(two())
 	useNamed(twoNil())
 	useMany(labeled())
+	// A func literal called at once, with a multi-value call as its arguments.
+	func(n int, s Stop) { fmt.Println("literal", n, s == nil) }(two())
 
 	// A multi-variable declaration or assignment from a multi-value call.
 	var a, b func(error) = pair()
