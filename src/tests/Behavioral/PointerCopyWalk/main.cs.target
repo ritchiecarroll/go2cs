@@ -55,8 +55,7 @@ internal static (nint, nint) ends(ж<node> Ꮡa, ж<node> Ꮡb) {
 
     _ = a.val + b.val;
     ж<node> r = Ꮡa;
-    ж<node> x = Ꮡa;
-    ж<node> y = Ꮡb;
+    ж<node> x = Ꮡa, y = Ꮡb;
     while (r.next != nil) {
         r = r.next;
     }

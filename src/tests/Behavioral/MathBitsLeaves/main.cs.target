@@ -30,9 +30,7 @@ internal static void main() {
         state ^= (uint64)((state << 17));
         return state;
     }
-    uint64 addSum = default;
-    uint64 subSum = default;
-    uint64 mulSum = default;
+    uint64 addSum = default, subSum = default, mulSum = default;
     for (nint i = 0; i < 100000; i++) {
         var (x, y, bit) = (next(), next(), (uint64)(i & 1));
         var (s, c) = bits.Add64(x, y, bit);

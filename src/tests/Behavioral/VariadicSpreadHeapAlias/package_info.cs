@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("VariadicSpreadHeapAlias.go", "VariadicSpreadHeapAlias.cs", "AAkegpTIgoK6oKaigqigpqCmoJC2ooKoooKClMyigqigpqKCqKKCzpCWoKSCgoKUgoKUgoKUgpSCgpSCgpSCgpSCgoKClIKClIKCgoKUgoKUgoKUgoKUlIKClIKClIKClIKClIKUgpKCgg==", "44-44:1")]
+[assembly: GoPositionMap("VariadicSpreadHeapAlias.go", "VariadicSpreadHeapAlias.cs", "AAkegpTIgoK6oKaigqigpqCmoJC2ooKoooKClMyigqigpqKCqKKCzpCWoKSCgoKUgoKUgoKUgpSCgpSCgpSCgpSCgoKClIKClIKCgoKUgoKUgoKUgoKUlIKClIKClIKClIKClIKUgoKCgg==", "44-44:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -32,9 +32,7 @@ internal static void collect() {
 
 internal static void main() {
     const nint rounds = 20;
-    nint viaReturn = default;
-    nint viaVariable = default;
-    nint ownPointer = default;
+    nint viaReturn = default, viaVariable = default, ownPointer = default;
 
     for (nint round = 0; round < rounds; round++) {
         var b = new slice<byte>(64);

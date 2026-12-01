@@ -50,8 +50,7 @@ Line1
 public static nint A2 = 1;
 public static @string B2 = "42";
 public static nint C21 = dynamicFn1();
-public static bool D21;
-public static bool E2;
+public static bool D21, E2;
 public static bool ΔTa_package = false;
 internal static bool otherID = true;
 

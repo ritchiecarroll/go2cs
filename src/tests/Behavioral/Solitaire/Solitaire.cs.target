@@ -64,8 +64,7 @@ internal static void unmove(nint pos, nint dir) {
 }
 
 internal static bool solve() {
-    nint last = default;
-    nint n = default;
+    nint last = default, n = default;
     foreach (var (pos, field) in range(board)) {
         if (field == '●') {
             foreach (var (_, dir) in range(array<nint>([-1, -N, +1, +N]))) {

@@ -21,8 +21,7 @@ internal static void declCase() {
     fmt.Println("var with a call:", v);
 
     var evalᴛ2 = bump();
-    nint w = g;
-    nint z = evalᴛ2;
+    nint w = g, z = evalᴛ2;
     fmt.Println("var pair:", w, z);
 }
 

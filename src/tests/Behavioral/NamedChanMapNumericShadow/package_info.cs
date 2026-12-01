@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkigoKCgoKCgoKCgoK6goKCgoKCurq6goK8gri4uAAXNoKCqOSCgoKCgoKChgAIApaCpLSkgqS0pKS0pJaCgoKCgoKmgoKC0oKCgpSCgoKUkoKSgoKClIKSlJKCkoKClIKClIKCgoKCkoKCgoKmgoKCgoKCgoKCgoKCgoKCpLSkgoKCmIKCgoKCgoKUgoKCgoKCgoKIgoKCgoKCgoKCgoKCgoKCgoKCgg==", "", "120=main.Pipe.Capacity;120=main.Pipe.IsClosed;120=main.Pipe.Length;159=main.Counts.IsNil;159=main.Counts.Length;172=main.Level.CompareTo;179=main.Gauge.Value;184=main.Name.Length")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkigoKCgoKCgoKCgoK6goKCgoKCurq6goK8gri4uAAXNoKCqOSCgoKCgoKChgAIApaCpLSkgqS0pKS0pJaCgoKCgoKmgoKC0oKCgpSCgoKUgoKSgoKClIKSlJKCkoKClIKClIKCgoKCkoKCgoKmgoKCgoKCgoKCgoKCgoKCpLSkgoKCmIKCgoKCgoKUgoKCgoKCgoKIgoKCgoKCgoKCgoKCgoKCgoKCgg==", "", "120=main.Pipe.Capacity;120=main.Pipe.IsClosed;120=main.Pipe.Length;159=main.Counts.IsNil;159=main.Counts.Length;172=main.Level.CompareTo;179=main.Gauge.Value;184=main.Name.Length")]
 // </GoSourcePositionMaps>
 
 namespace go;

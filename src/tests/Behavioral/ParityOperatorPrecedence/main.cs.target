@@ -386,8 +386,7 @@ internal static uint64 le64(slice<byte> b) {
 
 internal static void widths(uint32 x32, uint64 x64, nint xi) {
     fmt.Println("width", x32 << 31, x32 >> 31, x64 << 63, x64 >> 63, xi << 62, xi >> 62);
-    nuint k32 = 32;
-    nuint k64 = 64;
+    nuint k32 = 32, k64 = 64;
     fmt.Println("width-var", x32.Lsh(k32), x32.Rsh(k32), x64.Lsh(k64), x64.Rsh(k64));
 }
 

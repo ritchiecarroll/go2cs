@@ -125,14 +125,10 @@ internal static void bareDeltaMethod() {
     fmt.Println("reflect method:", reflect.TypeOf(new Q()).Method(0).Name);
 }
 
-internal static nint yΔ1 = 11;
-internal static nint yΔp = 12;
+internal static nint yΔ1 = 11, yΔp = 12;
 public static @string Δbytes = "not an import";
-public static nint QΔTexter = 21;
-public static nint TΔOther = 22;
-public static nint Δp = 31;
-public static nint Δpx = 32;
-public static nint Δe = 33;
+public static nint QΔTexter = 21, TΔOther = 22;
+public static nint Δp = 31, Δpx = 32, Δe = 33;
 
 partial struct R {
     internal nint tΔ;

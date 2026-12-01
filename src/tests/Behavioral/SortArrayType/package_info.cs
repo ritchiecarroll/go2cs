@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("SortArrayType.go", "SortArrayType.cs", "ADN+3oIADiiCAAgSAAUYgqaCpoKmooKmgqaCpoKmspSSlJSCgoKmgoKCppSmgoKClIKUgoKUloKWABs4lIKUgpqCmoKCmoKcgoKU")]
+[assembly: GoPositionMap("SortArrayType.go", "SortArrayType.cs", "ADN+zoIADiiCAAgSAAUYgqaCpoKmooKmgqaCpoKmspSSlJSCgoKmgoKCppSmgoKClIKUgoKUloKWABs4lIKUgpqCmoKCmoKcgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;

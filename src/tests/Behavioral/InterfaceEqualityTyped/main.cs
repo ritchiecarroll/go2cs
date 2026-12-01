@@ -128,8 +128,7 @@ internal static void main() {
     fmt.Println("unnamed func nil==nil:", panicText((unnamed).OrTypedNilFunc(), (unnamed).OrTypedNilFunc()));
     fmt.Println("nil func vs nil interface and int:", eq((none).OrTypedNilFunc(), default), eq((none).OrTypedNilFunc(), (nint)1));
 
-    lener x = new thunkᴠlener(none);
-    lener y = new thunkᴠlener(none);
+    lener x = new thunkᴠlener(none), y = new thunkᴠlener(none);
     lener z = new thunkᴠlener(seven);
     fmt.Println("func through an interface:", lenText(x, y), "|", lenText(x, z));
 

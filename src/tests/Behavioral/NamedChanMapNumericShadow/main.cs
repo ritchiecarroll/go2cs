@@ -176,8 +176,7 @@ internal static void main() {
     delete(c, "a"u8);
     fmt.Println("map writes:", len(c), c["c"], c["a"]);
 
-    Level a = 1;
-    Level b = 2;
+    Level a = 1, b = 2;
     fmt.Println("CompareTo:", a.CompareTo(b), a < b, min(b, a), max(a, b));
     
     var lv = (Level p1) => a.CompareTo(p1);

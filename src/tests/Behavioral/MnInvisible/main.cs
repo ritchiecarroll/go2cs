@@ -77,10 +77,7 @@ internal static void v1(nint k) {
     }
     var (ww, ws) = channelEvent();
     blockAll(k, ww, ws);
-    int64 i0 = default;
-    int64 s0 = default;
-    int64 i1 = default;
-    int64 s1 = default;
+    int64 i0 = default, s0 = default, i1 = default, s1 = default;
     var on = false;
     if (counters != nil) {
         (_, _, i0, s0, _) = counters();
@@ -113,12 +110,7 @@ internal static bool bracketed(nint k, bool blocks) {
     }
     var (ww, ws) = channelEvent();
     blockAll(k, ww, ws);
-    int64 h0 = default;
-    int64 r0 = default;
-    int64 i0 = default;
-    int64 h1 = default;
-    int64 r1 = default;
-    int64 i1 = default;
+    int64 h0 = default, r0 = default, i0 = default, h1 = default, r1 = default, i1 = default;
     var on = false;
     if (counters != nil) {
         (h0, r0, i0, _, _) = counters();
@@ -172,8 +164,7 @@ internal static (int64 blocked, int64 pFree) quiet() {
 internal static partial void v9(nint k) {
     var (ww, ws) = channelEvent();
     blockAll(k, ww, ws);
-    int64 b0 = default;
-    int64 f0 = default;
+    int64 b0 = default, f0 = default;
     var on = false;
     if (balance != nil) {
         (_, _, on) = balance();
@@ -501,10 +492,7 @@ internal static void census(@string row, nint k, Func<nint, nint> pass) {
     if (Δos.Getenv("MN_INV_WARM") == "1"u8) {
         pass(k);
     }
-    int64 h0 = default;
-    int64 r0 = default;
-    int64 i0 = default;
-    int64 s0 = default;
+    int64 h0 = default, r0 = default, i0 = default, s0 = default;
     if (counters != nil) {
         (h0, r0, i0, s0, _) = counters();
     }

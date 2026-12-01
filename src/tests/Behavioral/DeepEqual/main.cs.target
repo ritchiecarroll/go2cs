@@ -93,8 +93,7 @@ internal static void main() {
     fmt.Println(reflect.DeepEqual(q1.OrTypedNil(), q3.OrTypedNil()));
     q2.y = 9;
     fmt.Println(reflect.DeepEqual(q1.OrTypedNil(), q2.OrTypedNil()));
-    ж<point> np1 = default;
-    ж<point> np2 = default;
+    ж<point> np1 = default, np2 = default;
     fmt.Println(reflect.DeepEqual(np1.OrTypedNil(), np2.OrTypedNil()));
     fmt.Println(reflect.DeepEqual(np1.OrTypedNil(), q1.OrTypedNil()));
 

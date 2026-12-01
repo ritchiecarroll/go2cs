@@ -116,8 +116,7 @@ internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificat
         });
 
         nint count = 0;
-        uint16 version = default;
-        uint16 suite = default;
+        uint16 version = default, suite = default;
         for (nint i = 0; i < n; i++) {
             var (c, errΔ3) = Δnet.Dial("tcp", ln.Addr().String());
             if (errΔ3 != nil) {

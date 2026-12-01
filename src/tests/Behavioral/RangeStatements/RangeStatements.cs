@@ -8,9 +8,7 @@ internal static void main() {
     var nums = slice<nint>([2, 3, 4]);
     nint sum = 0;
 
-    nint i = default;
-    nint num = default;
-    nint total = default;
+    nint i = default, num = default, total = default;
 
     foreach (var (iᴛ1, vᴛ1) in range(nums)) {
         i = iᴛ1;
@@ -54,8 +52,7 @@ internal static void main() {
         fmt.Println("value:", vΔ2);
     }
 
-    @string k = default;
-    @string v = default;
+    @string k = default, v = default;
 
     foreach (var (kᴛ1, vᴛ2) in kvs) {
         k = kᴛ1;
