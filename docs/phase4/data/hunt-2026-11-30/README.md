@@ -367,6 +367,15 @@ Four programs on the pointer-method constraint idiom, `[T any, PT interface{ *T;
 | generics/c1pt2-pd.go | 0, 1 | the same, and master 4e3850f0b8 | the methodless form `[T any, P interface{ *T }]`: `P(v)` on a `*T` parameter, an inferred call with a `P` local, a conversion to `any`, `x.(P)`, `==` on two `P` values | wrong at both, the same emission apart from `P(v)` (master casts the deref alias): item 3 is at master |
 | generics/c1pt2-pe.go | 0, 1 | the same, and master | the methodless form recursing through a closure with explicit and with inferred type arguments | wrong at both, the same emission (item 3e) |
 
+### Twelfth batch, added 2026-12-01 (programs written from 15:00Z to 15:10Z)
+
+Two programs on the zero value of a type parameter whose type argument is an unnamed array.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/p6g273-pa.go | 0, 11 | P6 `claude/p6-array-type-arg-zero` 7f3490a478 (base 6204fba164), post 20261201T150533Z | named results of a generic function: a blank one, two of one field, in a func literal and a nested literal, of a struct, an array and a slice that hold T, written by a deferred closure, shown by a recover path; a named result in a method of a generic type | the named results read right (the companion's zero); the method keeps the refusal; the blank result is item 1 |
+| generics/p6g273-pb.go | 0, 9 | the same, and master 4e3850f0b8 | zeros of T that are elements: `make([]T, n)` in a generic function and in a method, `append(s, make([]T, n)...)`, `var a [2]T`, `clear` on a slice of T; a blank named result in a generic function and method; non-generic blank results of an array type and of a struct that holds an array | wrong by reading at both: the made elements and the array of T are length-0 arrays (item 2), the blank results return `default` (items 1 and 3); `clear` goes to golib's zero builder with the slice's element lengths and is not judged |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
