@@ -90,6 +90,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			renderLambdaParams = true
 		}
 	} else {
+		v.dropLateCalleeBoxCapture(deferStmt, deferStmt.Call)
 		v.prepareStmtCaptures(deferStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -821,7 +822,7 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 
 // calleeIsLateValue reports whether a go or defer statement's callee is a function value that a thunk calling it
 // would read when it runs, where Go reads it at the statement: a call (`getf()(…)`), or what lateFuncValue names. A
-// local variable is copied by the capture hoist, and a multi-value spread's callee is spreadLateOperand's.
+// multi-value spread's callee is spreadLateOperand's.
 func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
 	if v.multiValueSpreadArity(call) > 1 {
 		return false
@@ -834,13 +835,16 @@ func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
 	return v.lateFuncValue(call.Fun)
 }
 
-// lateFuncValue reports whether a callee is a func VALUE other than a local variable: a package-level variable, a
-// field, an element, a dereference or a type assertion. A declared function, a method and a generic instantiation
-// are names, not values.
+// lateFuncValue reports whether a callee is a func VALUE: a variable (package-level or local, a parameter or a named
+// result included), a field, an element, a dereference or a type assertion. A declared function, a method and a
+// generic instantiation are names, not values. A local takes the slot like any other value: the capture hoist does
+// not reach a parameter, a named result, a local a func literal reads or writes, or an outer local deferred inside a
+// literal, and any of them can be assigned before the deferred call runs.
 func (v *Visitor) lateFuncValue(fun ast.Expr) bool {
 	switch fun := ast.Unparen(fun).(type) {
 	case *ast.Ident:
-		return v.isPackageVar(fun)
+		_, isVar := v.info.ObjectOf(fun).(*types.Var)
+		return isVar
 	case *ast.SelectorExpr:
 		selection, isSelection := v.info.Selections[fun]
 
@@ -951,6 +955,33 @@ func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 		default:
 			return nil
 		}
+	}
+}
+
+// lateCalleeBox returns a deferred or spawned call's callee when it is a heap-boxed variable (`w` of `defer w("x")`
+// where a func literal assigns w), or nil. Every form of such a call reads the callee at the statement: the `ᴛ0` slot
+// (calleeIsLateValue) or a method group, through the variable's box.
+func (v *Visitor) lateCalleeBox(call *ast.CallExpr) *ast.Ident {
+	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
+
+	if !ok || len(call.Args) >= 16 {
+		return nil
+	}
+
+	if _, isVar := v.info.ObjectOf(ident).(*types.Var); !isVar || !v.isHeapBoxedExpr(ident) {
+		return nil
+	}
+
+	return ident
+}
+
+// dropLateCalleeBoxCapture removes a heap-boxed callee (lateCalleeBox) from the statement's capture copies before they
+// are named, so the statement reads the box itself. A copy has no box, and `Ꮡwʗ1.ValueSlot` named one that does not
+// exist (CS0103). It runs at emission, because a func literal later in the function can be what boxes the variable,
+// after capture analysis has passed the statement.
+func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
+	if box := v.lateCalleeBox(call); box != nil {
+		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
 }
 
