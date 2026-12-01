@@ -803,15 +803,13 @@ on the division; the converted program panics first, so `bump` never runs.
 returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
 with a later spread after it. The converted program runs the first spread before a call written to its left:
 `return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
-program. A select receive case whose channel operand holds a spread with a call to its left runs the spread first
-too: `case s := <-chs[idx()+f(g())]:` runs `g` before `idx`.
+program.
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
 Here, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later spread on
-its own, which must not run unless the left operand lets it, so the statement keeps C#'s order. A select receive case
-evaluates its channel operands in the select's own prelude, which the operand order does not reach.
+its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
 
 **Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
@@ -838,7 +836,12 @@ evaluates its channel operands in the select's own prelude, which the operand or
      (`v, ok := m[idx()+f(g())]`, `<-chs[...]`, `ifs[...].(int)`, and with `=`) kept C#'s order, g, idx, f; CURED the
      same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
      Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
-     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case. -->
+     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case.
+     CURED 2026-12-01 (P1, claude/p1-method-value-binding, on C2's chain b50aaadec5): the select receive case. Its
+     channel operand now opens the operand order in the select's prelude (visitSelectStmt.go, the cure for a copied
+     method value there, COORD 065120Z FOUND 2), so the spread's calls run idx, g, f. Row "select receive" in
+     SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
+     TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
 
 ## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
 

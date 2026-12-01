@@ -659,8 +659,8 @@ func main() {
 }
 `
 
-// A comma-ok form orders the calls of its operand as a single-value read does: idx runs before g. The select receive
-// case is a named limit (Known issues): its channel operand keeps C#'s order, g before idx, and is pinned as it is.
+// A comma-ok form orders the calls of its operand as a single-value read does: idx runs before g. A select receive
+// case's channel operand does too, through the operand order its prelude opens (visitSelectStmt.go).
 func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -675,8 +675,8 @@ func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
 		"var evalᴛ4 = idx();\nvar (ᴛ7, ᴛ8) = g();\nvar (n, nok) = ifs[evalᴛ4 + f(ᴛ7, ᴛ8)]._<nint>(ᐧ);",
 		// An assignment's left side runs its calls first.
 		"var evalᴛ5 = li();\nvar (ᴛ9, ᴛ10) = g();\n(arr[evalᴛ5], ok) = m[f(ᴛ9, ᴛ10), ꟷ];",
-		// The named limit, pinned: the select receive case's operand keeps C#'s order.
-		"var (ᴛ11, ᴛ12) = g();\nvar selᴛ1 = chs[idx() + f(ᴛ11, ᴛ12)];",
+		// A select receive case's channel operand.
+		"var evalᴛ6 = idx();\nvar (ᴛ11, ᴛ12) = g();\nvar selᴛ1 = chs[evalᴛ6 + f(ᴛ11, ᴛ12)];",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
