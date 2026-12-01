@@ -129,8 +129,8 @@ public class OmittedEmbedConstructionTests
         (string generated, Diagnostic[] errors, Compilation output) = Run();
 
         Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
-        StringAssert.Contains(generated, "this.inner = global::go.builtin.IsDefaultValue(inner) ? new global::go.oemb_package.inner(nil) : inner;");
-        StringAssert.Contains(generated, "this.gin = global::go.builtin.IsDefaultValue(gin) ? new global::go.oemb_package.gin<nint>(nil) : gin;");
+        StringAssert.Contains(generated, "this.inner = global::go.golib.GoOmittedEmbed.IsDefaultValue(inner) ? new global::go.oemb_package.inner(nil) : inner;");
+        StringAssert.Contains(generated, "this.gin = global::go.golib.GoOmittedEmbed.IsDefaultValue(gin) ? new global::go.oemb_package.gin<nint>(nil) : gin;");
         StringAssert.Contains(generated, "embeds(global::go.oemb_package.inner inner = default!, nint N = default!)", "the parameter stays plain T");
 
         using MemoryStream image = new();

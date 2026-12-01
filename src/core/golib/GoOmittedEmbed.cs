@@ -1,4 +1,4 @@
-﻿// builtin.OmittedEmbed.cs - Gbtc
+﻿// GoOmittedEmbed.cs - Gbtc
 // Copyright © 2026 The go2cs Authors. All rights reserved.
 //
 // Use of this source code is governed by an MIT-style license
@@ -11,9 +11,15 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace go;
+namespace go.golib;
 
-public static partial class builtin
+/// <summary>
+/// go2cs-gen's test for an omitted value-embed argument. It lives here, not on <c>builtin</c>, because no converted
+/// file names it: the generator writes the call fully qualified, so <c>using static go.builtin</c> need not bring it
+/// into scope.
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class GoOmittedEmbed
 {
     /// <summary>
     /// Whether every byte of <paramref name="value"/> is zero, that is, whether it is C#'s <c>default</c> of

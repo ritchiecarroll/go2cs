@@ -61,6 +61,11 @@ partial struct ptrEmbed {
     public nint N;
 }
 
+internal partial struct main_unnamed /*dyn*/ {
+    /*embed*/ internal inner inner;
+    public nint N;
+}
+
 internal static void main() {
     fmt.Println("embeds:", len(new embeds(N: 1).V), new embeds(N: 1).V);
     fmt.Println("deep:", len(new deep(M: 1).V), new deep(M: 1).V);
@@ -72,6 +77,15 @@ internal static void main() {
     fmt.Println("generic outer:", len(new gouter<@string>(N: 1).V), new gouter<nint>(N: 1).V);
     fmt.Println("named array:", len(new withPair(N: 1).pair), new withPair(N: 1).pair);
     fmt.Println("pointer embed nil:", new ptrEmbed(N: 1).inner == nil);
+    fmt.Println("another package's outer:", len(new lib.Outer(N: 1).V), new lib.Outer(N: 1).V);
+
+    var @sealed = new lib.Sealed(N: 1);
+    @sealed.Set(2, 7);
+    fmt.Println("unexported embed through a method:", @sealed.Len(), @sealed.Array());
+
+    var unnamed = new main_unnamed(N: 1);
+    unnamed.V[1] = 3;
+    fmt.Println("unnamed struct:", len(unnamed.V), unnamed.V);
 
     var x = new embeds(N: 1);
     var y = x.ΔClone();

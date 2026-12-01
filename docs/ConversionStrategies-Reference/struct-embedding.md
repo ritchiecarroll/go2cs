@@ -216,24 +216,25 @@ every promoted value embed:
 ```csharp
 internal embeds(global::go.main_package.inner inner = default!, nint N = default!)
 {
-    this.inner = global::go.builtin.IsDefaultValue(inner) ? new global::go.main_package.inner(nil) : inner;
+    this.inner = global::go.golib.GoOmittedEmbed.IsDefaultValue(inner) ? new global::go.main_package.inner(nil) : inner;
     this.N = N;
 }
 ```
 
-`builtin.IsDefaultValue` asks whether every byte of the value is zero. An argument the literal names keeps its
-value, because a constructed Go value of such a type is never all-zero bits (its array has a backing), and an
-all-zero argument of a type that needs no construction is already Go's zero, so building `new T(nil)` in its
-place changes nothing. The parameter stays `T`: making it `T?` would tell the two cases apart directly, but it
+`GoOmittedEmbed.IsDefaultValue`, a hidden golib member, asks whether every byte of the value is zero. An argument
+the literal names keeps its value, because a constructed Go value of such a type is never all-zero bits (its array
+has a backing), and an all-zero argument of a type that needs no construction is already Go's zero, so building
+`new T(nil)` in its place changes nothing. The parameter stays `T`: making it `T?` would tell the two cases apart directly, but it
 changes the public constructor's signature, which is a binary break for every assembly already built against it.
 A POINTER embed is untouched (`ж<T>` stays nil, as Go's does), a generic embed (`gin[int]`, or `gin[T]` inside
 `gouter[T]`), another package's struct and an embed of a named array type all take the same line; the
 named-array embed read correctly before (its wrapper allocates its backing lazily) and still does.
 
 Guarded by the **`KeyedLiteralOmittedEmbed`** behavioral test (an omitted embed one and two levels deep, another
-package's struct, a generic embed, a generic outer type, a named-array embed, a nil pointer embed, a copy then a
-write, the value as a slice element, a map value, through a pointer, a `var`, a named embed kept, and positional
-and plain-field controls) and by `GenTests.OmittedEmbedConstructionTests`, which runs the generated constructor.
+package's struct, another package's outer type, an unexported embed read through its methods, a generic embed, a
+generic outer type, a named-array embed, an unnamed struct, a nil pointer embed, a copy then a write, the value as a
+slice element, a map value, through a pointer, a `var`, a named embed kept, and positional and plain-field controls)
+and by `GenTests.OmittedEmbedConstructionTests`, which runs the generated constructor.
 
 ## The address of a FIELD of a slice or array element aliases the element
 

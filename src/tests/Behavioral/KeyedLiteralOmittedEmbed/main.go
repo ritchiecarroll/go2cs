@@ -87,6 +87,18 @@ func main() {
 	fmt.Println("generic outer:", len(gouter[string]{N: 1}.V), gouter[int]{N: 1}.V)
 	fmt.Println("named array:", len(withPair{N: 1}.pair), withPair{N: 1}.pair)
 	fmt.Println("pointer embed nil:", ptrEmbed{N: 1}.inner == nil)
+	fmt.Println("another package's outer:", len(lib.Outer{N: 1}.V), lib.Outer{N: 1}.V)
+
+	sealed := lib.Sealed{N: 1}
+	sealed.Set(2, 7)
+	fmt.Println("unexported embed through a method:", sealed.Len(), sealed.Array())
+
+	unnamed := struct {
+		inner
+		N int
+	}{N: 1}
+	unnamed.V[1] = 3
+	fmt.Println("unnamed struct:", len(unnamed.V), unnamed.V)
 
 	x := embeds{N: 1}
 	y := x

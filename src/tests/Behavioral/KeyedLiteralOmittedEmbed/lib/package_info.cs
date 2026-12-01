@@ -14,6 +14,9 @@
 
 using go;
 using static go.KeyedLiteralOmittedEmbed.lib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -49,9 +52,12 @@ using static go.KeyedLiteralOmittedEmbed.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABYwoKSUoA==")]
 // </GoSourcePositionMaps>
 
 namespace go.KeyedLiteralOmittedEmbed;
+
+using static go.KeyedLiteralOmittedEmbed.lib_package;
 
 [GoPackage("lib")]
 public static partial class lib_package
@@ -63,7 +69,10 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("W")] internal partial struct hidden {}
     [GoValueClone("V")] public partial struct Inner {}
+    [GoValueClone("Inner")] public partial struct Outer {}
+    [GoValueClone("hidden")] public partial struct Sealed {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,3 +84,25 @@ public static partial class lib_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(lib_package.Sealed)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSealed;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class libᴛSealed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this Sealed s) => lib_package.Len⁔(s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Sealed s, nint i, nint v) => lib_package.Set⁔(ref s, i, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<nint> Array(this Sealed s) => lib_package.Array⁔(s);
+}
+// </MethodForwarders>

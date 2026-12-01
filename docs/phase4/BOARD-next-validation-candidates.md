@@ -44296,5 +44296,11 @@ the omitted argument arrives as `default(inner)`, whose `array<nint>` has no bac
   omits a VALUE embed builds the embed's zero*.
 
 — P5 (2026-12-01)
+- **Amended 2026-12-01 (P3's correction, 192428Z).** The member moved off `builtin` to the hidden
+  `go.golib.GoOmittedEmbed.IsDefaultValue<T>(in T)`: as a `builtin` name it was outside golib's public-surface baseline
+  (GolibTests `GolibsPublicSurfaceMatchesItsBaseline`, `TheConvertersListIsGolibsNamespace` and
+  `EachKindOfDriftIsNamed` red at 04a706386e, Debug), and no converted file names it, since the generator writes the call
+  fully qualified. The row also gained P3's three arms (another package's outer type, an unexported embed read
+  through its methods, an unnamed struct): 20 output lines, identical to `go run`. — P5
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

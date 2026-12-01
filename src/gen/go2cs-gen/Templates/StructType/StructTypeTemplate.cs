@@ -2745,9 +2745,9 @@ internal class StructTypeTemplate : TemplateBase
             // NilType and parameterless constructors build it (AppendZeroValueInitializers). The parameter keeps its
             // plain type, since a nullable one would change a public constructor's signature, so the omitted argument
             // is told apart by its bits: a constructed value of such a type holds the array's backing, never all zero
-            // (builtin.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
+            // (GoOmittedEmbed.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
             string memberValue = isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
-                isPromotedStruct ? $"global::go.builtin.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
+                isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
                 memberName;
 
             // A fixed-size array member (`[N]T` → golib array<T>) carries a `= new(N)` field
