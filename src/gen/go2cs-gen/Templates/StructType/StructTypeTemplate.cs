@@ -2739,7 +2739,16 @@ internal class StructTypeTemplate : TemplateBase
             // the NilType/parameterless constructors, so a genuine deref of the nil embed panics
             // (Go nil-pointer semantics) rather than NREs, and a nil embed compares equal
             // regardless of which constructor produced it (ж.Equals: nil == nil).
-            string memberValue = isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" : memberName;
+            // A VALUE embed whose argument is omitted (a keyed literal that leaves it out, Go's `embeds{N: 1}`) arrives
+            // as `default(T)`, which for an embed holding a fixed-size array at any depth has no array backing: the
+            // array read length 0 and its first index panicked. It is built as Go's zero instead, exactly as the
+            // NilType and parameterless constructors build it (AppendZeroValueInitializers). The parameter keeps its
+            // plain type, since a nullable one would change a public constructor's signature, so the omitted argument
+            // is told apart by its bits: a constructed value of such a type holds the array's backing, never all zero
+            // (builtin.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
+            string memberValue = isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
+                isPromotedStruct ? $"global::go.builtin.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
+                memberName;
 
             // A fixed-size array member (`[N]T` → golib array<T>) carries a `= new(N)` field
             // initializer that gives the field its Go length; an OMITTED argument arrives as the

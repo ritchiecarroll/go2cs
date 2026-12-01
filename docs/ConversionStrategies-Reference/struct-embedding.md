@@ -199,6 +199,41 @@ two-level `c := *p`, a slice-element read, plus a pointer embed proving both hal
 reassigning the copy's embedded pointer leaves the source's alone, while the pointee stays shared
 when it is not reassigned.
 
+## A keyed literal that omits a VALUE embed builds the embed's zero
+
+Go's keyed literal `embeds{N: 1}` leaves the embedded `inner` at its zero value. The converter writes it
+`new embeds(N: 1)`, a named-argument call to the generated field-wise constructor, which takes the embed as an
+optional parameter of type `T`. The omitted argument therefore arrives as `default(T)`, and for an embedded
+type that needs construction in its own right that is not Go's zero: an `inner` holding `V [2]int` arrives with
+an `array<nint>` that has no backing, so `len(embeds{N: 1}.V)` read 0 where Go reads 2, and a write through a
+copy (`y := x; y.V[1] = 4`) panicked `index out of range [1] with length 0`. A plain struct-typed field was
+already built from its zero; only the promoted embed took the argument as given.
+
+The constructor now builds an all-zero embed argument as `new T(nil)`, the way the `NilType` constructor builds
+every promoted value embed:
+
+```csharp
+internal embeds(global::go.main_package.inner inner = default!, nint N = default!)
+{
+    this.inner = global::go.builtin.IsDefaultValue(inner) ? new global::go.main_package.inner(nil) : inner;
+    this.N = N;
+}
+```
+
+`builtin.IsDefaultValue` asks whether every byte of the value is zero. An argument the literal names keeps its
+value, because a constructed Go value of such a type is never all-zero bits (its array has a backing), and an
+all-zero argument of a type that needs no construction is already Go's zero, so building `new T(nil)` in its
+place changes nothing. The parameter stays `T`: making it `T?` would tell the two cases apart directly, but it
+changes the public constructor's signature, which is a binary break for every assembly already built against it.
+A POINTER embed is untouched (`ж<T>` stays nil, as Go's does), a generic embed (`gin[int]`, or `gin[T]` inside
+`gouter[T]`), another package's struct and an embed of a named array type all take the same line; the
+named-array embed read correctly before (its wrapper allocates its backing lazily) and still does.
+
+Guarded by the **`KeyedLiteralOmittedEmbed`** behavioral test (an omitted embed one and two levels deep, another
+package's struct, a generic embed, a generic outer type, a named-array embed, a nil pointer embed, a copy then a
+write, the value as a slice element, a map value, through a pointer, a `var`, a named embed kept, and positional
+and plain-field controls) and by `GenTests.OmittedEmbedConstructionTests`, which runs the generated constructor.
+
 ## The address of a FIELD of a slice or array element aliases the element
 
 Go's `&s[i].f` is a pointer *into* the backing storage: a write through it changes `s[i]`. The
