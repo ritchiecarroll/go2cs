@@ -253,6 +253,8 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 		// A spec with several names declares a run of them in one C# declaration when each one's emitted head
 		// is the same (mergeMultiNameDeclarations), so the loop records where each name's emission begins.
+		// Where the spec's trailing comment lands is recorded as it is written, so the merge splits it off by offset
+		// rather than by searching text an initializer's literal could also hold.
 		var nameStarts []int
 		var nameIDs []string
 		var namesGuard string
@@ -261,6 +263,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			nameStarts = make([]int, 0, len(valueSpec.Names))
 			nameIDs = make([]string, len(valueSpec.Names))
 			namesGuard = multiNameGuard(v.outputBuilder.String())
+			savedComment, savedCommentAt := v.multiNameComment, v.multiNameCommentAt
+			v.multiNameComment, v.multiNameCommentAt = valueSpec.Comment, -1
+
+			defer func() {
+				v.multiNameComment, v.multiNameCommentAt = savedComment, savedCommentAt
+			}()
 		}
 
 		for i, ident := range valueSpec.Names {
@@ -1066,7 +1074,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 		}
 
 		if nameStarts != nil {
-			v.mergeMultiNameDeclarations(namesGuard, nameStarts, nameIDs)
+			v.mergeMultiNameDeclarations(namesGuard, nameStarts, nameIDs, v.multiNameCommentAt)
 		}
 	} else if tok == token.CONST {
 		for i, ident := range valueSpec.Names {
@@ -1963,25 +1971,30 @@ type multiNameDeclaration struct {
 }
 
 // parseMultiNameDeclaration splits one name's emission when it is a single plain declaration on one line: the
-// indent, a head, the name, an optional initializer, `;`, and an optional `//` comment. Anything else (a heap box,
-// a property, a relocated initializer, a lifted type, a position sentinel, an attribute on its own line) is not
-// ok, and that name stays as it was emitted.
-func parseMultiNameDeclaration(segment, indent, name string) multiNameDeclaration {
-	if name == "" || !strings.HasPrefix(segment, indent) {
+// indent, a head, the name, an optional initializer, `;`, and an optional `//` comment. commentAt is where the spec's
+// trailing comment begins in segment, -1 when the comment is not in it: the comment is split off there, never found
+// by searching, since a string literal in the initializer can hold `; //` too. Anything else (a heap box, a property,
+// a relocated initializer, a lifted type, a position sentinel, an attribute on its own line) is not ok, and that
+// name stays as it was emitted.
+func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {
+	if name == "" || !strings.HasPrefix(segment, indent) || commentAt >= 0 && commentAt < len(indent) {
 		return multiNameDeclaration{}
 	}
 
 	line := segment[len(indent):]
-
-	if strings.ContainsAny(line, "\r\n"+PositionSentinel) {
-		return multiNameDeclaration{}
-	}
-
 	comment := ""
 
-	if index := strings.Index(line, "; //"); index >= 0 {
-		comment = line[index+1:]
-		line = line[:index+1]
+	if commentAt >= 0 {
+		comment = line[commentAt-len(indent):]
+		line = line[:commentAt-len(indent)]
+
+		if !strings.HasPrefix(comment, " //") {
+			return multiNameDeclaration{}
+		}
+	}
+
+	if strings.ContainsAny(line+comment, "\r\n"+PositionSentinel) {
+		return multiNameDeclaration{}
 	}
 
 	body, isStatement := strings.CutSuffix(line, ";")
@@ -2017,7 +2030,7 @@ func parseMultiNameDeclaration(segment, indent, name string) multiNameDeclaratio
 // order cannot move, and a trailing comment moves to the end of the merged line (a run takes at most one). A name
 // whose emission is anything but one plain declaration line keeps it and starts a new run. If the output ahead of
 // the spec changed while the names were written (a splice ahead of the statement), nothing is merged.
-func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string) {
+func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {
 	text := v.outputBuilder.String()
 	first := starts[0]
 
@@ -2048,6 +2061,8 @@ func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names [
 		segments[i] = text[start:end]
 		segment := segments[i]
 
+		segmentStart := start
+
 		if i > 0 {
 			trimmed, found := strings.CutPrefix(segment, v.newline)
 
@@ -2056,9 +2071,16 @@ func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names [
 			}
 
 			segment = trimmed
+			segmentStart += len(v.newline)
 		}
 
-		declarations[i] = parseMultiNameDeclaration(segment, indent, names[i])
+		segmentComment := -1
+
+		if commentAt >= segmentStart && commentAt < end {
+			segmentComment = commentAt - segmentStart
+		}
+
+		declarations[i] = parseMultiNameDeclaration(segment, indent, names[i], segmentComment)
 	}
 
 	merged := &strings.Builder{}

@@ -356,6 +356,10 @@ func (v *Visitor) writeCommentString(builder *strings.Builder, comment *ast.Comm
 		return
 	}
 
+	if comment == v.multiNameComment && builder == v.outputBuilder {
+		v.multiNameCommentAt = builder.Len()
+	}
+
 	for index, comment := range comment.List {
 		if index > 0 {
 			builder.WriteString(v.newline)
