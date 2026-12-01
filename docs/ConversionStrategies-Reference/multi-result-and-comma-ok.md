@@ -85,17 +85,20 @@ pack paragraph below), so a prologue whose uses are proven frame-local
 emits `var xs = xsʗp.sslice();` instead of `xsʗp.slice()`. A literal pack's `.slice()` copies its
 elements; the stack view avoids that allocation and, for a spread call `f(s...)`, keeps the callee
 aliased to the caller's backing array as Go requires. The proof is intentionally narrow: direct
-`len`/`cap`, element indexing, and range are eligible. Passing or spreading the slice, assigning or
-returning it, `append`, address-taking, slicing, interface boxing, channel/go use, or a nested function
+`len`, element indexing, and range are eligible. `cap` is not: the view of a spread spans the caller's length
+window, so `cap` read through it would be the length (Go reads the caller's capacity, 7 for
+`make([]int, 2, 7)`), and a pack whose `cap` is read binds `.slice()`. Passing or spreading the slice, assigning
+or returning it, `append`, address-taking, slicing, interface boxing, channel/go use, or a nested function
 literal falls back to the heap `slice<T>`. A function that defers or recovers runs its body inline in
 the `try` of its `GoFrame` (see [Defer / Panic / Recover](defer-panic-recover.md)), so the slice
 rebinding is the first statement inside that `try`. No delegate captures the ref-like `params`
 parameter, and an otherwise-eligible body keeps `.sslice()` plus Go spread aliasing. Uses that genuinely
 require a heap slice still fall back to `.slice()`. Function literals use the same eligibility map and
 the same frame.
-Golib's `cap<T>(in sslice<T>)` complements the existing `len` overload; `append` deliberately has no sslice
-grow path, so any append remains a heap case. (Guarded by `VariadicPointerParam`: safe range/len/cap/index
-sites emit `.sslice()`, a spread element replacement is observed through the caller's slice against
+Golib's `cap<T>(in sslice<T>)` remains for an sslice local; `append` deliberately has no sslice
+grow path, so any append remains a heap case. (Guarded by `VariadicPointerParam`: safe range/len/index
+sites emit `.sslice()` and its `cap` site `.slice()`, a spread element replacement is observed through the
+caller's slice against
 `go run`, deferring declarations rebind `.sslice()` inside their `GoFrame` and preserve spread element
 writes, and nested captures still pin the `.slice()` fallback.)
 
