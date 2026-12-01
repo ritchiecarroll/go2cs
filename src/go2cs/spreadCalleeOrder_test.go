@@ -678,3 +678,95 @@ func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
 		}
 	}
 }
+
+// spreadSwitchTagFixture spreads a multi-value call in a switch tag. The tag renders after the switch's prelude has
+// been written, and in more than one place, so the whole tag is evaluated once into a temp ahead of the switch, with the
+// spread's results just before it: Go evaluates the tag once, before the cases.
+const spreadSwitchTagFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func f(a, b int) int { return a + b }
+func h() int         { return 3 }
+
+func main() {
+	switch f(g()) {
+	case 3:
+		fmt.Println("three")
+	}
+	switch h() == f(g()) {
+	case true:
+		fmt.Println("equal")
+	}
+}
+`
+
+func TestSpreadInASwitchTagEvaluatesOnceAheadOfIt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadSwitchTagFixture)
+
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = f(ᴛ1, ᴛ2);\nswitch (evalᴛ1) {",
+		"var evalᴛ2 = h();\nvar (ᴛ3, ᴛ4) = g();\nvar evalᴛ3 = evalᴛ2 == f(ᴛ3, ᴛ4);\nswitch (evalᴛ3) {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+const spreadTypeSwitchFixture = `package main
+
+import "fmt"
+
+func g() (int, int)     { return 1, 2 }
+func f(a, b int) int    { return a + b }
+func h() int            { return 3 }
+func wrap(a, b int) any { return a + b }
+
+func main() {
+	switch v := wrap(g()).(type) {
+	case int:
+		fmt.Println("int", v)
+	case string, bool:
+		fmt.Println("other", v)
+	}
+	switch wrap(g()).(type) {
+	case int:
+		fmt.Println("int")
+	}
+	switch {
+	case f(g()) == 4:
+		fmt.Println("four")
+	case h()+f(g()) == 6:
+		fmt.Println("six")
+	}
+}
+`
+
+// A spread in a type switch's guard is evaluated once ahead of the switch, as a tag is, and the re-binding arm reads
+// the temp; a spread in a tagless label that compares with a constant keeps the sequenced `==` form, not the constant
+// pattern, which would pass g's results to f as one argument.
+func TestSpreadInATypeSwitchGuardAndATaglessPatternLabel(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadTypeSwitchFixture)
+
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = wrap(ᴛ1, ᴛ2);\nswitch (evalᴛ1.type()) {",
+		"case bool _: {\nvar v = evalᴛ1;",
+		"var (ᴛ3, ᴛ4) = g();\nvar evalᴛ2 = wrap(ᴛ3, ᴛ4);\nswitch (evalᴛ2.type()) {",
+		"case {} when (g() is var (ᴛ5, ᴛ6) && f(ᴛ5, ᴛ6) == 4): {",
+		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3 + f(ᴛ7, ᴛ8) == 6): {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

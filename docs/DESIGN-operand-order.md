@@ -131,18 +131,29 @@ call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the s
 holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
 g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. A comma-ok form whose operands hold
 a spread (`v, ok := m[idx()+f(g())]`, a receive, an assertion, with `:=` or `=`) orders those operands the same way
-(`commaOkOperands`); the two-value expression itself renders once, as before. Three limits are named: a statement
+(`commaOkOperands`); the two-value expression itself renders once, as before. Two limits are named: a statement
 where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
 f(g2())`) keeps C#'s order, since its plan would move that right operand alone; a select receive case whose channel
 operand holds a spread with a call to its left (`case s := <-chs[idx()+f(g())]:`) keeps C#'s order too
-([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
-compile, since no prelude sink is live while the tag renders
-([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).
+([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). A spread in a switch tag has no prelude
+sink live while the tag renders, and the tag renders in more than one place, so the whole tag is evaluated once into a
+temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`). A type switch's
+guard operand (`switch v := wrap(g()).(type)`) takes the same hoist, and its re-binding arms read the temp. A case label
+holding a spread is never a constant pattern (`f(g()) is 4` passes g's results to f as one argument): it keeps the `==`
+form, which sequences the spread inside the condition (`convShortCircuitOperand`).
 <!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d `x := h() == f(g())` ran g, h, f. Census at
      go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
      sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
      behavioral sites (PlainSendOperandOrder 4, SelectSendTupleSpread 1). The read-plus-spread limit is uncensused: its
      predicate needs operandIsMutable, so its population is unmeasured.
+     Switch tag, 2026-12-01 (C2; COORD 9e79cfec66 pull-in 2): `switch f(g())` and `switch h() == f(g())` failed CS7036
+     at master 4e3850f0b8 and on the seat; cured by hoistSpreadTag. 0 such tags in std; SpreadCalleeOrder rows and
+     TestSpreadInASwitchTagEvaluatesOnceAheadOfIt.
+     Type-switch guard and tagless pattern label, 2026-12-01 (C2; P3 023347Z, COORD 024934Z): `switch v :=
+     wrap(g()).(type)`, `switch wrap(g()).(type)` and `switch { case f(g()) == 4: }` failed CS7036 at 8e4d84c7cf (4 sites
+     in the SpreadCalleeOrder rows); cured by the same hoist and by canUsePatternMatch refusing a label that holds a
+     spread. Std population predicted 0 (each shape was a compile error) and measured by the hosted
+     reconvert-footprint on three targets.
      P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
      fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
      receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand

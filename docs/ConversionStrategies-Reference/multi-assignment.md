@@ -206,7 +206,7 @@ fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
 
 An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
 
-**Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag; and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
+**Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 
 <!-- source: src/tests/Behavioral/OperandOrderLabels/main.go:19-28 -->
 ```go
@@ -323,11 +323,11 @@ With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted
 
 Go runs a statement's calls in lexical order, so a call written to the left of a spread runs before the spread's argument call. The spread's results are evaluated ahead of the expression that holds them, so whatever Go runs before the spread moves ahead of it too, in order, as the operand order's own hoists (`evalᴛN`):
 
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:99 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:103 -->
 ```go
 x := lh() == lf(lg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:171-173 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:181-183 -->
 ```csharp
 var evalᴛ1 = lh();
 var (ᴛ9, ᴛ10) = lg();

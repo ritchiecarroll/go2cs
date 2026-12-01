@@ -1318,6 +1318,31 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 	return end
 }
 
+// hoistSpreadTag evaluates a switch tag that holds a multi-value spread into a temp in a prelude written before the
+// switch (`var (ᴛ1, ᴛ2) = g(); var evalᴛ1 = f(ᴛ1, ᴛ2); switch (evalᴛ1)`): the spread spills its results just ahead of
+// it, and every later rendering of the tag reads the temp, so the tag runs once, before the cases, as Go runs it.
+// It returns the function that ends the switch, or nil when the tag holds no spread.
+func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
+	if len(v.spreadSources([]ast.Expr{tag})) == 0 {
+		return nil
+	}
+
+	if _, hoisted := v.operandTemps[tag]; hoisted {
+		return nil
+	}
+
+	sink := &strings.Builder{}
+	saved := v.hoistedDecls
+	v.hoistedDecls = sink
+	v.hoistOperand(sink, tag, true)
+	v.hoistedDecls = saved
+	v.outputBuilder.WriteString(strings.TrimSuffix(sink.String(), v.newline))
+
+	return func() {
+		delete(v.operandTemps, tag)
+	}
+}
+
 // convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,
 // so a multi-value spread in it (`ok && f(g())`) cannot spill ahead of the statement, which ran g() whatever ok was.
 // The operand is a bool, so the spread sequences inside it instead: convExprList and hoistSpreadCallee write

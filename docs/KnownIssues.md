@@ -840,18 +840,6 @@ evaluates its channel operands in the select's own prelude, which the operand or
      Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
      and pinned as it is in the same test. What remains: the later-spread shape and the select receive case. -->
 
-## A multi-value spread in a switch tag does not compile {#a-multi-value-spread-in-a-switch-tag-does-not-compile}
-
-**Symptom.** Converting `switch f(g()) { … }` or `switch h() == f(g()) { … }`, where `g` returns two values that
-spread into `f`, produces C# that fails to build with `CS7036` (no argument for the second parameter of `f`).
-
-**Cause.** go2cs evaluates `g()` into temporaries ahead of the expression that holds the spread, but a switch tag is
-rendered where no place ahead of the switch is open to receive them, so `g()` is passed whole.
-
-**Workaround.** Evaluate the tag first: `t := f(g())` and then `switch t { … }`.
-<!-- C2, 2026-11-30, found while curing the left-call order: `switch h() == f(g())` fails CS7036 at base 39d1e8e13d
-     and on the seat alike. 0 sites in std (std compiles at every target). BOARD row of 2026-11-30 (C2), OPEN. -->
-
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or

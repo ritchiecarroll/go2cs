@@ -144,6 +144,16 @@ internal static nint lidx() {
     return 0;
 }
 
+internal static @string lstr(nint a, nint b) {
+    lnote("str");
+    return fmt.Sprint(a + b);
+}
+
+internal static any lwrap(nint a, nint b) {
+    lnote("wrap");
+    return a + b;
+}
+
 internal static bool lretAnd(bool p) {
     var evalᴛ1 = lh();
     var (ᴛ5, ᴛ6) = lg();
@@ -341,6 +351,72 @@ internal static void printLeftCalls() {
     var (ᴛ75, ᴛ76) = lg();
     var (cn, cnok) = lifs[evalᴛ38 + lf(ᴛ75, ᴛ76)]._<nint>(ᐧ);
     lflush(fmt.Sprintf("comma-ok assertion %d %v"u8, cn, cnok));
+    var (ᴛ77, ᴛ78) = lg();
+    var evalᴛ39 = lf(ᴛ77, ᴛ78);
+    switch (evalᴛ39) {
+    case 3: {
+        lnote("three");
+        break;
+    }}
+
+    lflush("switch tag");
+    var evalᴛ40 = lh();
+    var (ᴛ79, ᴛ80) = lg();
+    var evalᴛ41 = evalᴛ40 == lf(ᴛ79, ᴛ80);
+    switch (evalᴛ41) {
+    case var ᴛ when ᴛ == true: {
+        lnote("equal");
+        break;
+    }}
+
+    lflush("switch tag with a left call");
+    var (ᴛ81, ᴛ82) = lg();
+    var evalᴛ42 = lstr(ᴛ81, ᴛ82);
+    var exprᴛ3 = evalᴛ42;
+    var matchᴛ1 = false;
+    if (exprᴛ3 == "3"u8) {
+        lnote("three");
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && exprᴛ3 == "4"u8) { matchᴛ1 = true;
+        lnote("four");
+    }
+
+    lflush("string switch tag with fallthrough");
+    var (ᴛ83, ᴛ84) = lg();
+    var evalᴛ43 = lwrap(ᴛ83, ᴛ84);
+    switch (evalᴛ43.type()) {
+    case nint lv: {
+        lnote(fmt.Sprint("int ", lv));
+        break;
+    }
+    case @string _:
+    case bool _: {
+        var lv = evalᴛ43;
+        lnote(fmt.Sprint("other ", lv));
+        break;
+    }}
+    lflush("type switch guard");
+    var (ᴛ85, ᴛ86) = lg();
+    var evalᴛ44 = lwrap(ᴛ85, ᴛ86);
+    switch (evalᴛ44.type()) {
+    case nint: {
+        lnote("int");
+        break;
+    }}
+
+    lflush("bare type switch");
+    switch (ᐧ) {
+    case {} when (lg() is var (ᴛ87, ᴛ88) && lf(ᴛ87, ᴛ88) == 4): {
+        lnote("four");
+        break;
+    }
+    case {} when ((lh()) is var evalᴛ45 && lg() is var (ᴛ89, ᴛ90) && evalᴛ45 + lf(ᴛ89, ᴛ90) == 6): {
+        lnote("six");
+        break;
+    }}
+
+    lflush("tagless pattern label");
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -349,9 +425,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ39 = lh();
-            var (ᴛ77, ᴛ78) = lg();
-            defer(lk, evalᴛ39, lf(ᴛ77, ᴛ78), ref ᒐ);
+            var evalᴛ46 = lh();
+            var (ᴛ91, ᴛ92) = lg();
+            defer(lk, evalᴛ46, lf(ᴛ91, ᴛ92), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
