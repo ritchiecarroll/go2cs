@@ -180,8 +180,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        main.c alone; Go c, b, a, main. A goroutine panic, with main sleeping or waiting on a WaitGroup the goroutine's
        deferred Done releases: exit 2 and the report in both, converted `goroutine 1 [running]` with no `created by`
        line where Go prints `goroutine 18` and `created by main.main in goroutine 1`. The chain is rendered by
-       src/core/golib/runtime/CrashReport.cs:268 `// printpanics, oldest first: a panic whose older neighbour it re-raised is not printed again.`
-       and :284 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The closure frame stays
+       src/core/golib/runtime/CrashReport.cs:269 `// printpanics, oldest first: a panic whose older neighbour it re-raised is not printed again.`
+       and :285 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The closure frame stays
        until a post-hop converter change (COORD, 2026-10-24); the goroutine report on main's return is batch 35's. -->
 * **`unsafe` works over plain numbers and stops at anything .NET's garbage collector tracks**
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
