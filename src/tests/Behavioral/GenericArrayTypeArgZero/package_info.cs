@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsiooKC5qKCyMLGwoKUpqaCgpSClIKUgpSCgpSUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsiooKC5qKCyMLIwoLsooKmoqbCgpSmpoKClIKUgpSClIKClJSCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +66,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoValueClone("a")] internal partial struct holder {}
+    [GoValueClone("a")] internal partial struct withArray {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

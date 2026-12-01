@@ -40,6 +40,32 @@ internal static T /*r*/ named<T, Tᴀ>()
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
+internal static (T, nint n) blank<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{
+    nint n = default;
+
+    n = 1;
+    return (GoArrayZero.Of<T, Tᴀ>(), n);
+}
+
+partial struct withArray {
+    internal array<nint> a = new(2);
+}
+
+internal static (array<nint>, nint n) blankArray() {
+    nint n = default;
+
+    n = 1;
+    return (new(2), n);
+}
+
+internal static (withArray, error err) blankStruct() {
+    error err = default;
+
+    return (new(), err);
+}
+
 internal static T /*r*/ pick<T, Tᴀ>(T a, T b, bool first)
     where Tᴀ : IGoArrayDims
 {
@@ -75,6 +101,12 @@ internal static void main() {
 
     fmt.Println("named result [2]int:", named<array<nint>, ᴀ2>());
     fmt.Println("named result picked [2]int:", pick<array<nint>, ᴀ2>(array<nint>([1, 1]), array<nint>([2, 2]), true));
+    var (zΔ1, n) = blank<array<nint>, ᴀ2>();
+    fmt.Println("blank result [2]int:", zΔ1, n);
+    var (za, na) = blankArray();
+    fmt.Println("blank result of an array type:", za, na);
+    var (zs, err) = blankStruct();
+    fmt.Println("blank result of a struct holding an array:", zs, err);
 }
 
 } // end main_package

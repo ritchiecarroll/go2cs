@@ -856,7 +856,7 @@ length into an unexported generic function (see
 [the array-dims companion](ConversionStrategies-Reference/generic-constraints.md#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion)),
 and nowhere else:
 
-- In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, `new(T)`, a map miss
+- In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, blank or not, `new(T)`, a map miss
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
@@ -876,8 +876,11 @@ and nowhere else:
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
 
 These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
-type assertion, and a composite literal that leaves a type-parameter field out, in generic code; and the zero value of
-a generic struct that holds both its type parameter and an array field of its own.
+type assertion, a composite literal that leaves a type-parameter field out, the elements of `make([]T, n)`, and the
+elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of a generic struct that
+holds both its type parameter and an array field of its own. A slice or an array whose elements are all assigned before
+they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of `make([]T, n)` and of
+`[2]T` has length 0 there, where Go's has 2.
 
 A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
 any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,

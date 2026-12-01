@@ -44397,6 +44397,13 @@ with an index error that named nothing.
   value where Go returns false. The guard now also exempts a `!ok || …` chain whose body does not read the value and an
   `ok && …` chain whose else does not; maps.cs regenerated. `iter.Pull`/`Pull2` over an array element stay refused
   (their state struct holds V and the closing `next()` shows its zero) and are disclosed.
+- **A blank named result's zero** (P3 150533Z items 1 and 3, COORD 162252Z): a naked return handed back `default`
+  for `_`, so `func f() (_ [2]int, n int)` returned `[]` where Go returns `[0 0]`, and a generic method's blank `_ T`
+  neither refused nor built its zero. It now takes the zero-value ladder (`new(2)`, `new()`, the type parameter's
+  zero). Corpus member: `errors.asType`'s `(_ E, _ bool)` now returns `builtin.GoZero<E>()`, as `AsType`'s `var zero E`
+  already did; GOROOT's other naked-return blank results are a bool and interfaces, unchanged. `make([]T, n)` and
+  `var a [2]T` in generic code build length-0 elements and are not refused (a buffer whose elements are all assigned
+  is right); both pinned in `ArrayTypeArgZeroRefusals` and listed in Known issues.
 - **A generic function's named result** (`func f[T any]() (r T)`, item 2) now takes the array-dims companion like
   `var r T`; it refused before. Guard: `GenericArrayTypeArgZero` (`named`, `pick`), Output red at the seat's previous
   tip.

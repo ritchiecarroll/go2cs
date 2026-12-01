@@ -219,7 +219,7 @@ internal static (E, bool) asType<E>(error err, ref ж<E> ppe) {
         case {} Δx when Δx._<Unwrap_type>(out var x): {
             err = x.Unwrap();
             if (err == nil) {
-                return (default, default);
+                return (builtin.GoZero<E>(), default);
             }
             break;
         }
@@ -232,11 +232,11 @@ internal static (E, bool) asType<E>(error err, ref ж<E> ppe) {
                     return (xΔ1, true);
                 }
             }
-            return (default, default);
+            return (builtin.GoZero<E>(), default);
         }
         default: {
             var x = err;
-            return (default, default);
+            return (builtin.GoZero<E>(), default);
         }}
     }
 }

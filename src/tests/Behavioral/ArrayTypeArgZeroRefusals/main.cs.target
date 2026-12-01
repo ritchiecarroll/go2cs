@@ -45,6 +45,13 @@ public static T /*v*/ Named<K, T>(this ref Table<K, T> t) {
     return v;
 }
 
+public static (T, nint n) Blank<K, T>(this ref Table<K, T> t) {
+    nint n = default;
+
+    n = 1;
+    return (builtin.GoZero<T>(), n);
+}
+
 public static ж<T> New<K, T>(this ref Table<K, T> t) {
     return @new<T>();
 }
@@ -117,6 +124,15 @@ public static (V v, bool ok) Get<K, V>(this ref Cache<K, V> c, K k) {
 
     (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ];
     return (v, ok);
+}
+
+internal static slice<T> fill<T>(nint n) {
+    return new slice<T>(n);
+}
+
+internal static array<T> pairOf<T>() {
+    array<T> a = new(2);
+    return a.Clone();
 }
 
 internal static Cell<T> zeroCell<T>() {
@@ -217,22 +233,30 @@ internal static void main() {
     var tʗ8 = t;
     @try("named result", [GoFunc("main.func16")] () => fmt.Sprint(tʗ8.Named()));
     var tʗ9 = t;
-    @try("new", [GoFunc("main.func17")] () => fmt.Sprint(tʗ9.New().Value));
+    @try("blank named result", [GoFunc("main.func17")] () => {
+        var (ᴛ1, ᴛ2) = tʗ9.Blank();
+        return fmt.Sprint(ᴛ1, ᴛ2);
+    });
     var tʗ10 = t;
-    @try("address-taken zero", [GoFunc("main.func18")] () => fmt.Sprint(tʗ10.AddrZero()));
+    @try("new", [GoFunc("main.func18")] () => fmt.Sprint(tʗ10.New().Value));
     var tʗ11 = t;
-    @try("deferred named result", [GoFunc("main.func19")] () => fmt.Sprint(tʗ11.DeferNamed()));
-    @try("struct zero", [GoFunc("main.func20")] () => fmt.Sprint(zeroCell<array<nint>>()));
+    @try("address-taken zero", [GoFunc("main.func19")] () => fmt.Sprint(tʗ11.AddrZero()));
+    var tʗ12 = t;
+    @try("deferred named result", [GoFunc("main.func20")] () => fmt.Sprint(tʗ12.DeferNamed()));
+    @try("struct zero", [GoFunc("main.func21")] () => fmt.Sprint(zeroCell<array<nint>>()));
     var stʗ2 = st;
-    @try("empty stack pop", [GoFunc("main.func21")] () => {
+    @try("empty stack pop", [GoFunc("main.func22")] () => {
         var (v, ok) = stʗ2.Pop();
         return fmt.Sprint(v, ok);
     });
     var cʗ2 = c;
-    @try("cache miss", [GoFunc("main.func22")] () => {
+    @try("cache miss", [GoFunc("main.func23")] () => {
         var (v, ok) = cʗ2.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
+
+    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func24")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
+    @try("[2]T element length (Go: 2)", [GoFunc("main.func25")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }
