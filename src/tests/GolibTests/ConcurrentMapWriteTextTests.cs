@@ -5,7 +5,6 @@
 // that can be found in the LICENSE file.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using go;
 using go.golib;
@@ -17,9 +16,9 @@ namespace GolibTests;
 /// Go reports two goroutines writing one map as the fatal error "concurrent map writes", exit 2, which no recover sees.
 /// A go.map is a .NET Dictionary underneath, and Dictionary reports a write racing another operation, when it
 /// notices one, with an InvalidOperationException ("Operations that change non-concurrent collections must have
-/// exclusive access"); golib's unhandled-exception backstop printed that exception. FatalReport.IsConcurrentMapWrite
-/// tells the backstop which exceptions are this one, so it prints Go's text instead. Detection itself is .NET's and
-/// best effort, as Go's is.
+/// exclusive access"); golib's unhandled-exception backstop printed that exception. FatalReport.ConcurrentMapFault
+/// tells the backstop which exceptions are this one, and whether a read or a write noticed it, so it prints Go's text
+/// instead. Detection itself is .NET's and best effort, as Go's is.
 /// </summary>
 [TestClass]
 public class ConcurrentMapWriteTextTests
@@ -28,6 +27,10 @@ public class ConcurrentMapWriteTextTests
     public void DictionarysConcurrentOperationReportUnderAGoMapIsGosConcurrentMapWrites()
     {
         // A real one: eight threads writing one go.map until Dictionary notices, or a bounded number of rounds pass.
+        // Each writer stores keys of its own that keep growing (i * 8 + t), so every store can race a resize: with
+        // keys that repeat, a writer overwrites once the table is full, and the race window is a round's first
+        // microseconds (P3 033003Z). Measured on 12 cores, Release: the first round caught it in each of 100 runs;
+        // with the old keys, 98 runs of 100 missed all 50 rounds.
         Exception? caught = null;
 
         for (int round = 0; round < 50 && caught is null; round++)
@@ -43,7 +46,7 @@ public class ConcurrentMapWriteTextTests
                     try
                     {
                         for (nint i = 0; i < 200_000 && Volatile.Read(ref caught) is null; i++)
-                            m[i % 1000 + offset] = i;
+                            m[i * 8 + offset] = i;
                     }
                     catch (Exception ex)
                     {
@@ -58,35 +61,103 @@ public class ConcurrentMapWriteTextTests
         }
 
         if (caught is null)
-            Assert.Inconclusive("Dictionary did not notice the race in 50 rounds (its detection is best effort)");
+            Assert.Fail("Dictionary did not notice eight writers racing in 50 rounds");
 
-        Assert.IsTrue(FatalReport.IsConcurrentMapWrite(caught), caught.ToString());
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(caught), caught.ToString());
+    }
+
+    // The reader's side: Dictionary's FindValue raises the same exception when a lookup notices a write, and Go's
+    // reader prints its own text. The classification reads the go.map frame nearest Dictionary.
+    [TestMethod]
+    public void AReadThatNoticesTheRaceIsGosConcurrentMapReadAndMapWrite()
+    {
+        Assert.AreEqual("concurrent map read and map write", FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.FindValue(TKey key)\n" +
+            "   at System.Collections.Generic.Dictionary`2.TryGetValue(TKey key, TValue& value)\n" +
+            "   at go.map`2.TryGetValue(TKey key, TValue& value)\n" +
+            "   at go.map`2.get_Item(TKey key)\n")));
+
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at go.map`2.set_Item(TKey key, TValue value)\n")));
+    }
+
+    // One that arrives wrapped by the machinery it travelled through is read through the wrapper.
+    [TestMethod]
+    public void AWrappedReportIsReadThroughItsWrapper()
+    {
+        TracedException race = new(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at go.map`2.set_Item(TKey key, TValue value)\n");
+
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new AggregateException(race)));
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new System.Reflection.TargetInvocationException(race)));
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new AggregateException(race, new InvalidOperationException("other"))), "two inner exceptions are not one race");
+    }
+
+    // A race .NET missed corrupted the table, and the next resize fails in Array.Copy below Dictionary: H3's eight
+    // writers end this way in 12 runs of 20 under Release JIT. The frames below Dictionary are not its owner.
+    [TestMethod]
+    public void AResizeOfACorruptedTableIsConcurrentMapWrites()
+    {
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new TracedArgumentException(
+            "Destination array was not long enough. Check the destination index, length, and the array's lower bounds.",
+            "   at System.Array.CopyImpl(Array sourceArray, Int32 sourceIndex, Array destinationArray, Int32 destinationIndex, Int32 length, Boolean reliable)\n" +
+            "   at System.Array.Copy(Array sourceArray, Array destinationArray, Int32 length)\n" +
+            "   at System.Collections.Generic.Dictionary`2.Resize(Int32 newSize, Boolean forceNewHashCodes)\n" +
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at go.map`2.set_Item(TKey key, TValue value)\n" +
+            "   at go.main_package.writer(nint g)\n")));
+
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedArgumentException(
+            "Destination array was not long enough. Check the destination index, length, and the array's lower bounds.",
+            "   at System.Array.Copy(Array sourceArray, Array destinationArray, Int32 length)\n" +
+            "   at go.main_package.copyInto(nint g)\n")), "an Array.Copy of the program's own");
+    }
+
+    // An InvalidOperationException with a stack the test chooses.
+    private sealed class TracedException(string message, string trace) : InvalidOperationException(message)
+    {
+        public override string StackTrace => trace;
+    }
+
+    // An ArgumentException with a stack the test chooses.
+    private sealed class TracedArgumentException(string message, string trace) : ArgumentException(message)
+    {
+        public override string StackTrace => trace;
     }
 
     [TestMethod]
     public void OtherExceptionsAreNotConcurrentMapWrites()
     {
-        Assert.IsFalse(FatalReport.IsConcurrentMapWrite(new InvalidOperationException("Sequence contains no elements")));
-        Assert.IsFalse(FatalReport.IsConcurrentMapWrite(new ArgumentException("An item with the same key has already been added.")));
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new InvalidOperationException("Sequence contains no elements")));
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new ArgumentException("An item with the same key has already been added.")));
 
-        // Dictionary's report from a Dictionary golib uses for itself, not under a go.map, keeps its own text.
-        Exception? internalRace = null;
+        // Dictionary's report from a Dictionary golib or the BCL uses for itself keeps its own text.
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at go.golib.GoTimer.Arm(Int64 when)\n")), "golib's own");
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)\n" +
+            "   at System.Text.Json.JsonSerializer.Serialize(Object value)\n")), "the BCL's own");
 
-        try
-        {
-            Dictionary<int, int> plain = new();
-            ThrowConcurrentOperation(plain);
-        }
-        catch (InvalidOperationException ex)
-        {
-            internalRace = ex;
-        }
-
-        Assert.IsNotNull(internalRace);
-        Assert.IsFalse(FatalReport.IsConcurrentMapWrite(internalRace), internalRace.ToString());
+        // The corruption arms need a Dictionary frame and then a go.map frame: an IndexOutOfRangeException in converted
+        // code is an ordinary one.
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new IndexOutOfRangeException()));
     }
 
-    // .NET's own text for the report, thrown from a frame that is not under a go.map.
-    private static void ThrowConcurrentOperation(Dictionary<int, int> _) =>
-        throw new InvalidOperationException("Operations that change non-concurrent collections must have exclusive access. A concurrent update was performed on this collection and corrupted its state. The collection's state is no longer correct.");
+    // Under Release JIT the go.map accessor and Dictionary's insert are inlined into the caller, and ThrowHelper hides
+    // its frame: the race's trace is the converted caller alone, and it is still a map's.
+    [TestMethod]
+    public void AnInlinedMapWriteIsStillConcurrentMapWrites()
+    {
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.",
+            "   at go.main_package.writer(nint g) in main.cs:line 12\n")));
+    }
 }

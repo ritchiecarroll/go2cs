@@ -49,6 +49,11 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private string? m_message;
 
+    // The exception rendering m_message raised, if one did (PanicText's fault), kept beside it so the value is rendered
+    // once, as Go's preprintpanics renders it once, whoever reads it first.
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private Exception? m_printFault;
+
     /// <summary>
     /// The panic value as Go's runtime reports it — <see cref="PanicText"/> of <see cref="State"/>.
     /// </summary>
@@ -59,7 +64,23 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <c>defer func(){ recover() }()</c> in the corpus — therefore never calls a user
     /// <c>Error()</c>/<c>String()</c> at all, exactly as in Go, and pays nothing for the rule.
     /// </remarks>
-    public override string Message => m_message ??= PanicText(State);
+    public override string Message => Rendered(out _);
+
+    /// <summary>
+    /// <see cref="Message"/>, and the exception its rendering raised, if one did, both computed once.
+    /// </summary>
+    internal string Rendered(out Exception? fault)
+    {
+        if (m_message is null)
+        {
+            string text = PanicText(State, out Exception? raised);
+            m_printFault = raised;
+            m_message = text;
+        }
+
+        fault = m_printFault;
+        return m_message;
+    }
 
     /// <summary>
     /// Renders a panic VALUE the way Go's runtime prints it.
