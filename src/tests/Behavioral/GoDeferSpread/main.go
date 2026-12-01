@@ -241,6 +241,61 @@ func goCallees() {
 	<-done
 }
 
+// A callee that is a local variable is evaluated at the statement too when something can change it before the call
+// runs: a parameter or named result, a local a func literal reads or writes, and an outer local deferred inside a literal.
+
+type cancel func()
+
+func paramCallee(f func(string, ...string), c cancel, r func() int, v func(...string)) (g func(string, ...string)) {
+	g = shown("result before")
+	defer g("x", "1")
+	defer f("x", "1")
+	defer c()
+	defer r()
+	defer v()
+	f = shown("param after")
+	c = func() { fmt.Println("named zero-argument param after") }
+	r = func() int { fmt.Println("result zero-argument param after"); return 0 }
+	v = func(...string) { fmt.Println("variadic zero-argument param after") }
+	return shown("result after")
+}
+
+func deferredLocalCallees() {
+	ss := []string{"p", "q"}
+	paramCallee(shown("param before"),
+		func() { fmt.Println("named zero-argument param before") },
+		func() int { fmt.Println("result zero-argument param before"); return 0 },
+		func(...string) { fmt.Println("variadic zero-argument param before") })
+
+	f := shown("literal reads before")
+	show := func() { f("r") }
+	show()
+	defer f("x", "1")
+	f = shown("literal reads after")
+
+	o := shown("outer before")
+	func() {
+		defer o("x", ss...)
+		o = shown("outer after")
+	}()
+
+	w := shown("literal writes before")
+	defer w("x", "1")
+	func() { w = shown("literal writes after") }()
+	fmt.Println("deferred local callees body done")
+}
+
+func goLocalCallees() {
+	c := make(chan string)
+	ss := []string{"p", "q"}
+	w := func(c chan string, ss ...string) { c <- fmt.Sprint("go literal-read local before ", len(ss)) }
+	peek := func() { _ = w }
+	peek()
+	go w(c, ss...)
+	w = func(c chan string, ss ...string) { c <- "go literal-read local after" }
+	fmt.Println(<-c)
+}
+
 func main() {
 	goroutines()
 	deferred()
@@ -248,4 +303,6 @@ func main() {
 	goOperands()
 	deferredCallees()
 	goCallees()
+	deferredLocalCallees()
+	goLocalCallees()
 }
