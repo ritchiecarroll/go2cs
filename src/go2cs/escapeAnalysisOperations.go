@@ -290,11 +290,20 @@ func (v *Visitor) analyzeBodyDeclaredVars(body *ast.BlockStmt) {
 				// bindings. The same category joins the ref-lowering locals census
 				// (censusFuncLocals), so a binding whose every address-connected use feeds a
 				// lowered position still reverts to a plain stack local.
+				//
+				// A binding of an inherently-heap type takes the analysis too when its ADDRESS is needed: a bare
+				// `&v`, a pointer-receiver method value (`push := v.Push`) or a capture-mode pointer-method call,
+				// the three uses identHasHeapBox boxes such a type for. A single-type arm over a slice, map,
+				// pointer, chan, func, interface or type parameter, and every RE-BIND arm (multi-type, default,
+				// nil: bound at the guard's interface type), otherwise boxed a COPY at `&v` and lost the write
+				// (G's hunt R7; P3's re-bind FOUND). Gated on those uses, so a binding whose address is never
+				// taken keeps the no-entry state the capture analysis reads.
 				for _, stmt := range n.Body.List {
 					if caseClause, ok := stmt.(*ast.CaseClause); ok {
-						if implicitVar, ok := v.info.Implicits[caseClause].(*types.Var); ok &&
-							!isInherentlyHeapAllocatedType(implicitVar.Type()) {
-							v.performEscapeAnalysisForObject(implicitVar, body)
+						if implicitVar, ok := v.info.Implicits[caseClause].(*types.Var); ok {
+							if !isInherentlyHeapAllocatedType(implicitVar.Type()) || v.inherentlyHeapBindingAddressNeeded(implicitVar, body) {
+								v.performEscapeAnalysisForObject(implicitVar, body)
+							}
 						}
 					}
 				}
@@ -302,6 +311,15 @@ func (v *Visitor) analyzeBodyDeclaredVars(body *ast.BlockStmt) {
 		}
 		return true
 	})
+}
+
+// inherentlyHeapBindingAddressNeeded reports whether a type-switch binding of an inherently-heap type has a use that
+// needs its address: a bare `&v`, a pointer-receiver method value, or a capture-mode pointer-method call. These are
+// the reasons identHasHeapBox boxes such a type, so the binding is analyzed exactly when its box would be read.
+func (v *Visitor) inherentlyHeapBindingAddressNeeded(obj types.Object, body *ast.BlockStmt) bool {
+	return v.objectAddressTaken(obj, body, true) ||
+		v.pointerMethodValueAddressTaken(obj, body) ||
+		v.bodyCallsCaptureModeMethodOnObject(obj, body)
 }
 
 // markVariadicSSliceEligible records whether the final variadic parameter may bind directly to its

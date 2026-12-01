@@ -68,13 +68,14 @@ partial struct box {
 
 internal static void sliceArm(any x) {
     switch (x.type()) {
-    case NS v: {
+    case NS vᴛ1: {
+        ref var v = ref heap(vᴛ1, out var Ꮡv);
         [GoFunc("sliceArm.func1")] void show() {
-            fmt.Println("slice closure", v);
+            fmt.Println("slice closure", Ꮡv.ValueSlot);
         }
-        var p = Ꮡ(v);
+        var p = Ꮡv;
         p.ValueSlot = append(p.ValueSlot, (nint)7);
-        var push = Ꮡ(v).Push;
+        var push = Ꮡv.Push;
         push(8);
         show();
         fmt.Println("slice body", v);
@@ -84,9 +85,10 @@ internal static void sliceArm(any x) {
 
 internal static void mapArm(any x) {
     switch (x.type()) {
-    case map<@string, nint> v: {
-        [GoFunc("mapArm.func1")] nint count() => len(v);
-        var p = Ꮡ(v);
+    case map<@string, nint> vᴛ2: {
+        ref var v = ref heap(vᴛ2, out var Ꮡv);
+        [GoFunc("mapArm.func1")] nint count() => len(Ꮡv.ValueSlot);
+        var p = Ꮡv;
         p.ValueSlot = new map<@string, nint>{["a"] = 1, ["b"] = 2};
         fmt.Println("map", count(), len(v));
         break;
@@ -95,9 +97,10 @@ internal static void mapArm(any x) {
 
 internal static void pointerArm(any x) {
     switch (x.type()) {
-    case ж<box> v: {
-        [GoFunc("pointerArm.func1")] nint get() => v.n;
-        var p = Ꮡ(v);
+    case ж<box> vᴛ3: {
+        ref var v = ref heap(vᴛ3, out var Ꮡv);
+        [GoFunc("pointerArm.func1")] nint get() => Ꮡv.ValueSlot.n;
+        var p = Ꮡv;
         p.ValueSlot = Ꮡ(new box(9));
         fmt.Println("pointer", get(), v.n);
         break;
@@ -106,20 +109,23 @@ internal static void pointerArm(any x) {
 
 internal static void chanFuncIfaceArms(any x) {
     switch (x.type()) {
-    case channel<nint> v: {
-        var p = Ꮡ(v);
+    case channel<nint> vᴛ4: {
+        ref var v = ref heap(vᴛ4, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = new channel<nint>(3);
         fmt.Println("chan", cap(v));
         break;
     }
-    case {} Δv when Δv._ᶠ<Func<nint>>(out var v): {
-        var p = Ꮡ(v);
+    case {} Δvᴛ5 when Δvᴛ5._ᶠ<Func<nint>>(out var vᴛ5): {
+        ref var v = ref heap(vᴛ5, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = [GoFunc("chanFuncIfaceArms.func1")] nint () => 42;
         fmt.Println("func", v());
         break;
     }
-    case {} Δv when Δv._<fmt.Stringer>(out var v): {
-        var p = Ꮡ(v);
+    case {} Δvᴛ6 when Δvᴛ6._<fmt.Stringer>(out var vᴛ6): {
+        ref var v = ref heap(vᴛ6, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = default;
         fmt.Println("iface", v == nil);
         break;
@@ -128,8 +134,9 @@ internal static void chanFuncIfaceArms(any x) {
 
 internal static void typeParamArm<T>(any x, T next) {
     switch (x.type()) {
-    case T v: {
-        var p = Ꮡ(v);
+    case T vᴛ7: {
+        ref var v = ref heap(vᴛ7, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = next;
         fmt.Println("type param", (v).OrTypedNilOf());
         break;
@@ -147,22 +154,22 @@ internal static void rebindArms(any x) {
     }
     case nint _:
     case int8 _: {
-        var v = x;
-        var p = Ꮡ(v);
+        ref var v = ref heap(x, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = multiChangedˢ;
         fmt.Println(v);
         break;
     }
     case null: {
-        var v = x;
-        var p = Ꮡ(v);
+        ref var v = ref heap(x, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = (nint)5;
         fmt.Println("nil arm", v);
         break;
     }
     default: {
-        var v = x;
-        var p = Ꮡ(v);
+        ref var v = ref heap(x, out var Ꮡv);
+        var p = Ꮡv;
         p.ValueSlot = (nint)7;
         fmt.Println("default", v);
         break;
