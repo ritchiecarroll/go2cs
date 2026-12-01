@@ -7,6 +7,8 @@ partial struct Set<T> {
 }
 
 internal static void Add⁔<T>(/*this*/ ref Set<T> s, T v) {
+    v = v.ΔCopy();
+
     if (s.m == nil) {
         s.m = new map<T, EmptyStruct>{};
     }
@@ -41,13 +43,15 @@ partial struct OrderedMap<K, V> {
 }
 
 internal static void Set⁔<K, V>(/*this*/ ref OrderedMap<K, V> o, K k, V v) {
+    k = k.ΔCopy();
+
     if (o.m == nil) {
         o.m = new map<K, V>{};
     }
     var (_, ok) = o.m[k, ꟷ]; if (!ok) {
-        o.keys = append(o.keys, k);
+        o.keys = append(o.keys, k.ΔCopy());
     }
-    o.m[k] = v;
+    o.m[k] = v.ΔCopy();
 }
 
 partial struct Entry {
@@ -64,7 +68,7 @@ partial struct Bag<T> {
     internal slice<T> items;
 }
 
-internal static void Put⁔<T>(/*this*/ ref Bag<T> b, T v) { b.items = append(b.items, v); }
+internal static void Put⁔<T>(/*this*/ ref Bag<T> b, T v) { b.items = append(b.items, v.ΔCopy()); }
 
 internal static nint Count⁔<T>(/*this*/ ref Bag<T> b) { return len(b.items); }
 

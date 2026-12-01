@@ -103,7 +103,7 @@ partial struct pair<T> {
 
 internal static (pair<T>, @string) keep<T, TΔTexter>(T v)
     where TΔTexter : struct, TexterΔshape<T>
-{ return (new pair<T>(v, v), "[" + TΔTexter.Text(v) + "]"); }
+{ return (new pair<T>(v.ΔCopy(), v.ΔCopy()), "[" + TΔTexter.Text(v) + "]"); }
 
 partial struct Q {
 }
@@ -145,7 +145,11 @@ internal static void nonLeadingDelta() {
     fmt.Println(fmt.Sprintf("%+v"u8, r), r.UΔ(), reflect.TypeOf(r).Field(0).Name, reflect.TypeOf(r).Method(0).Name);
 }
 
-internal static @string twice<ΔT>(ΔT v) { return fmt.Sprint((v).OrTypedNilOf(), (v).OrTypedNilOf()); }
+internal static @string twice<ΔT>(ΔT v) {
+    v = v.ΔCopy();
+
+    return fmt.Sprint((v.ΔCopy()).OrTypedNilOf(), (v).OrTypedNilOf());
+}
 
 partial struct label {
     internal @string s;
@@ -155,7 +159,7 @@ internal static @string String(this label l) { return "label "u8 + l.s; }
 
 internal static (slice<S>, @string) strs<S>(S v)
     where S : fmt.Stringer
-{ return (slice<S>([v]), v.String()); }
+{ return (slice<S>([v.ΔCopy()]), v.String()); }
 
 internal static void main() {
     fmt.Println("Δx:", Δx, "Δ:", Δ, "ΔK:", (nint)(ΔK), "Δx*ΔK:", Δx * (float64)ΔK);

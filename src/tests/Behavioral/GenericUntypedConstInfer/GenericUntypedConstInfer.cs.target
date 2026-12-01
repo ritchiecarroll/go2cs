@@ -5,52 +5,69 @@ using fmt = fmt_package;
 partial class main_package {
 
 internal static Action<T, bool> wantValue<T>(T want) {
+    want = want.ΔCopy();
+
     return [GoFunc("wantValue[...].func1")] (T got, bool ok) => {
+        got = got.ΔCopy();
         if (ok && AreEqual(got, want)) {
-            fmt.Println("match", (got).OrTypedNilOf());
+            fmt.Println("match", (got.ΔCopy()).OrTypedNilOf());
         } else {
-            fmt.Println("nomatch", (got).OrTypedNilOf(), (want).OrTypedNilOf(), ok);
+            fmt.Println("nomatch", (got).OrTypedNilOf(), (want.ΔCopy()).OrTypedNilOf(), ok);
         }
     };
 }
 
 internal static Action<bool> wantPresent<T>(T want) {
+    want = want.ΔCopy();
+
     return [GoFunc("wantPresent[...].func1")] (bool ok) => {
-        fmt.Println("present", (want).OrTypedNilOf(), ok);
+        fmt.Println("present", (want.ΔCopy()).OrTypedNilOf(), ok);
     };
 }
 
 internal static void takeOnly<T>(T want) {
+    want = want.ΔCopy();
+
     fmt.Println("took", (want).OrTypedNilOf());
 }
 
 internal static T bareResult<T>(T v) {
+    v = v.ΔCopy();
+
     return v;
 }
 
 internal static slice<T> sliceOf<T>(T v) {
-    return [v];
+    return [v.ΔCopy()];
 }
 
 internal static map<K, V> mapTo<K, V>(K k, V v) {
-    return new map<K, V>{[k] = v};
+    k = k.ΔCopy();
+
+    return new map<K, V>{[k.ΔCopy()] = v.ΔCopy()};
 }
 
 internal static channel<T> chanOf<T>(T v) {
     var ch = new channel<T>(1);
-    ch.ᐸꟷ(v);
+    ch.ᐸꟷ(v.ΔCopy());
     return ch;
 }
 
 internal static Action<V, bool> pairValue<K, V>(K k, V v) {
+    k = k.ΔCopy();
+
     return [GoFunc("pairValue[...].func1")] (V got, bool ok) => {
-        fmt.Println("pair", (k).OrTypedNilOf(), (got).OrTypedNilOf(), ok);
+        got = got.ΔCopy();
+        fmt.Println("pair", (k.ΔCopy()).OrTypedNilOf(), (got).OrTypedNilOf(), ok);
     };
 }
 
 internal static Action<T, bool> wantLike<T>(T proto, T want) {
+    want = want.ΔCopy();
+
     return [GoFunc("wantLike[...].func1")] (T got, bool ok) => {
-        fmt.Println("like", (got).OrTypedNilOf(), (want).OrTypedNilOf(), ok);
+        got = got.ΔCopy();
+        fmt.Println("like", (got).OrTypedNilOf(), (want.ΔCopy()).OrTypedNilOf(), ok);
     };
 }
 

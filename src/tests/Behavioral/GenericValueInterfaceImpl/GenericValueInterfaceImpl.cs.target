@@ -12,7 +12,11 @@ partial interface I {
     @string M();
 }
 
-public static @string M<T>(this G<T> g) { return fmt.Sprint((g.v).OrTypedNilOf()); }
+public static @string M<T>(this G<T> g) {
+    g = g.ΔClone();
+
+    return fmt.Sprint((g.v.ΔCopy()).OrTypedNilOf());
+}
 
 partial struct T /*num:nint*/;
 

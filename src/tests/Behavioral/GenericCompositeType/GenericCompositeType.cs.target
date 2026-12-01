@@ -11,7 +11,7 @@ partial struct Option<T> {
 
 public static Option<T> NewOption<T>(T value) {
     return new Option<T>(
-        value: value,
+        value: value.ΔCopy(),
         valid: true
     );
 }
@@ -19,7 +19,7 @@ public static Option<T> NewOption<T>(T value) {
 public static Option<T> NewEmptyOption<T>() {
     T zero = builtin.GoZero<T>();
     return new Option<T>(
-        value: zero,
+        value: zero.ΔCopy(),
         valid: false
     );
 }

@@ -17,8 +17,10 @@ internal static bool alwaysFalse;
 internal static any escapeSink;
 
 public static T Escape<T>(T x) {
+    x = x.ΔCopy();
+
     if (alwaysFalse) {
-        escapeSink = (x).OrTypedNilOf();
+        escapeSink = (x.ΔCopy()).OrTypedNilOf();
     }
     return x;
 }

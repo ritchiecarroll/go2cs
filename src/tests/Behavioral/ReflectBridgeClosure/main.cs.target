@@ -76,7 +76,7 @@ internal static (bool, bool) zeroAgrees<T, Tᴀ>()
     var evalᴛ2 = reflect.DeepEqual(p.OrTypedNil(), evalᴛ1);
     var evalᴛ3 = v.Elem();
     var evalᴛ4 = evalᴛ3.Interface();
-    return (evalᴛ2, reflect.DeepEqual((p.ValueSlot).OrTypedNilOf(), evalᴛ4));
+    return (evalᴛ2, reflect.DeepEqual((p.ValueSlot.ΔCopy()).OrTypedNilOf(), evalᴛ4));
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }

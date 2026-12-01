@@ -92,6 +92,8 @@ public static @string Label(this ref Node n) { return n.name; }
 public static slice<@string> Walk<N>(N n)
     where N : Stepper<N>
 {
+    n = n.ΔCopy();
+
     slice<@string> @out = default;
 
     for (;;) {

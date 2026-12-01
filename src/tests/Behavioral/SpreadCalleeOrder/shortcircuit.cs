@@ -44,6 +44,8 @@ internal static sacc smk() {
 }
 
 internal static (T, T) spair<T>(T v) {
+    v = v.ΔCopy();
+
     snote("spair");
     return (v, v);
 }

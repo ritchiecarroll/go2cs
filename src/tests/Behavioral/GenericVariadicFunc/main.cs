@@ -7,7 +7,7 @@ partial class main_package {
 public static T First<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
-    return vals[0];
+    return vals[0].ΔCopy();
 }
 
 public static nint Count<T>(params variadic<T> valsʗp) {
@@ -33,7 +33,9 @@ public static T Or<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
     T zero = builtin.GoZero<T>();
-    foreach (var (_, v) in range(vals)) {
+    foreach (var (_, vᴛ1) in range(vals)) {
+        var v = vᴛ1.ΔCopy();
+
         if (!AreEqual(v, zero)) {
             return v;
         }

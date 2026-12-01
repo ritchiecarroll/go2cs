@@ -27,6 +27,8 @@ internal static @string UnknownOptionDiagnostic(this ref compilerOptionsParser p
 internal static O convertMapToOptions<O>(map<@string, any> m, slice<@string> keys, O parser)
     where O : optionParser
 {
+    parser = parser.ΔCopy();
+
     foreach (var (_, k) in range(keys)) {
         if (!parser.ParseOption(k, m[k])) {
             fmt.Println(parser.UnknownOptionDiagnostic(), k);
@@ -36,6 +38,8 @@ internal static O convertMapToOptions<O>(map<@string, any> m, slice<@string> key
 }
 
 internal static O zeroOr<O>(bool ok, O parser) {
+    parser = parser.ΔCopy();
+
     O zero = builtin.GoZero<O>();
     if (ok) {
         return parser;
@@ -46,6 +50,8 @@ internal static O zeroOr<O>(bool ok, O parser) {
 internal static (O, error) parse<O>(O parser, @string key)
     where O : optionParser
 {
+    parser = parser.ΔCopy();
+
     if (!parser.ParseOption(key, (nint)1)) {
         return (parser, errors.New(parser.UnknownOptionDiagnostic()));
     }
@@ -74,6 +80,8 @@ partial interface named :
 internal static S show<S>(S s)
     where S : fmt.Stringer
 {
+    s = s.ΔCopy();
+
     fmt.Println("show:", s.String());
     return s;
 }
@@ -81,6 +89,8 @@ internal static S show<S>(S s)
 internal static N describe<N>(N n)
     where N : named
 {
+    n = n.ΔCopy();
+
     fmt.Println("describe:", n.String(), n.Name());
     return n;
 }
@@ -178,6 +188,8 @@ public static bool IsEnd(this ref Node n) { return n.next == nil; }
 public static N Last<N>(N n)
     where N : Chain<N>
 {
+    n = n.ΔCopy();
+
     while (!n.IsEnd()) {
         n = n.Next();
     }
@@ -187,6 +199,8 @@ public static N Last<N>(N n)
 public static (N, nint) LastAndDepth<N>(N n)
     where N : Chain<N>
 {
+    n = n.ΔCopy();
+
     nint d = 0;
     while (!n.IsEnd()) {
         n = n.Next();

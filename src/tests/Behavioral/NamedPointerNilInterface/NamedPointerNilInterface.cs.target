@@ -34,7 +34,11 @@ internal static any retPDirect() {
     return (p ?? (P)nil);
 }
 
-internal static any boxE<E>(E e) { return (e).OrTypedNilOf(); }
+internal static any boxE<E>(E e) {
+    e = e.ΔCopy();
+
+    return (e).OrTypedNilOf();
+}
 
 internal static P pkgP;
 internal static any pkgAny = (pkgP ?? (P)nil);

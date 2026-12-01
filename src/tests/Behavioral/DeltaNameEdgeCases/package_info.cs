@@ -58,7 +58,7 @@ using System.ComponentModel;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEwgpSCpqiCqIKCgqqUgoKCgqiCgoKCgoKCgpSUqIKUpKSktLqCAAoSuNiQyoKC5oKCgoKCAA8alIKCqNyUkJSCgoKCgoKCgpSCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEwgpSCpqiCqIKCgqqUgoKCgqiCgoKCgoKCgpSUqIKUpKSktLqCAAoSuNiQyoKC5oKCgoKCAA8alIKCqKDslJCUgoKCgoKCgoKUgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -41,6 +41,8 @@ public static ж<Impl> Pick(this ref Impl p, Func<ж<Impl>> gen) { return gen();
 internal static void use<T>(T v)
     where T : Constrained<T>
 {
+    v = v.ΔCopy();
+
     var c = v.Clone();
     fmt.Println(c.Name(), c.Size(), v.Name(), v.Size());
 

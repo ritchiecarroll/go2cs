@@ -17,29 +17,31 @@ partial struct Box<T> {
     internal T v;
 }
 
-public static T Get<T>(this Box<T> b) { return b.v; }
-public static void Set<T>(this ref Box<T> b, T v) { b.v = v; }
+public static T Get<T>(this Box<T> b) { return b.v.ΔCopy(); }
+public static void Set<T>(this ref Box<T> b, T v) { b.v = v.ΔCopy(); }
 
 public static Box<T> Copy<T>(this Box<T> b) {
+    b = b.ΔClone();
+
     var c = b;
     return c;
 }
 
-internal static V lookup<K, V>(map<K, V> m, K k) { return m[k]; }
+internal static V lookup<K, V>(map<K, V> m, K k) { return m[k].ΔCopy(); }
 
-internal static T at<T>(slice<T> s, nint i) { return s[i]; }
+internal static T at<T>(slice<T> s, nint i) { return s[i].ΔCopy(); }
 
 internal static T first<T>(slice<T> s) {
-    var x = s[0];
+    var x = s[0].ΔCopy();
     return x;
 }
 
-internal static void store<T>(ref T dst, T v) { dst = v; }
+internal static void store<T>(ref T dst, T v) { dst = v.ΔCopy(); }
 
-internal static void dup<T>(slice<T> s) { s[1] = s[0]; }
+internal static void dup<T>(slice<T> s) { s[1] = s[0].ΔCopy(); }
 
 public static ж<T> Ptr<T>(T vʗp) {
-    ref var v = ref heap(vʗp, out var Ꮡv);
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     return Ꮡv;
 }
@@ -50,7 +52,7 @@ internal static slice<ж<T>> ptrs<T>(slice<T> s) {
     slice<ж<T>> @out = default;
     foreach (var (_, vᴛ1) in range(s)) {
         ref var v = ref heap<T>(out var Ꮡv);
-        v = vᴛ1;
+        v = vᴛ1.ΔCopy();
 
         @out = append(@out, Ꮡv);
     }
@@ -59,13 +61,15 @@ internal static slice<ж<T>> ptrs<T>(slice<T> s) {
 
 internal static T send<T>(slice<T> s) {
     var ch = new channel<T>(1);
-    ch.ᐸꟷ(s[0]);
+    ch.ᐸꟷ(s[0].ΔCopy());
     return ᐸꟷ(ch);
 }
 
-internal static Box<T> wrap<T>(slice<T> s) { return new Box<T>(s[0]); }
+internal static Box<T> wrap<T>(slice<T> s) { return new Box<T>(s[0].ΔCopy()); }
 
 internal static Box<T> boxes<T>(Box<T> b) {
+    b = b.ΔClone();
+
     var c = b;
     return c;
 }
@@ -73,88 +77,192 @@ internal static Box<T> boxes<T>(Box<T> b) {
 internal static T setFirst<T>(T a)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
-    var b = a;
+    a = a.ΔCopy();
+
+    var b = a.ΔCopy();
     b[0] = 9;
     return a;
 }
+
+partial struct Stack<E> {
+    internal slice<E> items;
+}
+
+public static void Push<E>(this ref Stack<E> s, E v) { s.items = append(s.items, v.ΔCopy()); }
+public static E Top<E>(this ref Stack<E> s) { return s.items[len(s.items) - 1].ΔCopy(); }
+
+partial struct Wrap<E> {
+    public E V;
+}
+
+internal static ж<Wrap<E>> hold<E>(Wrap<E> pʗp) {
+    ref var p = ref heap(pʗp.ΔClone(), out var Ꮡp);
+
+    return Ꮡp;
+}
+
+internal static any toAny<T>(T x) {
+    x = x.ΔCopy();
+
+    return (any)(x).OrTypedNilOf();
+}
+
+internal static any boxThenWrite<T>(T t)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    t = t.ΔCopy();
+
+    var x = (any)t.ΔCopy();
+    t[0] = 9;
+    return x;
+}
+
+partial struct Tally<T>
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    internal T v;
+}
+
+internal static void bump<T>(this ref Tally<T> t)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{ t.v[0]++; }
+
+internal static void bumpParam<T>(Tally<T> t)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    t = t.ΔClone();
+
+    t.bump();
+}
+
+internal static T firstField<T>(Tally<T> t)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{ return t.v.ΔCopy(); }
 
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
     r[0] = 9;
-    fmt.Println("map read returned as T:", m["k", () => new array<nint>(2)].Clone(), r.Clone());
+    fmt.Println("map read returned as T:", m["k", () => new array<nint>(2)], r);
 
     var b = new Box<array<nint>>(array<nint>([1, 2]));
     var g = b.Get();
     g[0] = 9;
-    fmt.Println("method field read:", b.v.Clone(), g.Clone());
+    fmt.Println("method field read:", b.v, g);
 
     var s = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     var e = at(s, 0);
     e[0] = 9;
-    fmt.Println("slice element returned:", s[0].Clone(), e.Clone());
+    fmt.Println("slice element returned:", s[0], e);
 
     var f = first(s);
     f[0] = 9;
-    fmt.Println("slice element through a local:", s[0].Clone(), f.Clone());
+    fmt.Println("slice element through a local:", s[0], f);
 
     array<nint> d = new(2);
     var src = array<nint>([1, 2]);
-    store(ref d, src.Clone());
+    store(ref d, src);
     d[0] = 9;
-    fmt.Println("store through a pointer:", src.Clone(), d.Clone());
+    fmt.Println("store through a pointer:", src, d);
 
     var s2 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     dup(s2);
     s2[1][0] = 9;
-    fmt.Println("element to element:", s2[0].Clone(), s2[1].Clone());
+    fmt.Println("element to element:", s2[0], s2[1]);
 
     var s3 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var p = ptrOf(s3);
     p.Value[0] = 9;
-    fmt.Println("address of a parameter, generic caller:", s3[0].Clone(), p.Value.Clone());
+    fmt.Println("address of a parameter, generic caller:", s3[0], p.Value);
 
     var s4 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     var ps = ptrs(s4);
     ps[0].Value[0] = 9;
-    fmt.Println("address of a range value:", s4[0].Clone(), ps[0].Value.Clone());
+    fmt.Println("address of a range value:", s4[0], ps[0].Value);
 
     var s5 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var c = send(s5);
     c[0] = 9;
-    fmt.Println("channel send:", s5[0].Clone(), c.Clone());
+    fmt.Println("channel send:", s5[0], c);
 
     var s6 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var w = wrap<array<nint>>(s6);
     w.v[0] = 9;
-    fmt.Println("composite element:", s6[0].Clone(), w.v.Clone());
+    fmt.Println("composite element:", s6[0], w.v);
 
     var b7 = new Box<array<nint>>(array<nint>([1, 2]));
     var c7 = boxes<array<nint>>(b7);
     c7.v[0] = 9;
-    fmt.Println("generic struct copied in a generic body:", b7.v.Clone(), c7.v.Clone());
+    fmt.Println("generic struct copied in a generic body:", b7.v, c7.v);
 
     var b8 = new Box<array<nint>>(array<nint>([1, 2]));
     var c8 = b8.Copy();
     c8.v[0] = 9;
-    fmt.Println("generic struct copied by its own method:", b8.v.Clone(), c8.v.Clone());
+    fmt.Println("generic struct copied by its own method:", b8.v, c8.v);
 
     fmt.Println("array core type:", setFirst(array<nint>([1, 2])));
+
+    var ka = array<nint>([1, 2]);
+    var k1 = Ptr<array<nint>>(ka);
+    var kf = Ptr<array<nint>>;
+    var k2 = kf(ka);
+    ka[0] = 7;
+    fmt.Println("explicit instantiation:", ka, k1.Value, k2.Value);
+
+    var sa = array<nint>([1, 2]);
+    var b9 = new Box<array<nint>>();
+    b9.Set(sa);
+    sa[0] = 9;
+    var g9 = b9.Get();
+    g9[1] = 8;
+    fmt.Println("generic method set and get:", sa, b9.v, g9);
+
+    var st = Ꮡ(new Stack<array<nint>>());
+    var pa = array<nint>([9, 2]);
+    st.Push(pa);
+    pa[0] = 5;
+    var top = st.Top();
+    top[1] = 7;
+    fmt.Println("generic method push and top:", pa, st.items[0], top);
+
+    var bs = new Box<A>();
+    var @as = new A(array<nint>([1, 2]));
+    bs.Set(@as);
+    @as.Arr[0] = 6;
+    var gs = bs.Get();
+    gs.Arr[1] = 9;
+    fmt.Println("generic method, struct element:", @as, bs.v, gs);
+
+    var wv = new Wrap<array<nint>>(array<nint>([1, 2]));
+    var h = hold(wv);
+    wv.V[0] = 9;
+    fmt.Println("parameter type containing T:", wv.V, h.V);
+
+    var ca = array<nint>([1, 2]);
+    var xa = toAny(ca);
+    ca[0] = 4;
+    fmt.Println("explicit any in a generic body:", ca.Clone(), xa);
+    fmt.Println("explicit any, then a write to the parameter:", boxThenWrite(array<nint>([1, 2])));
+    var ta = new Tally<array<nint>>(array<nint>([1, 2]));
+    bumpParam(ta);
+    var ff = firstField(ta);
+    ff[1] = 9;
+    fmt.Println("pointer method on a value parameter, then a field read:", ta.v, ff);
 
     var orig = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     var cl = slices.Clone<slice<array<nint>>, array<nint>>(orig);
     cl[0][0] = 9;
-    fmt.Println("slices.Clone:", orig[0].Clone(), cl[0].Clone());
+    fmt.Println("slices.Clone:", orig[0], cl[0]);
 
     var ins = slices.Insert(GoReflect.WithElemDims(new array<nint>[]{array<nint>([5, 6])}.slice(), 2), 0, orig[1].Clone());
     ins[0][0] = 9;
-    fmt.Println("slices.Insert:", orig[1].Clone(), ins[0].Clone());
+    fmt.Println("slices.Insert:", orig[1], ins[0]);
 
     var del = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4]), array<nint>([5, 6])}.slice(), 2);
     var kept = del[2].Clone();
     del = slices.Delete<slice<array<nint>>, array<nint>>(del, 0, 1);
     del[1][0] = 9;
-    fmt.Println("slices.Delete:", kept.Clone(), del);
+    fmt.Println("slices.Delete:", kept, del);
 
     var rv = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     slices.Reverse<slice<array<nint>>, array<nint>>(rv);
@@ -171,11 +279,11 @@ internal static void main() {
     var mc = maps.Clone<map<@string, array<nint>>, @string, array<nint>>(mv);
     var x = mc["a", () => new array<nint>(2)].Clone();
     x[0] = 9;
-    fmt.Println("maps.Clone:", mv["a", () => new array<nint>(2)].Clone(), mc["a", () => new array<nint>(2)].Clone());
+    fmt.Println("maps.Clone:", mv["a", () => new array<nint>(2)], mc["a", () => new array<nint>(2)]);
 
     var vals = slices.Collect(maps.Values<map<@string, array<nint>>, @string, array<nint>>(mv));
     vals[0][0] = 9;
-    fmt.Println("maps.Values:", mv["a", () => new array<nint>(2)].Clone(), vals[0].Clone());
+    fmt.Println("maps.Values:", mv["a", () => new array<nint>(2)], vals[0]);
 
     var all = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     // for _, v := range slices.All(all)
@@ -188,7 +296,7 @@ internal static void main() {
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
-    fmt.Println("slices.All:", all[0].Clone());
+    fmt.Println("slices.All:", all[0]);
 
     ref var sm = ref heap(new Δsync.Map(), out var Ꮡsm);
     Ꮡsm.Store("a", array<nint>([1, 2]));
@@ -201,7 +309,7 @@ internal static void main() {
     var sv = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var cv = slices.Collect(slices.Values<slice<array<nint>>, array<nint>>(sv));
     cv[0][0] = 9;
-    fmt.Println("slices.Values:", sv[0].Clone(), cv[0].Clone());
+    fmt.Println("slices.Values:", sv[0], cv[0]);
 
     var mf = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     var mx = slices.MaxFunc(mf, [GoFunc("main.func2")] ([GoArrayDims(2)] array<nint> a, [GoArrayDims(2)] array<nint> bΔ1) => {
@@ -210,17 +318,17 @@ internal static void main() {
         return a[0] - bΔ1[0];
     });
     mx[0] = 9;
-    fmt.Println("slices.MaxFunc:", mf[1].Clone(), mx.Clone());
+    fmt.Println("slices.MaxFunc:", mf[1], mx);
 
     var mm = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
     var cp = new map<@string, array<nint>>{};
     maps.Copy<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(cp, mm);
-    fmt.Println("maps.Copy:", mm["a", () => new array<nint>(2)].Clone(), cp["a", () => new array<nint>(2)].Clone());
+    fmt.Println("maps.Copy:", mm["a", () => new array<nint>(2)], cp["a", () => new array<nint>(2)]);
 
     var ks = new map<array<nint>, bool>{[array<nint>([1, 2])] = true};
     var keys = slices.Collect(maps.Keys<map<array<nint>, bool>, array<nint>, bool>(ks));
     keys[0][0] = 9;
-    fmt.Println("maps.Keys:", ks[array<nint>([1, 2])], keys[0].Clone());
+    fmt.Println("maps.Keys:", ks[array<nint>([1, 2])], keys[0]);
 
     var rep = slices.Repeat<slice<array<nint>>, array<nint>>(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2), 2);
     rep[0][0] = 9;
@@ -229,7 +337,7 @@ internal static void main() {
     var cc = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var con = slices.Concat<slice<array<nint>>, array<nint>>(cc, cc);
     con[0][0] = 9;
-    fmt.Println("slices.Concat:", cc[0].Clone(), con);
+    fmt.Println("slices.Concat:", cc[0], con);
 
     ref var ov = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡov);
     var ovʗ1 = ov;
@@ -253,7 +361,7 @@ internal static void main() {
     var (pn, _) = next();
     stop();
     pn[0] = 9;
-    fmt.Println("iter.Pull:", pv[0].Clone(), pn.Clone());
+    fmt.Println("iter.Pull:", pv[0], pn);
 
     var mi = new map<@string, nint>{["k"] = 1};
     nint ri = lookup(mi, (@string)"k");

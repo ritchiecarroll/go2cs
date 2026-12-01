@@ -43,6 +43,9 @@ internal static bool Less(this age a, age b) { return a < b; }
 public static T Min<T>(T a, T b)
     where T : Ordered<T>
 {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     if (b.Less(a)) {
         return b;
     }
@@ -57,12 +60,12 @@ partial struct MinSet<T>
 
 public static void Put<T>(this ref MinSet<T> s, T x)
     where T : Ordered<T>
-{ s.items = append(s.items, x); }
+{ s.items = append(s.items, x.ΔCopy()); }
 
 public static T Least<T>(this ref MinSet<T> s)
     where T : Ordered<T>
 {
-    var m = s.items[0];
+    var m = s.items[0].ΔCopy();
     foreach (var (_, x) in range(s.items[1..])) {
         m = Min(m, x);
     }
@@ -89,7 +92,7 @@ public static @string Labels<N>(this ж<Graph<N>> Ꮡg)
     ref var g = ref Ꮡg.DerefOrNull();
 
     @string @out = "";
-    var x = g.head;
+    var x = g.head.ΔCopy();
     foreach (var _ᴛ1 in range(g.size)) {
         if (x.Owner() != Ꮡg) {
             @out += "?"u8;

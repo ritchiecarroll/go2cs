@@ -49,7 +49,7 @@ using static go.NestedNamespaceReach.user_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("user.go", "user.cs", "AAgQlJQ=")]
+[assembly: GoPositionMap("user.go", "user.cs", "AAgQoKSU")]
 // </GoSourcePositionMaps>
 
 namespace go.NestedNamespaceReach;

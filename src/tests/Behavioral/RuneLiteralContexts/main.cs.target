@@ -154,7 +154,11 @@ internal static partial void main() {
     }
 }
 
-internal static T ident<T>(T v) { return v; }
+internal static T ident<T>(T v) {
+    v = v.ΔCopy();
+
+    return v;
+}
 
 internal static T apply<T>(Func<T> f) { return f(); }
 

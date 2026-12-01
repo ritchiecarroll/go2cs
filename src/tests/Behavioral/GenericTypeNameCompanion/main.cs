@@ -20,6 +20,8 @@ internal static void nameOf<T, Tᴺ>(@string label) {
 }
 
 internal static void sizeOf<T>(@string label, T v) {
+    v = v.ΔCopy();
+
     fmt.Printf("%-11s dynamic=%T\n"u8, label, (v).OrTypedNilOf());
 }
 

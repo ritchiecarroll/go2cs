@@ -14,7 +14,11 @@ internal static bool Stop(this ref counter c) {
     return c.n > 0;
 }
 
-internal static T id<T>(T x) { return x; }
+internal static T id<T>(T x) {
+    x = x.ΔCopy();
+
+    return x;
+}
 
 internal static void use(Func<time.Duration, (/*<-*/channel<time.Time>, Func<bool>, Action)> gen) {
     var (ch, stop, adv) = gen(3);

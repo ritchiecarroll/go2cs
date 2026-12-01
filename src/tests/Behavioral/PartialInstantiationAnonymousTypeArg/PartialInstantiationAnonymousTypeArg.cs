@@ -12,6 +12,8 @@ internal static void M(this withM w) { }
 internal static @string String(this withM w) { return w.s; }
 
 internal static (T, bool) assertAs<T, V>(V v) {
+    v = v.ΔCopy();
+
     var (t, ok) = ((any)(v).OrTypedNilOf())._<T>(ᐧ);
     return (t, ok);
 }

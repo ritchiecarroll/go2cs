@@ -60,7 +60,10 @@ internal static slice<nint> gs() {
 
 internal static Func<T, T, T> pickGeneric<T>() {
     note("pickGeneric");
-    return [GoFunc("pickGeneric[...].func1")] (T a, T b) => b;
+    return [GoFunc("pickGeneric[...].func1")] (T a, T b) => {
+        b = b.ΔCopy();
+        return b;
+    };
 }
 
 partial struct acc {

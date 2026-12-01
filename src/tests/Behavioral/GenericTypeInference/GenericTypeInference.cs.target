@@ -137,8 +137,10 @@ public static M CloneOrNil<M, K, V>(M m)
         return default;
     }
     var @out = make<M>(len(m));
-    foreach (var (k, v) in m) {
-        @out[k] = v;
+    foreach (var (kᴛ1, v) in m) {
+        var k = kᴛ1.ΔCopy();
+
+        @out[k] = v.ΔCopy();
     }
     return @out;
 }
@@ -146,6 +148,8 @@ public static M CloneOrNil<M, K, V>(M m)
 public static void DropKey<M, K, V>(M m, K key)
     where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
 {
+    key = key.ΔCopy();
+
     delete(m, key);
 }
 

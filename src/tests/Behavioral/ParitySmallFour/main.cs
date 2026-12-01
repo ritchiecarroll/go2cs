@@ -42,8 +42,10 @@ internal static (uint64, count, uint64) shifts(uint64 x, nuint n, count c, ref h
 }
 
 internal static T pick<T>(T v) {
+    v = v.ΔCopy();
+
     return func([GoFunc("pick[...].func1")] T () => {
-        return v;
+        return v.ΔCopy();
     })();
 }
 
