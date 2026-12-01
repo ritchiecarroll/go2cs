@@ -251,7 +251,23 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			panic(fmt.Sprintf("multi-value var spec %q has no tuple deconstruction for its initializer (%T)", valueSpec.Names[0].Name, ast.Unparen(valueSpec.Values[0])))
 		}
 
+		// A spec with several names declares a run of them in one C# declaration when each one's emitted head
+		// is the same (mergeMultiNameDeclarations), so the loop records where each name's emission begins.
+		var nameStarts []int
+		var nameIDs []string
+		var namesGuard string
+
+		if len(valueSpec.Names) > 1 {
+			nameStarts = make([]int, 0, len(valueSpec.Names))
+			nameIDs = make([]string, len(valueSpec.Names))
+			namesGuard = multiNameGuard(v.outputBuilder.String())
+		}
+
 		for i, ident := range valueSpec.Names {
+			if nameStarts != nil {
+				nameStarts = append(nameStarts, v.outputBuilder.Len())
+			}
+
 			var isAnyType bool
 			var isInterfaceType bool
 			var ifaceDeclType types.Type
@@ -321,6 +337,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				} else {
 					csIDName = getGlobalTempVarName("_") + CapturedVarMarker
 				}
+			}
+
+			if nameIDs != nil {
+				nameIDs[i] = csIDName
 			}
 
 			// A func literal inside a PACKAGE-LEVEL initializer converts its body with
@@ -1043,6 +1063,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			}
 
 			v.writeComment(valueSpec.Comment, ident.End()+typeLenDeviation)
+		}
+
+		if nameStarts != nil {
+			v.mergeMultiNameDeclarations(namesGuard, nameStarts, nameIDs)
 		}
 	} else if tok == token.CONST {
 		for i, ident := range valueSpec.Names {
@@ -1916,4 +1940,183 @@ func (v *Visitor) packageTupleComponent(valueSpec *ast.ValueSpec, tuple *types.T
 	}
 
 	return v.typedTupleElementConversion(v.info.TypeOf(valueSpec.Type), tuple.At(i).Type(), component)
+}
+
+// multiNameGuardLength is how much of the output ahead of a multi-name spec mergeMultiNameDeclarations compares
+// before and after the spec's names are written.
+const multiNameGuardLength = 96
+
+// multiNameGuard returns the end of the output written so far, which mergeMultiNameDeclarations checks is still in
+// place when the spec's names are done.
+func multiNameGuard(text string) string {
+	return text[max(0, len(text)-multiNameGuardLength):]
+}
+
+// multiNameDeclaration is one name's emitted declaration, split for mergeMultiNameDeclarations: `HEAD NAME INIT;`
+// with an optional trailing comment, where INIT is ` = value` or empty.
+type multiNameDeclaration struct {
+	head    string
+	name    string
+	init    string
+	comment string
+	ok      bool
+}
+
+// parseMultiNameDeclaration splits one name's emission when it is a single plain declaration on one line: the
+// indent, a head, the name, an optional initializer, `;`, and an optional `//` comment. Anything else (a heap box,
+// a property, a relocated initializer, a lifted type, a position sentinel, an attribute on its own line) is not
+// ok, and that name stays as it was emitted.
+func parseMultiNameDeclaration(segment, indent, name string) multiNameDeclaration {
+	if name == "" || !strings.HasPrefix(segment, indent) {
+		return multiNameDeclaration{}
+	}
+
+	line := segment[len(indent):]
+
+	if strings.ContainsAny(line, "\r\n"+PositionSentinel) {
+		return multiNameDeclaration{}
+	}
+
+	comment := ""
+
+	if index := strings.Index(line, "; //"); index >= 0 {
+		comment = line[index+1:]
+		line = line[:index+1]
+	}
+
+	body, isStatement := strings.CutSuffix(line, ";")
+
+	if !isStatement {
+		return multiNameDeclaration{}
+	}
+
+	head, init := "", ""
+
+	if before, after, found := strings.Cut(body, " "+name+" = "); found {
+		head, init = before, " = "+after
+	} else if before, found := strings.CutSuffix(body, " "+name); found {
+		head = before
+	} else {
+		return multiNameDeclaration{}
+	}
+
+	// A head that is not a type with its modifiers cannot take a second declarator: `var` (CS0819), a ref local,
+	// or anything that is itself an expression or a body.
+	if head == "" || head == "var" || strings.HasSuffix(head, " var") || strings.HasPrefix(head, "ref ") ||
+		strings.ContainsAny(head, "={;") || strings.Contains(head, "ref var") {
+		return multiNameDeclaration{}
+	}
+
+	return multiNameDeclaration{head: head, name: name, init: init, comment: comment, ok: true}
+}
+
+// mergeMultiNameDeclarations rewrites the declarations one var spec wrote, one per name, so that each run of
+// consecutive names whose heads are identical (the same modifiers, attributes, C# type and storage) is ONE
+// declaration with a declarator per name, as Go writes it: `var c, python, java bool` reads
+// `internal static bool c, python, java;`. The initializers stay with their names and in their order, so evaluation
+// order cannot move, and a trailing comment moves to the end of the merged line (a run takes at most one). A name
+// whose emission is anything but one plain declaration line keeps it and starts a new run. If the output ahead of
+// the spec changed while the names were written (a splice ahead of the statement), nothing is merged.
+func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string) {
+	text := v.outputBuilder.String()
+	first := starts[0]
+
+	if first < len(guard) || first > len(text) || text[first-len(guard):first] != guard {
+		return
+	}
+
+	indent := ""
+
+	if v.indentLevel > 0 {
+		indent = v.indent(v.indentLevel)
+	}
+
+	segments := make([]string, len(starts))
+	declarations := make([]multiNameDeclaration, len(starts))
+
+	for i, start := range starts {
+		end := len(text)
+
+		if i+1 < len(starts) {
+			end = starts[i+1]
+		}
+
+		if start > end {
+			return
+		}
+
+		segments[i] = text[start:end]
+		segment := segments[i]
+
+		if i > 0 {
+			trimmed, found := strings.CutPrefix(segment, v.newline)
+
+			if !found {
+				continue
+			}
+
+			segment = trimmed
+		}
+
+		declarations[i] = parseMultiNameDeclaration(segment, indent, names[i])
+	}
+
+	merged := &strings.Builder{}
+	changed := false
+
+	for i := 0; i < len(segments); {
+		run := i + 1
+		hasComment := declarations[i].comment != ""
+
+		if declarations[i].ok {
+			for run < len(segments) && declarations[run].ok && declarations[run].head == declarations[i].head &&
+				!(hasComment && declarations[run].comment != "") && !strings.Contains(declarations[run].init, PositionSentinel) {
+				hasComment = hasComment || declarations[run].comment != ""
+				run++
+			}
+		}
+
+		if run-i < 2 {
+			merged.WriteString(segments[i])
+			i++
+			continue
+		}
+
+		changed = true
+
+		if i > 0 {
+			merged.WriteString(v.newline)
+		}
+
+		merged.WriteString(indent)
+		merged.WriteString(declarations[i].head)
+		comment := ""
+
+		for k := i; k < run; k++ {
+			if k == i {
+				merged.WriteString(" ")
+			} else {
+				merged.WriteString(", ")
+			}
+
+			merged.WriteString(declarations[k].name)
+			merged.WriteString(declarations[k].init)
+
+			if declarations[k].comment != "" {
+				comment = declarations[k].comment
+			}
+		}
+
+		merged.WriteString(";")
+		merged.WriteString(comment)
+		i = run
+	}
+
+	if !changed {
+		return
+	}
+
+	v.outputBuilder.Reset()
+	v.outputBuilder.WriteString(text[:first])
+	v.outputBuilder.WriteString(merged.String())
 }
