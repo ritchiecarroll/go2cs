@@ -383,6 +383,7 @@
     <Project Path="tests/Behavioral/PackageVarFlagInit/PackageVarFlagInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineInit/PackageVarGoroutineInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineTypeInit/PackageVarGoroutineTypeInit.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineWaitInit/PackageVarGoroutineWaitInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarInitFuncGoroutine/PackageVarInitFuncGoroutine.csproj" />
     <Project Path="tests/Behavioral/PackageVarInitOrderPackages/PackageVarInitOrderPackages.csproj" />
     <Project Path="tests/Behavioral/PackageVarInitOrderPackages/base/PackageVarInitOrderPackages.base.csproj" />
