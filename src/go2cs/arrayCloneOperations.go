@@ -673,12 +673,54 @@ func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved 
 // deferGoReceiverCopy appends Go's receiver copy to the receiver a defer or go statement saves for a value
 // method (`defer s.Show()`, its `ᴛ0` eager argument) when that receiver is clone-needing: the saved C#
 // struct copy shared the arrays, so `s.Arr[0] = 9` after the defer reached the deferred call.
+//
+// A method promoted through a pointer (`defer pv.show()`, pv a *AV embedding AC) renders over the box, which has the
+// promoted method but no ΔClone, so the copy is taken of the dereferenced struct: `(~pvʗ1).ΔClone()`.
 func (v *Visitor) deferGoReceiverCopy(call *ast.CallExpr, recvArg string) string {
-	if selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
-		return v.methodValueReceiverCopy(selectorExpr, recvArg)
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || v.methodValueReceiverCopyType(selectorExpr) == nil {
+		return recvArg
 	}
 
-	return recvArg
+	if selection := v.info.Selections[selectorExpr]; selection != nil && len(selection.Index()) > 1 {
+		if _, isPtr := types.Unalias(v.getExprType(selectorExpr.X)).Underlying().(*types.Pointer); isPtr && v.pointerExprRendersAsBox(selectorExpr.X) {
+			recvArg = fmt.Sprintf("(%s%s)", PointerDerefOp, recvArg)
+		}
+	}
+
+	return v.methodValueReceiverCopy(selectorExpr, recvArg)
+}
+
+// deferGoReceiverNeedsCopy reports whether a deferred or spawned call's receiver is a value Go copies at the statement
+// and C# must clone (methodValueReceiverCopyType): its capture copy (`var sʗ1 = s;`) shares the arrays, so the
+// receiver takes the `ᴛ0` snapshot, which carries the clone.
+func (v *Visitor) deferGoReceiverNeedsCopy(call *ast.CallExpr) bool {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	return ok && v.methodValueReceiverCopyType(selectorExpr) != nil
+}
+
+// pointerExprRendersAsBox reports whether a pointer-typed expression renders as its ж box, so a value method or a
+// value copy needs the dereference: every pointer expression except a deref-aliased pointer parameter or pointer
+// receiver, which renders as its value alias. Object identity, not name: a pointer local shadowing the receiver name
+// renders as its box (identResolvesToReceiver).
+func (v *Visitor) pointerExprRendersAsBox(x ast.Expr) bool {
+	ident, isIdent := x.(*ast.Ident)
+
+	if !isIdent {
+		return true
+	}
+
+	if v.identIsParameter(ident) {
+		return false
+	}
+
+	if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(ident, recvName) {
+		return false
+	}
+
+	return true
 }
 
 // typeSwitchBindingCopy appends Go's value copy to a single-type type-switch binding's rendered name when
@@ -1177,6 +1219,12 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 		window.end = stmt.Colon
 	case *ast.CommClause:
 		window.end = stmt.Colon
+	case *ast.RangeStmt:
+		window.end = stmt.End()
+
+		if rangeOperandOnce(stmt, window.lastUse) {
+			window.end = stmt.Body.Lbrace
+		}
 	default:
 		window.end = stmt.End()
 	}
@@ -1184,16 +1232,30 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 	stmtEnd := window.end
 
 	ast.Inspect(body, func(n ast.Node) bool {
+		var once ast.Node // the part of a loop that runs once, before its first iteration
+
 		switch node := n.(type) {
-		case *ast.ForStmt, *ast.RangeStmt:
-			if bound != nil && node.Pos() <= bound.Pos() && bound.Pos() < node.End() {
-				return true
+		case *ast.ForStmt:
+			once = node.Init
+		case *ast.RangeStmt:
+			if exprRunsCode(node.X) {
+				once = node.X
+			}
+		default:
+			return true
+		}
+
+		if bound != nil && n.Pos() <= bound.Pos() && bound.Pos() < n.End() {
+			return true
+		}
+
+		for _, use := range uses {
+			if once != nil && use.Pos() >= once.Pos() && use.Pos() < once.End() {
+				continue
 			}
 
-			for _, use := range uses {
-				if use.Pos() >= node.Pos() && use.Pos() < node.End() && node.End() > window.end {
-					window.end = node.End()
-				}
+			if use.Pos() >= n.Pos() && use.Pos() < n.End() && n.End() > window.end {
+				window.end = n.End()
 			}
 		}
 
@@ -1204,7 +1266,7 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 
 	if _, isLoop := window.stmt.(*ast.ForStmt); isLoop {
 		window.extended = true
-	} else if _, isRange := window.stmt.(*ast.RangeStmt); isRange {
+	} else if rangeStmt, isRange := window.stmt.(*ast.RangeStmt); isRange && !rangeOperandOnce(rangeStmt, window.lastUse) {
 		window.extended = true
 	}
 
@@ -1252,6 +1314,13 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 	})
 
 	return window, true
+}
+
+// rangeOperandOnce reports whether the use at pos is in a range statement's operand that runs code (`range n.Path()`):
+// Go evaluates that operand once, before the first iteration, and the loop ranges over its result, so the body cannot
+// read the value through it. An operand that only reads (`range t`, `range t.arr`) is read as the loop runs.
+func rangeOperandOnce(stmt *ast.RangeStmt, pos token.Pos) bool {
+	return stmt.X.Pos() <= pos && pos < stmt.X.End() && exprRunsCode(stmt.X)
 }
 
 // exprRunsCode reports whether evaluating expr can run code other than its own reads: a call (a conversion included,

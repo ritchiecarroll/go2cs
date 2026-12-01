@@ -732,7 +732,8 @@ generic struct holding `T` is stamped `[GoValueClone]`, and go2cs-gen copies its
 through a field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return), as long
 as nothing in its read window can write the caller's array, which the parameter still holds. The window runs from
 entry to the end of the statement holding the last read (an `if`, `switch` or case clause counts its header) and to
-the end of any loop around a read; a body holding a `goto` has none. In it, a call that can run code, a goroutine or
+the end of any loop around a read (a range operand that runs code, `range n.Path()`, is read once, before the
+loop, and a for-clause init once too); a body holding a `goto` has none. In it, a call that can run code, a goroutine or
 channel operation, or a store into anything but the body's own locals keeps the copy
 (`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first, and so does
 `return pick(x, mut())`, whose later argument runs before `pick` copies), while the call reading the last read in an
