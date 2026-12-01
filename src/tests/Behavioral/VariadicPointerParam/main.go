@@ -63,7 +63,7 @@ func replaceFirst(bs ...*box) {
 	bs[0] = &box{v: 40}
 }
 
-// cap is a safe, non-escaping read and has a direct sslice overload.
+// cap reads the caller's capacity through a spread, so it binds the heap prologue: the view spans only the length.
 func countCap(bs ...*box) int {
 	return cap(bs)
 }
