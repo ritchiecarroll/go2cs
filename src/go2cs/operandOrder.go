@@ -324,6 +324,18 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			return
 		}
 
+		// A method value that binds its receiver without a copy, an interface or a pointer (`i.Get`, `p.Get`), reads
+		// that receiver as gc reads any other operand, after the statement's calls; the delegate binds it where C#
+		// evaluates it, so a later call that can write it moves ahead: `use3(0, i.Get, reset())` binds the new i.
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && !operandHoldsCall(v, selector.X) && !operandHoldsLiteral(selector.X) {
+			if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+				if recvType := v.info.TypeOf(selector.X); recvType != nil && (types.IsInterface(recvType) || isPointerUnderlying(recvType)) {
+					w.read(selector.X)
+					return
+				}
+			}
+		}
+
 		if !operandHoldsCall(v, e) && !operandHoldsLiteral(e) {
 			w.read(e)
 			return
@@ -1663,4 +1675,10 @@ func (v *Visitor) convIfCond(cond ast.Expr) string {
 	defer endOperandOrder()
 
 	return v.convExpr(cond, nil)
+}
+
+// isPointerUnderlying reports whether t is a pointer type, named or not.
+func isPointerUnderlying(t types.Type) bool {
+	_, isPointer := t.Underlying().(*types.Pointer)
+	return isPointer
 }
