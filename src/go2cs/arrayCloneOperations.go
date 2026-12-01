@@ -1115,7 +1115,7 @@ type readWindow struct {
 	end      token.Pos
 	extended bool          // a loop around a use carries the window past the last use's statement
 	stmt     ast.Node      // the statement holding the last use
-	exempt   *ast.CallExpr // the call taking the last use as an argument, when no later argument runs code
+	exempt   *ast.CallExpr // the call reading the last use in an argument, when no argument from there on runs code
 }
 
 // genericReadWindow returns the read window of a value with the given uses: from its binding (the caller's entry, for
@@ -1215,7 +1215,8 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 		}
 
 		for k, arg := range call.Args {
-			if ident, isIdent := ast.Unparen(arg).(*ast.Ident); !isIdent || ident.Pos() != window.lastUse {
+			// The argument reads the value (`x`, `e.value`, `x[0]`) and runs no code of its own.
+			if arg.Pos() > window.lastUse || window.lastUse >= arg.End() || exprRunsCode(arg) {
 				continue
 			}
 
