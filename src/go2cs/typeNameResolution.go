@@ -1369,11 +1369,19 @@ func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
 			continue
 		}
 
-		// A METHODLESS named func type whose signature names no func type is not a candidate: the
-		// structural delegate expresses that signature exactly, and Go types the local with the
-		// UNNAMED signature, so naming it would give the local the wrong identity. The recovery is
-		// for a signature that cannot be written structurally (the self-referential stateFn).
-		if named.NumMethods() == 0 && !signatureReferencesNamedFuncType(underlyingSig) {
+		// A named func type whose signature names no func type is not a candidate, with methods or
+		// without: the structural delegate expresses that signature exactly, and Go types the local
+		// with the UNNAMED signature, so naming it would give the local the wrong identity. The
+		// recovery is for a signature that cannot be written structurally (the self-referential
+		// stateFn).
+		//
+		// The test used to read `named.NumMethods() == 0 && ...`, left from when only a func type
+		// with methods declared a delegate of its own (every defined func type does since
+		// 41d8ea67c9). With it, `tg := c.Get` beside `type NF func() int` and a method on NF was
+		// declared `NF tg`: %T and a type switch saw NF, and `var f func() int = tg`,
+		// `[]func() int{tg}` and `NF(tg).Peek()` did not compile (CS0029, CS1503). Guarded by
+		// DefinedFuncTypeIdentity/methodvalue.go and TestMethodValueLocalTakesTheUnnamedDelegate.
+		if !signatureReferencesNamedFuncType(underlyingSig) {
 			continue
 		}
 

@@ -137,3 +137,107 @@ func main() {
 		t.Errorf("expected the state-machine local declared with its named delegate (`stateFn state = …`):\n%s", output)
 	}
 }
+
+// A named func type WITH a method is no different: Go still types a `:=` local from a matching method
+// value or function with the UNNAMED signature. Naming it made %T and a type switch see NF and left
+// `var f func() int = tg`, `[]func() int{tg}` and `NF(tg).Peek()` uncompilable (CS0029, CS1503).
+// Control: a self-referential func type with a method keeps its named delegate.
+func TestMethodValueLocalTakesTheUnnamedDelegate(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/methodfunctype\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type NF func() int
+
+func (f NF) Peek() int { return f() + 100 }
+
+type counter struct{ n int }
+
+func (c counter) Get() int { return c.n }
+
+func seven() int { return 7 }
+
+func useNF(f NF) int { return f.Peek() }
+
+type lexer struct{ n int }
+
+type stateFn func(*lexer) stateFn
+
+func (s stateFn) Name() string { return "state" }
+
+func lexText(l *lexer) stateFn {
+	l.n++
+	if l.n > 2 {
+		return nil
+	}
+	return lexText
+}
+
+func main() {
+	c := counter{4}
+	tg := c.Get
+	var f func() int = tg
+	fs := []func() int{tg}
+	sv := seven
+
+	state := lexText
+	l := &lexer{}
+	for state != nil {
+		state = state(l)
+	}
+
+	println(f(), fs[0](), NF(tg).Peek(), useNF(tg), sv(), l.n)
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	converter := NewModuleConverter(options)
+
+	if err := converter.ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	output := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "methodfunctype", "main.cs"))
+
+	// The method-value and function locals keep the unnamed type Go gives them.
+	for _, local := range []string{"var tg = () => cʗ1.Get();", "var sv = seven;"} {
+		if !strings.Contains(output, local) {
+			t.Errorf("expected the local typed structurally (%q):\n%s", local, output)
+		}
+	}
+
+	// The unnamed local reaches NF, as a conversion and as an argument, through the nil-safe conversion.
+	if want := "useNF(builtin.NilSafeDelegateConversion<NF, Func<nint>>(tg))"; !strings.Contains(output, want) {
+		t.Errorf("expected the unnamed local converted to the named parameter (%q):\n%s", want, output)
+	}
+
+	if !strings.Contains(output, "stateFn state = ") {
+		t.Errorf("expected the state-machine local declared with its named delegate (`stateFn state = …`):\n%s", output)
+	}
+}
