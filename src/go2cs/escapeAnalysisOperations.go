@@ -76,10 +76,17 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 		firstPanicOnce sync.Once
 	)
 
-	for _, fileEntry := range files {
+	// The workers run at once, so none of them writes package-wide state. A capture-mode box mark goes to its own
+	// file's set, and the sets are merged into packageCaptureModeBoxIdents once every worker has finished. Every
+	// object marked is a parameter, result, receiver or local of the worker's own file, so no worker needs another's
+	// marks. Before 2026-12-01 they all wrote the one package map: a multi-file conversion crashed with `concurrent
+	// map writes` (1 of 10 runs of a 12-file package), and a write lost without a crash would have dropped a box.
+	fileBoxIdents := make([]map[types.Object]bool, len(files))
+
+	for fileIndex, fileEntry := range files {
 		concurrentTasks.Add(1)
 
-		go func(fileEntry FileEntry) {
+		go func(fileIndex int, fileEntry FileEntry) {
 			defer concurrentTasks.Done()
 
 			defer func() {
@@ -104,7 +111,11 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 				ssliceEligible:   fileEntry.ssliceEligible,
 				packForwardOnly:  fileEntry.packForwardOnly,
 				sstringConvExprs: fileEntry.sstringConvExprs,
+
+				fileCaptureModeBoxIdents: make(map[types.Object]bool),
 			}
+
+			fileBoxIdents[fileIndex] = visitor.fileCaptureModeBoxIdents
 
 			// Unnamed `string(x)` temporaries consumed within a comparison (`string(buf) == "…"`) or a
 			// concatenation (`string(buf) + suffix`) never outlive the expression, so they are safe to
@@ -175,13 +186,21 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 				}
 				return true
 			})
-		}(fileEntry)
+		}(fileIndex, fileEntry)
 	}
 
 	concurrentTasks.Wait()
 
 	if firstPanic != nil {
 		panic(fmt.Sprintf("escape analysis: %v\n\n%s", firstPanic, firstStack))
+	}
+
+	if packageCaptureModeBoxIdents != nil {
+		for _, marks := range fileBoxIdents {
+			for obj := range marks {
+				packageCaptureModeBoxIdents[obj] = true
+			}
+		}
 	}
 }
 
@@ -652,7 +671,7 @@ func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.Bl
 				// already answers that case, and answers it correctly (see
 				// paramAddressTakenNeedsBox).
 				if captureMode && packageCaptureModeBoxIdents != nil && isInherentlyHeapAllocatedType(obj.Type()) {
-					packageCaptureModeBoxIdents[obj] = true
+					v.markCaptureModeBoxIdent(obj)
 				}
 			}
 		}
@@ -717,7 +736,7 @@ func (v *Visitor) analyzeNamedResults(results *ast.FieldList, body *ast.BlockStm
 				// An inherently-heap result (named slice/map/chan) boxes only for a recorded
 				// capture-mode reason, as in the parameter arm (see identHasHeapBox).
 				if captureMode && packageCaptureModeBoxIdents != nil && isInherentlyHeapAllocatedType(obj.Type()) {
-					packageCaptureModeBoxIdents[obj] = true
+					v.markCaptureModeBoxIdent(obj)
 				}
 			}
 		}
@@ -794,7 +813,7 @@ func (v *Visitor) markAddressTakenBoxedReceiver(recv *ast.FieldList, body *ast.B
 				// An inherently-heap receiver (named slice/map/chan) boxes only for a recorded
 				// capture-mode reason, as in the parameter arm.
 				if captureMode && packageCaptureModeBoxIdents != nil && isInherentlyHeapAllocatedType(obj.Type()) {
-					packageCaptureModeBoxIdents[obj] = true
+					v.markCaptureModeBoxIdent(obj)
 				}
 			}
 		}
@@ -962,7 +981,7 @@ func (v *Visitor) performEscapeAnalysisForObject(identObj types.Object, parentBl
 		// performs lands in the copy and the caller's `l` never grows.
 		if packageCaptureModeBoxIdents != nil &&
 			(v.bodyCallsCaptureModeMethodOnObject(identObj, parentBlock) || v.pointerMethodValueAddressTaken(identObj, parentBlock)) {
-			packageCaptureModeBoxIdents[identObj] = true
+			v.markCaptureModeBoxIdent(identObj)
 		}
 
 		return
@@ -2146,7 +2165,7 @@ func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
 	// when its address is genuinely needed: `&ident` taken, captured by-box in a closure, OR a
 	// capture-mode pointer-receiver method is called on it (`frontier.Push(…)` with Push on
 	// `*orderEventList`), which needs the ж overload's receiver box (CS1929 without it).
-	return v.isLambdaBoxRefVar(obj) || v.identAddressTaken(obj) || packageCaptureModeBoxIdents[obj]
+	return v.isLambdaBoxRefVar(obj) || v.identAddressTaken(obj) || v.isCaptureModeBoxIdent(obj)
 }
 
 // identAddressTaken reports whether the bare form `&ident` occurs for obj anywhere in the current
