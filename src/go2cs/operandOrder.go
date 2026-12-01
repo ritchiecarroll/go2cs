@@ -58,6 +58,10 @@ type operandOrderEvent struct {
 	node      ast.Expr
 	kind      operandOrderKind
 	ancestors map[ast.Expr]bool // the calls and early forms whose operands hold this event: it runs with them
+
+	// receiverRead marks the read of a method value's receiver that runs nothing: gc reads it after the statement's
+	// calls, so it moves a later call that can write it in every form, a condition's prefix and an opened && included.
+	receiverRead bool
 }
 
 type operandOrderWalk struct {
@@ -316,8 +320,19 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			}
 
 			if runsNothing {
-				for _, event := range receiver {
-					delete(event.ancestors, selector)
+				for j := first; j < len(w.events)-1; j++ {
+					delete(w.events[j].ancestors, selector)
+					w.events[j].receiverRead = true
+				}
+
+				// A value method through a pointer copies the pointee (`var recvʗ1 = ~e;`), which any call can write,
+				// though the pointer variable itself is a plain local no call writes: its read stands for the pointee.
+				if selection := v.info.Selections[selector]; selection != nil && len(receiver) == 0 &&
+					methodValueCopiesPointee(selection, v.info.TypeOf(selector.X)) {
+					w.record(selector.X, operandOrderRead)
+					w.events[len(w.events)-1].receiverRead = true
+					last := len(w.events) - 1
+					w.events[last-1], w.events[last] = w.events[last], w.events[last-1]
 				}
 			}
 
@@ -330,7 +345,16 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && !operandHoldsCall(v, selector.X) && !operandHoldsLiteral(selector.X) {
 			if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
 				if recvType := v.info.TypeOf(selector.X); recvType != nil && (types.IsInterface(recvType) || isPointerUnderlying(recvType)) {
-					w.read(selector.X)
+					// A value method through a pointer (`e.Get`, e a *C) copies the pointee, which any call can write,
+					// so its read is recorded whatever the pointer variable is.
+					if methodValueCopiesPointee(selection, recvType) {
+						w.record(selector.X, operandOrderRead)
+						w.events[len(w.events)-1].receiverRead = true
+					} else if w.v.operandIsMutable(selector.X) {
+						w.record(selector.X, operandOrderRead)
+						w.events[len(w.events)-1].receiverRead = true
+					}
+
 					return
 				}
 			}
@@ -987,12 +1011,13 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	last := -1
 
 	for i, event := range walk.events {
-		if event.kind != operandOrderCall || !readTriggers {
+		if event.kind != operandOrderCall {
 			continue
 		}
 
 		for _, earlier := range walk.events[:i] {
-			if earlier.kind == operandOrderRead && operandAncestorsWithin(earlier.ancestors, event.ancestors) {
+			if earlier.kind == operandOrderRead && (readTriggers || earlier.receiverRead) &&
+				operandAncestorsWithin(earlier.ancestors, event.ancestors) {
 				last = i
 				break
 			}
@@ -1101,6 +1126,21 @@ func (v *Visitor) spreadOrderPlan(walk *operandOrderWalk, sources map[ast.Expr]b
 	for i, event := range walk.events {
 		if sources[event.node] && i-1 > last {
 			last = i - 1
+		}
+	}
+
+	// A method value's receiver that runs nothing is read after the calls in an opened unit as well (`use3(0, d.Get,
+	// d.Inc()) < 3 && n < 10`), so a later call that can write it moves too.
+	for i, event := range walk.events {
+		if event.kind != operandOrderCall || i <= last {
+			continue
+		}
+
+		for _, earlier := range walk.events[:i] {
+			if earlier.receiverRead && operandAncestorsWithin(earlier.ancestors, event.ancestors) {
+				last = i
+				break
+			}
 		}
 	}
 
@@ -1681,4 +1721,20 @@ func (v *Visitor) convIfCond(cond ast.Expr) string {
 func isPointerUnderlying(t types.Type) bool {
 	_, isPointer := t.Underlying().(*types.Pointer)
 	return isPointer
+}
+
+// methodValueCopiesPointee reports whether selection, a method value over recvType, a pointer, binds a value method:
+// the method value copies the pointee, as `e.Get` does `var recvʗ1 = ~e;`, rather than binding the pointer.
+func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) bool {
+	if !isPointerUnderlying(recvType) {
+		return false
+	}
+
+	signature, ok := selection.Obj().Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil || types.IsInterface(signature.Recv().Type()) {
+		return false
+	}
+
+	return !isPointerUnderlying(signature.Recv().Type())
 }
