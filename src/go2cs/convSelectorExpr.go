@@ -3502,7 +3502,8 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 }
 
 // deferGoPointerPromotedReceiver renders, at the go or defer statement, the embedded value a deferred or spawned call
-// of a pointerPromotedValuePath method is made on: the `ᴛ0` snapshot copies it there, as Go does. The receiver text the
+// of a pointerPromotedValuePath method is made on, with the receiver's clone (promotedReceiverCopy): the `ᴛ0` snapshot
+// copies it there, as Go does. The receiver text the
 // call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. "" for any
 // other call.
 func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
@@ -3524,7 +3525,7 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 		return ""
 	}
 
-	return v.pointerPromotedWalk(selectorExpr, base, path)
+	return v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path))
 }
 
 // receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
