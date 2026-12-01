@@ -146,6 +146,7 @@ internal static void main() {
     ref var r = ref heap<Ref>(new Ref(), out var Ꮡr);
     fmt.Println(SetOrSkip<Ref, RefжSetterΔshape>(none, "q"), SetOrSkip<Ref, RefжSetterΔshape>(Ꮡr, "qq"), r);
     shapes();
+    helpers();
 }
 
 } // end main_package

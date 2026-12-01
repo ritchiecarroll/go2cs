@@ -146,6 +146,13 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		}
 	}
 
+	// A method called through a shape witness (`go PT(&v).Set(s)`, the pointer-method idiom) is a static call on the
+	// witness, `PTΔSetter.Set(box, s)`, with no method group on the box to hand over: take the temp-parameter form,
+	// whose thunk renders the call as an ordinary one. Exact mirror of the arm in visitDeferStmt.
+	if _, _, witnessed := v.shapeWitnessCallParts(goStmt.Call); witnessed {
+		renderLambdaParams = true
+	}
+
 	// A ж-box ref-LOWERED callee (A2, the §3.3 boxed carve-out): its `ref` parameters make the
 	// method group inconvertible to goǃ's Action<…>, so the goroutine call always takes the
 	// temp-param lambda form — eager arguments stay boxed and the thunk derives each ref at

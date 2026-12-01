@@ -168,8 +168,18 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		// The same holds for a PARAMETER of a named pointer type (`f Features` under
 		// `type Features *flagSet`): it is declared as the wrapper itself with no box, so only a
 		// deref-aliased pointer parameter renders its box (isDerefdPointerParamIdent).
+		// An ERASED type parameter (`q PT` under `[T any, PT interface{ *T; M() }]`, or `[P *T]`) is a pointer
+		// value too: it renders as `ж<T>`, so a PT local holds the box itself and only a deref-aliased PT
+		// parameter has a separate box name. Its underlying type is the constraint interface, which the
+		// pointer test below does not see, so it rendered `Ꮡq`, a box that does not exist.
 		if !isCurrentRefReceiver {
-			if _, ok := types.Unalias(identType).Underlying().(*types.Pointer); !ok || v.isDerefdPointerParamIdent(ident) || (identEscapesHeap && !isInherentlyHeapAllocatedType(identType)) {
+			_, ok := types.Unalias(identType).Underlying().(*types.Pointer)
+
+			if !ok {
+				_, ok = v.paramPointerType(identType)
+			}
+
+			if !ok || v.isDerefdPointerParamIdent(ident) || (identEscapesHeap && !isInherentlyHeapAllocatedType(identType)) {
 				return AddressPrefix + v.boxBaseName(ident)
 			}
 		}

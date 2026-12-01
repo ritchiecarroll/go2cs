@@ -18,12 +18,10 @@ partial interface SetGetter<T> {
     @string Get();
 }
 
-public static @string Direct<T, PTΔSetGetter>(ж<T> Ꮡv, @string s)
+public static @string Direct<T, PTΔSetGetter>(ж<T> v, @string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    ref var v = ref Ꮡv.DerefOrNull();
-
     PTΔSetGetter.Set(v, s);
     var q = v;
     return PTΔSetGetter.Get(q);
@@ -40,7 +38,7 @@ public static partial void StartSet<T, PTΔSetGetter>(ж<T> v, @string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    goǃ(v.Value.Set, s);
+    goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);
 }
 
 internal static void setVia<T, PTΔSetGetter>(ж<T> p, @string s)
@@ -54,7 +52,7 @@ public static @string Inferred<T, PTΔSetGetter>(@string s)
 {
     ref var v = ref heap<T>(out var Ꮡv);
     var p = Ꮡv;
-    setVia<T, PTΔSetGetter>(Ꮡp, s);
+    setVia<T, PTΔSetGetter>(p, s);
     return PTΔSetGetter.Get(p);
 }
 
@@ -67,22 +65,20 @@ public static (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
     var q = Ꮡv;
     var r = Ꮡv;
     var other = Ꮡw;
-    any x = (Ꮡq).OrTypedNilOf();
-    var back = x._<PT>();
+    any x = (q).OrTypedNilOf();
+    var back = x._<ж<T>>();
     PTΔSetGetter.Set(back, "abc");
-    return (AreEqual(Ꮡq, Ꮡr), AreEqual(Ꮡq, Ꮡother), x != nil, PTΔSetGetter.Get(q));
+    return (AreEqual(q, r), AreEqual(q, other), x != nil, PTΔSetGetter.Get(q));
 }
 
-public static @string Explicit<T, PTΔSetGetter>(nint n, ж<T> Ꮡp)
+public static @string Explicit<T, PTΔSetGetter>(nint n, ж<T> p)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
     if (n == 0) {
-        return PTΔSetGetter.Get(Ꮡp);
+        return PTΔSetGetter.Get(p);
     }
-    PTΔSetGetter.Set(Ꮡp, "x");
+    PTΔSetGetter.Set(p, "x");
     return Explicit<T, PTΔSetGetter>(n - 1, p);
 }
 
@@ -94,7 +90,7 @@ public static @string FromClosure<T, PTΔSetGetter>(nint n, ж<T> p)
         return PTΔSetGetter.Get(p);
     }
     PTΔSetGetter.Set(p, "y");
-    [GoFunc("FromClosure[...].func1")] @string f() => FromClosure<T, PTΔSetGetter>(n - 1, p.Value);
+    [GoFunc("FromClosure[...].func1")] @string f() => FromClosure<T, PTΔSetGetter>(n - 1, p);
     return f();
 }
 

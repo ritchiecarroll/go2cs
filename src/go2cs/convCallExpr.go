@@ -550,6 +550,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if targetParam, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok {
 			if pointer, erased := v.typeParamErased(targetParam); erased {
 				if argType := v.info.TypeOf(arg); argType != nil && types.Identical(types.Unalias(argType), pointer) {
+					// An identifier renders in pointer context, as a pointer argument does: a deref-aliased `*T`
+					// parameter `v` is its box `Ꮡv` there, and its alias `v` is a T.
+					if ident, ok := ast.Unparen(arg).(*ast.Ident); ok {
+						ptrContext := DefaultIdentContext()
+						ptrContext.isPointer = true
+
+						return v.convIdent(ident, ptrContext)
+					}
+
 					return v.convExpr(arg, nil)
 				}
 			}
@@ -7619,13 +7628,22 @@ func (v *Visitor) instantiatedParamIsPointer(callExpr *ast.CallExpr, declaredPar
 		} else if sel, ok := idx.X.(*ast.SelectorExpr); ok {
 			funIdent = sel.Sel
 		}
+	} else if idx, ok := callExpr.Fun.(*ast.IndexListExpr); ok {
+		// The same with two or more type arguments: rec[T, PT](n-1, p).
+		if id, ok := idx.X.(*ast.Ident); ok {
+			funIdent = id
+		} else if sel, ok := idx.X.(*ast.SelectorExpr); ok {
+			funIdent = sel.Sel
+		}
 	}
 
 	if funIdent != nil {
 		if inst, ok := v.info.Instances[funIdent]; ok {
 			if sig, ok := inst.Type.(*types.Signature); ok {
 				if paramType, ok := getParameterType(sig, i); ok {
-					return isPointer(paramType)
+					// An instantiation at the caller's own ERASED type parameter (`rec[T, PT]` inside `rec`)
+					// is a pointer too: it renders as `ж<T>`.
+					return isPointer(paramType) || v.paramTypeIsErasedInScope(paramType)
 				}
 			}
 		}

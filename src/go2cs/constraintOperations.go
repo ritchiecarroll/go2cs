@@ -962,6 +962,21 @@ func (v *Visitor) paramPointerType(t types.Type) (*types.Pointer, bool) {
 	return nil, false
 }
 
+// paramTypeIsErasedInScope reports whether a callee's parameter type, AFTER instantiation, is an erased type parameter
+// of the code being converted: an explicit `rec[T, PT](n-1, p)` inside `rec` itself instantiates the slot at the
+// caller's own `PT`, which renders as `ж<T>`, so the argument is passed as the box. The callee's own declared
+// parameters are signatureErasedParamPointerOk's.
+func (v *Visitor) paramTypeIsErasedInScope(t types.Type) bool {
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return false
+	}
+
+	_, erased := v.typeParamErased(typeParam)
+	return erased
+}
+
 // signatureErasedParamPointer reports the erased pointer behind a CALLEE's declared parameter
 // type: a pointer-core type parameter counts only when the signature ITSELF declares it (its own
 // TypeParams list — a method's receiver type parameters are never erased, so an argument landing

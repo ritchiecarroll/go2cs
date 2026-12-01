@@ -88,6 +88,14 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 		if _, isAnonSig := targetType.(*types.Signature); isAnonSig {
 			typeExpr = v.getCSharpTypeName(targetType)
 		}
+
+		// An ERASED type parameter (`x.(PT)` under `[T any, PT interface{ *T; M() }]`) is asserted as the pointer it
+		// stands for, `ж<T>`: the AST render spelled the Go parameter `PT`, which no C# scope declares.
+		if typeParam, ok := types.Unalias(targetType).(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(typeParam); erased {
+				typeExpr = v.getCSharpTypeName(pointer)
+			}
+		}
 	}
 
 	receiver := v.convExpr(typeAssertExpr.X, nil)
