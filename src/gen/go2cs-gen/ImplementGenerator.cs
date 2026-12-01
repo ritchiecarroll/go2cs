@@ -2123,6 +2123,11 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    // Reports whether an interface, or any interface it inherits, declares a static abstract member: the operator interfaces
+    // a Go type term lifts to.
+    private static bool HasStaticAbstractMember(INamedTypeSymbol interfaceDef) =>
+        interfaceDef.AllInterfaces.Prepend(interfaceDef).Any(type => type.GetMembers().Any(member => member.IsStatic && member.IsAbstract));
+
     // Reports whether a type parameter is constrained by a generic interface closed over the parameter itself
     // (`where N : GraphNode<N>`), the constraint only a constraint proxy satisfies for a pointer argument.
     private static bool IsSelfConstrained(ITypeParameterSymbol parameter) =>
@@ -2168,6 +2173,14 @@ public class ImplementGenerator : ISourceGenerator
     internal static void EmitGenericConstraintProxy(GeneratorExecutionContext context, INamedTypeSymbol interfaceDef, HashSet<string> emittedHintNames)
     {
         if (interfaceDef.TypeParameters.Length != 1 || interfaceDef.ContainingType is not { } packageClass || !packageClass.Name.EndsWith(PackageSuffix))
+            return;
+
+        // A constraint with a type term beside its methods (`interface{ ~int; String() string }`) lifts to an interface over
+        // its implementer that inherits the term's static abstract operators (IAdditionOperators and the rest). A Go pointer
+        // can never satisfy a type term, so no pointer argument ever needs this proxy, and a proxy class cannot implement
+        // static abstract operators at all (CS0535, behavioral ApproxStringMethodConstraint): emit none. The converter
+        // records ConstraintProxy only for method-set constraints, so no binder or record names one.
+        if (HasStaticAbstractMember(interfaceDef))
             return;
 
         string proxyName = GenericConstraintProxyName(interfaceDef);
