@@ -996,8 +996,8 @@ internal static error handleNewSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, ж<newSe
         return Ꮡc.sendAlert(alertInternalError);
     }
 
-    var recvʗ1 = cipherSuite.hash;
     var evalᴛ1 = cipherSuite.hash.Size();
+    var recvʗ1 = cipherSuite.hash;
     var psk = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
         msg.nonce, evalᴛ1);
 

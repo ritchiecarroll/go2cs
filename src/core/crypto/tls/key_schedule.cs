@@ -29,8 +29,9 @@ private static readonly @string trafficUpdˢᵇ = "traffic upd"u8;
 internal static slice<byte> nextTrafficSecret⁔(/*this*/ ж<cipherSuiteTLS13> Ꮡc, slice<byte> trafficSecret) {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    var evalᴛ1 = c.hash.Size();
     var recvʗ1 = c.hash;
-    return tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), trafficSecret, trafficUpdˢ, default, c.hash.Size());
+    return tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), trafficSecret, trafficUpdˢ, default, evalᴛ1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -60,8 +61,9 @@ private static readonly @string finishedˢᵇ = "finished"u8;
 internal static slice<byte> finishedHash⁔(/*this*/ ж<cipherSuiteTLS13> Ꮡc, slice<byte> baseKey, hash.Hash transcript) {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    var evalᴛ1 = c.hash.Size();
     var recvʗ1 = c.hash;
-    var finishedKey = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), baseKey, finishedˢ, default, c.hash.Size());
+    var finishedKey = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), baseKey, finishedˢ, default, evalᴛ1);
     var recvʗ2 = c.hash;
     var verifyData = hmac.New(() => recvʗ2.New(), finishedKey);
     verifyData.Write(transcript.Sum(default));

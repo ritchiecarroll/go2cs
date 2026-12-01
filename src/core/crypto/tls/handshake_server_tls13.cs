@@ -1044,8 +1044,8 @@ internal static error sendSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, bool earlyDat
     }
     // ticket_nonce, which must be unique per connection, is always left at
     // zero because we only ever send one ticket per connection.
-    var recvʗ1 = suite.hash;
     var evalᴛ1 = suite.hash.Size();
+    var recvʗ1 = suite.hash;
     var psk = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
         default, evalᴛ1);
 
