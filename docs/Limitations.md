@@ -349,6 +349,19 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        `(FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i)))` uses C#'s native shift, which masks the count (n & 31).
        Every corpus count is below the width by construction, so no banked suite reads a wrong value; listed here on
        2026-10-26 (R's docs follow-up) until the fix lands. -->
+  * On Arm64, Go may compute `x*y + z` as one fused multiply-add, rounded once, which the Go specification allows.
+    Converted code multiplies and adds as two steps, rounded twice, on every platform. So a float result can differ
+    in its last bit from the Arm64 Go build, while it equals the x64 one: for `func mulAdd(x, y, z float64) float64
+    { return x*y + z }`, `mulAdd(0.1, 10, -1)` is `0` in converted code and from the x64 Go build, and
+    `5.551115123125783e-17` when Go fuses it. Write `math.FMA(x, y, z)` where the fused result matters: it is fused
+    on every platform, in Go and in converted code.
+  <!-- 2026-12-01 (P6, COORD 20261130T235840Z, from P3's FOUND B in inbox/COORD 20261130T232837Z-P3.md). MEASURED on
+       linux/amd64 with go1.26.11: `GOARCH=arm64 go build -gcflags=-S` of that mulAdd (//go:noinline) holds
+       `FMADDD F0, F2, F1, F0`; the x64 Go build prints 0; the conversion (master 4e3850f0b8) built and run on
+       linux/amd64 prints 0, matching Go there; math.FMA(0.1, 10, -1) prints 5.551115123125783e-17, the value a
+       fused instruction rounds to, from the x64 Go build and from the same conversion built and run on linux/amd64. READ, not measured: the Arm64 Go binary's output (no Arm64 host ran it), and the
+       converted program on Arm64 (RyuJIT does not contract a separate multiply and add into one instruction; no
+       Arm64 run here). Go's runtime complex128div has the same shape at `real(m) + ratio*imag(m)`. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
