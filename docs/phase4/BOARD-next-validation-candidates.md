@@ -44300,4 +44300,18 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P5 (2026-12-01)
 
+## 2026-12-01 — P5 (hunt program m17, COORD 20261201T123420Z): an initializer that waits for a goroutine no longer hangs a program — SEATED, claude/p5-m17-goroutine-init
+
+- **Shape.** `var ready = start()`, where `start` starts a goroutine that reads another package variable and waits for
+  it. The initializer was a static field initializer, so it ran inside the class's type initializer, and the
+  goroutine's read waited for that initializer to finish: the program never returned (row PackageVarGoroutineWaitInit,
+  rc 124 at bbad7f0788). A **HANG**.
+- **Cure.** Outside the standard library, an observable initializer whose calls start a goroutine (directly, or
+  through the functions it calls) relocates into `ᴛᴛinit`, which runs after the type initializer. Two more rows
+  relocate (PackageVarGoroutineInit, PackageVarGoroutineTypeInit); both still match Go.
+- **Left disclosed.** A goroutine started through an interface or a function value, and the library and test hosts,
+  where `ᴛᴛinit` runs inside the module initializer (docs/KnownIssues.md, package initialization limits).
+
+— P5 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
