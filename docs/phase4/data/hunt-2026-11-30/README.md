@@ -67,6 +67,11 @@ or a crash where the C# exit code is 2); COMPILE-FAIL is a C# build error; CONVE
 | `g25_generic_closure_counter` | MATCH | MATCH |
 | `g26_generic_method_values_struct` | MATCH | MATCH |
 | `g27_generic_map_struct_values` | DIFF | DIFF |
+| `g27a_generic_method_zero_mapmiss` | DIFF | DIFF |
+| `g27b_companion_struct_zero` | DIFF | DIFF |
+| `g27c_concrete_inst_map_and_field` | COMPILE-FAIL | COMPILE-FAIL |
+| `g27d_concrete_inst_zero` | DIFF | DIFF |
+| `g27e_named_array_type_arg` | COMPILE-FAIL | COMPILE-FAIL |
 | `g28_deref_ptr_generic` | DIFF | DIFF |
 | `g30_variadic_generic_method` | MATCH | MATCH |
 | `g31_generic_goroutines_select` | MATCH | MATCH |
@@ -99,5 +104,6 @@ or a crash where the C# exit code is 2); COMPILE-FAIL is a C# build error; CONVE
 | `u05_method_only_key` | DIFF | DIFF |
 | `v01_negzero_const` | DIFF | DIFF |
 
-Totals over the 77 valid programs: master 39 MATCH, 20 DIFF, 16 COMPILE-FAIL, 2 CONVERT-FAIL; union 58, 11, 5, 3.
+Totals over the 82 valid programs: master 39 MATCH, 23 DIFF, 18 COMPILE-FAIL, 2 CONVERT-FAIL; union 58, 14, 7, 3.
+The five `g27a` to `g27e` programs were added on 2026-12-01 to size `g27`, after the final hunt post; same base, command and union.
 Findings and owners: the P6 hunt posts to COORD of 2026-11-30 and 2026-12-01 on the fleet mailbox.
