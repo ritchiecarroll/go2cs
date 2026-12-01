@@ -22,6 +22,14 @@ partial struct outer {
     internal array<mid> mids = new(2);
 }
 
+partial struct pmid {
+    /*embed*/ internal counter counter;
+}
+
+partial struct pouter {
+    internal array<pmid> mids = new(2, () => new(nil));
+}
+
 partial struct holder {
     internal slice<row> rows;
 }
@@ -89,6 +97,15 @@ internal static void nestedField() {
     var f = Ꮡs[0].mids.at<mid>(0).Ꮡcounter.inc;
     f();
     fmt.Println("nested field and pointer method", s[1].mids[1].counter.n, s[0].mids[0].counter.n);
+}
+
+internal static void promotedMethod() {
+    var s = slice<pouter>([new(), new()]);
+    Ꮡs[1].mids.at<pmid>(1).of(pmid.Ꮡcounter).inc();
+    var g = Ꮡs[0].mids.at<pmid>(1).inc;
+    g();
+    g();
+    fmt.Println("promoted method", s[1].mids[1].n, s[0].mids[1].n);
 }
 
 internal static void packageSlice() {
@@ -212,6 +229,7 @@ internal static void main() {
     structLocalSliceField();
     sliceOfArrays();
     nestedField();
+    promotedMethod();
     packageSlice();
     k1NamedArrayField();
     k3UnderElement();

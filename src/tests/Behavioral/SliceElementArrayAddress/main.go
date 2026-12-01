@@ -18,6 +18,11 @@ type mid struct{ counter counter }
 
 type outer struct{ mids [2]mid }
 
+// pmid embeds counter, so `inc` is promoted onto it.
+type pmid struct{ counter }
+
+type pouter struct{ mids [2]pmid }
+
 type holder struct{ rows []row }
 
 type slots struct{ slots [3]counter }
@@ -80,6 +85,16 @@ func nestedField() {
 	f := s[0].mids[0].counter.inc
 	f()
 	fmt.Println("nested field and pointer method", s[1].mids[1].counter.n, s[0].mids[0].counter.n)
+}
+
+// P3's (c): the promoted pointer method on an array element of a slice element, called and bound.
+func promotedMethod() {
+	s := []pouter{{}, {}}
+	s[1].mids[1].inc()
+	g := s[0].mids[1].inc
+	g()
+	g()
+	fmt.Println("promoted method", s[1].mids[1].n, s[0].mids[1].n)
 }
 
 func packageSlice() {
@@ -191,6 +206,7 @@ func main() {
 	structLocalSliceField()
 	sliceOfArrays()
 	nestedField()
+	promotedMethod()
 	packageSlice()
 	k1NamedArrayField()
 	k3UnderElement()
