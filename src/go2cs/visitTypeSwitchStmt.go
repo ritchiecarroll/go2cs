@@ -79,7 +79,10 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 	if guardOperand != nil {
 		if endSpreadGuard := v.hoistSpreadTag(guardOperand); endSpreadGuard != nil {
 			defer endSpreadGuard()
-			spreadGuard = true
+			// A guard that holds only a copied method value (`switch v := any(store(c.Get)).(type)`) has its copy
+			// written ahead and its rendering saved, not a temp, so the side-effect hoist below still evaluates it
+			// once for an arm that re-binds it.
+			spreadGuard = len(v.spreadSources([]ast.Expr{guardOperand})) > 0
 		}
 	}
 
