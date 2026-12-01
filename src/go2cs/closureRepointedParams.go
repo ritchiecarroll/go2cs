@@ -152,7 +152,7 @@ func (v *Visitor) boxNameReadsThroughBox(boxName string) bool {
 // `&p` rendered `Ꮡ(p)`, a box over a copy of the pointee (CS0029 on the write; G's closure-capture hunt, C2). Such
 // a parameter is declared as a pointer-typed LOCAL instead, boxed at entry like a heap-boxed value parameter (`ref
 // var p = ref heap(pʗp, out var Ꮡp)`), so `&p` is the box `Ꮡp` and every other use renders as it would for a
-// local pointer whose address is taken.
+// local pointer whose address is taken. An address that is only converted to unsafe.Pointer or printed does not count.
 func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[types.Object]bool {
 	if funcDecl == nil || funcDecl.Body == nil || info == nil {
 		return nil
@@ -184,12 +184,46 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[typ
 		return nil
 	}
 
+	// An address handed straight to unsafe.Pointer, or printed, is never written through as a `**T`: the unsafe layer's
+	// own conventions (libcCall argument frames, FromBox, a func value reinterpreted from its word) are built on the
+	// pointer-parameter form, and the runtime and syscall sites that take one (tracetype, newosproc, the darwin
+	// pthread wrappers, callCleanup) compile and run as they are. Those addresses keep the form.
+	unsafeOrPrinted := map[*ast.UnaryExpr]bool{}
+
+	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+
+		if !ok {
+			return true
+		}
+
+		conversion := false
+
+		if tv, found := info.Types[call.Fun]; found && tv.IsType() {
+			conversion = types.Identical(tv.Type, types.Typ[types.UnsafePointer])
+		} else if ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
+			if builtin, isBuiltin := info.Uses[ident].(*types.Builtin); isBuiltin {
+				conversion = builtin.Name() == "print" || builtin.Name() == "println"
+			}
+		}
+
+		if conversion {
+			for _, arg := range call.Args {
+				if unary, isUnary := ast.Unparen(arg).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
+					unsafeOrPrinted[unary] = true
+				}
+			}
+		}
+
+		return true
+	})
+
 	var result map[types.Object]bool
 
 	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
 		unary, ok := node.(*ast.UnaryExpr)
 
-		if !ok || unary.Op != token.AND {
+		if !ok || unary.Op != token.AND || unsafeOrPrinted[unary] {
 			return true
 		}
 
