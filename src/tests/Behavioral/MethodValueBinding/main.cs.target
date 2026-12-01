@@ -327,6 +327,7 @@ internal static partial void main() {
     copiedRight();
     boundRight();
     conditionCopies();
+    commaOkCopies();
     switchCopies();
     tupleSnapshots();
     deferPromoted();
@@ -788,6 +789,35 @@ internal static G gi;
 internal static nint resetGI() {
     gi = new C(200);
     return 0;
+}
+
+internal static void commaOkCopies() {
+    var g = new CI(100);
+    var evalᴛ1 = g.Inc();
+    var gʗ1 = g;
+    var (v, isInt) = ((any)use3(0, () => gʗ1.Get(), evalᴛ1))._<nint>(ᐧ);
+    var m = new map<nint, @string>{[0] = "x"};
+    var h = new CI(100);
+    var evalᴛ2 = h.Inc();
+    var hʗ1 = h;
+    var (w, has) = m[use3(0, () => hʗ1.Get(), evalᴛ2) - 101, ꟷ];
+    var chs = slice<channel<nint>>([new channel<nint>(1), new channel<nint>(1)]);
+    chs[1].ᐸꟷ(7);
+    var a = new CI(100);
+    nint got = 0;
+    var evalᴛ3 = a.Inc();
+    var aʗ1 = a;
+    var selᴛ1 = chs[use3(0, () => aʗ1.Get(), evalᴛ3) - 100];
+    switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+    case 0 when selᴛ1.ꟷᐳ(out var r): {
+        got = r;
+        break;
+    }
+    default: {
+        got = -1;
+        break;
+    }}
+    fmt.Println("comma ok", v, isInt, w, has, got);
 }
 
 } // end main_package
