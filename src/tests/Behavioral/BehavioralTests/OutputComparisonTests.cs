@@ -2201,6 +2201,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
+    public void CheckPointerParamAddressOf() => CheckTarget("PointerParamAddressOf");
+
+    [TestMethod]
     public void CheckPointerParamCapturedInClosure() => CheckTarget("PointerParamCapturedInClosure");
 
     [TestMethod]

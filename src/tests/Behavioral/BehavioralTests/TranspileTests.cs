@@ -2248,6 +2248,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
+    public void CheckPointerParamAddressOf() => CheckTarget("PointerParamAddressOf");
+
+    [TestMethod]
     public void CheckPointerParamCapturedInClosure() => CheckTarget("PointerParamCapturedInClosure");
 
     [TestMethod]

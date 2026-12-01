@@ -1700,7 +1700,9 @@ func (v *Visitor) identResolvesToReceiver(ident *ast.Ident, recvName string) boo
 	if v.currentFuncSignature != nil {
 		if recv := v.currentFuncSignature.Recv(); recv != nil {
 			if obj := v.info.ObjectOf(ident); obj != nil {
-				return obj == recv
+				// A receiver whose own address is taken is declared as a heap-boxed local and renders as one
+				// (see addressTakenPointerParams).
+				return obj == recv && !v.pointerParamIsBoxedLocal(obj)
 			}
 		}
 	}

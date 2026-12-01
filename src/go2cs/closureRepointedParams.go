@@ -144,3 +144,84 @@ func (v *Visitor) boxNameReadsThroughBox(boxName string) bool {
 
 	return false
 }
+
+// addressTakenPointerParams returns the pointer parameters (and the pointer receiver) of funcDecl whose OWN address
+// the body takes, `&p` anywhere, a func literal included. Go's `&p` is the address of the parameter variable that
+// holds the pointer, so a write through it re-points p: `q := &p; *q = other`. The usual pointer-parameter form has
+// no such variable to point at (the box `Ꮡp` IS the pointer, aliased by `ref var p = ref Ꮡp.DerefOrNull()`), and
+// `&p` rendered `Ꮡ(p)`, a box over a copy of the pointee (CS0029 on the write; G's closure-capture hunt, C2). Such
+// a parameter is declared as a pointer-typed LOCAL instead, boxed at entry like a heap-boxed value parameter (`ref
+// var p = ref heap(pʗp, out var Ꮡp)`), so `&p` is the box `Ꮡp` and every other use renders as it would for a
+// local pointer whose address is taken.
+func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[types.Object]bool {
+	if funcDecl == nil || funcDecl.Body == nil || info == nil {
+		return nil
+	}
+
+	candidates := map[types.Object]bool{}
+
+	for _, fields := range []*ast.FieldList{funcDecl.Recv, funcDecl.Type.Params} {
+		if fields == nil {
+			continue
+		}
+
+		for _, field := range fields.List {
+			for _, name := range field.Names {
+				if name.Name == "" || name.Name == "_" {
+					continue
+				}
+
+				if obj := info.Defs[name]; obj != nil {
+					if _, isPtr := obj.Type().(*types.Pointer); isPtr {
+						candidates[obj] = true
+					}
+				}
+			}
+		}
+	}
+
+	if len(candidates) == 0 {
+		return nil
+	}
+
+	var result map[types.Object]bool
+
+	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+		unary, ok := node.(*ast.UnaryExpr)
+
+		if !ok || unary.Op != token.AND {
+			return true
+		}
+
+		if ident, ok := ast.Unparen(unary.X).(*ast.Ident); ok {
+			if obj := info.Uses[ident]; obj != nil && candidates[obj] {
+				if result == nil {
+					result = map[types.Object]bool{}
+				}
+
+				result[obj] = true
+			}
+		}
+
+		return true
+	})
+
+	return result
+}
+
+// pointerParamIsBoxedLocal reports whether obj is a pointer parameter or receiver of the current declaration whose
+// own address is taken (see addressTakenPointerParams). It is declared as a heap-boxed local and takes none of the
+// pointer-parameter forms. Memoized per declaration: the capture analysis asks before the declaration's parameter
+// sets are built.
+func (v *Visitor) pointerParamIsBoxedLocal(obj types.Object) bool {
+	if obj == nil || v.currentFuncDecl == nil {
+		return false
+	}
+
+	if v.addressTakenPointerParamsDecl != v.currentFuncDecl {
+		v.addressTakenPointerParamsDecl = v.currentFuncDecl
+		v.addressTakenPointerParamsSet = addressTakenPointerParams(v.currentFuncDecl, v.info)
+	}
+
+	return v.addressTakenPointerParamsSet[obj]
+}

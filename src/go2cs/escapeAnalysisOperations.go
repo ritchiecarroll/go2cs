@@ -2134,6 +2134,11 @@ func isComparisonOp(op token.Token) bool {
 // `typ Type` — the `Ꮡ(typ)` copy-box fallback silently loses the callee's write through
 // the pointer; dwarf zeroArray / InterfaceCasting replaceAnimal).
 func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
+	// A pointer parameter whose own address is taken is boxed at entry (see addressTakenPointerParams).
+	if v.pointerParamIsBoxedLocal(obj) {
+		return true
+	}
+
 	if !v.identEscapesHeap[obj] {
 		return false
 	}
