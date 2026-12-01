@@ -17,7 +17,7 @@ internal static slice<nint> build() {
     throw panic("table cannot be built");
 }
 
-[GoInit] internal static void init() { fmt.Println("init must not run"); }
+internal static void init() { fmt.Println("init must not run"); }
 
 internal static void main() { fmt.Println("main must not run", first, len(table)); }
 

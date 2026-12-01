@@ -26,9 +26,9 @@ internal static @string prefix = "go";
 
 internal static @string suffix = "2cs";
 
-internal static (nint, nint) tupleᴛ3ʗ = constantPair();
-internal static nint safeA = tupleᴛ3ʗ.Item1;
-internal static nint safeB = tupleᴛ3ʗ.Item2;
+internal static nint safeA;
+internal static nint safeB;
+internal static void initᴛsafeA() { var tupleᴛ3ʗ = constantPair(); safeA = tupleᴛ3ʗ.Item1; safeB = tupleᴛ3ʗ.Item2; }
 
 internal static (@string, error) makeGreeting() {
     return (prefix + "-" + suffix, default);

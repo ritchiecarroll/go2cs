@@ -13,6 +13,6 @@ public static nint Trace(@string name, nint v) {
     return v;
 }
 
-[GoInit] internal static void init() { fmt.Println("init base a.go"); }
+internal static void init() { fmt.Println("init base a.go"); }
 
 } // end base_package

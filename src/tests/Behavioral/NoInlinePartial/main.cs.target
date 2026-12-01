@@ -46,7 +46,7 @@ internal static partial @string get<T>(this ref box<T> b) { return here(); }
 
 internal static @string fromInit;
 
-[MethodImpl(MethodImplOptions.NoInlining)] [GoInit] internal static void init() {
+[MethodImpl(MethodImplOptions.NoInlining)] internal static void init() {
     var (pc, _, _, _) = runtime.Caller(0);
     fromInit = runtime.FuncForPC(pc).Name();
 }

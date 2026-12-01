@@ -17,7 +17,8 @@ internal static @string add(this ref reg r, @string name) {
     return name + "-added"u8;
 }
 
-internal static ж<reg> registry = newReg();
+internal static ж<reg> registry;
+internal static void initᴛregistry() { registry = newReg(); }
 
 internal static slice<@string> names = ["stdin", "stdout"];
 

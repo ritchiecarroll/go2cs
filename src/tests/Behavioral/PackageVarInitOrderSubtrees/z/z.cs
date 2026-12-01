@@ -12,6 +12,6 @@ internal static @string trace(@string s) {
     return s;
 }
 
-[GoInit] internal static void init() { fmt.Println("init z"); }
+internal static void init() { fmt.Println("init z"); }
 
 } // end z_package

@@ -11,7 +11,7 @@ internal static nint square(nint n) { return n * n; }
 
 internal static nint result;
 
-[MethodImpl(MethodImplOptions.NoInlining)] [GoInit] internal static void init() {
+[MethodImpl(MethodImplOptions.NoInlining)] internal static void init() {
     var done = new channel<nint>(0);
     var doneʗ1 = done;
     goǃ([GoFunc("init.0.func1")] () => {

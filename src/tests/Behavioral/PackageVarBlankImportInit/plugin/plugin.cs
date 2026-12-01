@@ -13,7 +13,7 @@ internal static bool announce(@string name) {
     return registry.Register(name);
 }
 
-[GoInit] internal static void init() {
+internal static void init() {
     fmt.Println("plugin init");
     registry.Register("plugin-init");
 }

@@ -394,6 +394,7 @@
     <Project Path="tests/Behavioral/PackageVarPanicImportInit/lib/PackageVarPanicImportInit.lib.csproj" />
     <Project Path="tests/Behavioral/PackageVarPanicInit/PackageVarPanicInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarReadsLaterInit/PackageVarReadsLaterInit.csproj" />
+    <Project Path="tests/Behavioral/PackageVarRegexpInit/PackageVarRegexpInit.csproj" />
     <Project Path="tests/Behavioral/PromotedUnexportedEmbedChain/PromotedUnexportedEmbedChain.csproj" />
     <Project Path="tests/Behavioral/PromotedUnexportedEmbedChain/ppembedlib/go.ppembedlib.csproj" />
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />

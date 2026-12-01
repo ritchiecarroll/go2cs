@@ -13,7 +13,7 @@ internal static nint measure(nint n) {
     return n;
 }
 
-[GoInit] internal static void init() { fmt.Println("init main must not run"); }
+internal static void init() { fmt.Println("init main must not run"); }
 
 internal static void main() {
     fmt.Println("main must not run", size);

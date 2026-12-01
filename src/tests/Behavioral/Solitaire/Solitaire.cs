@@ -26,7 +26,7 @@ internal static slice<rune> board = slice<rune>(
 
 internal static nint center;
 
-[GoInit] internal static void init() {
+internal static void init() {
     println((@string)"init fn 1");
     nint n = 0;
     foreach (var (pos, field) in range(board)) {
@@ -40,7 +40,7 @@ internal static nint center;
     }
 }
 
-[GoInit] internal static void initΔ1() {
+internal static void initΔ1() {
     println((@string)"init fn 2");
 }
 

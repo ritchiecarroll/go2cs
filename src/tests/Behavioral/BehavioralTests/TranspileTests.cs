@@ -2110,16 +2110,52 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPackageSuffixCollision() => CheckTarget("PackageSuffixCollision");
 
     [TestMethod]
+    public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
+
+    [TestMethod]
+    public void CheckPackageVarDriverInit() => CheckTarget("PackageVarDriverInit");
+
+    [TestMethod]
+    public void CheckPackageVarFlagInit() => CheckTarget("PackageVarFlagInit");
+
+    [TestMethod]
     public void CheckPackageVarFuncLitPointerParam() => CheckTarget("PackageVarFuncLitPointerParam");
 
     [TestMethod]
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineInit() => CheckTarget("PackageVarGoroutineInit");
+
+    [TestMethod]
+    public void CheckPackageVarGoroutineTypeInit() => CheckTarget("PackageVarGoroutineTypeInit");
+
+    [TestMethod]
+    public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
+
+    [TestMethod]
     public void CheckPackageVarInitOrder() => CheckTarget("PackageVarInitOrder");
 
     [TestMethod]
+    public void CheckPackageVarInitOrderPackages() => CheckTarget("PackageVarInitOrderPackages");
+
+    [TestMethod]
+    public void CheckPackageVarInitOrderSubtrees() => CheckTarget("PackageVarInitOrderSubtrees");
+
+    [TestMethod]
     public void CheckPackageVarMethodValue() => CheckTarget("PackageVarMethodValue");
+
+    [TestMethod]
+    public void CheckPackageVarPanicImportInit() => CheckTarget("PackageVarPanicImportInit");
+
+    [TestMethod]
+    public void CheckPackageVarPanicInit() => CheckTarget("PackageVarPanicInit");
+
+    [TestMethod]
+    public void CheckPackageVarReadsLaterInit() => CheckTarget("PackageVarReadsLaterInit");
+
+    [TestMethod]
+    public void CheckPackageVarRegexpInit() => CheckTarget("PackageVarRegexpInit");
 
     [TestMethod]
     public void CheckPackageVarTupleInitOrder() => CheckTarget("PackageVarTupleInitOrder");

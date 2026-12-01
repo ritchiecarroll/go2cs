@@ -8,7 +8,7 @@ partial class reader_package {
 
 internal static @string captured;
 
-[GoInit] internal static void init() {
+internal static void init() {
     captured = store.Value;
 }
 

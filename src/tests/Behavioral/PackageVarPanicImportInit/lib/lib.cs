@@ -12,6 +12,6 @@ internal static slice<nint> build() {
     throw panic("lib: bad table");
 }
 
-[GoInit] internal static void init() { fmt.Println("init lib must not run"); }
+internal static void init() { fmt.Println("init lib must not run"); }
 
 } // end lib_package

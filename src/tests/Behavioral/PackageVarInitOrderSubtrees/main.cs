@@ -14,7 +14,7 @@ internal static @string trace(@string s) {
     return s;
 }
 
-[GoInit] internal static void init() { fmt.Println("init main"); }
+internal static void init() { fmt.Println("init main"); }
 
 internal static void main() {
     fmt.Println("main", top);

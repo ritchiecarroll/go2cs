@@ -14,6 +14,6 @@ internal static @string trace(@string s, @string dep) {
     return s;
 }
 
-[GoInit] internal static void init() { fmt.Println("init b"); }
+internal static void init() { fmt.Println("init b"); }
 
 } // end b_package

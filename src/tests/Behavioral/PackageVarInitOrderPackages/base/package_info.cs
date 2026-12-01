@@ -50,7 +50,7 @@ using static go.PackageVarInitOrderPackages.base_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a.go", "a.cs", "AAgOloKCpg==")]
-[assembly: GoPositionMap("b.go", "b.cs", "7Kak")]
+[assembly: GoPositionMap("b.go", "b.cs", "7MaU")]
 // </GoSourcePositionMaps>
 
 namespace go.PackageVarInitOrderPackages;
@@ -66,6 +66,13 @@ public static partial class base_package
 
     // <TypeAccessibility>
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

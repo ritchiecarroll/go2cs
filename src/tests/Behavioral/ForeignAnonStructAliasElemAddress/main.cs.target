@@ -12,7 +12,7 @@ public static ref array<stdioꓸFILE> X_iob => ref ((StaticBox<array<stdioꓸFIL
 
 internal static map<uintptr, int32> iobMap = new map<uintptr, int32>{};
 
-[GoInit] internal static void init() {
+internal static void init() {
     foreach (var i in range(len(X_iob))) {
         iobMap[(uintptr)ᏑX_iob.at<stdioꓸFILE>(i)] = (int32)i;
     }

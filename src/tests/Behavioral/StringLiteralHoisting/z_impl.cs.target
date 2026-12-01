@@ -10,7 +10,7 @@ internal static @string reuseShared() {
     return "shared across files";
 }
 
-[GoInit] internal static void init() {
+internal static void init() {
     if (reuseShared() != "shared across files"u8) {
         throw panic("init literal must not be hoisted");
     }

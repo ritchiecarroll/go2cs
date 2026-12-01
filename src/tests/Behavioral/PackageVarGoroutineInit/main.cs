@@ -17,7 +17,7 @@ internal static partial nint compute(nint a, nint b) {
     return v;
 }
 
-[GoInit] internal static void init() { fmt.Println("init"); }
+internal static void init() { fmt.Println("init"); }
 
 internal static void main() { fmt.Println("main", answer); }
 
