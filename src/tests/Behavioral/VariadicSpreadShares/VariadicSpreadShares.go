@@ -1,6 +1,6 @@
 // A variadic function called with a spread, f(s...), receives the caller's slice itself: every
-// write, append within capacity, copy and kept or captured reference reaches s. Only a pack of
-// loose arguments, f(a, b), is private to the callee.
+// write, append within capacity, copy and kept or captured reference reaches s, and cap reads s's
+// capacity. Only a pack of loose arguments, f(a, b), is private to the callee.
 package main
 
 import "fmt"
@@ -28,7 +28,17 @@ type P struct{}
 
 func (*P) iwrite(xs ...int) { kept = xs; xs[2] = 800 }
 
-func stackOnly(xs ...int) int { xs[0] = 900; return len(xs) }
+func writeThenLen(xs ...int) int { xs[0] = 900; return len(xs) }
+
+// The callees below only read their pack, or write a field of an element, so they may take the stack view. The view
+// of a spread is the caller's own window; cap keeps the heap prologue, since the view spans only the length.
+func capOf(xs ...int) int              { return cap(xs) }
+func room(xs ...int) int               { return cap(xs) - len(xs) }
+func copyOut(dst []int, xs ...int) int { return copy(dst, xs) }
+
+type H struct{ xs []int }
+
+func structWrite(xs ...H) { xs[0].xs = []int{5} }
 
 func readThenKeep(xs ...int) int { n := xs[0] + len(xs); keep(xs...); return n }
 
@@ -112,8 +122,8 @@ func main() {
 	fmt.Println("method value:", s)
 
 	s = []int{1, 2, 3}
-	n := stackOnly(s...)
-	fmt.Println("stack only:", s, n)
+	n := writeThenLen(s...)
+	fmt.Println("write then len:", s, n)
 
 	s = []int{1, 2, 3}
 	readThenKeep(s...)
@@ -143,6 +153,17 @@ func main() {
 	keep(s[1:3]...)
 	kept[0] = 60
 	fmt.Println("subslice spread:", s)
+
+	s = make([]int, 2, 7)
+	fmt.Println("cap:", capOf(s...), capOf(s[:1:4]...), room(s...))
+
+	s = []int{1, 2, 3}
+	dst := make([]int, 2)
+	fmt.Println("copy source:", copyOut(dst, s...), dst)
+
+	hs := []H{{}, {}}
+	structWrite(hs...)
+	fmt.Println("struct element field write:", hs)
 
 	lit := []int{1, 2, 3}
 	keep(lit[0], lit[1])

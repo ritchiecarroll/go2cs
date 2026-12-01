@@ -27,6 +27,8 @@ import (
 // keep it and write it: it is admitted only as the pack's sole use outside any loop, and then binds the pack
 // itself (packForwardOnly). And any element WRITE refuses the view, whatever the element type: a literal
 // pack's storage is the compiler's choice (read-only static data for an all-constant primitive list).
+//
+// cap refuses the view too: a spread's view spans the caller's length window, so cap would read len.
 func TestVariadicPackViewAdmitsOnlyNonRetainingUses(t *testing.T) {
 	const source = `package pack
 
@@ -79,6 +81,7 @@ func assignedGlobal(xs ...int)       { global = xs }
 func passedAsSlice(xs ...int)        { takesSlice(xs) }
 func resliced(xs ...int)             { sink(xs[1:]...) }
 func addressTaken(xs ...int) *int    { return &xs[0] }
+func capRead(xs ...int) int          { return cap(xs) }
 `
 
 	fset := token.NewFileSet()
@@ -151,7 +154,7 @@ func addressTaken(xs ...int) *int    { return &xs[0] }
 		"writtenInterface": false, "writtenParenthesised": false, "writtenByRange": false, "writtenOpAssign": false,
 		"appendedInto": false, "copyDestination": false, "deferredForward": false, "goForward": false,
 		"captured": false, "returned": false, "stored": false, "assignedGlobal": false,
-		"passedAsSlice": false, "resliced": false, "addressTaken": false,
+		"passedAsSlice": false, "resliced": false, "addressTaken": false, "capRead": false,
 	}
 
 	for name, expected := range want {
