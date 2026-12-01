@@ -19,7 +19,9 @@
 // - enableWER: INSPIRED BY src/runtime/signal_windows.go, Go 1.26.11, func enableWER. The same error-mode change
 //   through a P/Invoke call.
 // - the console control handler: INSPIRED BY src/runtime/os_windows.go, Go 1.26.11, func ctrlHandler. The same
-//   event-to-signal mapping, installed through the host's console handler.
+//   event-to-signal mapping, installed through the host's console handler; parking this thread where ctrlHandler's
+//   block() is refused on a thread with no goroutine follows Go's own comment at that call (block to give signal
+//   handlers a chance to clean up).
 // - the handler install helpers: original go2cs code.
 
 // The runtime's console control handler, installed the way a managed program can install it - the
@@ -135,11 +137,28 @@ partial class runtime_package
     // PHANDLER_ROUTINE: BOOL WINAPI HandlerRoutine(DWORD dwCtrlType). Windows calls this on its own
     // thread, so returning is what decides the process's fate - nonzero means handled.
     [UnmanagedCallersOnly]
-    private static int ᴛConsoleCtrlRoutine(uint ctrlType)
+    private static int ᴛConsoleCtrlRoutine(uint ctrlType) => ConsoleCtrlRoutineBody(ctrlType);
+
+    // TEST SEAM (malloc_impl.cs's pattern: GolibTests is outside runtime's InternalsVisibleTo grant, and managed code
+    // cannot call an [UnmanagedCallersOnly] method). It runs the routine's body on the caller's thread, which, like
+    // Windows' console-control thread, carries no goroutine identity.
+    public static int GoConsoleCtrlRoutine(uint ctrlType) => ConsoleCtrlRoutineBody(ctrlType);
+
+    private static int ConsoleCtrlRoutineBody(uint ctrlType)
     {
         try
         {
             return ctrlHandler(((uint32)ctrlType)) != 0 ? 1 : 0;
+        }
+        catch (PanicException ex) when (ex.State is string state && state == GoparkWithoutGoroutine)
+        {
+            // block() on the _SIGTERM arm, AFTER sigsend has queued the signal. block() is gopark, and gopark refuses
+            // a thread with no goroutine identity, which this console-control thread is (park_impl.cs). That refusal
+            // replaced the NotImplementedException the arm below was written for, and the generic catch then
+            // DECLINED the event, so Windows ended the process at once instead of giving the program's signal
+            // handlers Go's window. Parking this thread is what Go's own comment asks for, as the arm below explains.
+            Thread.Sleep(Timeout.Infinite);
+            return 1;
         }
         catch (NotImplementedException)
         {

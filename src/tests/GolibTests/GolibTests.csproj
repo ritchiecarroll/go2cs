@@ -103,6 +103,8 @@
     <!-- cgo S6's poll guard: it drives internal/poll's Windows displacement through a real overlapped read, so it is a
          Windows-only file (DESIGN-cgo-phase3-marshaling 21.8), not a skip on every other flavour. -->
     <Compile Remove="PollPinDisplacementTests.cs" />
+    <!-- The console-control grace guard: it calls the Windows flavour's GoConsoleCtrlRoutine seam (runtime/windows/signal_windows_impl.cs), so it is a Windows-only file. -->
+    <Compile Remove="ConsoleCtrlCloseGraceTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoTargetOS)' != 'linux' and '$(GoTargetOS)' != 'darwin'">
     <Compile Remove="GoCgoWrapperTypes.posix.cs" />
