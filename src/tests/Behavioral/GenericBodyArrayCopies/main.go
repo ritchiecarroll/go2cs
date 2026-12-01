@@ -86,6 +86,16 @@ func boxThenWrite[T ~[2]int](t T) any {
 	return x
 }
 
+// A pointer method called on a generic value parameter writes the parameter's own copy.
+type Tally[T ~[2]int] struct{ v T }
+
+func (t *Tally[T]) bump() { t.v[0]++ }
+
+func bumpParam[T ~[2]int](t Tally[T]) { t.bump() }
+
+// A field read out of a value parameter, returned: the caller writes what it gets back.
+func firstField[T ~[2]int](t Tally[T]) T { return t.v }
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -194,6 +204,11 @@ func main() {
 	ca[0] = 4
 	fmt.Println("explicit any in a generic body:", ca, xa)
 	fmt.Println("explicit any, then a write to the parameter:", boxThenWrite([2]int{1, 2}))
+	ta := Tally[[2]int]{[2]int{1, 2}}
+	bumpParam(ta)
+	ff := firstField(ta)
+	ff[1] = 9
+	fmt.Println("pointer method on a value parameter, then a field read:", ta.v, ff)
 
 	// Standard library generic bodies.
 	orig := [][2]int{{1, 2}, {3, 4}}

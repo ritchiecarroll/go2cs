@@ -1121,10 +1121,18 @@ func (v *Visitor) genericValueUses(obj *types.Var, body *ast.BlockStmt, bindIden
 // genericUseReads reports whether one use of a type-parameter value only reads it, or hands it to a site that takes
 // its own copy: an operand of a comparison or other binary operator, a switch tag or case value, an argument to a
 // parameter that is not an interface (the callee copies what it keeps), an appended value, the value stored into an
-// element, a field or a pointer, a send, a composite element that is not an interface, len or cap, an index read of an
-// array core type, a map key read, or the receiver of a method call. Anything else (a return, a bind to a local, a
-// conversion, a boxing into an interface, an address, a write) may keep or expose the value as it is, and refuses.
+// element, a field, a pointer or a boxed local, a send, a composite element that is not an interface, len or cap, an
+// index read of an array core type, a map key read, the receiver of a method whose receiver is not a pointer, or a
+// field selected out of the value and used in one of these ways or returned. Anything else (a return of the value
+// itself, a bind to a local the body owns, a conversion, a boxing into an interface, an address, a write, a pointer
+// method) may keep, expose or write the value as it is, and refuses.
 func (v *Visitor) genericUseReads(use *ast.Ident, stack []ast.Node) bool {
+	return v.genericUseReadsAt(use, stack, false)
+}
+
+// genericUseReadsAt is genericUseReads for the expression use, which is the value itself, or (selected) a field
+// selected out of it: stack holds use's ancestors, innermost last.
+func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected bool) bool {
 	var child ast.Node = use
 	i := len(stack) - 1
 
@@ -1153,11 +1161,12 @@ func (v *Visitor) genericUseReads(use *ast.Ident, stack []ast.Node) bool {
 	case *ast.BinaryExpr:
 		return true
 	case *ast.AssignStmt:
-		// The right operand of a store into an element, a field or a pointer: the store copies what it keeps.
+		// The right operand of a store into an element, a field, a pointer or a boxed local: the store copies what it
+		// keeps. A bind to a local the body owns takes no copy (genericLocalMovesValue), so it refuses.
 		for k, value := range p.Rhs {
 			if value == child && len(p.Lhs) == len(p.Rhs) {
-				_, toLocal := ast.Unparen(p.Lhs[k]).(*ast.Ident)
-				return !toLocal
+				local, toLocal := ast.Unparen(p.Lhs[k]).(*ast.Ident)
+				return !toLocal || (local.Name != "_" && v.isHeapBoxedExpr(local))
 			}
 		}
 
@@ -1206,16 +1215,35 @@ func (v *Visitor) genericUseReads(use *ast.Ident, stack []ast.Node) bool {
 		}
 
 		return true
+	case *ast.ReturnStmt:
+		// A field selected out of the value is copied by the return (only an owned local returns as it is).
+		return selected
 	case *ast.SelectorExpr:
-		call, isCall := grandparent.(*ast.CallExpr)
+		selection := v.info.Selections[p]
 
-		if !isCall || call.Fun != parent {
+		if selection == nil || p.X != child {
 			return false
 		}
 
-		selection := v.info.Selections[p]
+		// A field read out of the value reads as far as its own use does.
+		if selection.Kind() == types.FieldVal {
+			return v.genericUseReadsAt(p, stack[:i], true)
+		}
 
-		return selection != nil && selection.Kind() == types.MethodVal
+		call, isCall := grandparent.(*ast.CallExpr)
+
+		if !isCall || call.Fun != parent || selection.Kind() != types.MethodVal {
+			return false
+		}
+
+		// A pointer method can write the value in place.
+		if signature, isSignature := selection.Obj().Type().(*types.Signature); isSignature && signature.Recv() != nil {
+			if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); isPointer {
+				return false
+			}
+		}
+
+		return true
 	case *ast.CallExpr:
 		if p.Fun == child {
 			return false
