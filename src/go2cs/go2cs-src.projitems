@@ -400,6 +400,7 @@
     <None Include="$(MSBuildThisFileDirectory)incrementalWrites.go" />
     <None Include="$(MSBuildThisFileDirectory)incrementalWrites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initChainGoPathTarget_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)initChainKnownLimits_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderInvisibleCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderTupleSpec_test.go" />
