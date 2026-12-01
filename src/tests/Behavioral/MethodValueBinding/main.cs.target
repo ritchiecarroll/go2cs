@@ -325,6 +325,7 @@ internal static partial void main() {
     valuePromoted();
     copiedLeft();
     copiedRight();
+    boundRight();
     switchCopies();
     tupleSnapshots();
     deferPromoted();
@@ -646,6 +647,26 @@ internal static void tupleSnapshots() {
     var evalᴛ5 = fn3();
     var evalᴛ6 = fn5();
     fmt.Println("tuple snapshots", evalᴛ3, a, d.n, evalᴛ4, a2, e.n, evalᴛ5, g.n, evalᴛ6, k.n);
+}
+
+public static nint PGet(this ref CI c) { return c.n; }
+
+internal static void boundRight() {
+    ref var i = ref heap<G>(out var Ꮡi);
+
+    i = new C(5);
+    var evalᴛ1 = func([GoFunc("boundRight.func1")] nint () => {
+        Ꮡi.ValueSlot = new C(6);
+        return 0;
+    })();
+    nint a = use3(0, i.Get, evalᴛ1);
+    ref var p = ref heap<ж<CI>>(Ꮡ(new CI(7)), out var Ꮡp);
+    var evalᴛ2 = func([GoFunc("boundRight.func2")] nint () => {
+        Ꮡp.ValueSlot = Ꮡ(new CI(8));
+        return 0;
+    })();
+    nint b = use3(0, p.PGet, evalᴛ2);
+    fmt.Println("bound right", a, b);
 }
 
 } // end main_package

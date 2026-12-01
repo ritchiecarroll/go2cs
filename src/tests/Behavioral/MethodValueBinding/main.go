@@ -257,6 +257,7 @@ func main() {
 	valuePromoted()
 	copiedLeft()
 	copiedRight()
+	boundRight()
 	switchCopies()
 	tupleSnapshots()
 	deferPromoted()
@@ -444,4 +445,16 @@ func tupleSnapshots() {
 	fn5, fn6 := k.Get, k.Inc
 	fn6()
 	fmt.Println("tuple snapshots", fn(), a, d.n, fn2(), a2, e.n, fn3(), g.n, fn5(), k.n)
+}
+
+func (c *CI) PGet() int { return c.n }
+
+// A method value that binds its receiver without a copy, an interface or a pointer, reads it after the statement's
+// calls too: a later call that reassigns it is seen.
+func boundRight() {
+	var i G = C{5}
+	a := use3(0, i.Get, func() int { i = C{6}; return 0 }())
+	p := &CI{7}
+	b := use3(0, p.PGet, func() int { p = &CI{8}; return 0 }())
+	fmt.Println("bound right", a, b)
 }
