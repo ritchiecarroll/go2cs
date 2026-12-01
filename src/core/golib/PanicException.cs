@@ -152,17 +152,37 @@ public class PanicException(object? state, Exception? innerException = null) :
 
         // printpanicval's default arm (runtime/error.go): any other Go value prints as its dynamic type and its address,
         // `(main.pt) 0xc000012345`. Go's address is not this process's, so the value's identity hash stands in: the text
-        // keeps Go's shape and its type, and no program could compare Go's address anyway. A value that is not a Go kind
-        // (a .NET object handed to panic from hand-written code) keeps its own text.
-        if (GoReflect.KindOf(state.GetType()) is GoReflect.Struct or GoReflect.Pointer or GoReflect.Slice or GoReflect.Map or
-            GoReflect.Array or GoReflect.Chan or GoReflect.Func or GoReflect.UnsafePointer && state is not Exception)
+        // keeps Go's shape and its type, and no program could compare Go's address anyway. A value that is not a Go value
+        // (a .NET object handed to panic from hand-written code) keeps its own text, faults included.
+        object root = GoEqualityComparer.RootOf(state) ?? state;
+
+        if (IsGoValue(root.GetType()) && GoReflect.KindOf(root.GetType()) is GoReflect.Struct or GoReflect.Pointer or GoReflect.Slice or
+            GoReflect.Map or GoReflect.Array or GoReflect.Chan or GoReflect.Func or GoReflect.UnsafePointer)
         {
-            object root = GoEqualityComparer.RootOf(state) ?? state;
             string type = GoReflect.GoTypeName(root.GetType(), root is IArray ? GoReflect.ArrayDimsOfValue(root) : null);
             return $"({type}) 0x{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root):x}";
         }
 
         return state.ToString() ?? "nil";
+    }
+
+    // A Go value's type: one of golib's own Go types (slice, map, array, channel, the pointer boxes), a type a converted
+    // package declares (nested in its `<pkg>_package` class), or a func value.
+    private static bool IsGoValue(Type type)
+    {
+        if (typeof(Delegate).IsAssignableFrom(type))
+            return true;
+
+        if (type.Assembly == typeof(PanicException).Assembly && type.Namespace == "go")
+            return true;
+
+        for (Type? declaring = type.DeclaringType; declaring is not null; declaring = declaring.DeclaringType)
+        {
+            if (declaring.Name.EndsWith("_package", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     // runtime/print.go's text for a value of a basic kind, or null for any other.
