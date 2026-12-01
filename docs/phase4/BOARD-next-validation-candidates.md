@@ -44485,4 +44485,28 @@ have no corpus instance. This is a census, not an emission diff; no reconvert wa
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 CLEAR WITH NITS on 549c7c9c47, COORD 041945Z): a go/defer callee that is a field, element, map entry, dereference, package var or call-result field was read when the thunk ran (CURED, claude/p4-go-defer-variadic)
+
+1. **A function-value callee was read late (SHOULD-FIX).** `defer h.f("x", ss...)` then `h.f = ...` ran the new
+   function; so did `fs[0](...)`, `fm["k"](...)`, `(*pf)(...)`, a package var and `geth().f(...)`, with a spread or with
+   plain variadic arguments, and `go h.w(...)` and `go ws[0](...)`. `defer getv()()` called `getv` when the frame
+   unwound. calleeIsCall became calleeIsLateValue over lateFuncValue (shared with spreadLateOperand): such a callee
+   takes the `ᴛ0` slot, `defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.f, (@string)"x", ss, ref ᒐ)`. At arity zero it
+   takes the slot where the call keeps its lambda (results, a named func type or a variadic signature):
+   `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)`. A void zero-argument callee stays a method group, which C# reads at
+   the statement.
+2. **NIT 2.** defer-panic-recover.md now says a call callee takes the slot when the call has arguments, and gains the
+   value-callee rule with its zero-argument limit.
+
+Red at the base emission (da9c7f5c7c0): GoDeferSpread printed eight defer lines and three go lines from the late
+value or ran the callee late. The row is output-compared with Go and registered.
+Corpus: a typed census (go/types, every non-test and in-package test file of every std package outside cmd/, for
+linux, windows and darwin on amd64, zero type errors) applied the converter's predicate to 2,653/2,537/2,601 go and
+defer statements. It names one site, `defer poll.CloseFunc(s)` in net/ipsock_posix.go, which is already emitted as a
+method group, so it is predicted unchanged; net converts byte-identically (66 files) with the base and the fixed
+converter on linux. External test packages were not censused. The census reads the same 11 statements in
+GoDeferSpread that moved in its golden.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
