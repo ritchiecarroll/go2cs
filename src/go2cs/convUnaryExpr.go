@@ -1044,7 +1044,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						// fell to the naive fallback at the end of this branch, `Ꮡlib.Arr.at<E>(i)`, a name
 						// nothing declares (CS0103, CrossPackageExportedVarAddress).
 						// A chain rooted at an index of a marked C struct (`&s[i].arr[j]`, door B) roots on the element's box.
-						if v.isHeapBoxedExpr(sel) || baseIsPointer || chainRootIsPointer || v.rootsAtImportedBoxedGlobal(sel) || cgoStructIndexRoot(sel) {
+						if v.isHeapBoxedExpr(sel) || baseIsPointer || chainRootIsPointer || v.rootsAtImportedBoxedGlobal(sel) || cgoStructIndexRoot(sel) || v.arrayOperandRoutesThroughBox(sel) {
 							// The field's address stays the accessor's view, the fusion below takes its accessor
 							// (fieldAddressFused); a level below it may read its address property.
 							outerFused := v.fieldAddressFused
@@ -1061,7 +1061,12 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 							// rewrite its trailing `.of(field)` only when the field segment is parenthesis-
 							// free (a plain `Type.Ꮡfield` accessor), so the final `)` provably matches the
 							// last `.of(`. Any other shape falls back to the explicit chained form.
-							if ofIndex := strings.LastIndex(arrayAddr, ".of("); ofIndex != -1 && strings.HasSuffix(arrayAddr, ")") {
+							// A NAMED array field (`type Arr [2]S; f Arr`) gives the fused overload no element type to infer
+							// from its accessor (`Ꮡr.at(R.Ꮡf, 1)`, CS0411; G's address-chain root K1), so it keeps the explicit
+							// `Ꮡr.of(R.Ꮡf).at<S>(1)` form below.
+							_, fieldIsNamedArray := types.Unalias(v.getType(indexExpr.X, false)).(*types.Named)
+
+							if ofIndex := strings.LastIndex(arrayAddr, ".of("); !fieldIsNamedArray && ofIndex != -1 && strings.HasSuffix(arrayAddr, ")") {
 								field := arrayAddr[ofIndex+len(".of(") : len(arrayAddr)-1]
 
 								if !strings.ContainsAny(field, "()") {
@@ -1113,6 +1118,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 							if obj := v.info.ObjectOf(innerIdent); obj != nil && v.identEscapesHeap[obj] {
 								innerNeedsBoxRouting = true
 							}
+						}
+
+						if !innerNeedsBoxRouting {
+							// The inner index itself: a SLICE element (`&r[1][1]` over a slice of arrays) is its own box.
+							innerNeedsBoxRouting = v.arrayOperandRoutesThroughBox(innerIndex)
 						}
 
 						if innerNeedsBoxRouting {
@@ -1525,5 +1535,67 @@ func (v *Visitor) exprIsValueFieldOfPointerConversion(expr ast.Expr) bool {
 		}
 
 		expr = sel.X
+	}
+}
+
+// arrayOperandRoutesThroughBox reports whether the operand of an array index, walked down through value fields, array
+// elements and parentheses, reaches a place that has a box of its own: a SLICE element (`Ꮡ(s, i)`), a field reached
+// through a pointer or an embedded pointer, a heap-boxed local, or an addressed package variable. The address of an
+// array element under such a chain is that box's element (`Ꮡ(local, 1).at(row.Ꮡcells, 2)`). Without it the chain
+// fell to the naive prefix, `Ꮡlocal[1].cells.at<nint>(2)`, a box nothing declares (CS0103: P3's `&slice[i].arr[j]`,
+// G's address-chain roots K3, K4 and K7), or `at` on an array value (CS1061, a pointer parameter's slice field).
+func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
+	for {
+		expr = ast.Unparen(expr)
+
+		switch x := expr.(type) {
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[x]
+
+			if selection == nil || selection.Kind() != types.FieldVal {
+				return false
+			}
+
+			if selection.Indirect() {
+				return true
+			}
+
+			if baseType := v.info.TypeOf(x.X); baseType != nil {
+				if _, isPointer := baseType.Underlying().(*types.Pointer); isPointer {
+					return true
+				}
+			}
+
+			if v.isHeapBoxedExpr(x) {
+				return true
+			}
+
+			expr = x.X
+		case *ast.IndexExpr:
+			baseType := v.info.TypeOf(x.X)
+
+			if baseType == nil {
+				return false
+			}
+
+			switch baseType.Underlying().(type) {
+			case *types.Slice:
+				return true
+			case *types.Array:
+				expr = x.X
+			default:
+				return false
+			}
+		case *ast.Ident:
+			if v.isAddressedGlobal(x) {
+				return true
+			}
+
+			obj := v.info.ObjectOf(x)
+
+			return obj != nil && v.identEscapesHeap[obj]
+		default:
+			return false
+		}
 	}
 }
