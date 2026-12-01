@@ -107,7 +107,7 @@ public static void Produce<C, E>(C c, params variadic<E> vsʗp)
     {
         var vs = vsʗp.sslice();
 
-        defer(ᴛ1 => c.Close(), , ref ᒐ);
+        defer(ᴛ1 => ᴛ1.Close(), c, ref ᒐ);
         foreach (var (_, v) in range(vs)) {
             c.Send(v);
         }
@@ -118,6 +118,6 @@ public static void Produce<C, E>(C c, params variadic<E> vsʗp)
 
 public static partial void CloseLater<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
-{ goǃ(ᴛ1 => c.Close(), ); }
+{ goǃ(ᴛ1 => ᴛ1.Close(), c); }
 
 } // end main_package
