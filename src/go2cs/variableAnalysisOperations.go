@@ -2347,34 +2347,15 @@ func (v *Visitor) callImpliesReceiverAddr(call *ast.CallExpr, varObj types.Objec
 // selectorImpliesReceiverAddr is callImpliesReceiverAddr's core on the selector itself — also used
 // for an UNCALLED method value (`f := t.Add`, Add pointer-receiver), which binds `&t` the same way.
 func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj types.Object) bool {
-	ident, ok := sel.X.(*ast.Ident)
-	fieldProjection := false
+	// The receiver roots at the var's own storage: the var itself, or a chain of VALUE-struct fields and array
+	// elements on it, with any parentheses (`p.fake.setLines()`, `s.st.hits.Add(1)`, `s.slots[1].hits.Add(1)`,
+	// `(s.st).hits.Add(1)`). Go's implicit `&` then takes an address inside the var, so a closure that makes the
+	// call must share the var, not a copy (a copy's counter or lock is a different one). A field reached through a
+	// pointer re-roots the address at that pointer's target, which a copy shares: such a chain does not match.
+	ident := v.receiverStorageRoot(sel.X)
 
-	if !ok {
-		// A single field projection of the var (`p.fake.setLines()`): the projected member
-		// must be a FIELD selected on the var's own VALUE-struct storage — matching the
-		// `&m.field` form of varAddressTakenInLambda and the lambdaBoxRefAddressForm
-		// emission (`Ꮡp.of(T.Ꮡfake)`). A deeper chain or a method/pointer hop keeps the
-		// snapshot handling.
-		fieldSel, isSel := sel.X.(*ast.SelectorExpr)
-
-		if !isSel {
-			return false
-		}
-
-		if ident, ok = fieldSel.X.(*ast.Ident); !ok {
-			return false
-		}
-
-		if _, isField := v.info.ObjectOf(fieldSel.Sel).(*types.Var); !isField {
-			return false
-		}
-
-		if _, isStruct := v.getType(fieldSel.X, true).(*types.Struct); !isStruct {
-			return false
-		}
-
-		fieldProjection = true
+	if ident == nil {
+		return false
 	}
 
 	if v.info.ObjectOf(ident) != varObj {
@@ -2424,13 +2405,8 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 	// divorcing the closure's writes from the original. Only VALUE embeds along the selection
 	// path root the address at varObj: a POINTER embed re-roots it at that pointer's target,
 	// and the snapshot (which copies the pointer) stays sound there.
-	// The field-projection form is matched on the exact pointee only — a method promoted
-	// through the FIELD's own embeds keeps the existing snapshot handling (its emission
-	// does not take the single-hop box form this analysis pairs with).
-	if fieldProjection {
-		return false
-	}
-
+	// Through a field projection the same holds for a method promoted by the field's own value embeds
+	// (`a.c.Lock()` with c embedding sync.Mutex): the address is still inside the var.
 	selection, ok := v.info.Selections[sel]
 
 	if !ok || selection.Kind() != types.MethodVal || len(selection.Index()) < 2 {
@@ -2456,6 +2432,48 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 	}
 
 	return true
+}
+
+// receiverStorageRoot walks a method receiver expression through parentheses, VALUE-struct field selections and
+// ARRAY element indexes to its root identifier. A selection or index on a pointer, a slice or a map, or any other
+// expression, yields nil: the storage it names is not the root variable's own.
+func (v *Visitor) receiverStorageRoot(expr ast.Expr) *ast.Ident {
+	for {
+		switch e := expr.(type) {
+		case *ast.Ident:
+			return e
+		case *ast.ParenExpr:
+			expr = e.X
+		case *ast.SelectorExpr:
+			if _, isField := v.info.ObjectOf(e.Sel).(*types.Var); !isField {
+				return nil
+			}
+
+			if _, isStruct := v.getType(e.X, true).(*types.Struct); !isStruct {
+				return nil
+			}
+
+			if selection, ok := v.info.Selections[e]; !ok || selection.Indirect() {
+				return nil
+			}
+
+			expr = e.X
+		case *ast.IndexExpr:
+			baseType := v.getType(e.X, false)
+
+			if baseType == nil {
+				return nil
+			}
+
+			if _, isArray := baseType.Underlying().(*types.Array); !isArray {
+				return nil
+			}
+
+			expr = e.X
+		default:
+			return nil
+		}
+	}
 }
 
 // captureShareFacts holds, per captured variable, the facts the shared-capture routing in

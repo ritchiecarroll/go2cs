@@ -355,6 +355,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckClosureCapturedPointerAddress() => CheckTarget("ClosureCapturedPointerAddress");
 
     [TestMethod]
+    public void CheckClosureDeepReceiver() => CheckTarget("ClosureDeepReceiver");
+
+    [TestMethod]
     public void CheckClosureDefer() => CheckTarget("ClosureDefer");
 
     [TestMethod]
@@ -2348,6 +2351,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
+
+    [TestMethod]
+    public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
