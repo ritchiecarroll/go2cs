@@ -52,7 +52,7 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 	}
 
 	if typeParam, ok := types.Unalias(t).(*types.TypeParam); ok {
-		if v.arrayDimsCompanionFor(typeParam) != "" {
+		if v.arrayDimsCompanionFor(typeParam) != "" || !typeParamMayBeUnnamedArray(typeParam) {
 			return nil, true
 		}
 
@@ -71,7 +71,7 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 		t = types.Unalias(t)
 
 		if typeParam, ok := t.(*types.TypeParam); ok {
-			if !slices.Contains(params, typeParam) {
+			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) {
 				params = append(params, typeParam)
 			}
 
@@ -97,6 +97,52 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 	walk(t)
 
 	return params, false
+}
+
+// typeParamMayBeUnnamedArray reports whether an unnamed array can be typeParam's type argument: its constraint declares
+// no method, since an array has none, and every element of its type set admits an array (no terms at all, a union with
+// an array term, or an embedded constraint that admits one). `any` and `comparable` do; `~int | ~float64`, `cmp.Ordered`
+// and a constraint with a method do not, so the zero of a struct holding such a parameter needs no test.
+func typeParamMayBeUnnamedArray(typeParam *types.TypeParam) bool {
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+	return !ok || iface.NumMethods() == 0 && typeSetMayHoldUnnamedArray(iface, 0)
+}
+
+// typeSetMayHoldUnnamedArray is typeParamMayBeUnnamedArray's walk over the elements of a method-free constraint.
+func typeSetMayHoldUnnamedArray(iface *types.Interface, depth int) bool {
+	if iface.IsMethodSet() || depth > 8 {
+		return true
+	}
+
+	termMayBeArray := func(t types.Type) bool {
+		switch underlying := t.Underlying().(type) {
+		case *types.Array:
+			return true
+		case *types.Interface:
+			return typeSetMayHoldUnnamedArray(underlying, depth+1)
+		}
+
+		return false
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		admits := false
+
+		if union, isUnion := iface.EmbeddedType(i).(*types.Union); isUnion {
+			for j := range union.Len() {
+				admits = admits || termMayBeArray(union.Term(j).Type())
+			}
+		} else {
+			admits = termMayBeArray(iface.EmbeddedType(i))
+		}
+
+		if !admits {
+			return false
+		}
+	}
+
+	return true
 }
 
 // unsizedZeroTypeArgs renders the type-argument list of the builtin.GoZero or @new call that tests t's zero: t alone

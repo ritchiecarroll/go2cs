@@ -76,6 +76,31 @@ func main() {
 	tab := &Table[[2]int]{}
 	println(len(a.V), len(b.V), len(c.V), d.V == nil, e.V == nil, f.P == nil, tab.Has("x"), len(tab.Guarded("x")), len(tab.ReadInElse("x")))
 }
+
+type Num interface{ ~int | ~float64 }
+
+type Str interface{ String() string }
+
+type Pair interface{ ~[2]int | ~int }
+
+func numRead[N Num](m map[string]N, k string) (N, Cell[N]) {
+	var c Cell[N]
+	return m[k], c
+}
+
+func strCell[S Str]() Cell[S] {
+	var c Cell[S]
+	return c
+}
+
+func anyCell[V any]() Cell[V] {
+	var c Cell[V]
+	return c
+}
+
+func pairRead[P Pair](m map[string]P, k string) P {
+	return m[k]
+}
 `)
 
 	goRoot := build.Default.GOROOT
@@ -120,6 +145,22 @@ func main() {
 
 		if strings.Contains(mainCs, "() => builtin.GoZero<") || strings.Contains(mainCs, "GoArrayZero.Unsized") {
 			t.Errorf("a miss factory is a lambda, or a zero reads the retired GoArrayZero.Unsized:\n%s", mainCs)
+		}
+	})
+
+	// A type parameter whose constraint admits no unnamed array (a union of non-array terms, a method) needs no test;
+	// `any` and a union with an array term do.
+	t.Run("constraints that admit an array", func(t *testing.T) {
+		for _, want := range []string{"builtin.GoZero<Cell<V>, V>()", "m[k, builtin.GoZero<P>]"} {
+			if !strings.Contains(mainCs, want) {
+				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+			}
+		}
+
+		for _, unwanted := range []string{"GoZero<N>", "GoZero<Cell<N>, N>", "GoZero<Cell<S>, S>"} {
+			if strings.Contains(mainCs, unwanted) {
+				t.Errorf("main.cs tests a type parameter whose constraint admits no array, %q:\n%s", unwanted, mainCs)
+			}
 		}
 	})
 
