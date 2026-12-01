@@ -139,14 +139,18 @@ internal static partial void targs() {
         var evalᴛ2 = th();
         var (ᴛ3, ᴛ4) = tg();
         defer(tuse, evalᴛ2 == tf(ᴛ3, ᴛ4), tk(), ref ᒐ);
+        ref var lt = ref heap<tval>(new tval(7), out var Ꮡlt);
+        var (ᴛ5, ᴛ6) = tg();
+        var ltʗ1 = lt;
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.m(ᴛ1, ᴛ2), ltʗ1, tf(ᴛ5, ᴛ6), 1, ref ᒐ);
         (trelease, tdone) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
         close(trelease);
         var evalᴛ3 = th();
-        var (ᴛ5, ᴛ6) = tg();
+        var (ᴛ7, ᴛ8) = tg();
         goǃ([GoFunc("targs.func2")] (bool b) => {
             tnote(fmt.Sprint("go ", b));
             close(tdone);
-        }, evalᴛ3 == tf(ᴛ5, ᴛ6) && tp());
+        }, evalᴛ3 == tf(ᴛ7, ᴛ8) && tp());
         ᐸꟷ(tdone);
         tnote("body");
     }

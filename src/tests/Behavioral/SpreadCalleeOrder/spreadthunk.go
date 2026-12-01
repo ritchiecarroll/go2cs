@@ -86,6 +86,9 @@ func tuse(b bool, n int) { tnote(fmt.Sprint("use ", b, n)) }
 func targs() {
 	defer func(b bool) { tnote(fmt.Sprint("lit ", b)) }(th() == tf(tg()))
 	defer tuse(th() == tf(tg()), tk())
+	// The thunk's parameters share names with the tuple temps of the spread in its argument (`ᴛ1`, `ᴛ2`).
+	lt := tval{7}
+	defer lt.m(tf(tg()), 1)
 	trelease, tdone = make(chan struct{}), make(chan struct{})
 	close(trelease)
 	go func(b bool) { tnote(fmt.Sprint("go ", b)); close(tdone) }(th() == tf(tg()) && tp())
