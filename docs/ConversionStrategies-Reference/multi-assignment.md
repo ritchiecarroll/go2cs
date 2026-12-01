@@ -275,7 +275,7 @@ A `go` or `defer` statement whose own call is the spread evaluates its callee at
 ```go
 defer pickNote()(g())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:215-216 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:218-219 -->
 ```csharp
 var evalᴛ14 = pickNote();
 defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
