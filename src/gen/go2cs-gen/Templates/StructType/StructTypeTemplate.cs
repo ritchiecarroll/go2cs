@@ -723,7 +723,7 @@ internal class StructTypeTemplate : TemplateBase
         // emits the depth-1 accessor and skips the depth-2 one.
         List<(string typeName, string memberName, int depth, string? goName)> collected = [];
 
-        collect(structTypeName, [], 1);
+        collect(structTypeName, [], 1, s_noTypeArgs);
 
         return collected;
 
@@ -750,7 +750,13 @@ internal class StructTypeTemplate : TemplateBase
         // Cost: one HashSet copy per embedded field per level. Embedding chains are shallow (the
         // corpus census below found no shape where the two walks even differ), and correctness is not
         // negotiable against it.
-        void collect(string typeName, HashSet<string> seenTypes, int depth)
+        // substitution rewrites the CURRENT struct's type parameters into the TOP embed's (structTypeName's), so every
+        // member collected is spelled in the top embed's parameters and the caller's one map (GetEmbedTypeArgumentMap of
+        // the top embed) finishes it. At depth 1 it is empty. Descending into an embed composes it: `Pair<K, V>` embeds
+        // `Box<V>`, so Box's members, written over Box's `T`, are collected over Pair's `V`, which the caller maps to
+        // the instantiation's argument. Without it a depth-2 member kept Box's `T`, out of scope in the outer struct
+        // (CS0246 in `ref T Val => ref Pair.Val`; `Named{ Pair[string, []int] }`).
+        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution)
         {
             // Go forbids embedding cycles, but guard anyway so a malformed input can't loop. A cycle
             // repeats a type ON THE PATH, so a path-scoped set still catches it.
@@ -772,15 +778,17 @@ internal class StructTypeTemplate : TemplateBase
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
                 foreach ((string fieldTypeName, string fieldName, string? fieldGoName) in getMetadataStructFields(typeName))
-                    collected.Add((fieldTypeName, fieldName, depth, fieldGoName));
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName));
 
                 return;
             }
 
             Dictionary<string, string> goNames = structDecl.GetGoNameMembers();
 
-            foreach ((string memberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
+            foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
             {
+                string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
+
                 collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null));
 
                 // An embedded struct field contributes its own members transitively. The
@@ -790,7 +798,7 @@ internal class StructTypeTemplate : TemplateBase
                 // name (`RCode RCode` in dnsmessage.Header) is a plain FIELD and must not
                 // contribute nested promotions.
                 if (isEmbedded)
-                    collect(memberType, [.. seenTypes], depth + 1);
+                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType));
             }
         }
 

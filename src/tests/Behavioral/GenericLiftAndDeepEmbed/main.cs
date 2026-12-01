@@ -39,19 +39,19 @@ public static Key Key<Key, Value>(this Entry<Key, Value> e) { return e.k; }
 public static Value Value<Key, Value>(this Entry<Key, Value> e) { return e.v; }
 
 internal partial struct entries_R0<K, V> /*dyn*/ {
-    public K K;
-    public V V;
+    public K ΔK;
+    public V ΔV;
 }
 
 internal static slice<entries_R0<K, V>> entries<K, V>(map<K, V> m, Func<K, K, bool> less) {
-    var @out = new slice<entries_R0>(0, len(m));
+    var @out = new slice<entries_R0<K, V>>(0, len(m));
 
     foreach (var (k, v) in m) {
-        @out = append(@out, new entries_R0(k, v));
+        @out = append(@out, new entries_R0<K, V>(k, v));
     }
 
     var outʗ1 = @out;
-    sort.Slice(@out, [GoFunc("entries[...].func1")] (nint i, nint j) => less(outʗ1[i].K, outʗ1[j].K));
+    sort.Slice(@out, [GoFunc("entries[...].func1")] (nint i, nint j) => less(outʗ1[i].ΔK, outʗ1[j].ΔK));
 
     return @out;
 }
@@ -72,7 +72,7 @@ internal static void main() {
     fmt.Println(e.Key(), e.Value());
 
     foreach (var (_, kv) in range(entries(new map<@string, nint>{["b"] = 2, ["a"] = 1, ["c"] = 3}, [GoFunc("main.func1")] (@string a, @string b) => a < b))) {
-        fmt.Println(kv.K, kv.V);
+        fmt.Println(kv.ΔK, kv.ΔV);
     }
 }
 

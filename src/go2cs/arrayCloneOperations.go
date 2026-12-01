@@ -158,10 +158,8 @@ func structValueCloneFields(t types.Type, structTypeName string) []string {
 			// member that does not exist. Untriggered in today's corpus — the mirror of the defect
 			// above, and left unfixed it would be the same booby trap facing the other way.
 			// A field named like one of the struct's own type parameters takes the same rename (fieldCollidesWithTypeParam).
-			named, _ := types.Unalias(t).(*types.Named)
-
 			if strings.TrimPrefix(fieldName, "@") == strings.TrimPrefix(strings.TrimPrefix(structTypeName, ShadowVarMarker), "@") ||
-				fieldCollidesWithTypeParam(field.Name(), named) {
+				fieldCollidesWithTypeParam(field.Name(), t) {
 				fieldName = typeCollidingFieldName(fieldName)
 			}
 

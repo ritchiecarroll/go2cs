@@ -278,9 +278,14 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 			if named, ok := collisionType.(*types.Named); ok {
 				obj := named.Obj()
 
-				if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && (fieldCollidesWithTypeName(keyIdent.Name, obj.Name()) || fieldCollidesWithTypeParam(keyIdent.Name, named)) {
+				if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && fieldCollidesWithTypeName(keyIdent.Name, obj.Name()) {
 					key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
 				}
+			}
+
+			// A field named like a type parameter its struct's declaration binds, lifted structs included.
+			if fieldCollidesWithTypeParam(keyIdent.Name, collisionType) {
+				key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
 			}
 		}
 

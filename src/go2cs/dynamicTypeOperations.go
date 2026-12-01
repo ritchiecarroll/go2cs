@@ -101,6 +101,21 @@ func (v *Visitor) deferredDynamicTypeName(t types.Type) string {
 	return dynamicTypeMarker(signature)
 }
 
+// liftedUseReference completes a REUSED lift name with the type parameters its declaration
+// binds. A struct lifted out of a generic function is declared over the parameters it uses
+// (`entries_R0<K, V>`, localTypeUsedTypeParams), and the minting site registers that constructed spelling in
+// liftedTypeMap. Another site writing the same shape (`make([]struct{ K K; V V }, …)`, the composite literal that
+// fills it) reuses the lift through visitStructType's reuse blocks, which held the bare name and were CS0305
+// (`new slice<entries_R0>`). The list is the declaration's own (the current function's parameters the type uses), so a
+// name already carrying one, or a type that uses none, is answered unchanged.
+func (v *Visitor) liftedUseReference(name string, t types.Type) string {
+	if strings.Contains(name, "<") {
+		return name
+	}
+
+	return name + liftedTypeParamList(v.localTypeUsedTypeParams(t))
+}
+
 // unresolvedDynamicType is one deferred dynamic-type marker the post-barrier pass could not
 // resolve, recorded at the emitted site so a gate can name it. Its emission is the raw Go type
 // text — braces, semicolons, slash-bearing import paths — which is never valid C#, so every

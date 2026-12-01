@@ -109,6 +109,11 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			anonLiftKey = liftScope + "\x00" + structSignatureType.String()
 
 			if existing, ok := v.liftedAnonStructNames[anonLiftKey]; ok {
+				// A lift out of a generic function is used by its CONSTRUCTED spelling, as the minting site
+				// registers it (liftedUseName below): `entries_R0<K, V>`. The bare name here was CS0305 at every
+				// later site writing the same shape (`new slice<entries_R0>`, `new entries_R0(k, v)`).
+				existing = v.liftedUseReference(existing, structSignatureType)
+
 				// Never key the map on a nil identType: liftedNameFor is pointer-keyed, so a
 				// nil entry would answer for any later site whose getType returns nil.
 				if identType != nil {
@@ -209,6 +214,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			}
 
 			if admissible {
+				// The constructed spelling for a lift out of a generic function (see the reuse above).
+				existing = v.liftedUseReference(existing, structSignatureType)
+
 				if identType != nil {
 					v.liftedTypeMap[identType] = existing
 				}

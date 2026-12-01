@@ -419,7 +419,12 @@ public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.ΔK
 …
     o.ΔK = "b";
 ```
-A field named like ANOTHER type's parameter is not renamed. (Guarded by `GenericFieldNamedLikeTypeParam` —
+A LIFTED struct takes the same rule against the parameters its declaration binds: an anonymous
+`struct{ K K; V V }` in `func entries[K comparable, V any]` lifts to `entries_R0<K, V>` and declares
+`ΔK` and `ΔV`, and a read through an instantiated copy of it (`kv.K` in a caller, where the struct is
+`entries_R0<@string, nint>`) takes the renamed field too, since the rule reads each field's declaration
+(its origin), not the copy. A field named like ANOTHER type's parameter is not renamed. (Guarded by
+`GenericLiftAndDeepEmbed` for the lifted form, and by `GenericFieldNamedLikeTypeParam` —
 keyed and positional literals, a promoted access, reflection's field names, an array field's value clone, a map
 key and a pointer, output-compared against `go run`.)
 <!-- 2026-11-30, P2 hunt 3a: the field declaration was CS0102 at every such struct. -->
