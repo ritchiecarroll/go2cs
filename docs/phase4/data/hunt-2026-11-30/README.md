@@ -356,6 +356,17 @@ Two of these are folders (a main package and a `lib` package each); see the Comm
 | method-value/p1dp-pg.go | 0, 3 | master 4e3850f0b8, post 20261201T144222Z | `%T` of a method value in a package that declares a func type of the same signature with a method | the local is declared with the named func type in all three functions (item 2) |
 | method-value/p1dp-ph.go | 0, 2 | the same | the consumers of such a local: a plain func variable, a slice literal, a conversion to the named type, a call argument, a type switch, `%T` | the call argument reads right; the variable, the slice element and the conversion are compile errors by reading, the type switch and `%T` see the named type |
 
+### Eleventh batch, added 2026-12-01 (programs written from 14:20Z to 14:55Z)
+
+Four programs on the pointer-method constraint idiom, `[T any, PT interface{ *T; M() }]`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/c1pt2-pb.go | 0, 7 | C1 `claude/c1-pointer-method-constraint` 05b4ba4466 (base 1469b4e56c), post 20261201T145248Z | the idiom through a named constraint with two methods: forwarding to a function of the same constraint with explicit and inferred type arguments, the zero `PT`, `PT(v)` on a `*T` parameter, `q == r`, recursion with a closure, a goroutine closure and `go PT(&v).Set(s)`, slices and maps of `PT`, `x.(PT)` and `x.(*T)`, a generic type whose method returns `PT`, a function value; instances over a struct, a named int and a promoted method | explicit forwarding, the zero, `p == nil`, the containers, the generic type and the function value read right; `PT(v)` on the parameter is item 1, the go statement item 2, the inferred call, `q == r`, `x.(PT)` and the closure argument item 3 (compile errors by reading) |
+| generics/c1pt2-pc.go | 0, 4 | the same | the sizes of items 1 and 3: `PT(v)` on a `*T` parameter used at once, on a `*T` local and on a field; a `PT` parameter captured by closures that call its methods and return it; inferred calls with a `PT` parameter, with `PT(&v)` and with a `PT` local | the parameter form is item 1; the local, the field and both closures read right; of the inferred calls only the one with a `PT` local reads wrong (item 3a) |
+| generics/c1pt2-pd.go | 0, 1 | the same, and master 4e3850f0b8 | the methodless form `[T any, P interface{ *T }]`: `P(v)` on a `*T` parameter, an inferred call with a `P` local, a conversion to `any`, `x.(P)`, `==` on two `P` values | wrong at both, the same emission apart from `P(v)` (master casts the deref alias): item 3 is at master |
+| generics/c1pt2-pe.go | 0, 1 | the same, and master | the methodless form recursing through a closure with explicit and with inferred type arguments | wrong at both, the same emission (item 3e) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
