@@ -544,6 +544,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
+    public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]

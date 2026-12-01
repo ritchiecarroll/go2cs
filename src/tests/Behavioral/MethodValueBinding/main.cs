@@ -337,6 +337,7 @@ internal static partial void main() {
     deferPair();
     deferBoxed();
     deferBasic();
+    funcReceivers();
 }
 
 internal static void deferPromoted() {
