@@ -19,7 +19,7 @@ import (
 // TestApproxStringMethodConstraintEmissionPinned pins what the converter writes for a constraint with a method and
 // a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. The
 // constraint lifts to a generic interface over its implementer, so the record names it with the type argument
-// (`GoImplement<Mode, Stringer<Mode>>`), and a string-only term keeps IByteSeq beside it for len, indexing and
+// (`GoImplement(typeof(Mode), typeof(Stringer<Mode>))`, the typeof form because the interface inherits static operators), and a string-only term keeps IByteSeq beside it for len, indexing and
 // the string and byte conversions. Before the cure the record was written bare and the emission did not compile;
 // the behavioral guard is ApproxStringMethodConstraint.
 func TestApproxStringMethodConstraintEmissionPinned(t *testing.T) {
@@ -82,7 +82,7 @@ func main() {
 	}{
 		{"the constraint lifts to a generic interface", info, "partial interface Stringer<ΔT>"},
 		{"the type parameter is constrained by it and by the byte sequence", main, "where T : Stringer<T>, IByteSeq<T, byte>, new()"},
-		{"the record names it with its type argument", info, "[assembly: GoImplement<Mode, Stringer<Mode>>]"},
+		{"the record names it with its type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

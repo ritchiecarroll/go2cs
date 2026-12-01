@@ -36,8 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Level, Leveler<Level>>]
-[assembly: GoImplement<Mode, Stringer<Mode>>]
+[assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
+[assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

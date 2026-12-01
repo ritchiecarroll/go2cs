@@ -208,6 +208,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// it named an interface of the wrong arity (CS0305) and go2cs-gen implemented it with ΔT unbound.
 	if constraintInterfaceTakesImplementer(interfaceType) {
 		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+
+		packageLock.Lock()
+		implementerConstraintRecords.Add(interfaceTypeName)
+		packageLock.Unlock()
 	}
 
 	// Register the interface's DECLARED embeds so the inheritance PRUNE sees CROSS-ASSEMBLY
