@@ -268,6 +268,35 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **An EXPLICITLY-instantiated generic function through a package selector renders its type arguments once.** Go's `pkg.Func[T](…)` is an `IndexExpr` (or `IndexListExpr` for `pkg.Func[K, V]`) whose base `X` is the selector `pkg.Func`. `convIndexExpr`/`convIndexListExpr` renders the `[T]` as `<T>` itself. But the base is *also* a generic-function value, and `convSelectorExpr` spells a generic function's inferred type arguments when it appears as a method-group **value** (the `slices.SortFunc(all, slices.Compare)` path, needed because C# can't infer a method group's type parameters), so appending there too would produce `pkg.Func<T><T>()` — CS1525 (`reflect.TypeFor[X]()` → invalid expression term), CS0119 (a plain-return generic like `saferio.SliceCap[T]`), or CS8124 (`<T>()` parsed as a one-element tuple), across encoding/gob, xml, asn1, json, text/template, database/sql/driver, debug/macho·pe·elf, and unique. The index expression therefore converts its base with a `suppressGenericTypeArgs` context flag, so `convSelectorExpr` skips the value-path append when it is the base of an explicit instantiation (the standalone method-group-value case carries no flag and appends). A *local* generic function (`Func[T]()`, base is an `Ident` not a selector) never hit this, since only `convSelectorExpr` appends. (Guarded by the `CrossPkgUser` extension — `CrossPkgLib.Wrap[int](5)` (IndexExpr) and `CrossPkgLib.Pair[string, int](…)` (IndexListExpr), both rendering single type-argument lists, output vs Go.) <!-- at the fix: ~67 errors. -->
 
+## A type set is read through its named terms
+Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
+```go
+type Number interface{ Integer | Float }
+func isZero[T Number](v T) bool { return v == 0 }
+
+type Ints2 interface{ Ints }
+func head[S Ints2](s S) int { return s[0] }
+```
+<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:42-44, 118-120 -->
+```csharp
+internal static bool isZero<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(v, builtin.ConvertToType<T>(0)); }
+…
+internal static nint head<S>(S s)
+    where S : /* Ints2 */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{ return s[0]; }
+```
+Without it the comparison bound `AreEqual(object, object)`, whose dynamic-type check answered false where Go answers true, and the set's literals, conversions, slices and maps did not compile.
+
+A conversion out of a set that admits a float, `int(v)` or `U(v)` between two numeric type parameters, depends on the source's kind, which only the instantiation knows: a float truncates toward zero, while an integer must keep every bit a route through `float64` would lose. Both, and a conversion to a NAMED numeric type such as `time.Duration(v)`, go through golib's `builtin.ConvertNumeric<TTo, TFrom>(v)`, which reads the source by its kind once per type: the built-in kinds by type, and a defined numeric type by what its go2cs-gen wrapper's own conversions do. A variable converted into such a set, `T(n)`, takes `ConvertToType<T>` with the operand widened to `long`, `ulong` or `double`; a `uintptr` operand widens to `ulong` through its implicit `nuint` operator, as a narrow unsigned one does, since a plain cast of it to the type parameter does not compile (CS0030).
+
+Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; `int(v)`, `int8(v)` and `U(v)` across the instantiations, including an int64 beyond 2^53; `time.Duration(v)`, `Count(v)` and `Celsius(v)`; output-compared against `go run`) and by `TypeParamNumericConversion` (an `int`, a named float, a named integer, a `uintptr`, a `float32` and a `uint64` converted into a float-admitting set; `U(x)` between two such parameters at every pairing of sign, width and kind; conversions out to `int`, `uint8`, `float32` and `float64`; output-compared against `go run`).
+<!-- 2026-11-30 (C1, COORD ruling 23:03:04Z, from P3 224559Z item A and 224713Z). One walk, constraintTermTypes
+     (convSliceExpr.go), asked by every type-set predicate, and type-set slice/map arms in getGenericDefinition for a set
+     with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
+     GenericTypeInference, GenericFuncCall and PointerCoreConstraints reach a nested set and transpile byte-identical. -->
+
 ## Integer type-parameter conversions route through golib (the `E(100)` family)
 
 C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation goes through the `IGoNumericWrapper<T>` members go2cs-gen gives it, below); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)
@@ -529,6 +558,44 @@ One shape remains. A constraint with type TERMS beside its methods
 closed form `Str_T<myint>`: an interface with static abstract members cannot be a type argument, not
 even an attribute's (CS8920), so `myint` never implements it (CS0535, named or inline). (Guarded by
 `InlineConstraintLift`, output-compared vs Go.)
+
+## A method expression on a type parameter is a lambda over its receiver `p0`
+<!-- 2026-12-01, P6 type-param idioms seat (fdd9de1ac2, and P3's SF1 on it). -->
+
+Go's `T.String`, with T a type parameter constrained by a method-set interface, is a function value taking the
+receiver as its first argument. C# has no method group for a type parameter's interface method, so the expression
+emits a typed delegate over a lambda whose first parameter `p0` is the receiver and whose remaining parameters are
+the method's own; a direct call `T.String(x)` invokes that delegate:
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.go:41 -->
+```go
+func Apply[T fmt.Stringer](x T) string { return T.String(x) }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:49-51 -->
+```csharp
+public static @string Apply<T>(T x)
+    where T : fmt.Stringer
+{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
+```
+
+The call through `p0` binds against the constraint `where T : fmt.Stringer`, so it reaches the same method a call
+through a T value reaches. Inside a declaration that carries a SHAPE WITNESS for the parameter, T has no such
+constraint: a generic type instantiated at a pointer argument (`Bag[*Ref]`, where only `*Ref` has `String`) takes an
+extra witness parameter, `Bag<T, TΔStringer> where TΔStringer : struct, StringerΔshape<T>`, and its methods call
+through the witness. The method expression does the same:
+
+<!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:81-83 -->
+```csharp
+internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+    where TΔStringer : struct, StringerΔshape<T>
+{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+```
+
+Guarded by the `TypeParamMethodExpression` behavioral test (a method value and a direct call on a type parameter,
+a method with its own argument, value, named and pointer type arguments with an explicit interface argument, and a
+generic type's methods at a pointer argument with a witness and at a value argument without one, output-compared
+vs Go).
 
 ## A SELF-REFERENTIAL generic method-set constraint uses a box-wrapping proxy as the type argument
 
@@ -1142,6 +1209,50 @@ on slice<byte> and 776 B/parse on @string; the range-indexer box was 48 B (slice
 - **`[]byte(s)` / `string(s)`** become the `ToSlice`/`ToGoString` **extension methods** rather than constructors. C# has no generic constructor, so a constructor can only accept the interface; and a static factory cannot even be *named* here, because converted code carries `using static go.builtin`, which shadows the `slice` and `@string` type names with the builtin conversion methods (`slice<byte>.From(s)` is CS0119 — "is a method, which is not valid in the given context"). An extension call is member access on the receiver, so it sidesteps both problems. Each folds `typeof(TSeq) == typeof(…)` to a per-instantiation constant, so the sharing case reduces to a field copy.
 
 Measured: **0 B/parse** on `slice<byte>`; on `@string` what remains is exactly the six `byte[]` copies the six `[]byte(string)` conversions must materialize (Go copies too), since an `@string` sub-slice is a window over its backing and allocates nothing. Guarded by GolibTests `ByteSeqAllocationTests`, which asserts the zero, the six-object count on `@string`, and a deliberately-boxed control that must still report at least 700 B/parse. <!-- @string history from the guard's comments: 776 B/parse originally, 416 B after the boxing went, 192 B once sub-slicing stopped copying. --> That control pins its box behind a `[MethodImpl(NoInlining)]` boundary on purpose: the JIT elides a box/unbox pair written adjacently in one method, so an inline control would understate the box's cost. An interface indexer boxes inside a callee and returns, which is why the cost is really paid.<!-- an inline control measured 384 B/parse (platform not recorded). -->
+
+## A `~string` type parameter takes `IByteSeq`, and a string meets it through `StringToType`
+A type parameter whose every term is a string (`~string`, `string`, a named constraint such as `type Str interface{ ~string }`, one that reaches it through another (`interface{ Str }`), or one beside `comparable`) gets the same self-referential `IByteSeq<T, byte>` as the `string | []byte` union, and keeps the lifted operators, since a string set is comparable, ordered and additive. Indexing, `len`, sub-slicing and `string(t)` (as `t.ToGoString()`) then work as they do for the union. `range t` reads `t.ToGoString()`, because Go ranges a string by rune and `IByteSeq` enumerates nothing.
+
+A string VALUE meeting `T` cannot be a C# cast: `T` is a type parameter, and `@string` is not `T` even when `T` is instantiated at a defined type such as `type Mode string`. Each such site goes through golib's `builtin.StringToType<T>(@string)`, which returns the string itself when `T` is `@string` and otherwise calls the `IGoStringWrapper<T>` member that go2cs-gen gives every defined string type:
+```go
+const c = "on"
+func eqConst[T ~string](t T) bool  { return t == c }
+func konst[T ~string]() T           { return "k" }
+func before[T ~string](t T) bool    { return t < "m" }
+func toStr[T ~string](t T) string   { return string(t) }
+```
+<!-- source: src/tests/Behavioral/ApproxStringDefinedType/main.cs:14-16, 61-71 -->
+```csharp
+internal static bool eqConst<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(t, builtin.StringToType<T>(c)); }
+…
+internal static T konst<T>()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.StringToType<T>((@string)"k"u8); }
+
+internal static bool before<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t < builtin.StringToType<T>("m"); }
+
+internal static @string toStr<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t.ToGoString(); }
+```
+The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
+
+`StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:339 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:642 `.FromString(@string value) => new`.
+     Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
+
+The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
+
+A constraint with METHODS beside its `~string` term (`interface{ ~string; String() string }`) is not covered: it lifts to a generic constraint interface whose generated implementation does not compile ([Known issues](../KnownIssues.md#a-constraint-with-a-method-and-a-type-term-does-not-compile)).
+<!-- history: before 2026-11-30 a lone ~string constraint emitted ISlice<byte>, which @string does not implement, so any
+     instantiation failed CS0315, the built-in string included (BOARD 2026-11-28 P2 row, COORD ruling 2026-11-30 20:32Z). -->
+
+Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, tagged and tagless switches over a string and a numeric type parameter, `T` as a map key, a typed constant, the conversions out of `T`, three-argument `min` and `max`, and the two indirect constraints, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
 
 ## Explicit type arguments come from the callee's instantiation
 A generic function's explicit type arguments are read from the CALLEE's resolved instantiation (`info.Instances`), not from the RESULT type's arguments -- the two lists differ whenever the callee has more type parameters than the result names. reflect's `rangeNum[T, N](num N, t Type) iter.Seq[Value]` called `rangeNum[int8](v.Int(), v.Type())`: the result `Seq[Value]` carries ONE argument where the method needs TWO (CS0305). The result's own arguments still gate *whether* to emit, so a generic callee returning a plain named type keeps C# inference:

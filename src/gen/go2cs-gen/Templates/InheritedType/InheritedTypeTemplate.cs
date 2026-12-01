@@ -154,6 +154,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // StringSurfaceMembers. Without these, every Ordered consumer instantiated with a named string was CS0315 (TS
     // readiness C6: tspath's `slices.Sort(orderedGroups)`).
     //
+    // A `~string` type parameter converts a string INTO the wrapper (`T(s)`, an untyped string constant used as T) through
+    // golib's StringToType<T>(@string), which reaches this constructor through IGoStringWrapper<TSelf> with no reflection,
+    // as the numeric wrappers' IGoNumericWrapper does for `~int`.
+    //
     // It is also a member of Go's `~[]byte | ~string` union, which the converter emits as IByteSeq<TSelf, byte>:
     // jsontext passes its named strings and named []byte to the same `~[]byte | ~string` functions (TS readiness
     // C16). The surface below implements it, @string's own way: the sub-slices return the wrapper.
@@ -161,7 +165,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // A Go method named GetEnumerator takes the public rune enumerator, so `foreach` (Go's range over the string) reads
     // IEnumerable<(nint, int)>, which C# binds before an extension GetEnumerator (R7; StringSurfaceMembers).
     private string StringInterfaces =>
-        $" : global::System.IComparable<{ObjectName}>, global::System.Numerics.IComparisonOperators<{ObjectName}, {ObjectName}, bool>, global::System.Numerics.IAdditionOperators<{ObjectName}, {ObjectName}, {ObjectName}>, IByteSeq<{ObjectName}, byte>" +
+        $" : global::System.IComparable<{ObjectName}>, global::System.Numerics.IComparisonOperators<{ObjectName}, {ObjectName}, bool>, global::System.Numerics.IAdditionOperators<{ObjectName}, {ObjectName}, {ObjectName}>, IByteSeq<{ObjectName}, byte>, global::go.golib.IGoStringWrapper<{ObjectName}>" +
         (GoMethodNames.Contains("GetEnumerator") ? ", global::System.Collections.Generic.IEnumerable<(nint, int)>" : "");
 
     // A numeric wrapper over an INTEGER underlying (not float/complex) — the modulus, bitwise and
@@ -633,6 +637,9 @@ internal class InheritedTypeTemplate : TemplateBase
                     value = {{Value}};
                     return true;
                 }
+
+                // Go's `T(s)` into a `~string` type parameter instantiated with this type (golib StringToType<T>(@string)).
+                {{ObjectName}} global::go.golib.IGoStringWrapper<{{ObjectName}}>.FromString(@string value) => new {{ObjectName}}(value);
 
                 public static implicit operator {{ObjectName}}(global::System.ReadOnlySpan<byte> value) => new {{ObjectName}}(new @string(value));
 

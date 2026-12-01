@@ -49,6 +49,26 @@ func Has[K Keyed](m map[K]int, k K) (string, bool) {
 	return k.Key(), ok
 }
 
+// comparable reached through an embedded constraint.
+type Keyed2 interface {
+	Keyed
+	Extra() int
+}
+
+func (i ID) Extra() int { return int(i) * 2 }
+
+func Sum2[K Keyed2](ks ...K) int {
+	seen := map[K]bool{}
+	sum := 0
+	for _, k := range ks {
+		if !seen[k] {
+			seen[k] = true
+			sum += k.Extra()
+		}
+	}
+	return sum
+}
+
 func main() {
 	c := Count([]ID{1, 2, 1})
 	fmt.Println(c[1], c[2], Keys(c))
@@ -59,4 +79,5 @@ func main() {
 	ix.Add(Pt{1, 2})
 	ix.Add(Pt{0, 0})
 	fmt.Println(ix.m[Pt{1, 2}], ix.Labels())
+	fmt.Println(Sum2(ID(2), ID(3), ID(2)), Sum2[ID](ID(3)))
 }

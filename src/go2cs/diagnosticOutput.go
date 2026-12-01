@@ -204,10 +204,14 @@ const (
 	// (cgo Phase 4b, P3's MUST 2; cgoSideBuild.go, cgoSideUnlinkedWarning).
 	diagnosticCgoOwnFileUnlinked = "GO2CS2017"
 
+	// diagnosticComplexConstantComparisonRefused: an untyped constant compared (== or !=, or a tagged switch label) with
+	// a type parameter whose set admits a complex type. go2cs has no conversion of a constant to such a parameter, so
+	// the comparison would answer false where Go answers true (complexConstantComparisonRefusal.go).
+	diagnosticComplexConstantComparisonRefused = "GO2CS2018"
+
 	// diagnosticArrayTypeArgStructZero: a WARNING. An instantiation of a generic struct that holds a type parameter by
 	// value, with an unnamed array type argument there: its zero value holds a length-0 array, since C# keeps an array's
-	// length in the value and not in its type (arrayTypeArgZero.go). The number before it is held for C1's
-	// complex-constant refusal.
+	// length in the value and not in its type (arrayTypeArgZero.go).
 	diagnosticArrayTypeArgStructZero = "GO2CS2019"
 )
 

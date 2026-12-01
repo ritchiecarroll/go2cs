@@ -61,10 +61,34 @@ public static nint Total<T>(slice<T> xs, nint scale)
     return sum;
 }
 
+partial struct Bag<T, TΔStringer>
+    where TΔStringer : struct, StringerΔshape<T>
+{
+    internal slice<T> xs;
+}
+
+internal static slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+    where TΔStringer : struct, StringerΔshape<T>
+{
+    var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));
+    var @out = new slice<@string>(0, len(b.xs));
+    foreach (var (_, x) in range(b.xs)) {
+        @out = append(@out, f(x));
+    }
+    return @out;
+}
+
+internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+    where TΔStringer : struct, StringerΔshape<T>
+{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+
 internal static void main() {
     fmt.Println(Names(slice<ID>([1, 2])), Names(slice<Name>([new("a")])), Names(builtin.widen<ж<Ref>, Stringer>(slice<ж<Ref>>([Ꮡ(new Ref(3))]), elemᴛ0 => new RefжStringer(elemᴛ0))));
     fmt.Println(Apply((ID)7), Apply(new Name("b")), Apply<fmt.Stringer>((ID)8));
     fmt.Println(Total(slice<Box>([new(2), new(3)]), 10));
+    var refs = new Bag<ж<Ref>, RefжStringerΔshape>([Ꮡ(new Ref(4)), Ꮡ(new Ref(5))]);
+    var ids = new Bag<ID, StringerΔshapeOf<ID>>([6]);
+    fmt.Println(refs.Names(), refs.First(), ids.Names(), ids.First());
 }
 
 } // end main_package

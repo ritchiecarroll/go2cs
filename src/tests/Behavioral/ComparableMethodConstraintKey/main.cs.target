@@ -63,6 +63,30 @@ public static (@string, bool) Has<K>(map<K, nint> m, K k)
     return (k.Key(), ok);
 }
 
+partial interface Keyed2 :
+    Keyed
+{
+    nint Extra();
+}
+
+public static nint Extra(this ID i) { return (nint)i * 2; }
+
+public static nint Sum2<K>(params variadic<K> ksʗp)
+    where K : Keyed2
+{
+    var ks = ksʗp.sslice();
+
+    var seen = new map<K, bool>{};
+    nint sum = 0;
+    foreach (var (_, k) in range(ks)) {
+        if (!seen[k]) {
+            seen[k] = true;
+            sum += k.Extra();
+        }
+    }
+    return sum;
+}
+
 internal static void main() {
     var c = Count(slice<ID>([1, 2, 1]));
     var evalᴛ1 = Keys(c);
@@ -77,6 +101,7 @@ internal static void main() {
     ix.Add(new Pt(0, 0));
     var evalᴛ2 = ix.Labels();
     fmt.Println(ix.m[new Pt(1, 2)], evalᴛ2);
+    fmt.Println(Sum2((ID)2, (ID)3, (ID)2), Sum2<ID>((ID)3));
 }
 
 } // end main_package

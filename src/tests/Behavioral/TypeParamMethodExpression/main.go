@@ -50,8 +50,25 @@ func Total[T Sizer](xs []T, scale int) int {
 	return sum
 }
 
+// Inside a generic type's method, where a pointer type argument (Bag[*Ref]) carries a shape witness.
+type Bag[T Stringer] struct{ xs []T }
+
+func (b Bag[T]) Names() []string {
+	f := T.String
+	out := make([]string, 0, len(b.xs))
+	for _, x := range b.xs {
+		out = append(out, f(x))
+	}
+	return out
+}
+
+func (b Bag[T]) First() string { return T.String(b.xs[0]) }
+
 func main() {
 	fmt.Println(Names([]ID{1, 2}), Names([]Name{{"a"}}), Names([]*Ref{{3}}))
 	fmt.Println(Apply(ID(7)), Apply(Name{"b"}), Apply[fmt.Stringer](ID(8)))
 	fmt.Println(Total([]Box{{2}, {3}}, 10))
+	refs := Bag[*Ref]{[]*Ref{{4}, {5}}}
+	ids := Bag[ID]{[]ID{6}}
+	fmt.Println(refs.Names(), refs.First(), ids.Names(), ids.First())
 }
