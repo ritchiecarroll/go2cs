@@ -67,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKipIKCgoKygpSCggAHEKKCyoKC7oKC/oKCpoSCgoKWgpaCgoKWtoKCgoKCgoI=", "241-244:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:21,273:21,275:27")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKipIKCgoKygpSCggAHEKKCyoKC7oKC/oKCpoSCgoKWgpaCgoKWAA4cgoKCgoKClIKCgoKClIKCgqaCgoKCgoKCgg==", "241-244:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:21,273:21,275:27")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -86,7 +86,10 @@ public static partial class main_package
     internal partial struct bumpErr {}
     public partial interface F {}
     [GoValueClone("Arr")] public partial struct A {}
+    public partial struct A2 {}
     [GoValueClone("A")] public partial struct B {}
+    [GoValueClone("V")] public partial struct Cell<T> {}
+    [GoValueClone("C", "D")] public partial struct CellPair {}
     [GoValueClone("hits")] public partial struct Counter {}
     [GoValueClone("a")] public partial struct H {}
     public partial struct Holder {}
