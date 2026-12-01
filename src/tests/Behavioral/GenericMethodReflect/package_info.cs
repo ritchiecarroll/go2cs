@@ -72,10 +72,10 @@ public static partial class main_package
     internal partial interface swapper {}
     internal partial interface valuer {}
     internal partial struct age {}
-    public partial struct Box<T> {}
-    public partial struct Cell<T> {}
+    [GoValueClone("v")] public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Cell<T> {}
     public partial struct Ord2<T> {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("k", "v")] public partial struct Pair<K, V> {}
     public partial struct Plain {}
     // </TypeAccessibility>
 

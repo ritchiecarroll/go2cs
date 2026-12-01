@@ -82,7 +82,7 @@ public static partial class main_package
     internal partial interface holder<T> {}
     internal partial interface number<ΔT> {}
     [GoValueClone("arr")] internal partial struct big {}
-    internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct point {}
     internal partial struct req {}
     // </TypeAccessibility>

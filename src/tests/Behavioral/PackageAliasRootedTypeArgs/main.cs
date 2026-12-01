@@ -99,7 +99,7 @@ internal static void main() {
     var (name, err) = k2(new Header(Name: "k2", Size: 14));
 
     fmt.Println("names:", a, "sizes:", b, "grid:", c, "errs:", d);
-    fmt.Println("cplx:", e, "cplx2:", e2, "chans:", ᐸꟷ(f), "arr:", g);
+    fmt.Println("cplx:", e, "cplx2:", e2, "chans:", ᐸꟷ(f), "arr:", g.Clone());
     fmt.Println("hdrs:", h, "rdrs:", i, "ptrs:", j, "fn:", k("abcd"));
     fmt.Println("fn2:", name, err, "nested:", l, "hmap:", m);
     fmt.Println("u8s:", n, "ifs:", o, "direct:", p, "aliasOfAlias:", q);

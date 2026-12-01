@@ -27,7 +27,7 @@ internal static void main() {
     fmt.Println();
 
     var primes = array<nint>([2, 3, 5, 7, 11, 13]);
-    fmt.Println(primes);
+    fmt.Println(primes.Clone());
 
     fmt.Println(a[0]);
     stest(ref (p).DerefOrNull());

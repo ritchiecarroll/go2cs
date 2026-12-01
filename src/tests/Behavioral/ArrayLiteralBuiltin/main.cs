@@ -31,35 +31,35 @@ internal static array<nint> fresh() {
 private static readonly object oneˢ = (@string)"one"u8;
 
 internal static void main() {
-    fmt.Println(primes, len(primes));
+    fmt.Println(primes.Clone(), len(primes));
     var @short = array<byte>(8, [1, 2]);
-    fmt.Println(@short, len(@short));
+    fmt.Println(@short.Clone(), len(@short));
     var dots = array<@string>(["a", "b", "c"]);
-    fmt.Println(dots, len(dots));
+    fmt.Println(dots.Clone(), len(dots));
     fmt.Println(table[3]);
 
     var (a, b) = (fresh(), fresh());
     a[0] = 9;
-    fmt.Println(a, b);
+    fmt.Println(a.Clone(), b.Clone());
 
     triple t = array<nint>([4, 5, 6]);
     var d = new digits(new nint[]{7, 8, 9}.array());
-    fmt.Println(t, d);
+    fmt.Println(t.Clone(), d.Clone());
 
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
     var mixed = array<any>([(nint)1, oneˢ]);
-    fmt.Println(keyed, empty, mixed);
+    fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
-    fmt.Println(grid, len(grid[1]));
+    fmt.Println(grid.Clone(), len(grid[1]));
 
     var rows = GoReflect.WithElemDims(new array<@string>[]{array<@string>(["x", "y"]), array<@string>(2, ["z"])}.slice(), 2);
     var ptrs = slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1])), Ꮡ(array<byte>(4, [2, 3]))]);
-    fmt.Println(rows, len(rows[1]), ptrs[0].Value, ptrs[1].Value);
+    fmt.Println(rows, len(rows[1]), ptrs[0].Value.Clone(), ptrs[1].Value.Clone());
 
     var cells = new cell[]{new(marks: array<bool>([true, false]))}.array(3, () => new());
-    fmt.Println(cells[0].marks, cells[2].marks, len(cells[2].marks));
+    fmt.Println(cells[0].marks.Clone(), cells[2].marks.Clone(), len(cells[2].marks));
 
     var lines = array<nint>([
         next(),

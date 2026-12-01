@@ -18,7 +18,7 @@ public static nint First(this A a) {
 public static void Show(this A a, @string label) {
     a = a.ΔClone();
 
-    fmt.Println(label, a.Arr);
+    fmt.Println(label, a.Arr.Clone());
 }
 
 public static nint PtrFirst(this ref A a) { return a.Arr[0]; }
@@ -81,32 +81,35 @@ internal static void assertions() {
     any j = array<nint>([1, 2]);
     var k = j._<array<nint>>();
     k[1] = 7;
-    fmt.Println("assert:", j, k);
+    fmt.Println("assert:", j, k.Clone());
 
     var (k2, ok) = j._<array<nint>>(ᐧ);
     k2[0] = 8;
-    fmt.Println("comma-ok:", j, k2, ok);
+    fmt.Println("comma-ok:", j, k2.Clone(), ok);
 
     switch (j.type()) {
     case array<nint> v: {
+        v = v.Clone();
         v[0] = 9;
-        fmt.Println("type-switch:", j, v);
+        fmt.Println("type-switch:", j, v.Clone());
         break;
     }}
 
     any s = new A(array<nint>([1, 2]));
     var sa = s._<A>();
     sa.Arr[0] = 5;
-    fmt.Println("assert struct:", s, sa);
+    fmt.Println("assert struct:", s, sa.ΔClone());
 
     var xs = slice<any>([array<nint>([1, 2]), new A(array<nint>([3, 4]))]);
     foreach (var (_, x) in range(xs)) {
         switch (x.type()) {
         case array<nint> v: {
+            v = v.Clone();
             v[0] = 6;
             break;
         }
         case A v: {
+            v = v.ΔClone();
             v.Arr[0] = 6;
             break;
         }}
@@ -121,40 +124,43 @@ internal static void assertions() {
     var m = new map<@string, any>{["a"] = array<nint>([1, 2])};
     var ma = m["a"]._<array<nint>>();
     ma[0] = 4;
-    fmt.Println("map value:", m, ma);
+    fmt.Println("map value:", m, ma.Clone());
 
     var fresh = ((any)array<nint>([1, 2]))._<array<nint>>();
     fresh[0] = 3;
-    fmt.Println("assert fresh:", fresh);
+    fmt.Println("assert fresh:", fresh.Clone());
 }
 
 internal static void methodValues() {
     var a = new A(array<nint>([1, 2]));
+    var recvʗ1 = a.ΔClone();
     
     var aʗ1 = a;
-    var f = () => aʗ1.First();
+    var f = () => recvʗ1.First();
     a.Arr[0] = 10;
     fmt.Println("method value:", f(), a.First());
 
     var b = new B(new A(array<nint>([1, 2])), 0);
+    var recvʗ2 = b.ΔClone();
     
     var bʗ1 = b;
-    var g = () => bʗ1.First();
+    var g = () => recvʗ2.First();
     b.Arr[0] = 10;
     fmt.Println("promoted method value:", g(), b.First());
 
     var pa = Ꮡ(new A(array<nint>([1, 2])));
-    var recvʗ1 = ~pa;
+    var recvʗ3 = (~pa).ΔClone();
     
     var paʗ1 = pa;
-    var h = () => recvʗ1.First();
+    var h = () => recvʗ3.First();
     pa.Arr[0] = 10;
     fmt.Println("method value through pointer:", h(), pa.First());
 
     var na = new NA(new nint[]{1, 2}.array());
+    var recvʗ4 = na.Clone();
     
     var naʗ1 = na;
-    var fa = () => naʗ1.First();
+    var fa = () => recvʗ4.First();
     na[0] = 9;
     fmt.Println("named-array method value:", fa(), na.First());
 
@@ -168,7 +174,7 @@ internal static void methodValues() {
 
 internal static void interfaceConversions() {
     var a = new A(array<nint>([1, 2]));
-    F f = a;
+    F f = a.ΔClone();
     a.Arr[0] = 10;
     fmt.Println("iface assign:", f.First(), a.First());
 
@@ -177,11 +183,11 @@ internal static void interfaceConversions() {
     a.Arr[0] = 11;
     fmt.Println("iface reassign:", f2.First());
 
-    take(a);
+    take(a.ΔClone());
     a.Arr[0] = 12;
     fmt.Println("iface argument:", kept.First());
 
-    var fs = slice<F>([a]);
+    var fs = slice<F>([a.ΔClone()]);
     a.Arr[0] = 13;
     fmt.Println("iface element:", fs[0].First());
 
@@ -199,7 +205,7 @@ internal static void interfaceConversions() {
     a.Arr[0] = 17;
     fmt.Println("iface package var:", kept.First());
 
-    var mf = new map<@string, F>{["k"] = a};
+    var mf = new map<@string, F>{["k"] = a.ΔClone()};
     a.Arr[0] = 18;
     fmt.Println("iface map element:", mf["k"].First());
 
@@ -207,7 +213,7 @@ internal static void interfaceConversions() {
     a.Arr[0] = 19;
     fmt.Println("iface field:", hf.f.First());
 
-    var af = array<F>([a]);
+    var af = array<F>([a.ΔClone()]);
     a.Arr[0] = 20;
     fmt.Println("iface array element:", af[0].First());
 
@@ -215,7 +221,7 @@ internal static void interfaceConversions() {
     a.Arr[0] = 16;
     fmt.Println("any assign:", x);
 
-    takeAny(a);
+    takeAny(a.ΔClone());
     a.Arr[0] = 21;
     fmt.Println("any argument:", keptAny);
 
@@ -231,12 +237,12 @@ internal static void interfaceConversions() {
 
 internal static void variadicArgs() {
     var a = array<nint>([1, 2]);
-    vm(a);
-    fmt.Println("variadic element:", a);
+    vm(a.Clone());
+    fmt.Println("variadic element:", a.Clone());
 
     var s = new A(array<nint>([1, 2]));
-    vs(s, s);
-    fmt.Println("variadic struct elements:", s);
+    vs(s.ΔClone(), s.ΔClone());
+    fmt.Println("variadic struct elements:", s.ΔClone());
 
     var xs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     vm(xs.ꓸꓸꓸ);
@@ -247,11 +253,11 @@ internal static void deferArgs() {
     GoFrame ᒐ = default;
     try {
         ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
-        defer(ᴛ1 => fmt.Println("defer array arg:", ᴛ1), a, ref ᒐ);
+        defer(ᴛ1 => fmt.Println("defer array arg:", ᴛ1), a.Clone(), ref ᒐ);
         ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
-        defer(ᴛ1 => fmt.Println("defer struct arg:", ᴛ1), s, ref ᒐ);
+        defer(ᴛ1 => fmt.Println("defer struct arg:", ᴛ1), s.ΔClone(), ref ᒐ);
         var sʗ1 = s;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), sʗ1, (@string)"defer value receiver:", ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), sʗ1.ΔClone(), (@string)"defer value receiver:", ref ᒐ);
         a[0] = 9;
         s.Arr[0] = 9;
     }
@@ -269,7 +275,7 @@ internal static partial void goArgs() {
         v = v.Clone();
         ᐸꟷ(startʗ1);
         doneʗ1.ᐸꟷ(v.Clone());
-    }, a);
+    }, a.Clone());
     a[0] = 9;
     close(start);
     var evalᴛ1 = ᐸꟷ(done);

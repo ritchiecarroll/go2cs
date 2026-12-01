@@ -85,6 +85,7 @@ internal static void main() {
     var switchᴛ1 = box(g.Cells[1].ΔCopy());
     switch (switchᴛ1.type()) {
     case array<int16> v: {
+        v = v.Clone();
         fmt.Println("[3]int16", v[0], v[2]);
         break;
     }

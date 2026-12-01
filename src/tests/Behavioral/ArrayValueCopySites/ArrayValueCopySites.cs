@@ -64,7 +64,7 @@ internal static void rangeValues() {
         row[0] = 99;
     }
 
-    fmt.Println("rangeValues:", m);
+    fmt.Println("rangeValues:", m.Clone());
 
     var s = GoReflect.WithElemDims(new array<nint>[]{array<nint>([7, 8, 9])}.slice(), 3);
 
@@ -84,7 +84,7 @@ internal static void rangeValues() {
         plane[0][0] = 99;
     }
 
-    fmt.Println("rangeDeep:", deep);
+    fmt.Println("rangeDeep:", deep.Clone());
 }
 
 internal static void rangeNamed() {
@@ -110,7 +110,7 @@ internal static void rangeHeapBoxed() {
         p.Value[0] = 88;
     }
 
-    fmt.Println("rangeHeapBoxed:", m);
+    fmt.Println("rangeHeapBoxed:", m.Clone());
 }
 
 internal static void rangeAssignExisting() {
@@ -125,7 +125,7 @@ internal static void rangeAssignExisting() {
         row[2] = 99;
     }
 
-    fmt.Println("rangeAssignExisting:", m, row, i);
+    fmt.Println("rangeAssignExisting:", m.Clone(), row.Clone(), i);
 }
 
 internal static void mapKeyRange() {
@@ -146,11 +146,11 @@ internal static void compositeElements() {
 
     var m = new array<nint>[]{a.Clone(), b.Clone()}.array();
     m[0][0] = 99;
-    fmt.Println("compositeArray:", a, m[0]);
+    fmt.Println("compositeArray:", a.Clone(), m[0].Clone());
 
     var s = GoReflect.WithElemDims(new array<nint>[]{a.Clone(), b.Clone()}.slice(), 3);
     s[1][0] = 99;
-    fmt.Println("compositeSlice:", b, s[1]);
+    fmt.Println("compositeSlice:", b.Clone(), s[1].Clone());
 }
 
 internal static void compositeStructFields() {
@@ -158,18 +158,18 @@ internal static void compositeStructFields() {
 
     var s1 = new holder(arr: a.Clone());
     s1.arr[0] = 99;
-    fmt.Println("structKeyed:", a, s1.arr);
+    fmt.Println("structKeyed:", a.Clone(), s1.arr.Clone());
 
     var s2 = new holder(a.Clone());
     a[1] = 88;
-    fmt.Println("structPositional:", a, s2.arr);
+    fmt.Println("structPositional:", a.Clone(), s2.arr.Clone());
 }
 
 internal static void compositeMapValueAndKey() {
     var a = array<nint>([1, 2, 3]);
     var mv = new map<@string, array<nint>>{["x"] = a.Clone()};
     a[0] = 99;
-    fmt.Println("mapValue:", mv["x", () => new array<nint>(3)]);
+    fmt.Println("mapValue:", mv["x", () => new array<nint>(3)].Clone());
 
     var k = array<nint>([1, 2]);
     var mk = new map<array<nint>, @string>{[k.Clone()] = "kv"};
@@ -181,24 +181,24 @@ internal static void compositeSparseAndAny() {
     var a = array<nint>([1, 2, 3]);
     var sp = new array<array<nint>>(4, () => new(3)){[2] = a.Clone()};
     a[1] = 88;
-    fmt.Println("sparse:", sp[2]);
+    fmt.Println("sparse:", sp[2].Clone());
 
     var b = array<nint>([7, 8, 9]);
     var lst = slice<any>([b.Clone()]);
     b[0] = 99;
     var got = lst[0]._<array<nint>>();
-    fmt.Println("anyBoxed:", got);
+    fmt.Println("anyBoxed:", got.Clone());
 }
 
 internal static void returnCopies() {
     var r = leakLocal();
     (leaked.Value)[0] = 99;
-    fmt.Println("returnLeak:", r, leaked.Value);
+    fmt.Println("returnLeak:", r.Clone(), leaked.Value.Clone());
 
     var h = new holder(arr: array<nint>([5, 6, 7]));
     var g = h.get();
     g[0] = 99;
-    fmt.Println("returnField:", h.arr, g);
+    fmt.Println("returnField:", h.arr.Clone(), g.Clone());
 
     var nr = leakRow();
     (leakedRow.Value)[1] = 99;
@@ -208,7 +208,7 @@ internal static void returnCopies() {
 internal static void paramCopies() {
     var a = array<nint>([1, 2, 3]);
     modDirect(a);
-    fmt.Println("paramDirect:", a);
+    fmt.Println("paramDirect:", a.Clone());
 
     var nr = new Row(new nint[]{4, 5, 6}.array());
     modNamed(nr);
@@ -216,7 +216,7 @@ internal static void paramCopies() {
 
     var m = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>([4, 5, 6])}.array();
     modDeep(m);
-    fmt.Println("paramDeep:", m);
+    fmt.Println("paramDeep:", m.Clone());
 
     nr.mut();
     fmt.Println("recvValue:", nr[0]);
@@ -229,7 +229,7 @@ internal static void funcLitParam() {
         x[0] = 99;
     }
     fl(a);
-    fmt.Println("funcLitParam:", a);
+    fmt.Println("funcLitParam:", a.Clone());
 }
 
 internal static void namedAssignCopies() {
@@ -260,7 +260,7 @@ internal static void channelSend() {
     ch.ᐸꟷ(a.Clone());
     a[0] = 99;
     var got = ᐸꟷ(ch);
-    fmt.Println("channelSend:", got, a);
+    fmt.Println("channelSend:", got.Clone(), a.Clone());
 }
 
 internal static void appendElement() {
@@ -268,7 +268,7 @@ internal static void appendElement() {
     slice<array<nint>> s = default;
     s = append(s, a.Clone());
     a[0] = 99;
-    fmt.Println("appendElement:", s[0], a);
+    fmt.Println("appendElement:", s[0].Clone(), a.Clone());
 }
 
 internal static void main() {

@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Box<T> {}
+    [GoValueClone("Item")] public partial struct Box<T> {}
     public partial struct V {}
     // </TypeAccessibility>
 

@@ -84,7 +84,7 @@ internal static void main() {
 
     var arr = new Arr(new uint64[]{1, 2}.array());
     var (ac, acErr) = arr.Clone();
-    fmt.Println(ac._<ж<Arr>>().Value, arr, acErr);
+    fmt.Println(ac._<ж<Arr>>().Value.ΔClone(), arr.ΔClone(), acErr);
 }
 
 partial struct Arr /*[2]uint64*/;

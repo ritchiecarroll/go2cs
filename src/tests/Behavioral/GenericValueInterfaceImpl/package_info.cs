@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface I {}
-    public partial struct G<T> {}
+    [GoValueClone("v")] public partial struct G<T> {}
     public partial struct T {}
     // </TypeAccessibility>
 

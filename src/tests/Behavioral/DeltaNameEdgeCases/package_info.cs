@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial interface bareDeltaMethod_type {}
     internal partial struct count {}
     internal partial struct label {}
-    internal partial struct pair<T> {}
+    [GoValueClone("first", "second")] internal partial struct pair<T> {}
     internal partial struct word {}
     public partial interface Texter {}
     public partial struct Q {}

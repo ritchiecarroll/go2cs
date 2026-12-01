@@ -71,7 +71,7 @@ internal static void rangeIndexOnly() {
 
     grid g = default;
     g.fill();
-    fmt.Println("receiver ranges", g);
+    fmt.Println("receiver ranges", g.Clone());
 }
 
 internal static void fill(this ref grid b) {

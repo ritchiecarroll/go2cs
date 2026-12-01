@@ -66,7 +66,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoValueClone("Arr")] public partial struct A {}
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

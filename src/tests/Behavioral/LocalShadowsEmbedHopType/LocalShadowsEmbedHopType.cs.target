@@ -96,7 +96,7 @@ internal static void main() {
     d.Ꮡdeep.of(deep.Ꮡinner).Add(slice<byte>("go2cs"u8));
     ref var @out = ref heap(new array<byte>(4), out var Ꮡout);
     d.Ꮡdeep.of(deep.Ꮡinner).Store(Ꮡout);
-    fmt.Println(@out);
+    fmt.Println(@out.Clone());
     fmt.Println(d.Verify(@out[..]));
     fmt.Println(d.Verify([0, 0]));
     fmt.Println(resetVia(d));

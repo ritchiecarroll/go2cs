@@ -92,10 +92,10 @@ public static partial class main_package
     public partial struct Array<T, TΔValue> {}
     public partial struct Export {}
     public partial struct Index<T, TΔNamed> {}
-    public partial struct MappedSpan<T> {}
+    [GoValueClone("Script")] public partial struct MappedSpan<T> {}
     public partial struct Ptr<T> {}
     public partial struct SourceFile {}
-    public partial struct Span<T> {}
+    [GoValueClone("lo", "hi")] public partial struct Span<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

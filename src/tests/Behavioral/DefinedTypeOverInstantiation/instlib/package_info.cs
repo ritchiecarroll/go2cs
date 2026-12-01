@@ -71,7 +71,7 @@ public static partial class instlib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Pair<T> {}
+    [GoValueClone("A")] public partial struct Pair<T> {}
     public partial struct Q {}
     // </TypeAccessibility>
 

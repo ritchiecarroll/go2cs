@@ -65,7 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct deep {}
     internal partial struct inner {}
     internal partial struct myType {}

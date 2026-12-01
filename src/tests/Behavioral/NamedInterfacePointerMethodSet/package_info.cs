@@ -65,7 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct gbox<T> {}
+    [GoValueClone("v")] internal partial struct gbox<T> {}
     public partial struct Mixed {}
     public partial struct PtrOnly {}
     public partial struct ValOnly {}

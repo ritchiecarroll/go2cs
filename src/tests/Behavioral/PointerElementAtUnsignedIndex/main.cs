@@ -51,7 +51,7 @@ internal static void main() {
     var psʗ3 = ps;
     @try("field array in range", [GoFunc("main.func8")] () => psʗ3.at(S.Ꮡa, (ulong)(ok)));
 
-    fmt.Println(arr, ps.a);
+    fmt.Println(arr.Clone(), ps.a.Clone());
 }
 
 } // end main_package

@@ -24,25 +24,25 @@ internal static Box<T> put<T>(T v) { return new Box<T>(v); }
 
 internal static void main() {
     var s = new A(array<nint>([1, 2]));
-    var t = id(s);
+    var t = id(s.ΔClone());
     t.Arr[0] = 9;
-    fmt.Println("type-parameter argument:", s, t);
+    fmt.Println("type-parameter argument:", s.ΔClone(), t.ΔClone());
 
     var a = array<nint>([1, 2]);
-    mutate(a, [GoFunc("main.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
+    mutate(a.Clone(), [GoFunc("main.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
         p.Value[0] = 7;
     });
-    fmt.Println("type-parameter argument, address taken:", a);
+    fmt.Println("type-parameter argument, address taken:", a.Clone());
 
     var b = put<array<nint>>(array<nint>([1, 2]));
     var c = b.ΔClone();
     c.V[0] = 9;
-    fmt.Println("generic struct copy:", b, c);
+    fmt.Println("generic struct copy:", b.ΔClone(), c.ΔClone());
 
     var bs = put<A>(new A(array<nint>([1, 2])));
     var cs = bs.ΔClone();
     cs.V.Arr[0] = 9;
-    fmt.Println("generic struct copy, struct argument:", bs, cs);
+    fmt.Println("generic struct copy, struct argument:", bs.ΔClone(), cs.ΔClone());
 
     nint n = 5;
     nint m = id(n);

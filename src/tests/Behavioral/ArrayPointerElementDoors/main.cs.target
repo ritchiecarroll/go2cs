@@ -137,7 +137,7 @@ internal static void nativeMemory() {
     p = native("abcdefgh");
     var v = @unsafe.Pointer.LoadArray<byte>(ptr(p), 4);
     poke(p, "WXYZ");
-    fmt.Printf("whole array loaded      : %q %s %q\n"u8, v, peek(p, 4), last(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
+    fmt.Printf("whole array loaded      : %q %s %q\n"u8, v.Clone(), peek(p, 4), last(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 
     var q = native("12345678");
     @unsafe.Pointer.StoreArray<byte>(ptr(q + 4), 4, @unsafe.Pointer.LoadArray<byte>(ptr(p), 4));
@@ -188,12 +188,12 @@ internal static void goMemory() {
     @unsafe.Pointer.ElementRef<int32>(ptr(n), 2, 4) = 5;
     arr[3] = 6;
     var evalᴛ1 = ptr(n);
-    fmt.Println("array by its number     :", arr, @unsafe.Pointer.ElementRef<int32>(evalᴛ1, 3, 4));
+    fmt.Println("array by its number     :", arr.Clone(), @unsafe.Pointer.ElementRef<int32>(evalᴛ1, 3, 4));
 
     ref var buf = ref heap(new array<byte>(8), out var Ꮡbuf);
     var m = (uintptr)Ꮡbuf.at<byte>(4);
     @unsafe.Pointer.ElementRef<byte>(ptr(m), 1, 4) = (byte)'e';
-    fmt.Printf("element by its number   : %q\n"u8, buf);
+    fmt.Printf("element by its number   : %q\n"u8, buf.Clone());
 
     var x = @new<uint64>();
     x.Value = 0x0102030405060708UL;
@@ -219,11 +219,11 @@ internal static void goMemory() {
     var stored = y.Value;
     var loaded = @unsafe.Pointer.LoadArray<byte>(yp, 4);
     y.Value = 0;
-    fmt.Printf("whole array, a uint32   : %#x %v\n"u8, stored, loaded);
+    fmt.Printf("whole array, a uint32   : %#x %v\n"u8, stored, loaded.Clone());
 
     ref var dst = ref heap(new array<int32>(4), out var Ꮡdst);
     @unsafe.Pointer.StoreArray<int32>(ptr((uintptr)Ꮡdst), 4, array<int32>([1, 2, 3, 4]));
-    fmt.Println("whole array, by number  :", dst);
+    fmt.Println("whole array, by number  :", dst.Clone());
 }
 
 internal static void lengths() {

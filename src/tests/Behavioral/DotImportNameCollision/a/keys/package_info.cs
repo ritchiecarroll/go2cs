@@ -69,7 +69,7 @@ public static partial class keys_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Count {}
     public partial struct Key {}
     // </TypeAccessibility>

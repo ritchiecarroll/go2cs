@@ -35,7 +35,7 @@ internal static void main() {
 
     var ap = new arrPtr(Ꮡ(array<nint>([1, 2, 3])));
     reflect.ValueOf((ap ?? (arrPtr)nil)).Elem().Index(1).SetInt(9);
-    fmt.Println("index write through:", (ap.Value)[1], ap.Value);
+    fmt.Println("index write through:", (ap.Value)[1], ap.Value.Clone());
 
     fmt.Println(fmt.Sprintf("%#v"u8, ps.OrTypedNil()), reflect.ValueOf(ps.OrTypedNil()).Elem().Addr().Type());
 }

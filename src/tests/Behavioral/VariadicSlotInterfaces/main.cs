@@ -126,9 +126,9 @@ internal static void main() {
     fmt.Println(nest((nint)1, anys));
 
     var arr = array<any>([(nint)7, (nint)8]);
-    var (ᴛ23, ᴛ24) = countArgs((any)(arr));
+    var (ᴛ23, ᴛ24) = countArgs((any)(arr.Clone()));
     fmt.Println(ᴛ23, ᴛ24);
-    fmt.Println(nest((any)(arr)));
+    fmt.Println(nest((any)(arr.Clone())));
 
     var named = new anyList(new any[]{(nint)1, twoˢ}.slice());
     var (ᴛ25, ᴛ26) = countArgs(named);

@@ -187,7 +187,7 @@ internal static void main() {
     deferFuncLitSpread();
     deferVariadicSpread();
     deferResultReturningSpread();
-    fmt.Println("final counter", counter, "regs", regs);
+    fmt.Println("final counter", counter, "regs", regs.Clone());
 }
 
 internal static void showAll(params ꓸꓸꓸany partsʗp) {
@@ -201,7 +201,7 @@ internal static array<nint> regs = array<nint>([1, 2, 3]);
 internal static (nint, nint, nint) setRegs(nint a, nint b, nint c) {
     var old = regs.Clone();
     regs.Assign(array<nint>([a, b, c]));
-    fmt.Println("  setRegs: now", regs, "was", old);
+    fmt.Println("  setRegs: now", regs.Clone(), "was", old.Clone());
     return (old[0], old[1], old[2]);
 }
 
@@ -210,7 +210,7 @@ internal static void deferResultReturningSpread() {
     try {
         fmt.Println("deferResultReturningSpread: enter");
         defer(ᴛ1 => setRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), setRegs(7, 8, 9), ref ᒐ);
-        fmt.Println("deferResultReturningSpread: body, regs", regs);
+        fmt.Println("deferResultReturningSpread: body, regs", regs.Clone());
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }

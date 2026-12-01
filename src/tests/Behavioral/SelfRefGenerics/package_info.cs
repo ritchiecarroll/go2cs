@@ -81,7 +81,7 @@ public static partial class main_package
     public partial interface Adder<A> {}
     public partial interface GraphNode<N> {}
     public partial interface Ordered<T> {}
-    public partial struct Graph<N> {}
+    [GoValueClone("head")] public partial struct Graph<N> {}
     public partial struct MinSet<T> {}
     // </TypeAccessibility>
 

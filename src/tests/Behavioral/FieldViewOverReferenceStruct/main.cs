@@ -220,7 +220,7 @@ internal static void main() {
 
     encodePort(raw, 8080);
     var evalᴛ1 = decodePort(raw);
-    fmt.Printf("encode: port=%#04x decode=%d family=%d addr=%v\n"u8, raw.port, evalᴛ1, raw.family, raw.addr);
+    fmt.Printf("encode: port=%#04x decode=%d family=%d addr=%v\n"u8, raw.port, evalᴛ1, raw.family, raw.addr.Clone());
 
     raw.port = 0x1234;
     fmt.Printf("direct read: %#02x\n"u8, directRead(raw));
@@ -245,17 +245,17 @@ internal static void main() {
     fmt.Printf("whole load: %#02x %#02x port=%#04x\n"u8, v[0], v[1], raw.port);
     wholeStore(raw, array<byte>([1, 2]));
     var evalᴛ5 = countRounds(raw);
-    fmt.Printf("whole store: port=%#04x family=%d addr=%v rounds=%d\n"u8, raw.port, raw.family, raw.addr, evalᴛ5);
+    fmt.Printf("whole store: port=%#04x family=%d addr=%v rounds=%d\n"u8, raw.port, raw.family, raw.addr.Clone(), evalᴛ5);
 
     (lo, hi, port) = storeCollectRead(raw, 0x41);
-    fmt.Printf("collect: %#02x %#02x port=%#04x addr=%v\n"u8, lo, hi, port, raw.addr);
+    fmt.Printf("collect: %#02x %#02x port=%#04x addr=%v\n"u8, lo, hi, port, raw.addr.Clone());
 
     var other = Ꮡ(new rawInet4(port: 0x1234));
     fmt.Printf("address: field=%v otherField=%v otherStruct=%v twoViews=%v\n"u8, sameAsItsField(raw), sameAsAnotherField(raw), sameAcrossStructs(raw, other), twoViewsAreOnePointer(raw));
 
     encodePort(Ꮡglobal, 443);
     var evalᴛ6 = decodePort(Ꮡglobal);
-    fmt.Printf("global: port=%#04x decode=%d addr=%v\n"u8, global.port, evalᴛ6, global.addr);
+    fmt.Printf("global: port=%#04x decode=%d addr=%v\n"u8, global.port, evalᴛ6, global.addr.Clone());
 
     var structs = slice<rawInet4>([new(port: 1), new(port: 2)]);
     encodePort(Ꮡ(structs, 1), 0x0102);
@@ -264,7 +264,7 @@ internal static void main() {
     var sa = Ꮡ(new sockInet4(port: 8443, addr: array<byte>([192, 168, 0, 1])));
     sa.sockaddr();
     var evalᴛ7 = anyToPort(sa);
-    fmt.Printf("two deep: raw.port=%#04x decode=%d raw.addr=%v\n"u8, sa.raw.port, evalᴛ7, sa.raw.addr);
+    fmt.Printf("two deep: raw.port=%#04x decode=%d raw.addr=%v\n"u8, sa.raw.port, evalᴛ7, sa.raw.addr.Clone());
     fmt.Printf("two deep direct: %#02x raw.port=%#04x\n"u8, twoDeepDirect(sa), sa.raw.port);
     fmt.Printf("variable: %#04x package: %#04x\n"u8, variableRoot(), packageRoot());
     fmt.Printf("array field of a variable: %s\n"u8, arrayFieldOfVariable());

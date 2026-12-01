@@ -62,7 +62,7 @@ internal static void n5() {
         ref var a = ref heap(new array<nint>(3), out var Ꮡa);
         var q = Ꮡa.at<nint>(1);
         q.Value = 42;
-        fmt.Println("N5:", a);
+        fmt.Println("N5:", a.Clone());
     });
 }
 
