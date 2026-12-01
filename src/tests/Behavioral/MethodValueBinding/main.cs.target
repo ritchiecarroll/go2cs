@@ -326,6 +326,7 @@ internal static partial void main() {
     copiedLeft();
     copiedRight();
     boundRight();
+    conditionCopies();
     switchCopies();
     tupleSnapshots();
     deferPromoted();
@@ -682,6 +683,66 @@ internal static void boundRight() {
     })();
     nint b = use3(0, p.PGet, evalᴛ2);
     fmt.Println("bound right", a, b);
+}
+
+internal static readonly ж<CI> Ꮡpcc = new StaticBox<CI>(new CI(50));
+internal static ref CI pcc => ref ((StaticBox<CI>)Ꮡpcc).ValueSlot;
+internal static nint evalᴛ1ʗ = pcc.Inc();
+internal static CI recvᴛ5ʗ = pcc;
+internal static nint pkgRight = use3(0, () => recvᴛ5ʗ.Get(), evalᴛ1ʗ);
+
+internal static void conditionCopies() {
+    var b = new CI(100);
+    switch (ᐧ) {
+    case {} when ((b.Inc()) is var evalᴛ1 && b is var bʗ1 && use3(0, () => bʗ1.Get(), evalᴛ1) is 101): {
+        fmt.Println("condition lone label case");
+        break;
+    }
+    default: {
+        fmt.Println("condition lone label default");
+        break;
+    }}
+
+    var k = new CI(0);
+    switch (ᐧ) {
+    case {} when (((k.Inc()) is var evalᴛ2 && k is var kʗ1 && use3(0, () => kʗ1.Get(), evalᴛ2) == 1)) || ((k is var kʗ2 && store(() => kʗ2.Get()) == 7)): {
+        fmt.Println("condition two labels case");
+        break;
+    }
+    default: {
+        fmt.Println("condition two labels default");
+        break;
+    }}
+
+    var a = new CI(100);
+    if (len(trace) >= 0 && ((a.Inc()) is var evalᴛ3 && a is var aʗ1 && use3(0, () => aʗ1.Get(), evalᴛ3) == 101)) {
+        fmt.Println("condition and true");
+    } else {
+        fmt.Println("condition and false");
+    }
+    var d = new CI(100);
+    nint n = 0;
+    for (;;) {
+        var evalᴛ4 = d.Inc();
+        var dʗ1 = d;
+        if (!(use3(0, () => dʗ1.Get(), evalᴛ4) < 103 && n < 10)) break;
+        n++;
+    }
+    var e = Ꮡ(new CI(100));
+    var evalᴛ5 = e.Inc();
+    var recvʗ1 = ~e;
+    nint x = use3(0, () => recvʗ1.Get(), evalᴛ5);
+    var v = Ꮡ(new VI(new CI(100)));
+    var evalᴛ6 = v.of(VI.ᏑCI).Inc();
+    var recvʗ2 = v.Value.CI;
+    nint y = use3(0, () => recvʗ2.Get(), evalᴛ6);
+    nint z = 0;
+    var evalᴛ7 = e.Inc();
+    var recvʗ3 = ~e;
+    if (use3(0, () => recvʗ3.Get(), evalᴛ7) == 102) {
+        z = 1;
+    }
+    fmt.Println("condition loop and pointee", n, d.n, x, y, z, pkgRight);
 }
 
 } // end main_package
