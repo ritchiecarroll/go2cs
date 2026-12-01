@@ -169,6 +169,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
+    public void CheckApproxChanConstraint() => CheckTarget("ApproxChanConstraint");
+
+    [TestMethod]
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]
