@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -328,6 +329,7 @@ internal static partial void main() {
     boundRight();
     conditionCopies();
     commaOkCopies();
+    spreadThunks();
     switchCopies();
     tupleSnapshots();
     deferPromoted();
@@ -818,6 +820,51 @@ internal static void commaOkCopies() {
         break;
     }}
     fmt.Println("comma ok", v, isInt, w, has, got);
+}
+
+internal static channel<bool> spreadDone = new channel<bool>(4);
+
+internal static (nint, nint) two() { return (1, 2); }
+
+public static void Pair(this N n, nint a, nint b) {
+    fmt.Println("spread pair N", (nint)n, a, b);
+    spreadDone.ᐸꟷ(true);
+}
+
+internal static void Pair⁔(/*this*/ C c, nint a, nint b) {
+    fmt.Println("spread pair C", c.n, a, b);
+    spreadDone.ᐸꟷ(true);
+}
+
+internal static void spreadThunks() {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            N n = (N)3;
+            defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two(), ref ᒐ);
+            goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two());
+            n = 30;
+            ᐸꟷ(spreadDone);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    ᐸꟷ(spreadDone);
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func2")] () => {
+        GoFrame ᒐ = default;
+        try {
+            ref var w = ref heap<W>(new W(Ꮡ(new C(4))), out var Ꮡw);
+            var wʗ1 = w;
+            defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ1.C.Value, two(), ref ᒐ);
+            var wʗ2 = w;
+            goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ2.C.Value, two());
+            w.n = 40;
+            ᐸꟷ(spreadDone);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    ᐸꟷ(spreadDone);
 }
 
 } // end main_package

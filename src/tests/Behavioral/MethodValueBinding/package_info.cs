@@ -66,10 +66,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 185, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 312, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 319, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 359, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 186, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 313, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 320, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 361, 9, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKWgoKmooKSoqSigoKCkpCSkoKCgoKCoqSigoKipKKCkoKipoKCorKCgqKCgqKipoCAxoKCooKigqaAxJSioqKkgICigICogoKikoKSkJKCsuqSgID6lICAooCApoKCoqKCoqKCouqUgICAyICAqIKCooKigrKCooKiqoKCpIK0gsaCtIKUgqSkgoLUgqSCsuSktKSCtKSCpKSqgoLCgsKCsoKCsoLmmIKigICigoCAoqaSuIKClLS0gpS0tIKClJSCgrKUgqKCooKilMqAgKaCgqKCgqKCgoKCxLSk", "284-284:1;286-286:2;322-322:1;354-354:1;488-488:1;490-490:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;310=main.node.Val;311=main.node.Val;314=main.node.Val;317=main.node.Val;318=main.node.Val;327=main.node.Val;329=main.node.Plus;334=main.node.Val;339=main.node.Val;350=main.node.Val;351=main.node.Val;353=main.node.Val;354=main.node.Val;376=main.CI.Get;377=main.CI.Get;379=main.CI.Get;380=main.node.Val;382=main.node.Val;400=main.CI.Get;402=main.CI.Get;404=main.CI.Get;406=main.CI.Get;408=main.CI.Get;416=main.CI.Get;424=main.CI.Get;430=main.CI.Get;438=main.CI.Get;445=main.CI.Get;449=main.CI.Get;454=main.CI.Get;470=main.CI.Get;472=main.CI.Get;474=main.CI.Get;477=main.CI.Get;502=main.CI.Get;509=main.CI.Get;515=main.CI.Get;522=main.CI.Get;526=main.CI.Get;528=main.CI.Get;530=main.CI.Get;543=main.CI.Get;546=main.CI.Get;552=main.CI.Get", "", "185:29,312:25,319:25,345:27,359:29,365:31,381:21,393:21", "361:50,362:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKCloKCpqKCkqKkooKCgpKQkpKCgoKCgqKkooKCoqSigpKCoqaCgqKygoKigoKioqaAgMaCgqKCooKmgMSUoqKipICAooCAqIKCopKCkpCSgrLqkoCA+pSAgKKAgKaCgqKigqKigqLqlICAgMiAgKiCgqKCooKygqKCoqqCgqSCtILGgrSClIKkpIKC1IKkgrLkpLSkgrSkgqSkqoKCwoLCgrKCgrKC5piCooCAooKAgKKmkriCgpS0tIKUtLSCgpSUgoKylIKigqKCopTKgICmgoKigoKigoKCgsS0pKaUlICApICAqIKigoKCgqKSgqKCkpKCopI=", "285-285:1;287-287:2;323-323:1;355-355:1;489-489:1;491-491:2;572-578:1;580-586:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;311=main.node.Val;312=main.node.Val;315=main.node.Val;318=main.node.Val;319=main.node.Val;328=main.node.Val;330=main.node.Plus;335=main.node.Val;340=main.node.Val;351=main.node.Val;352=main.node.Val;354=main.node.Val;355=main.node.Val;377=main.CI.Get;378=main.CI.Get;380=main.CI.Get;381=main.node.Val;383=main.node.Val;401=main.CI.Get;403=main.CI.Get;405=main.CI.Get;407=main.CI.Get;409=main.CI.Get;417=main.CI.Get;425=main.CI.Get;431=main.CI.Get;439=main.CI.Get;446=main.CI.Get;450=main.CI.Get;455=main.CI.Get;471=main.CI.Get;473=main.CI.Get;475=main.CI.Get;478=main.CI.Get;503=main.CI.Get;510=main.CI.Get;516=main.CI.Get;523=main.CI.Get;527=main.CI.Get;529=main.CI.Get;531=main.CI.Get;544=main.CI.Get;547=main.CI.Get;553=main.CI.Get", "840=Invoke/1/1/6;853=Invoke/1/1/6", "186:29,313:25,320:25,347:27,361:29,367:31,383:21,395:21,844:31,845:29,858:31,860:29", "363:50,364:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -148,5 +148,6 @@ partial class mainᴛC {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Get(this C c) => main_package.Get⁔(c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void report(this C c, channel<bool> gate, channel<nint> ch) => main_package.report⁔(c, gate, ch);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void print(this C c, @string tag) => main_package.print⁔(c, tag);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Pair(this C c, nint a, nint b) => main_package.Pair⁔(c, a, b);
 }
 // </MethodForwarders>

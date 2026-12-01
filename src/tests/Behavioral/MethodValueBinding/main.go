@@ -260,6 +260,7 @@ func main() {
 	boundRight()
 	conditionCopies()
 	commaOkCopies()
+	spreadThunks()
 	switchCopies()
 	tupleSnapshots()
 	deferPromoted()
@@ -555,4 +556,33 @@ func commaOkCopies() {
 		got = -1
 	}
 	fmt.Println("comma ok", v, isInt, w, has, got)
+}
+
+var spreadDone = make(chan bool, 4)
+
+func two() (int, int) { return 1, 2 }
+
+func (n N) Pair(a, b int) { fmt.Println("spread pair N", int(n), a, b); spreadDone <- true }
+
+func (c C) Pair(a, b int) { fmt.Println("spread pair C", c.n, a, b); spreadDone <- true }
+
+// A deferred or spawned call whose arguments spread a multi-value call saves its receiver at the statement: a named
+// basic local, and a value method promoted through an embedded pointer, each written after the statement.
+func spreadThunks() {
+	func() {
+		n := N(3)
+		defer n.Pair(two())
+		go n.Pair(two())
+		n = 30
+		<-spreadDone
+	}()
+	<-spreadDone
+	func() {
+		w := W{&C{4}}
+		defer w.Pair(two())
+		go w.Pair(two())
+		w.n = 40
+		<-spreadDone
+	}()
+	<-spreadDone
 }
