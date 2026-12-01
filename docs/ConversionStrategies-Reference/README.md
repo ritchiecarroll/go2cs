@@ -368,6 +368,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A FUNCTION-LOCAL type is emitted `internal` — its Go name's case carries no export meaning](interfaces.md#a-function-local-type-is-emitted-internal--its-go-names-case-carries-no-export-meaning)
   - [A publicized unexported interface is emitted `public`](interfaces.md#a-publicized-unexported-interface-is-emitted-public)
   - [Publicized unexported types make their exported methods public](interfaces.md#publicized-unexported-types-make-their-exported-methods-public)
+  - [A defined type over a named interface IS that interface: its conversions are the identity, through any chain](interfaces.md#a-defined-type-over-a-named-interface-is-that-interface-its-conversions-are-the-identity-through-any-chain)
   - [Structural interface satisfaction emits C# interface inheritance](interfaces.md#structural-interface-satisfaction-emits-c-interface-inheritance)
   - [An interface redeclares a method two embedded interfaces declare](interfaces.md#an-interface-redeclares-a-method-two-embedded-interfaces-declare)
   - [Embedded-pointer hop receivers split per method](interfaces.md#embedded-pointer-hop-receivers-split-per-method)

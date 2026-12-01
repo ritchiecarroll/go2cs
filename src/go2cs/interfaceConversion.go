@@ -161,6 +161,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// too; a pointer whose element is not an alias is left exactly as it was.
 	checkType, targetType = unaliasPointerElem(checkType), unaliasPointerElem(targetType)
 
+	// The same holds one level up for a DEFINED type over a named interface (`type source io.Reader`): it is a
+	// `global using` alias, so the interface a value converts to is the one that alias names. Spelled by its Go name
+	// the record was `GoImplement<strings.Reader, source>` and the cast `strings_Readerжsource`, a class go2cs-gen
+	// writes under the target's name (CS0246).
+	interfaceType = interfaceAliasTarget(interfaceType)
+
 	// Track interface types that need to an implementation mapping
 	// to properly handle duck typed Go interface implementations
 	var interfaceTypeName string
@@ -236,6 +242,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {
+		return exprResult
+	}
+
+	// A DEFINED type over a named interface (`type breakoutError error`) is emitted as a `global using` alias of that
+	// interface, so in C# the two are ONE type and converting between them is the identity. Without this the pair was
+	// recorded (`GoImplement<breakoutError, error>`) and wrapped in a value adapter `breakoutErrorᴠerror` that
+	// go2cs-gen never writes for an interface source (CS0246; moby/go-archive's breakoutError).
+	if types.Identical(interfaceAliasTarget(interfaceType), interfaceAliasTarget(targetType)) {
 		return exprResult
 	}
 
@@ -1423,4 +1437,39 @@ func interfaceEmbedsType(iface *types.Interface, target types.Type, depth int) b
 	}
 
 	return false
+}
+
+// interfaceAliasTarget follows the chain of DEFINED types over a named interface that visitTypeSpec emits as `global
+// using` aliases (interfaceAliasRHS), and answers the type C# finally names: `type breakoutError error` is `error`,
+// and `type A B` with `type B io.Reader` is `io.Reader`. Any other type is answered as it is. The RHS is read from the
+// declaring package's syntax, as the declaration and its descriptor carrier read it; a package loaded without syntax
+// stops the chain where it is, which keeps the conversion it had.
+func interfaceAliasTarget(t types.Type) types.Type {
+	for range 16 {
+		named, ok := types.Unalias(t).(*types.Named)
+
+		if !ok || named.Obj() == nil || named.Obj().Pkg() == nil {
+			return t
+		}
+
+		if _, isInterface := named.Underlying().(*types.Interface); !isInterface {
+			return t
+		}
+
+		handle := descriptorCarrierPackage(named.Obj().Pkg())
+
+		if handle == nil {
+			return t
+		}
+
+		target, ok := usingAliasTargetType(handle, named.Obj())
+
+		if !ok || target == nil || types.Identical(target, t) {
+			return t
+		}
+
+		t = target
+	}
+
+	return t
 }

@@ -1,6 +1,6 @@
 global using breakoutError = go.error;
-global using escapeError = go.main_package.breakoutError;
-global using aliasError = go.main_package.breakoutError;
+global using escapeError = go.error;
+global using aliasError = go.error;
 global using source = go.io_package.Reader;
 
 namespace go;
@@ -27,7 +27,7 @@ internal static nint Code(this codeErr e) { return e.code; }
 
 internal static error check(bool bad) {
     if (bad) {
-        return new breakoutErrorᴠerror(((breakoutError)fmt.Errorf("invalid link %q"u8, "x")));
+        return ((breakoutError)fmt.Errorf("invalid link %q"u8, "x"));
     }
 
     return default;
@@ -35,7 +35,7 @@ internal static error check(bool bad) {
 
 internal static error escape() {
     escapeError e = ((escapeError)errors.New("escaped"));
-    return new escapeErrorᴠerror(e);
+    return e;
 }
 
 internal static void main() {
@@ -43,8 +43,8 @@ internal static void main() {
     ref var be = ref heap<breakoutError>(out var Ꮡbe);
     fmt.Println(err, errors.As(err, Ꮡbe), be != nil, check(false) == nil);
 
-    be = new errorᴠbreakoutError(err);
-    error back = new breakoutErrorᴠerror(be);
+    be = err;
+    error back = be;
     fmt.Println(AreEqual(back, err), be.Error());
 
     fmt.Println(escape());
@@ -52,11 +52,11 @@ internal static void main() {
     aliasError ae = be;
     fmt.Println(ae.Error());
 
-    source r = new strings_Readerжsource(strings.NewReader("read me"));
-    var (data, _) = Δio.ReadAll(new sourceᴠReader(r));
+    source r = new strings_ReaderжReader(strings.NewReader("read me"));
+    var (data, _) = Δio.ReadAll(r);
     fmt.Println((@string)data);
 
-    Δio.Reader plain = new sourceᴠReader(r);
+    Δio.Reader plain = r;
     fmt.Println(plain != nil);
 
     codedError ce = new codeErr(7);

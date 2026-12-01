@@ -36,12 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<breakoutError, error>]
 [assembly: GoImplement<codeErr, codedError>]
-[assembly: GoImplement<error, breakoutError>]
-[assembly: GoImplement<escapeError, error>]
-[assembly: GoImplement<source, io_package.Reader>]
-[assembly: GoImplement<strings_package.Reader, source>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
