@@ -18,7 +18,8 @@ import (
 // correction that turns a NaN quotient into infinities and zeros where one applies (`(1+0i)/0` is `(+Inf+NaNi)`). The
 // emitted complex128 is System.Numerics.Complex, whose operator takes the other Smith branch when the divisor's parts
 // have equal magnitude and has no such correction, so it answers `(NaN+NaNi)`. golib's builtin.quo(complex128,
-// complex128) is a port of complex128div, and an unnamed complex128 quotient that is not a constant calls it:
+// complex128) is a port of complex128div, and a complex128 quotient that is not a constant calls it, for the unnamed
+// basic and for a type parameter whose type set holds complex128 (through the generic quo<T>):
 //
 //   - `a / b` is `quo(a, b)`;
 //   - `x /= b` on a target that can be read twice is `x = quo(x, b)`, a map element `m.QuoAssign(key, b)`, and any
@@ -35,9 +36,19 @@ func isUnnamedComplex128(t types.Type) bool {
 	return ok && basic.Kind() == types.Complex128
 }
 
-// complexQuotientExpr renders a non-constant unnamed complex128 `a / b` as golib's quo; ok is false for any other type.
+// isComplex128TypeParam reports whether t is a type parameter whose type set holds complex128 (`[T ~complex64 |
+// ~complex128]`, `[T complex128]`). Its division takes the generic quo<T>, whose complex128 arm divides as Go does; a
+// complex64 or named instance falls through quo<T> to its own operator, which already does.
+func isComplex128TypeParam(t types.Type) bool {
+	tp, ok := types.Unalias(t).(*types.TypeParam)
+
+	return ok && typeSetHoldsBasicKind(tp.Constraint(), func(kind types.BasicKind) bool { return kind == types.Complex128 }, map[types.Type]bool{})
+}
+
+// complexQuotientExpr renders a non-constant complex128 `a / b` -- the unnamed basic, or a type parameter whose type set
+// holds it -- as golib's quo; ok is false for any other type.
 func (v *Visitor) complexQuotientExpr(resultType types.Type, left, right string) (string, bool) {
-	if !isUnnamedComplex128(resultType) {
+	if !isUnnamedComplex128(resultType) && !isComplex128TypeParam(resultType) {
 		return "", false
 	}
 
@@ -52,13 +63,21 @@ func (v *Visitor) complexCompoundAssign(assignStmt *ast.AssignStmt) (signedCompo
 	}
 
 	lhs := assignStmt.Lhs[0]
+	lhsType := v.info.TypeOf(lhs)
+	typeParam := isComplex128TypeParam(lhsType)
 
-	if !isUnnamedComplex128(v.info.TypeOf(lhs)) {
+	if !isUnnamedComplex128(lhsType) && !typeParam {
 		return signedCompoundForm{}, false
 	}
 
 	if isSideEffectFreeLvalue(lhs) {
 		return signedCompoundForm{operator: fmt.Sprintf(" = %s(%s, ", v.golibCall("quo"), v.convExpr(lhs, nil)), close: true}, true
+	}
+
+	// A type parameter's target that cannot be read twice keeps the plain operator, as the signed-division rule does: a
+	// `ref this` receiver of a type parameter needs a struct constraint.
+	if typeParam {
+		return signedCompoundForm{}, false
 	}
 
 	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {

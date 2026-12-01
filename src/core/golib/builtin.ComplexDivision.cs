@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - quo(complex128, complex128) and inf2one: DERIVED FROM src/runtime/complex.go, Go 1.26.11, funcs complex128div,
+//   inf2one. Statement by statement.
+// - QuoAssign and the rest of the file: original go2cs code.
 
 // ReSharper disable InconsistentNaming
 

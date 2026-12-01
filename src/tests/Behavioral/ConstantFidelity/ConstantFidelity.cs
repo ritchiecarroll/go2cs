@@ -84,11 +84,55 @@ internal static void negatedComplexConstants() {
     fmt.Println(2.25D + -0.75D.i(), complex(0D, -2D), nc);
 }
 
+internal static T div<T>(T a, T b)
+    where T : /* ~complex64 | ~complex128 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{ return quo(a, b); }
+
+internal static T div128<T>(T a, T b)
+    where T : /* complex128 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{
+    var q = a;
+    q = quo(q, b);
+    return q;
+}
+
+internal static UntypedFloat a1 => 0.1;
+internal static UntypedFloat b2 => 0.2;
+
+internal static void constantDeclarations() {
+    fmt.Println("== S6 declarations");
+    float64 tau = /* 2 * math.Pi */ 6.283185307179586D;
+    fmt.Printf("%v %T\n"u8, tau, tau);
+    any i = tau;
+    var (_, ok) = i._<float64>(ᐧ);
+    tau++;
+    float64 best = /* -math.MaxFloat64 */ -1.7976931348623157e+308D;
+    fmt.Printf("%v %T\n"u8, best, best);
+    float64 g = /* a1 + b2 */ 0.3D;
+    fmt.Println(ok, tau, g, g == 0.3D, /* a1+b2 == 0.3 */ true);
+    float64 w = /* -0 */ 0D;
+    fmt.Println(w, Δmath.Signbit(w), 1D / w > 0D);
+    for (float64 k = /* iint * 0.5 */ 3.5D; k < 5D; k++) {
+        fmt.Print(k, " ");
+    }
+    fmt.Println();
+    float64 q = /* ifloat * 2 */ 3D; if (q > 2D) {
+        fmt.Printf("%v %T\n"u8, q, q);
+    }
+    complex128 c = /* cplx * 2 */ 4D + 6D.i();
+    fmt.Printf("%v %T\n"u8, c, c);
+    complex128 z = default;
+    fmt.Println(div(complex(1D, 0D), z), div((complex64)complex(1F, 1F), (complex64)z), div((C128)complex(1D, 0D), (C128)z), div128(complex(1D, 0D), z));
+    var (pi, lit) = ((float64)Δmath.Pi, 2D * 1.5D);
+    fmt.Printf("%v %T %v %T %v\n"u8, pi, pi, lit, lit, div(complex(2D, 4D), complex(1D, 1D)));
+}
+
 internal static void main() {
     untypedComplexBoxing();
     complexDivision();
     exactFloatConstants();
     negatedComplexConstants();
+    constantDeclarations();
 }
 
 } // end main_package

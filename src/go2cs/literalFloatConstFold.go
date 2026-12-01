@@ -32,26 +32,37 @@ func (v *Visitor) foldedNegatedZeroConst(expr *ast.UnaryExpr, core string) strin
 
 	tv, ok := v.info.Types[expr]
 
-	if !ok || tv.Value == nil {
+	if !ok || tv.Value == nil || (tv.Value.Kind() != constant.Float && tv.Value.Kind() != constant.Complex) {
 		return ""
 	}
 
-	// Only an operand of the same kind is negated at run width: `var c C128 = -1` negates the integer 1, which C#
-	// converts to (-1, 0) with no signed zero, so it keeps its form.
-	if operand := v.info.Types[expr.X]; operand.Value == nil || operand.Value.Kind() != tv.Value.Kind() {
+	operand := v.info.Types[expr.X]
+
+	if operand.Value == nil {
 		return ""
 	}
 
 	printed := strings.TrimSpace(v.getPrintedNode(expr))
+	zero := constant.Sign(tv.Value) == 0
+
+	if tv.Value.Kind() == constant.Complex {
+		zero = constant.Sign(constant.Real(tv.Value)) == 0 && constant.Sign(constant.Imag(tv.Value)) == 0
+	}
+
+	// A zero value drops the minus whatever the operand's kind: `var w float64 = -0` renders the integer as `-0D`,
+	// negated at float width.
+	if zero && strings.HasPrefix(core, "-") && (tv.Value.Kind() == constant.Float || operand.Value.Kind() != constant.Complex) {
+		return fmt.Sprintf("/* %s */ %s", printed, strings.TrimSpace(core[1:]))
+	}
 
 	switch tv.Value.Kind() {
-	case constant.Float:
-		if constant.Sign(tv.Value) != 0 || !strings.HasPrefix(core, "-") {
+	case constant.Complex:
+		// A nonzero complex value is negated at run width only when the operand is itself complex: `var c C128 = -1`
+		// negates the integer 1, which C# converts to (-1, 0) with no signed zero, and keeps its form.
+		if operand.Value.Kind() != constant.Complex {
 			return ""
 		}
 
-		return fmt.Sprintf("/* %s */ %s", printed, strings.TrimSpace(core[1:]))
-	case constant.Complex:
 		if constant.Sign(constant.Real(tv.Value)) != 0 && constant.Sign(constant.Imag(tv.Value)) != 0 {
 			return ""
 		}

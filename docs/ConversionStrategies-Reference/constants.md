@@ -346,10 +346,14 @@ rune codepoint = replacementChar;    // NOT `var codepoint = …` (binds Untyped
 float64 factor = scale;
 ```
 The gate is an Ident/Selector RHS resolving to a `*types.Const` of untyped NUMERIC kind (int is already
-routed to the explicit `nint` form, and string consts to the explicit string path); literals and computed
-constant expressions render as plain C# literals and keep `var`. Applies in both the single-declaration
-and the mixed-statement paths. (Guarded by the `UntypedConstDefine` behavioral test — untyped rune and
-float package constants `:=`-bound then converted/multiplied, output-compared vs Go.)
+routed to the explicit `nint` form, and string consts to the explicit string path), or a float or complex
+constant EXPRESSION that names one: `tau := 2 * math.Pi` declares `float64 tau`, because `UntypedFloat`'s
+operators return the wrapper, which would otherwise box as the wrapper at `fmt.Println(tau)` and has no `++`.
+Literals and literal-only expressions render as plain C# literals and keep `var`. Applies in both the
+single-declaration and the mixed-statement paths, and in a `for` or `if` init clause. (Guarded by the
+`UntypedConstDefine` behavioral test — untyped rune and float package constants `:=`-bound then
+converted/multiplied, output-compared vs Go — and by `ConstantFidelity`'s declaration rows: `%T`,
+`i.(float64)` and `++` on `tau := 2 * math.Pi`, a `for` and an `if` init, and `c := cplx * 2`.)
 
 ## A rune literal is a bare C# char where its slot takes one
 Go's `'x'` is an untyped rune constant that takes its type from where it is used. C#'s `'x'` is a
@@ -506,8 +510,11 @@ to an integer and truncating it to zero before the result reaches the float loca
 folds the exact Go constant expression once at the destination's resolved `float32` or `float64` width.
 An explicitly typed destination is visible on the expression itself; for a new `:=` local, go/types keeps
 the RHS untyped and records the default type on the declared identifier, so the declaration edge supplies
-that width. Both paths reuse the same named-constant fold and leave bare references, non-float constants,
-and expressions without a wrapper-emitted named constant unchanged. Guarded by `UntypedConstDefine`;
+that width. A `:=` of a float expression naming only untyped FLOAT constants folds the same way
+(`g := a1 + b2` with `a1 = 0.1`, `b2 = 0.2` is `0.3`, where `UntypedFloat`'s operators round each step and
+give `0.30000000000000004`). Both paths reuse the same named-constant fold and leave bare references,
+non-float constants, and expressions without a wrapper-emitted named constant unchanged. Guarded by
+`UntypedConstDefine` and `ConstantFidelity` (`g == 0.3`);
 `hash/maphash`'s 100,000-sample SMHasher avalanche bounds are the corpus witness.
 
 ## `complex()` over a NAMED untyped constant pins the element width

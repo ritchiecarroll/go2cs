@@ -351,10 +351,14 @@ p.Value.QuoAssign(complex(2D, 0D));
 
 A named `complex128` type keeps Go's `a / b` spelling: go2cs-gen writes its division operator through the same
 `quo`. `complex64` is golib's own struct, and its `/` converts both operands to `complex128`, divides through
-`quo` and rounds back, as the Go compiler does. A constant quotient is folded when converting (see
+`quo` and rounds back, as the Go compiler does. A type parameter whose type set holds `complex128`
+(`[T ~complex64 | ~complex128]`, `[T complex128]`) divides through the generic `quo<T>`, whose `complex128` arm
+calls the same port and whose other instances fall through to their own operator; a compound `x /= b` on such a
+target is `x = quo(x, b)` where the target can be read twice and keeps `/=` otherwise. A constant quotient is
+folded when converting (see
 [A complex constant emits a complex VALUE](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)).
 
-Guarded by: the `ConstantFidelity` behavioral test (unnamed, `complex64` and named quotients, every compound
+Guarded by: the `ConstantFidelity` behavioral test (unnamed, `complex64`, named and generic quotients, every compound
 form), output-compared vs Go.
 <!-- 2026-11-30 (i9, S5 of the pre-freeze hunt, COORD 20261130T221656Z, claude/i9-constant-fidelity). The port is
      golib builtin.ComplexDivision.cs against runtime/complex.go at the go1.26.11 pin; the emission is

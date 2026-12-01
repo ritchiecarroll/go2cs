@@ -43,7 +43,7 @@ internal static void tightenGuards() {
 
         UntypedInt repetitions = 100000;
         nint loopBound = repetitions;
-        var mean = /* .5 * repetitions */ 50000D;
+        float64 mean = /* .5 * repetitions */ 50000D;
         float64 quarterMean = /* .25 * repetitions */ 25000D;
         fmt.Println(loopBound, mean, quarterMean);
 

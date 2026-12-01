@@ -93,9 +93,54 @@ func negatedComplexConstants() {
 	fmt.Println(2.25-0.75i, complex(0, -2), nc)
 }
 
+// S5, generic: a type parameter whose type set holds complex128 divides as Go's runtime does.
+func div[T ~complex64 | ~complex128](a, b T) T { return a / b }
+
+func div128[T complex128](a, b T) T {
+	q := a
+	q /= b
+	return q
+}
+
+// S6, declarations: a `:=` of a float or complex constant expression that names an untyped constant takes the
+// default type, and its value is Go's exact constant rounded once.
+const a1 = 0.1
+const b2 = 0.2
+
+func constantDeclarations() {
+	fmt.Println("== S6 declarations")
+	tau := 2 * math.Pi
+	fmt.Printf("%v %T\n", tau, tau)
+	var i any = tau
+	_, ok := i.(float64)
+	tau++
+	best := -math.MaxFloat64
+	fmt.Printf("%v %T\n", best, best)
+	g := a1 + b2
+	fmt.Println(ok, tau, g, g == 0.3, a1+b2 == 0.3)
+	var w float64 = -0
+	fmt.Println(w, math.Signbit(w), 1/w > 0)
+	for k := iint * 0.5; k < 5; k++ {
+		fmt.Print(k, " ")
+	}
+	fmt.Println()
+	if q := ifloat * 2; q > 2 {
+		fmt.Printf("%v %T\n", q, q)
+	}
+	c := cplx * 2
+	fmt.Printf("%v %T\n", c, c)
+	var z complex128
+	fmt.Println(div(complex(1, 0), z), div(complex64(complex(1, 1)), complex64(z)), div(C128(complex(1, 0)), C128(z)), div128(complex(1, 0), z))
+	// a bare named constant in a tuple declaration takes the default type too; near misses: a literal-only
+	// expression and an ordinary generic quotient
+	pi, lit := math.Pi, 2*1.5
+	fmt.Printf("%v %T %v %T %v\n", pi, pi, lit, lit, div(complex(2, 4), complex(1, 1)))
+}
+
 func main() {
 	untypedComplexBoxing()
 	complexDivision()
 	exactFloatConstants()
 	negatedComplexConstants()
+	constantDeclarations()
 }

@@ -175,6 +175,18 @@ func (v *Visitor) untypedConstDeclTypeName(ident *ast.Ident, rhs ast.Expr) strin
 	case *ast.SelectorExpr:
 		obj = v.info.ObjectOf(e.Sel)
 	default:
+		// A float or complex constant EXPRESSION that names an untyped constant renders as the wrapper too, since
+		// UntypedFloat's and UntypedComplex's operators return the wrapper: `tau := 2 * math.Pi` declared an
+		// UntypedFloat local, which boxed as the wrapper at `fmt.Println(tau)` and has no `++`. It takes the default
+		// type like a bare reference. An integer expression already does (it is folded to a typed literal).
+		if tv, ok := v.info.Types[rhs]; ok && tv.Value != nil && (tv.Value.Kind() == constant.Float || tv.Value.Kind() == constant.Complex) {
+			// go/types records the right side at the default type it took, so the gate is the constant kind, not an
+			// untyped type.
+			if v.exprRendersUntypedConstWrapper(rhs) {
+				return convertToCSTypeName(v.getExpressionTypeName(ident, false))
+			}
+		}
+
 		return ""
 	}
 
@@ -220,11 +232,17 @@ func (v *Visitor) materializeDefaultTypedConstDeclValue(ident *ast.Ident, rhs as
 
 	basic, ok := tv.Type.Underlying().(*types.Basic)
 
-	if !ok || basic.Info()&types.IsUntyped == 0 {
+	if !ok {
 		return rendered
 	}
 
-	if !v.containsUntypedNamedIntegerConstRef(rhs) {
+	// A float expression naming only untyped FLOAT constants (`g := a1 + b2`) folds too: UntypedFloat's operators
+	// round each step in float64 where Go rounds the exact constant once. go/types records that right side at the
+	// default type it took (float64), so its gate is the constant kind rather than an untyped type.
+	namedInt := basic.Info()&types.IsUntyped != 0 && v.containsUntypedNamedIntegerConstRef(rhs)
+	namedFloat := tv.Value.Kind() == constant.Float && basic.Info()&types.IsFloat != 0 && v.containsUntypedNamedConstRef(rhs)
+
+	if !namedInt && !namedFloat {
 		return rendered
 	}
 
@@ -1842,7 +1860,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			}
 
 			if assignStmt.Tok == token.DEFINE && ident != nil && !v.isReassignment(ident) {
+				rendered := rhsExpr
 				rhsExpr = v.materializeDefaultTypedConstDeclValue(ident, rhs, rhsExpr)
+
+				// A tuple declaration (`pi, lit := math.Pi, 2*1.5`) writes no type on the left, so an element that
+				// renders the Untyped* wrapper is cast to the default type the single declaration writes there
+				// (untypedConstDeclTypeName); otherwise the local is the wrapper, and `%T` prints `UntypedFloat`.
+				if lhsLen > 1 && rhsExpr == rendered {
+					if typeName := v.untypedConstDeclTypeName(ident, rhs); typeName != "" {
+						switch ast.Unparen(rhs).(type) {
+						case *ast.Ident, *ast.SelectorExpr:
+							rhsExpr = fmt.Sprintf("(%s)%s", typeName, rhsExpr)
+						default:
+							rhsExpr = fmt.Sprintf("(%s)(%s)", typeName, rhsExpr)
+						}
+					}
+				}
 			}
 
 			// Box an untyped CONSTANT assigned to an EMPTY-interface LHS at Go's default type for its
