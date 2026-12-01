@@ -81,12 +81,12 @@ and the generated entry point (`MainThread.Run`) runs the registered `ᴛᴛinit
 
 **Which initializers keep their order.** An initializer whose running can be seen (a call, a receive, an index; the set the lazy-var rules refuse) stays a field initializer only while it shares the file of the first such initializer and nothing before it was relocated; otherwise it relocates into `ᴛᴛinit`, so it runs where Go runs it. A few calls cannot be seen running earlier or later, and stay fields wherever they are declared (`orderInvisibleCall`): `errors.New` and `fmt.Errorf` over constants, the builtin `make` and `new` over constants and types, and `regexp.MustCompile` and `MustCompilePOSIX` over a constant pattern that compiles, which the converter checks at conversion time with the same `regexp` package. A pattern that does not compile panics, and when that panic comes relative to the program's other initialization output can be seen, so it keeps its place:
 
-<!-- source: src/tests/Behavioral/PackageVarRegexpInit/word.cs:7 -->
+<!-- source: src/tests/Behavioral/PackageVarRegexpInit/word.cs.target:7 -->
 ```csharp
 internal static ж<Δregexp.Regexp> word = Δregexp.MustCompile("a+");
 ```
 
-<!-- source: src/tests/Behavioral/PackageVarRegexpInit/zbad.cs:7-8 -->
+<!-- source: src/tests/Behavioral/PackageVarRegexpInit/zbad.cs.target:7-8 -->
 ```csharp
 internal static ж<Δregexp.Regexp> bad;
 internal static void initᴛbad() { bad = Δregexp.MustCompile("("); }

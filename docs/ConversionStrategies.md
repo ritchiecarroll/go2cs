@@ -1110,7 +1110,7 @@ dotnet_diagnostic.CS0219.severity = none
 
 Go initializes package-level vars in dependency order: a var is set only after every var it reads. C# sets
 static fields in a different order. So go2cs moves the few vars where the two orders differ into a
-generated static constructor. Every other package var keeps its plain, readable field initializer, except
+generated initialization method that sets them in Go's order. Every other package var keeps its plain, readable field initializer, except
 one whose value is pure data, which is [built on its first read](#a-pure-data-var-is-built-on-its-first-read).
 
 **The problem: C# runs static field initializers in file order.** A Go package becomes one C#
@@ -1119,7 +1119,7 @@ Within one file, C# runs static field initializers top to bottom. Across the fil
 the order is undefined. A field that reads another field too early sees its zero value, or `null`.
 
 **A var that reads a var declared later in its file moves.** It becomes a bare field plus an init method
-named `initᴛ<name>`, placed right beside it. The package's generated static constructor calls that method,
+named `initᴛ<name>`, placed right beside it. The package's generated `package_init.cs` calls that method,
 in Go's order. Here `first` reads `base`, declared after it, so only `first` moves. Left as a field
 initializer, `first` would read `base` as 0 and be 1, not 42.
 
@@ -1143,8 +1143,9 @@ C#'s `@` escape, because `base` is a C# keyword ([Names and Glyphs](#reading-con
 
 **A var that reads a var from another file moves.** C# gives no order between files, so go2cs never
 relies on one. Here `entryName`, in `entries.go`, calls a method on `registry`, declared in `registry.go`.
-So `entryName` moves, and `registry` stays a plain field initializer. `newReg` returns a new `*reg`, and
-the method `add` records a name in it.
+So `entryName` moves. `registry` moves too, for another reason: its initializer calls a function, and
+outside the standard library a call that a program could see running keeps its place in Go's order, after
+the vars that moved before it. `newReg` returns a new `*reg`, and the method `add` records a name in it.
 
 <!-- source: src/tests/Behavioral/PackageVarInitOrder/entries.go:8 -->
 ```go
@@ -1159,17 +1160,18 @@ var registry = newReg()
 internal static @string entryName;
 internal static void initᴛentryName() { entryName = registry.add("alpha"); }
 ```
-<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:20 -->
+<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:20-21 -->
 ```csharp
-internal static ж<reg> registry = newReg();
+internal static ж<reg> registry;
+internal static void initᴛregistry() { registry = newReg(); }
 ```
 
-Without the move, `entries.cs` could run first. `add` would then run on a still-`nil` `registry` and
+Left as field initializers, `entries.cs` could run first. `add` would then run on a still-`nil` `registry` and
 fail with a nil dereference while the class initializes. `@string` is golib's Go string type, and
 `"alpha"` is a plain C# literal golib converts once ([Strings](#strings-string-and-sstring)). `ж<reg>` is golib's heap
 box, the C# form of Go's `*reg` ([Pointers](#pointers)).
 
-**A var that reads a moved var moves too.** A moved var gets its value only in the static constructor,
+**A var that reads a moved var moves too.** A moved var gets its value only when its init method runs,
 after every field initializer has run. So `entryUpper` moves because it reads `entryName`, even though
 `entryName` is declared above it in the same file.
 
@@ -1206,7 +1208,7 @@ var stdinName = describe(0)
 internal static @string stdinName;
 internal static void initᴛstdinName() { stdinName = describe(0); }
 ```
-<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22 -->
+<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23 -->
 ```csharp
 internal static slice<@string> names = ["stdin", "stdout"];
 ```
@@ -1248,7 +1250,7 @@ const labelPipe label = "pipe"
 ```go
 var pipeLabel = string(labelPipe) + "!"
 ```
-<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:48-50 -->
+<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:49-51 -->
 ```csharp
 partial struct label /*@string*/;
 
@@ -1295,33 +1297,35 @@ internal static @string describe() {
 internal static @string derivedAtInit = describe();
 ```
 
-**A generated `package_init.cs` calls the init methods in Go's order.** It declares the package class's
-static constructor, which calls each `initᴛ` method. Go's own type checker computes the order, and go2cs
-copies it. Go's rule: take vars in declaration order, with files in name order, but skip a var until
-every var it reads is set. A package where no var moves has no `package_init.cs`. This is the whole
-generated class for the `PackageVarInitOrder` example package:
+**A generated `package_init.cs` calls the init methods in Go's order.** Go's own type checker computes
+the order, and go2cs copies it. Go's rule: take vars in declaration order, with files in name order, but
+skip a var until every var it reads is set. Outside the standard library, `package_init.cs` holds a method
+`ᴛᴛinit` that runs the package's initialization once; in the standard library the same calls sit in the
+package class's static constructor. This is the whole generated method for the `PackageVarInitOrder`
+example package:
 
-<!-- source: src/tests/Behavioral/PackageVarInitOrder/package_init.cs:9-18 -->
+<!-- source: src/tests/Behavioral/PackageVarInitOrder/package_init.cs:11-20 -->
 ```csharp
-partial class main_package {
-    static main_package() {
+    public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
+        global::go.builtin.initPackageVars(typeof(main_package));
         initᴛpipeLabel();
         initᴛcomputed();
         initᴛfirst();
+        initᴛregistry();
         initᴛentryName();
         initᴛentryUpper();
         initᴛstdinName();
-    }
-} // end main_package
+    });
 ```
 
 The files here are `entries.go`, `main.go` and `registry.go`. `pipeLabel` reads only a constant, so it is
-ready at once. `computed` and `first` wait for `base`. `entryName`, `entryUpper` and `stdinName` wait
-for `registry` and `names`, in the last file.
+ready at once. `computed` and `first` wait for `base`. `registry` reads no var; it moves because its
+initializer makes a call. `entryName`, `entryUpper` and `stdinName` wait for `registry` and `names`, in the last file.
 
-**This order is safe because of how C# initializes a class.** C# runs every static field initializer, in
-every file, before the static constructor body. So each moved var finds its unmoved dependencies already
-set. The constructor then sets the moved vars in Go's order.
+**This order is safe because the field initializers run first.** `initPackageVars` runs every static
+field initializer, in every file, before the first init method. So each moved var finds its unmoved
+dependencies already set, and the init methods then set the moved vars in Go's order. In the standard
+library, C# itself runs the field initializers before the static constructor body.
 
 <a id="a-listed-var-is-built-on-its-first-read"></a>
 <a id="a-pure-data-var-is-built-on-its-first-read"></a>
