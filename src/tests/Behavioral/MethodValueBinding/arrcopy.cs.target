@@ -28,6 +28,22 @@ partial struct AV {
     internal AC inner;
 }
 
+partial struct AD {
+    /*embed*/ public AW AW;
+}
+
+partial struct AE {
+    /*embed*/ public AC AC;
+}
+
+internal static void report(this AC c, @string label, channel<bool> start, channel<bool> done) {
+    c = c.ΔClone();
+
+    ᐸꟷ(start);
+    fmt.Println(label, c.arr[0]);
+    done.ᐸꟷ(true);
+}
+
 public static nint First(this AV v) {
     v = v.ΔClone();
 
@@ -66,6 +82,44 @@ internal static void arrayCopies() {
     aw.arr[0] = 20;
     fmt.Println("array copies", wf(), vf(), acFirst(), awFirst());
     deferArray();
+    deferPromotedArrays();
+    goPromotedArrays();
+}
+
+internal static void deferPromotedArrays() {
+    GoFrame ᒐ = default;
+    try {
+        ref var w = ref heap<AW>(new AW(Ꮡ(new AC(array<nint>([6, 0])))), out var Ꮡw);
+        var wʗ1 = w;
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), wʗ1.AC.Value.ΔClone(), (@string)"defer embed", ref ᒐ);
+        ref var d = ref heap<AD>(new AD(new AW(Ꮡ(new AC(array<nint>([7, 0]))))), out var Ꮡd);
+        var dʗ1 = d;
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), dʗ1.AW.AC.Value.ΔClone(), (@string)"defer deep embed", ref ᒐ);
+        var pv = Ꮡ(new AE(new AC(array<nint>([8, 0]))));
+        var pvʗ1 = pv;
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), pvʗ1.Value.AC.ΔClone(), (@string)"defer value embed", ref ᒐ);
+        w.arr[0] = 60;
+        d.arr[0] = 70;
+        pv.arr[0] = 80;
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goPromotedArrays() {
+    var (startW, startV, done) = (new channel<bool>(0), new channel<bool>(0), new channel<bool>(0));
+    ref var w = ref heap<AW>(new AW(Ꮡ(new AC(array<nint>([9, 0])))), out var Ꮡw);
+    var wʗ1 = w;
+    goǃ((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.report(ᴛ1, ᴛ2, ᴛ3), wʗ1.AC.Value.ΔClone(), (@string)"go embed", startW, done);
+    var pv = Ꮡ(new AE(new AC(array<nint>([11, 0]))));
+    var pvʗ1 = pv;
+    goǃ((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.report(ᴛ1, ᴛ2, ᴛ3), pvʗ1.Value.AC.ΔClone(), (@string)"go value embed", startV, done);
+    w.arr[0] = 90;
+    pv.arr[0] = 110;
+    startW.ᐸꟷ(true);
+    ᐸꟷ(done);
+    startV.ᐸꟷ(true);
+    ᐸꟷ(done);
 }
 
 } // end main_package
