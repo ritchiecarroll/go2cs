@@ -843,6 +843,23 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
+
+**Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
+at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
+literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
+
+**Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
+line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
+
+**Workaround.** Move the test into the loop's body, where the literal reads the variable as Go does:
+`for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
+<!-- 2026-12-01, P3 080005Z FOUND 2, routed by COORD 084154Z as a Known issue plus pin. Converted by the master-era
+     converter (claude/p4-clause-method-write) and by the nuget-1.26.11.1 tag's: both emit "var tʗ1 = t;" and then
+     "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
+     build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
+     The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

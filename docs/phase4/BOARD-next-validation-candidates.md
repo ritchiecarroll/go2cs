@@ -44368,4 +44368,31 @@ literal in std production code meets the shape. Regen committed; the package bui
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 080005Z FOUND 1 and 2, COORD 084154Z): a clause struct changed by a method never reached its carrier (CURED on claude/p4-clause-method-write); a condition literal's snapshot (Known issue)
+
+**Was.** A three-clause loop variable that a closure, `defer` or `go` in the body names is redeclared from its carrier
+each pass, and is copied back to the carrier only when loopVarWrittenIn sees a write. That test accepted the bare
+identifier as an assignment target. A struct variable changed by a pointer-receiver call (`t.Inc()`), or through a
+field while the post is such a call, never reached the carrier: `for c := (Counter{0}); c.n < 3; { ...; c.inc() }`
+never ends (the row's red at 7ff08ba8475 is an OutOfMemoryException from the endless append), and with a method post
+it runs 30 passes for Go's 3 (P3's reading of the emission; the red run stops at the first row). Silent; the same at master and in 1.26.11.1.
+
+**Fix.** loopVarWrittenIn roots each assignment target with writeTargetRootIdent (a field or element write counts) and
+counts a call for which callImpliesReceiverAddr holds (the pointer-receiver method), as P3's trial fix had it. The
+three new RangeVarWriteAfterCapture rows (method write, method post, deferred) read Go's `3 1 2 3`, `3 10 21 32` and
+`2 1`.
+
+**Footprint.** CNR: only RangeVarWriteAfterCapture (the three new functions, each with its `cᴛ1 = c;`). Std,
+two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
+arm): 0 files.
+
+**FOUND 2, not fixed.** A struct clause variable that a func literal in the CONDITION reads keeps the box hoisted over
+the loop, and the literal's snapshot is written ahead of the box's declaration (`var tʗ1 = t;` then
+`ref var t = ref heap<T>(out var Ꮡt);`): the C# does not compile. An `int` in the same place is right. Per COORD
+084154Z it is a Known issue (KnownIssues.md, "A loop condition that reads a struct loop variable inside a function
+literal does not compile", with the workaround), pinned by TestClauseConditionLiteralStructSnapshotPin, which fails
+when the order changes. The same emission at 1.26.11.1.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
