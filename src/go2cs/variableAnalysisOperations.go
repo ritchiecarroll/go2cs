@@ -2205,7 +2205,8 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	//     non-escaping basics have always had).
 	// Read-only-after-capture variables keep the snapshot (observationally identical, zero churn).
 	// A loop-statement-defined variable also keeps it: its per-lambda copy approximates Go's
-	// per-iteration variable, which shared routing would break. The literal's OWN parameters,
+	// per-iteration variable, which shared routing would break. In a file before go1.22 it is shared:
+	// there the loop has one variable, not one per iteration. The literal's OWN parameters,
 	// results, and locals (declared within its extent) are not captures at all — writes to them are
 	// the literal's private state — so they fall through to the recording path, whose conversion-
 	// time name filter drops them (convFuncLit); routing one box-ref would render a box that is
@@ -2215,7 +2216,11 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// while its loop statement does, and golib's RangeFuncState refuses a call of it after that. So it shares
 		// the variable of an enclosing loop statement as well, as the loop body it is: there is one iteration's
 		// variable for it to see, and a snapshot would lose the body's writes to it.
-		if facts := v.varShareFacts(varObj); facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) {
+		// In a file before go1.22 a loop-statement-defined variable is ONE variable for the whole loop, which the loop
+		// itself writes on every pass (loopVarVersion.go hoists its declaration), so it is shared like any variable
+		// written after capture: a snapshot would hand each closure its own iteration's value.
+		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
+			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) {
 			if escapesToHeap {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}

@@ -660,9 +660,11 @@ type Visitor struct {
 	// perLoopVarFiles caches, per source file, whether its loops declare one variable per loop
 	// (a file before go1.22, see loopVarsPerLoop). sharedVarRanges holds the `for k, v := range`
 	// loops of such a file whose variables were declared before the loop, which visitRangeStmt
-	// then assigns each iteration exactly as it does for `for k, v = range`.
+	// then assigns each iteration exactly as it does for `for k, v = range`. sharedVarFors holds the
+	// three-clause loops of such a file already wrapped in their own block (visitSharedVarForStmt).
 	perLoopVarFiles map[*token.File]bool
 	sharedVarRanges map[*ast.RangeStmt]bool
+	sharedVarFors   map[*ast.ForStmt]bool
 	// loopCopyBackStack parallels the enclosing loop nesting during body emission. Each entry
 	// holds the per-iteration copy-back statements (`iᴛ1 = i;`) an unlabeled `continue` must
 	// emit before transferring to the post clause (nil for range loops and for loops whose

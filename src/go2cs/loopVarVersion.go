@@ -135,3 +135,55 @@ func (v *Visitor) visitSharedVarRangeStmt(rangeStmt *ast.RangeStmt, target Label
 	v.outputBuilder.WriteString(v.newline)
 	v.writeOutput("}")
 }
+
+// forStmtSharesClauseVars reports whether a three-clause loop in a file before go1.22 declares a clause variable
+// with a heap box: its address is taken, or a closure that shares it reaches it through the box. The box is declared
+// before the C# `for` (the clause variable is the loop's one variable), so the loop takes a block of its own, as the
+// range form does (visitSharedVarRangeStmt): the box then claims its name only inside that block, and a sibling
+// loop's same-named variable cannot collide with it (CS0136). A clause variable a closure captures natively needs no
+// block: the C# `for` variable is already one variable for the whole loop.
+func (v *Visitor) forStmtSharesClauseVars(forStmt *ast.ForStmt) bool {
+	assign, ok := forStmt.Init.(*ast.AssignStmt)
+
+	if !ok || assign.Tok != token.DEFINE || !v.loopVarsPerLoop(forStmt.For) {
+		return false
+	}
+
+	for _, lhs := range assign.Lhs {
+		ident, ok := lhs.(*ast.Ident)
+
+		if !ok || ident.Name == "_" {
+			continue
+		}
+
+		obj := v.info.Defs[ident]
+
+		if obj == nil {
+			continue
+		}
+
+		if v.identHasHeapBox(obj, obj.Type()) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// visitSharedVarForStmt writes a three-clause loop whose clause variable outlives an iteration inside a block of
+// its own (see forStmtSharesClauseVars).
+func (v *Visitor) visitSharedVarForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) {
+	v.outputBuilder.WriteString(v.newline)
+	v.writeOutput("{")
+	v.indentLevel++
+
+	if v.sharedVarFors == nil {
+		v.sharedVarFors = make(map[*ast.ForStmt]bool)
+	}
+
+	v.sharedVarFors[forStmt] = true
+	v.visitForStmt(forStmt, target)
+	v.indentLevel--
+	v.outputBuilder.WriteString(v.newline)
+	v.writeOutput("}")
+}

@@ -71,6 +71,11 @@ func (v *Visitor) loopCondPrefix(hoisted string, cond string) string {
 }
 
 func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) {
+	if !v.sharedVarFors[forStmt] && v.forStmtSharesClauseVars(forStmt) {
+		v.visitSharedVarForStmt(forStmt, target)
+		return
+	}
+
 	// A func literal passed as a call argument in the condition (`for (…; underIs(t, func(u){…}); …)`)
 	// emits its captured-variable snapshot declarations (`var tʗ1 = t;`) — statements, invalid inside
 	// the condition expression. Convert the condition into a hoist buffer so those decls can be

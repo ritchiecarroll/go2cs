@@ -44295,4 +44295,22 @@ the no-go-line row; CS0136 x2 on the other, 12 of 13 lines wrong without its two
 
 — P4 (2026-11-30)
 
+## 2026-12-01 — P4 (P3 CHANGES on seat 1, claude/p4-loopvar-version fba31b18a07): non-basic loop variables in a file before go1.22 (CURED)
+
+The 2026-11-30 cure reached a captured loop variable only when its type was basic. The capture routing kept its
+per-closure snapshot (`var pʗ1 = p;`) for a loop-statement variable of any other type, so a closure over a pointer,
+interface, slice, map, func, struct or error element, a deferred or goroutine closure over a struct, and a capture
+beside a stored `&v` all printed the go1.22 answer. LoopVarPreGo122Captures at fba31b18a07: 13 of 13 old-version
+lines wrong; the go1.22 file's line agreed. Now such a variable goes to shared storage in a file before go1.22 (the
+loop writes it every pass, so it is written after capture by definition), and a three-clause loop whose clause
+variable has a heap box takes a block around the hoisted box, which the routing made necessary: unblocked, a
+hoisted pointer box collided with a same-named range box in an earlier block (CS0136). Found by P3 (00:32Z).
+LoopVarPreGo122's three-clause address loop takes the block (its golden moves, its output does not).
+
+P3's FOUND A (go1.22+ files, at master, not this seat): a range variable written after a closure captured it in the
+same iteration is not seen by the closure (`for _, t := range ts { f = func() int { return t.n }; t.n += 10 }`,
+Go `11` and C# `1`). Reported to COORD; not in this seat.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
