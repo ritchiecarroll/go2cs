@@ -155,6 +155,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 				v.identNames = make(map[*ast.Ident]string)
 			}
 
+			if v.forClauseIdents == nil {
+				v.forClauseIdents = make(map[*ast.Ident]bool)
+			}
+
 			for _, perIterVar := range perIterVars {
 				v.forPerIterVars[perIterVar.obj] = true
 			}
@@ -176,6 +180,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 					for _, perIterVar := range perIterVars {
 						if perIterVar.obj == obj {
 							v.identNames[ident] = perIterVar.carrier
+							v.forClauseIdents[ident] = true
 							break
 						}
 					}

@@ -2579,6 +2579,8 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	//	litStack   the func literals enclosing the current node. Non-empty means "we are inside a
 	//	           closure", where a write may run at ANY time after the closure is created — so
 	//	           position stops being informative and the write is promoted to anytimeWrite.
+	//	           A literal that declares the variable is not a closure over it (ownsVar): it
+	//	           is never a referencing literal, and a write at its own level is positioned.
 	//	           Its recorded flag makes a literal count ONCE no matter how many times it
 	//	           mentions the variable.
 	//
@@ -2622,15 +2624,26 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 		return append([]ast.Node(nil), loopStack...)
 	}
 
+	// ownsVar reports whether a func literal declares the variable (a parameter, a result, or a local
+	// in its body, a loop variable included). Such a literal does not capture it: each call of the
+	// literal has its own variable, so inside it the variable behaves as in a function body. Only the
+	// literals nested inside it capture it.
+	declPos := varObj.Pos()
+
+	ownsVar := func(lit *ast.FuncLit) bool {
+		return lit.Pos() <= declPos && declPos < lit.End()
+	}
+
 	rootsAtVar := func(expr ast.Expr) bool {
 		root := v.writeTargetRootIdent(expr)
 		return root != nil && v.info.ObjectOf(root) == varObj && v.info.Defs[root] == nil
 	}
 
 	// recordWrite files a write at its source position — unless it is inside a closure, where
-	// position says nothing about when it runs, so it becomes an anytime write instead.
+	// position says nothing about when it runs, so it becomes an anytime write instead. A write at
+	// the level of the literal that declares the variable is positioned, as in a function body.
 	recordWrite := func(node ast.Node) {
-		if len(litStack) > 0 {
+		if len(litStack) > 0 && !ownsVar(litStack[len(litStack)-1].lit) {
 			anytimeWrite = true
 			return
 		}
@@ -2711,7 +2724,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 			// came into existence, not where inside it the variable appears.
 			if v.info.ObjectOf(node) == varObj && v.info.Defs[node] == nil {
 				for i := range litStack {
-					if !litStack[i].recorded {
+					if !litStack[i].recorded && !ownsVar(litStack[i].lit) {
 						litStack[i].recorded = true
 						litRefs = append(litRefs, site{litStack[i].lit.Pos(), token.NoPos, litStack[i].loops})
 					}

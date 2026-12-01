@@ -657,6 +657,10 @@ type Visitor struct {
 	// so the carrier stays a plain value — a boxed variable's fresh box is emitted inside the
 	// body per iteration, never hoisted at the declaration site.
 	forPerIterVars map[types.Object]bool
+	// forClauseIdents holds every ident in such a loop's init, condition and post: each names the
+	// plain carrier, so convIdent never reads it through a box, even inside a func literal whose
+	// closures capture the variable by box.
+	forClauseIdents map[*ast.Ident]bool
 	// perLoopVarFiles caches, per source file, whether its loops declare one variable per loop
 	// (a file before go1.22, see loopVarsPerLoop). sharedVarRanges holds the `for k, v := range`
 	// loops of such a file whose variables were declared before the loop, which visitRangeStmt
