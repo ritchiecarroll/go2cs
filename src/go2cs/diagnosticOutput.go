@@ -203,6 +203,11 @@ const (
 	// .syso file, which the side build never compiles. Code in it that runs on its own (a constructor) does not run
 	// (cgo Phase 4b, P3's MUST 2; cgoSideBuild.go, cgoSideUnlinkedWarning).
 	diagnosticCgoOwnFileUnlinked = "GO2CS2017"
+
+	// diagnosticComplexConstantComparisonRefused: an untyped constant compared (== or !=, or a tagged switch label) with
+	// a type parameter whose set admits a complex type. go2cs has no conversion of a constant to such a parameter, so
+	// the comparison would answer false where Go answers true (complexConstantComparisonRefusal.go).
+	diagnosticComplexConstantComparisonRefused = "GO2CS2018"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

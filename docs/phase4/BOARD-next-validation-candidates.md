@@ -44323,8 +44323,13 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
   golib's `ConvertToType<T>` (long, ulong, double); there is no complex overload, and a defined complex type has no
   generated numeric wrapper (go2cs-gen's `ImplementsNumericWrapper` excludes complex), so the type-set walk of the
   nested-constraint seat does not close it.
-- **Published.** `docs/KnownIssues.md`, "A constant meeting a complex type parameter is not converted", with the
-  workaround.
+- **Made loud (COORD 012952Z, P3's SHOULD-FIX 1 on fd58324372).** The comparison forms are refused by name, GO2CS2018
+  (`complexConstantComparisonRefusal.go`, wired into both the `-stdlib`/single-package driver and the `-tests` driver),
+  pinned by `TestComplexConstantComparisonRefused` (4 refused shapes, 5 near misses; neutering the site append fails
+  exactly the 4). Census of the predicate (go/types): std 0 on windows, linux and darwin amd64, the behavioral tree 0,
+  positive control 1. Arithmetic stays a compile error, already loud.
+- **Published.** `docs/KnownIssues.md`, "A constant meeting a complex type parameter is not converted", and the
+  DiagnosticCodes row, with the workaround.
 - **Fix shape.** A golib `ComplexToType<T>(Complex)` (complex64 and complex128 by type) plus a wrapper member for a
   defined complex type, and the converter's constant arm asking a complex-set predicate. Beside i9's generic complex
   division (c909114742).
