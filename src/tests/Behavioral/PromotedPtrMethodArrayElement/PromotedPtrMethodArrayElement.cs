@@ -28,23 +28,23 @@ internal static ref array<mid> gArr => ref ((StaticBox<array<mid>>)ᏑgArr).Valu
 
 internal static void localArray() {
     array<mid> arr = new(2, () => new(nil));
-    Ꮡarr.at<mid>(1).of(mid.Ꮡcounter).inc();
+    arr[1].counter.inc();
     fmt.Println("local array:", arr[0].n, arr[1].n);
 }
 
 internal static void rangeIndex() {
     array<mid> arr = new(3, () => new(nil));
     foreach (var i in range(len(arr))) {
-        Ꮡarr.at<mid>(i).of(mid.Ꮡcounter).inc();
-        Ꮡarr.at<mid>(i).of(mid.Ꮡcounter).inc();
+        arr[i].counter.inc();
+        arr[i].counter.inc();
     }
     fmt.Println("range index:", arr[0].n, arr[2].n);
 }
 
 internal static void structField() {
     holder h = new();
-    Ꮡh.mids.at<mid>(1).of(mid.Ꮡcounter).inc();
-    Ꮡh.grid[1].at<mid>(0).of(mid.Ꮡcounter).inc();
+    h.mids[1].counter.inc();
+    h.grid[1][0].counter.inc();
     fmt.Println("struct field:", h.mids[1].n, h.grid[1][0].n);
 }
 
@@ -58,7 +58,7 @@ internal static nint valueParam(/*[2]*/ array<mid> p) {
 internal static nint valueRecv(this holder h) {
     h = h.ΔClone();
 
-    Ꮡh.mids.at<mid>(0).of(mid.Ꮡcounter).inc();
+    h.mids[0].counter.inc();
     return h.mids[0].n;
 }
 
@@ -71,7 +71,7 @@ internal static void closure() {
     }
     var nextʗ1 = next;
     [GoFunc("closure.func2")] void f() {
-        Ꮡh.grid[nextʗ1()].at<mid>(0).of(mid.Ꮡcounter).inc();
+        h.grid[nextʗ1()][0].counter.inc();
     }
     f();
     f();
@@ -100,7 +100,7 @@ internal static void packageVar() {
 
 internal static void twoHops() {
     array<top> arr = new(2, () => new(nil));
-    Ꮡarr.at<top>(0).of(top.Ꮡcounter).inc();
+    arr[0].mid.counter.inc();
     fmt.Println("two hops:", arr[0].n);
 }
 
