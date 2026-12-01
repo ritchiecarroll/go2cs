@@ -59,6 +59,22 @@ Four of the tests fail on purpose, under `go test` too. `convert` and `build` pu
 only the gitignored artifacts. The script does not remove the C# emitted for a Go file that no longer exists: after
 renaming or deleting a fixture file, `git clean -fdX` this directory first, or the stale `.cs` builds beside the new.
 
+# `MainInitTestHost`: the test host of a package `main` initializes the program
+
+`MainInitTestHost` is a package `main` outside the standard library with an `init` function, an imported package `lib`
+with one of its own, and a test file whose `init` appends to what `main`'s set. Go initializes `lib`, then `main`, then
+the test file, before the first test, so `TestMode` wants `ready+testlib-ready`. The converted test host references
+the program's assembly and has its own `Main`, so the program's entry point never runs: the program's initialization
+has to run from its module initializer there (`builtin.initProgram`). `test-main-init-test-host.ps1` converts `lib`
+in place, converts the fixture with `go2cs -tests`, runs the host and reads `TestMode`'s verdict.
+
+```text
+pwsh src/tests/PackageTests/MainInitTestHost/test-main-init-test-host.ps1 [-Go2cs <converter>]
+```
+
+Red before the fix (2026-12-01): `main`'s `init` never ran and `TestMode` read `+testlib-ready`. `convert` and `run`
+publish no proof page, so a run leaves only the gitignored artifacts.
+
 # `ConsumerUsings`: the consumer usings gate
 
 `ConsumerUsings` is the consumer fixture for the global usings go.lib's `buildTransitive/go.lib.targets`

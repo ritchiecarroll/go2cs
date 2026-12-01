@@ -51,12 +51,31 @@ public static partial class builtin
     /// program's entry point (<see cref="go.golib.MainThread.Run"/>) runs it on the startup thread just before
     /// <c>main</c>, outside every module and class constructor: a goroutine that an initializer or an <c>init</c>
     /// function starts can then use the package's types and functions, which a running module constructor would block.
+    /// <para>
+    /// Only a process whose entry assembly is the program's own runs that entry point. Anywhere else (the
+    /// converted-test host of a package main, which references the program and has its own <c>Main</c>, or a C# host
+    /// that references a converted program) nothing would, so the initialization runs at once, from this module
+    /// initializer, as a library's does (<see cref="initLibrary"/>).
+    /// </para>
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initProgram(Action init)
     {
+        if (!isEntryAssembly(init.Method.DeclaringType?.Assembly))
+        {
+            init();
+            return;
+        }
+
         s_programInit = init;
         s_programDriven = true;
+    }
+
+    // Reports that assembly is the process's entry assembly, the one whose entry point runs the registered
+    // initialization (initProgram). False when there is none (a native host).
+    private static bool isEntryAssembly(System.Reflection.Assembly? assembly)
+    {
+        return assembly is not null && assembly == System.Reflection.Assembly.GetEntryAssembly();
     }
 
     /// <summary>
