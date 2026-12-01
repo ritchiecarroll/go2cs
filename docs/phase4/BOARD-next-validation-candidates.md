@@ -44290,7 +44290,7 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
   no timer pending and the finalizer queue idle. A monitor thread reports when the proof holds twice, a grace apart
   (GO2CS_DEADLOCK_GRACE_MS, 1 s), with the epoch unmoved. A Ready from a thread that is no goroutine, not the timer
   service and holds no waker registration turns detection off for the process.
-- **Scope.** A Go program only: go2cs-gen writes `[assembly: go.GoProgram]` beside the generated Main, so a package
+- **Scope.** A Go program only: go2cs-gen writes `[assembly: go.golib.GoProgram]` beside the generated Main, so a package
   init is checked and a C# host or a converted-test host never is. Off under GO2CS_MN=1, once a cgo package has
   loaded, and with GO2CS_DEADLOCK=0. On by default (owner). Cost within noise (Tuning.md).
 - **Not covered, disclosed (Limitations.md).** Frames for an ordinary wait (the header prints, the frames read

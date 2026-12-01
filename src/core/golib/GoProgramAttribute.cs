@@ -6,7 +6,7 @@
 
 using System;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// Marks the assembly that holds a converted Go program's generated entry point (go2cs-gen's MainEntryGenerator writes it
