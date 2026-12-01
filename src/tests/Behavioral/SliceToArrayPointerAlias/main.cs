@@ -46,11 +46,11 @@ internal static void main() {
     fmt.Println("read back through pointer:", p.Value[0], p.Value[1], p.Value[2], p.Value[3]);
 
     var got = valueCopy(buf[1..]);
-    fmt.Println("value conversion:", got, "slice unchanged:", buf[1..5]);
+    fmt.Println("value conversion:", got.Clone(), "slice unchanged:", buf[1..5]);
 
     var deref = p.Value.Clone();
     deref[1] = 0x00;
-    fmt.Println("deref copy:", deref, "still through pointer:", p.Value[1]);
+    fmt.Println("deref copy:", deref.Clone(), "still through pointer:", p.Value[1]);
 
     var view = p.slice();
     view[3] = 0x7f;

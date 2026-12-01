@@ -29,7 +29,7 @@ internal static void subLists() {
         p.Value.nList += (int32)i;
         fmt.Println("address:", i, (~p).nList, (~p).aList);
     }
-    fmt.Println("words:", buf);
+    fmt.Println("words:", buf.Clone());
 }
 
 internal partial struct builtins__ᴛ1 /*dyn*/ {
@@ -46,7 +46,7 @@ internal static void builtins() {
         [0] = new(name: 1, x: new tokenizer(create: 2, remove: 3)),
         [1] = new(name: 4, x: new tokenizer(create: 5, remove: 6))
     });
-    fmt.Println("store:", buf);
+    fmt.Println("store:", buf.Clone());
 
     for (nint i = 0; i < 2; i++) {
         fmt.Println("index:", @unsafe.Pointer.ElementRef<builtins__ᴛ1>(bp, i, 2).name, @unsafe.Pointer.ElementRef<builtins__ᴛ1>(bp, i, 2).x.remove);
@@ -80,7 +80,7 @@ internal static void bound() {
     v[0].lo = 9;
     var back = @unsafe.Pointer.LoadArray<bound_v>(bp, 2);
     v.Assign(back);
-    fmt.Println("bound:", buf, v[0].lo, back[1].hi);
+    fmt.Println("bound:", buf.Clone(), v[0].lo, back[1].hi);
 }
 
 internal static void main() {

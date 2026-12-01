@@ -105,7 +105,7 @@ internal static void main() {
 
     ref var h = ref heap<holder>(new holder(n: 7, arr: array<uint32>([10, 20, 30, 40])), out var Ꮡh);
     (@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh.at(holder.Ꮡarr, 0)), 8))).Value = 33;
-    fmt.Println("7 array field write +8:", h.arr);
+    fmt.Println("7 array field write +8:", h.arr.Clone());
     fmt.Println("7 array field read via struct +12:", ~@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), 12)));
 
     var ip = interiorOfFresh();

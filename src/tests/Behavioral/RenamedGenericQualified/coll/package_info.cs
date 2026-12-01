@@ -73,7 +73,7 @@ public static partial class coll_package
     public partial struct Entry {}
     public partial struct Kind {}
     public partial struct OrderedMap<K, V> {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     public partial struct Set<T> {}
     // </TypeAccessibility>
 

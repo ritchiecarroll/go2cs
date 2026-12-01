@@ -85,7 +85,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         array<byte> sign = new(4);
         r.ReadAt(sign[..], signoff);
         if (!(sign[0] == 'P' && sign[1] == 'E' && sign[2] == 0 && sign[3] == 0)) {
-            return (default, fmt.Errorf("invalid PE file signature: % x"u8, sign));
+            return (default, fmt.Errorf("invalid PE file signature: % x"u8, sign.Clone()));
         }
         @base = signoff + 4;
     } else {
@@ -544,7 +544,7 @@ internal static (any, error) readOptionalHeader(io.ReadSeeker r, uint16 sz) {
         ref var oh32 = ref heap(new OptionalHeader32(), out var Ꮡoh32);
         // There can be 0 or more data directories. So the minimum size of optional
         // header is calculated by subtracting oh32.DataDirectory size from oh32 size.
-        nint oh32MinSz = binary.Size(oh32) - binary.Size(oh32.DataDirectory);
+        nint oh32MinSz = binary.Size(oh32.ΔClone()) - binary.Size(oh32.DataDirectory.Clone());
 
         if (sz < (uint16)oh32MinSz) {
             return (default, fmt.Errorf("optional header size(%d) is less minimum size (%d) of PE32 optional header"u8, sz, oh32MinSz));
@@ -569,7 +569,7 @@ internal static (any, error) readOptionalHeader(io.ReadSeeker r, uint16 sz) {
         ref var oh64 = ref heap(new OptionalHeader64(), out var Ꮡoh64);
         // There can be 0 or more data directories. So the minimum size of optional
         // header is calculated by subtracting oh64.DataDirectory size from oh64 size.
-        nint oh64MinSz = binary.Size(oh64) - binary.Size(oh64.DataDirectory);
+        nint oh64MinSz = binary.Size(oh64.ΔClone()) - binary.Size(oh64.DataDirectory.Clone());
 
         if (sz < (uint16)oh64MinSz) {
             return (default, fmt.Errorf("optional header size(%d) is less minimum size (%d) for PE32+ optional header"u8, sz, oh64MinSz));

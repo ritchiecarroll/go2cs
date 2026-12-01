@@ -1293,3 +1293,160 @@ func innermostBindingEnd(body *ast.BlockStmt, ident *ast.Ident) token.Pos {
 
 	return end
 }
+
+// fmtPrintFuncs names the fmt print family whose arguments the any-argument clone may skip
+// (fmtPrintCallKeepsNoArgument).
+var fmtPrintFuncs = map[string]bool{
+	"Print": true, "Println": true, "Printf": true,
+	"Sprint": true, "Sprintln": true, "Sprintf": true,
+	"Fprint": true, "Fprintln": true, "Fprintf": true,
+	"Append": true, "Appendln": true, "Appendf": true,
+	"Errorf": true,
+}
+
+// fmtPrintCallKeepsNoArgument reports whether callExpr is a call of the fmt print family that can
+// take an array, or a struct holding one, without the clone an `...any` slot otherwise takes
+// (COORD 005913Z). The clone exists because the interface would share the array's backing; it is
+// unobservable here, and `fmt.Println(a)` then reads as Go wrote it. The proof:
+//
+//   - fmt keeps no argument. Every member formats its operands into its own buffer and returns or
+//     writes that buffer; none stores an operand. (Errorf keeps a `%w` operand, but only an error,
+//     and fmtArgTypeOffersMethod refuses any type with an Error method.)
+//   - Nothing writes between the argument's read and fmt's read of it, because the call's arguments
+//     hold no function call and no channel receive: a conversion, len and cap run no Go code, and
+//     nothing else in an argument list can. Without that condition `fmt.Println(a, f())` lets f
+//     write a after a is read.
+//   - fmt runs no Go code of the array's while it formats: fmtArgTypeOffersMethod (per argument)
+//     refuses a type with a String, GoString, Format or Error method anywhere fmt can reach, and any
+//     interface or type parameter, whose dynamic type is unknown.
+//   - A deferred or spawned call is never exempt: its arguments are read at the statement and
+//     formatted later, so a write between them is exactly what the clone keeps out.
+func (v *Visitor) fmtPrintCallKeepsNoArgument(callExpr *ast.CallExpr, context LambdaContext) bool {
+	if context.deferOrGoCall {
+		return false
+	}
+
+	var name *ast.Ident
+
+	switch fun := ast.Unparen(callExpr.Fun).(type) {
+	case *ast.Ident:
+		name = fun
+	case *ast.SelectorExpr:
+		name = fun.Sel
+	default:
+		return false
+	}
+
+	funcObj, ok := v.info.Uses[name].(*types.Func)
+
+	if !ok || funcObj.Pkg() == nil || funcObj.Pkg().Path() != "fmt" || !fmtPrintFuncs[funcObj.Name()] {
+		return false
+	}
+
+	if sig, ok := funcObj.Type().(*types.Signature); !ok || sig.Recv() != nil {
+		return false
+	}
+
+	for _, arg := range callExpr.Args {
+		if v.exprMayRunCode(arg) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// exprMayRunCode reports whether evaluating expr can run Go code or block on another goroutine: it
+// holds a call that is neither a conversion nor len or cap, or a channel receive. A function
+// literal's body is not evaluated, so it is not searched.
+func (v *Visitor) exprMayRunCode(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if found {
+			return false
+		}
+
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.UnaryExpr:
+			if n.Op == token.ARROW {
+				found = true
+			}
+		case *ast.CallExpr:
+			if v.callExprIsTypeConversion(n) {
+				return true
+			}
+
+			if ident, ok := ast.Unparen(n.Fun).(*ast.Ident); ok {
+				if builtin, ok := v.info.ObjectOf(ident).(*types.Builtin); ok && (builtin.Name() == "len" || builtin.Name() == "cap") {
+					return true
+				}
+			}
+
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// fmtArgTypeOffersMethod reports whether fmt, formatting a value of type t, can call a method on it
+// or on anything it prints inside it: a String, GoString, Format or Error method on t, on *t, or on
+// any element, field, key or pointee reachable from t. An interface or a type parameter answers
+// true, since its dynamic type is unknown.
+func fmtArgTypeOffersMethod(t types.Type) bool {
+	return fmtArgTypeOffersMethodSeen(t, map[types.Type]bool{})
+}
+
+func fmtArgTypeOffersMethodSeen(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil {
+		return true
+	}
+
+	t = types.Unalias(t)
+
+	if seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	if _, isTypeParam := t.(*types.TypeParam); isTypeParam {
+		return true
+	}
+
+	for _, methodSetOf := range []types.Type{t, types.NewPointer(t)} {
+		methods := types.NewMethodSet(methodSetOf)
+
+		for _, name := range []string{"String", "GoString", "Format", "Error"} {
+			if methods.Lookup(nil, name) != nil {
+				return true
+			}
+		}
+	}
+
+	switch u := t.Underlying().(type) {
+	case *types.Interface:
+		return true
+	case *types.Array:
+		return fmtArgTypeOffersMethodSeen(u.Elem(), seen)
+	case *types.Slice:
+		return fmtArgTypeOffersMethodSeen(u.Elem(), seen)
+	case *types.Pointer:
+		return fmtArgTypeOffersMethodSeen(u.Elem(), seen)
+	case *types.Map:
+		return fmtArgTypeOffersMethodSeen(u.Key(), seen) || fmtArgTypeOffersMethodSeen(u.Elem(), seen)
+	case *types.Struct:
+		for field := range u.Fields() {
+			if fmtArgTypeOffersMethodSeen(field.Type(), seen) {
+				return true
+			}
+		}
+	}
+
+	return false
+}

@@ -78,7 +78,7 @@ internal static void main() {
 
     ref var arr = ref heap(new array<nint>(3), out var Ꮡarr);
     n = reflect.Copy(reflect.ValueOf(Ꮡarr).Elem(), reflect.ValueOf(slice<nint>([11, 12, 13, 14])));
-    fmt.Println("copy array:", n, arr);
+    fmt.Println("copy array:", n, arr.Clone());
 
     slice<byte> nilDst = default;
     n = reflect.Copy(reflect.ValueOf(nilDst), reflect.ValueOf(slice<byte>([1, 2])));

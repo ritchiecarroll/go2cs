@@ -70,8 +70,8 @@ public static partial class iter_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Pull2_pull<K, V> {}
-    internal partial struct Pull_pull<V> {}
+    [GoValueClone("k", "v")] internal partial struct Pull2_pull<K, V> {}
+    [GoValueClone("v")] internal partial struct Pull_pull<V> {}
     internal partial struct coro {}
     // </TypeAccessibility>
 

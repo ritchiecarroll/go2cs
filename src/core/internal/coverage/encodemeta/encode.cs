@@ -150,10 +150,10 @@ internal static (array<byte>, error) Emit⁔(/*this*/ ж<CoverageMetaDataBuilder
         MetaHash: digest.Clone()
     );
     if (b.debug) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= writing header: %+v\n"u8, mh);
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= writing header: %+v\n"u8, mh.ΔClone());
     }
     {
-        var err = binary.Write(w, binary.LittleEndian, mh); if (err != nil) {
+        var err = binary.Write(w, binary.LittleEndian, mh.ΔClone()); if (err != nil) {
             var evalᴛ2 = fmt.Errorf("error writing meta-file header: %v"u8, err);
             return (digest.Clone(), evalᴛ2);
         }

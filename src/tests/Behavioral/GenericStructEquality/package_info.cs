@@ -65,11 +65,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct handle<T> {}
     internal partial struct meta<T> {}
-    internal partial struct optval<T> {}
-    internal partial struct outer<T> {}
+    [GoValueClone("v")] internal partial struct optval<T> {}
+    [GoValueClone("inner")] internal partial struct outer<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

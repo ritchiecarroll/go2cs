@@ -123,7 +123,7 @@ public static partial class main_package
     internal partial struct tallies {}
     public partial interface Labeled {}
     public partial interface Meter {}
-    public partial struct Holder<T> {}
+    [GoValueClone("item")] public partial struct Holder<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

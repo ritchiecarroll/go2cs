@@ -78,12 +78,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface worker {}
-    internal partial struct gc<T> {}
-    internal partial struct gv<T> {}
-    internal partial struct gw<T> {}
+    [GoValueClone("v")] internal partial struct gc<T> {}
+    [GoValueClone("v")] internal partial struct gv<T> {}
+    [GoValueClone("v")] internal partial struct gw<T> {}
     internal partial struct impl {}
     internal partial struct label {}
-    internal partial struct pair<K, V> {}
+    [GoValueClone("k", "v")] internal partial struct pair<K, V> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

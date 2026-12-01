@@ -70,7 +70,7 @@ public static partial class iterators_package
 
     // <TypeAccessibility>
     public partial struct Iterator<T> {}
-    public partial struct Window<K, T> {}
+    [GoValueClone("key")] public partial struct Window<K, T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

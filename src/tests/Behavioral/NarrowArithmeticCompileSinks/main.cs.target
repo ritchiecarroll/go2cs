@@ -32,7 +32,7 @@ internal static void main() {
     fmt.Println("map value:", m["k"]);
 
     var arr = new array<uint8>(2){[1] = (uint8)(u * 2)};
-    fmt.Println("keyed array element:", arr);
+    fmt.Println("keyed array element:", arr.Clone());
 
     uint8 x = default;
     x = (uint8)(u + u);

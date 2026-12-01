@@ -28,7 +28,7 @@ internal static void main() {
     var inMap = new map<@string, @string>{["k"] = prefix + "-h"u8};
     var inStruct = new main_rec(prefix + "-i"u8, "plain");
 
-    fmt.Println(typedSlice, typedArray, elided, parens, bare, viaCall);
+    fmt.Println(typedSlice, typedArray.Clone(), elided, parens, bare, viaCall);
     fmt.Println(inMap["k"], inStruct.a, inStruct.b);
 
     fmt.Println(prefix + "-j");

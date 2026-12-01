@@ -46,7 +46,7 @@ internal static void main() {
     ref var dst = ref heap(new small(), out var Ꮡdst);
     ref var src = ref heap<array<byte>>(array<byte>([1, 2, 3, 4, 5, 6, 7, 8]), out var Ꮡsrc);
     memcpy((uintptr)Ꮡdst, (uintptr)Ꮡsrc, 8);
-    fmt.Println("le", dst);
+    fmt.Println("le", dst.Clone());
 
     ref var used = ref heap(new small(), out var Ꮡused);
     used[7] = 9;

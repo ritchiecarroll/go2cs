@@ -74,7 +74,7 @@ public static partial class main_package
     internal partial struct registryᴛ1 {}
     internal partial struct symbols_seen {}
     public partial struct Kind {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     public partial struct Set<T> {}
     // </TypeAccessibility>
 

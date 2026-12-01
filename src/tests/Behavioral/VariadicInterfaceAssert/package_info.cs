@@ -85,7 +85,7 @@ public static partial class main_package
     internal partial interface main_typeᴛ6 {}
     internal partial struct u {}
     public partial interface Errorer {}
-    public partial struct G<T> {}
+    [GoValueClone("v")] public partial struct G<T> {}
     public partial struct L {}
     public partial struct LL {}
     public partial struct TT {}

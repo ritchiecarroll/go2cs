@@ -41,7 +41,7 @@ internal static void reservedLocals() {
     var Δslice = slice<nint>([1, 2, 3]);
     var Δarray = array<@string>(["a", "b"]);
     Δslice = append(Δslice, len(Δarray));
-    fmt.Println("slice:", Δslice, "array:", Δarray, "slice2:", slice2);
+    fmt.Println("slice:", Δslice, "array:", Δarray.Clone(), "slice2:", slice2);
 }
 
 internal static void shadowedLevels() {

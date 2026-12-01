@@ -119,7 +119,7 @@ internal static error readFileHeader⁔(/*this*/ ж<CoverageMetaFileReader> Ꮡr
     r.strtab.Read();
 
     if (r.debug) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= read-in header is: %+v\n"u8, r);
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=-= read-in header is: %+v\n"u8, r.ΔClone());
     }
 
     return default;

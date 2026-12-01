@@ -122,7 +122,7 @@ internal static void main() {
     var a = array<ж<node>>([n, n]);
     a[1] = default;
     a[0] = field.p;
-    fmt.Println(a == new ж<node>[]{}.array(2), same(a, new ж<node>[]{}.array(2)));
+    fmt.Println(a == new ж<node>[]{}.array(2), same(a.Clone(), new ж<node>[]{}.array(2)));
     var byArray = new map<array<ж<node>>, nint>{};
     byArray[one<ж<node>>(nil)]++;
     byArray[new ж<node>[]{}.array(1)]++;

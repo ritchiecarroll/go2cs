@@ -23,7 +23,7 @@ internal static void arrayValue() {
         fmt.Println("arrayValue", i, v);
     }
 
-    fmt.Println("arrayValue after:", a);
+    fmt.Println("arrayValue after:", a.Clone());
 }
 
 internal static void namedArrayValue() {
@@ -37,7 +37,7 @@ internal static void namedArrayValue() {
         fmt.Println("namedArrayValue", i, v);
     }
 
-    fmt.Println("namedArrayValue after:", r);
+    fmt.Println("namedArrayValue after:", r.Clone());
 }
 
 internal static void arrayField() {
@@ -51,7 +51,7 @@ internal static void arrayField() {
         fmt.Println("arrayField", i, v);
     }
 
-    fmt.Println("arrayField after:", h.arr);
+    fmt.Println("arrayField after:", h.arr.Clone());
 }
 
 internal static void arrayOfArrays() {
@@ -64,10 +64,10 @@ internal static void arrayOfArrays() {
             (m[1][0], m[2][0]) = (91, 92);
         }
 
-        fmt.Println("arrayOfArrays", i, row);
+        fmt.Println("arrayOfArrays", i, row.Clone());
     }
 
-    fmt.Println("arrayOfArrays after:", m);
+    fmt.Println("arrayOfArrays after:", m.Clone());
 }
 
 internal static void pointerArray() {
@@ -82,7 +82,7 @@ internal static void pointerArray() {
         fmt.Println("pointerArray", i, v);
     }
 
-    fmt.Println("pointerArray after:", b);
+    fmt.Println("pointerArray after:", b.Clone());
 }
 
 internal static void sliceValue() {
@@ -156,7 +156,7 @@ internal static void aliasedElement() {
         fmt.Println("aliasedElement", i, v);
     }
 
-    fmt.Println("aliasedElement after:", a);
+    fmt.Println("aliasedElement after:", a.Clone());
 }
 
 internal static void arrayOfNamedSlices() {
@@ -171,7 +171,7 @@ internal static void arrayOfNamedSlices() {
         fmt.Println("arrayOfNamedSlices", i, r);
     }
 
-    fmt.Println("arrayOfNamedSlices after:", rows);
+    fmt.Println("arrayOfNamedSlices after:", rows.Clone());
 }
 
 internal static void main() {

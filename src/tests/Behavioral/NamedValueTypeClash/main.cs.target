@@ -39,7 +39,7 @@ internal static void main() {
     var evalᴛ6 = a.First();
     var evalᴛ7 = a.Sum();
     var evalᴛ8 = a.Head();
-    fmt.Println(a, evalᴛ6, evalᴛ7, evalᴛ8);
+    fmt.Println(a.Clone(), evalᴛ6, evalᴛ7, evalᴛ8);
 
     var m = new mapval.Value(new map<@string, nint>{["a"] = 1});
     m.Put("b", 2);

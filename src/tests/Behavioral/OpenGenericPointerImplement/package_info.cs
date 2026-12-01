@@ -69,8 +69,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct counter<T> {}
-    internal partial struct pair<K, V> {}
+    [GoValueClone("last")] internal partial struct counter<T> {}
+    [GoValueClone("k", "v")] internal partial struct pair<K, V> {}
     internal partial struct sliceIter<T> {}
     public partial interface Iter {}
     public partial interface Namer {}

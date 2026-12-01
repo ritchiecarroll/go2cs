@@ -6393,7 +6393,7 @@ internal static void bump(this ref digest d) {
 internal static @string show(this digest d) {
     d = d.ΔClone();
 
-    return fmt.Sprintf("%v %v %d"u8, d.h, d.x, d.nx);
+    return fmt.Sprintf("%v %v %d"u8, d.h.Clone(), d.x.Clone(), d.nx);
 }
 ```
 
@@ -9549,7 +9549,7 @@ internal static void bump(this ref digest d) {
 internal static @string show(this digest d) {
     d = d.ΔClone();
 
-    return fmt.Sprintf("%v %v %d"u8, d.h, d.x, d.nx);
+    return fmt.Sprintf("%v %v %d"u8, d.h.Clone(), d.x.Clone(), d.nx);
 }
 …
 internal static digest newDigest() {

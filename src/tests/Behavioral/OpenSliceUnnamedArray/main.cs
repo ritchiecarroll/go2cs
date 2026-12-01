@@ -46,7 +46,7 @@ internal static void main() {
         ref var arr = ref heap(new array<uint32>(4), out var Ꮡarr);
         var w = @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 0, 16);
         w[4] = 1;
-        fmt.Println("B", len(w), arr);
+        fmt.Println("B", len(w), arr.Clone());
     });
 
     arm("C", [GoFunc("main.func3")] () => {
@@ -66,7 +66,7 @@ internal static void main() {
         ref var a = ref heap(new array<byte>(4), out var Ꮡa);
         var s = Ꮡa.slice(1);
         s[0] = 9;
-        fmt.Println("E", len(s), cap(s), a);
+        fmt.Println("E", len(s), cap(s), a.Clone());
     });
 
     arm("F", [GoFunc("main.func6")] () => {
