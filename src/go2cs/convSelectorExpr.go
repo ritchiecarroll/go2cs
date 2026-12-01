@@ -1750,6 +1750,16 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		xContexts = []ExprContext{assignContext}
 	}
 
+	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
+	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
+	if v.isMethodValue(selectorExpr, context.isCallExpr) {
+		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+			if base := v.convExpr(selectorExpr.X, nil); base != "" {
+				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+			}
+		}
+	}
+
 	// Check if this is a method value being used in an assignment
 	if v.isMethodValue(selectorExpr, context.isCallExpr) && context.isAssignment {
 		// A POINTER-receiver method value over a VALUE receiver expression binds the ADDRESS,
@@ -3065,6 +3075,11 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 		return rendered
 	}
 
+	// A constant or a literal of constants is the same at every call (receiverIsSameAtEveryCall): `fk := N(5).Get`.
+	if v.receiverIsSameAtEveryCall(selectorExpr.X) {
+		return rendered
+	}
+
 	// A POINTER-typed receiver expression under a VALUE receiver is Go's implicit deref: `h.p.label`
 	// with `p *frame` and a value-receiver `label` IS `(*h.p).label`, so what Go saves is the
 	// POINTEE'S COPY, not the pointer. Hoisting the expression as the enclosing context renders it
@@ -3283,6 +3298,34 @@ func isStructLit(t types.Type) bool {
 // the binding reached the call (`w := W{&C{1}}; f := w.Get; w.n = 9` printed 9, as did `pv := &V{C{1}}; f := pv.Get`).
 // A path of value embeds only is not here: a copy of the outer value already copies the embed.
 func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
+		return nil
+	}
+
+	return promotedPathCrossingPointer(sel)
+}
+
+// pointerPromotedInterfacePath is pointerPromotedValuePath's twin for a method of an embedded INTERFACE: Go evaluates
+// `psi.Get` with `psi *SI` and `SI struct{ I }` as `(*psi).I.Get`, so it saves the interface value. A method group
+// over the box read the field when the func value ran (`psi.I = C{2}` reached the call). Nil for any other selection.
+func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || !types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	return promotedPathCrossingPointer(sel)
+}
+
+// methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.
+func methodValueSignature(sel *types.Selection) *types.Signature {
 	if sel == nil || sel.Kind() != types.MethodVal || len(sel.Index()) < 2 {
 		return nil
 	}
@@ -3295,14 +3338,17 @@ func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
 
 	sig, ok := fn.Type().(*types.Signature)
 
-	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) {
+	if !ok || sig.Recv() == nil {
 		return nil
 	}
 
-	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
-		return nil
-	}
+	return sig
+}
 
+// promotedPathCrossingPointer returns the embedded fields a promoted selection walks, when the receiver expression is a
+// pointer or one of the embeds is; nil when every step is a value embed, since a copy of the outer value then copies
+// the embed too.
+func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
 	_, crossesPointer := types.Unalias(sel.Recv()).Underlying().(*types.Pointer)
 
 	var path []*types.Var

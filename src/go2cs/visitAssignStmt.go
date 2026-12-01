@@ -1769,7 +1769,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// ADDRESS (Go's implicit `(&x).M`), so there is no copy to snapshot — see
 				// methodValueBindsReceiverAddress. convSelectorExpr emits the method group over
 				// the box for it, and a snapshot rename would make that box undeclared (CS0103).
-				if v.isMethodValue(selectorExpr, false) && !v.methodValueBindsReceiverAddress(selectorExpr) {
+				if v.isMethodValue(selectorExpr, false) && !v.methodValueTakesNoReceiverSnapshot(selectorExpr) {
 					v.enterLambdaConversion(selectorExpr)
 					defer v.exitLambdaConversion()
 
@@ -2213,7 +2213,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// ADDRESS (Go's implicit `(&x).M`), so there is no copy to snapshot — see
 				// methodValueBindsReceiverAddress. convSelectorExpr emits the method group over
 				// the box for it, and a snapshot rename would make that box undeclared (CS0103).
-				if v.isMethodValue(selectorExpr, false) && !v.methodValueBindsReceiverAddress(selectorExpr) {
+				if v.isMethodValue(selectorExpr, false) && !v.methodValueTakesNoReceiverSnapshot(selectorExpr) {
 					v.enterLambdaConversion(selectorExpr)
 					defer v.exitLambdaConversion()
 

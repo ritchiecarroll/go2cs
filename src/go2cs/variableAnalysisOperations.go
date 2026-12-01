@@ -2932,6 +2932,20 @@ func (v *Visitor) methodValueBindsReceiverAddress(sel *ast.SelectorExpr) bool {
 	return !alreadyPtr
 }
 
+// methodValueTakesNoReceiverSnapshot reports a method value whose receiver the assignment path must not snapshot: one
+// that binds the receiver's address (methodValueBindsReceiverAddress), or a method promoted through a pointer, whose
+// emission copies the embed itself (pointerPromotedValuePath) or binds over the embedded interface
+// (pointerPromotedInterfacePath). A snapshot of the outer receiver would be declared and never read.
+func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool {
+	if v.methodValueBindsReceiverAddress(sel) {
+		return true
+	}
+
+	selection := v.info.Selections[sel]
+
+	return pointerPromotedValuePath(selection) != nil || pointerPromotedInterfacePath(selection) != nil
+}
+
 func (v *Visitor) isMethodValue(sel *ast.SelectorExpr, isCallExpr bool) bool {
 	if sel.Sel == nil {
 		return false
