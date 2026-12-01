@@ -143,6 +143,75 @@ func nearMisses() {
 	fmt.Println("near miss, two-field write:", s.st.n)
 }
 
+type wrap struct{ counter }
+
+type holder struct {
+	in   wrap
+	name string
+}
+
+type gmid[T any] struct {
+	c counter
+	t T
+}
+
+type gouter[T any] struct{ b gmid[T] }
+
+// A method value taken in the closure, the method promoted by the field's embed.
+func closureMethodValue() {
+	var h holder
+	bump := func() {
+		f := h.in.inc
+		f()
+	}
+	bump()
+	fmt.Println("closure, method value:", h.in.n)
+}
+
+// A closure inside a closure.
+func nestedClosure() {
+	var h holder
+	outer := func() {
+		inner := func() { h.in.counter.inc() }
+		inner()
+	}
+	outer()
+	fmt.Println("nested closure:", h.in.n)
+}
+
+// The variable is a parameter, or a named result the caller receives.
+func paramAndResult(h holder) (r holder) {
+	p := func() { h.in.inc() }
+	q := func() {
+		r.in.inc()
+		r.in.inc()
+	}
+	p()
+	q()
+	fmt.Println("parameter:", h.in.n)
+	return
+}
+
+// A generic struct.
+func genericStruct() {
+	var o gouter[string]
+	f := func() { o.b.c.inc() }
+	f()
+	fmt.Println("generic struct:", o.b.c.n)
+}
+
+// A range variable.
+func rangeVariable() {
+	hs := []holder{{}, {}}
+	total := 0
+	for _, v := range hs {
+		bump := func() { v.in.inc() }
+		bump()
+		total += v.in.n
+	}
+	fmt.Println("range variable:", total, hs[0].in.n)
+}
+
 func main() {
 	goTwoFields()
 	deferTwoFields()
@@ -154,4 +223,9 @@ func main() {
 	closureThreeFields()
 	closureOneField()
 	nearMisses()
+	closureMethodValue()
+	nestedClosure()
+	fmt.Println("named result:", paramAndResult(holder{}).in.n)
+	genericStruct()
+	rangeVariable()
 }

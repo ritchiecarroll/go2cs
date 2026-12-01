@@ -166,6 +166,93 @@ internal static void nearMisses() {
     fmt.Println("near miss, two-field write:", s.st.n);
 }
 
+partial struct wrap {
+    /*embed*/ internal counter counter;
+}
+
+partial struct holder {
+    internal wrap @in;
+    internal @string name;
+}
+
+partial struct gmid<T> {
+    internal counter c;
+    internal T t;
+}
+
+partial struct gouter<T> {
+    internal gmid<T> b;
+}
+
+internal static void closureMethodValue() {
+    ref var h = ref heap(new holder(), out var Ꮡh);
+    var hʗ1 = h;
+    [GoFunc("closureMethodValue.func1")] void bump() {
+        var f = Ꮡhʗ1.Ꮡin.inc;
+        f();
+    }
+    bump();
+    fmt.Println("closure, method value:", h.@in.n);
+}
+
+internal static void nestedClosure() {
+    holder h = new();
+    var hʗ1 = h;
+    [GoFunc("nestedClosure.func1")] void outer() {
+        var hʗ2 = hʗ1;
+        [GoFunc("nestedClosure.func1.1")] void inner() {
+            hʗ2.@in.counter.inc();
+        }
+        inner();
+    }
+    outer();
+    fmt.Println("nested closure:", h.@in.n);
+}
+
+internal static holder /*r*/ paramAndResult(holder h) {
+    holder r = new();
+
+    var hʗ1 = h;
+    [GoFunc("paramAndResult.func1")] void p() {
+        hʗ1.@in.counter.inc();
+    }
+    var rʗ1 = r;
+    [GoFunc("paramAndResult.func2")] void q() {
+        rʗ1.@in.counter.inc();
+        rʗ1.@in.counter.inc();
+    }
+    p();
+    q();
+    fmt.Println("parameter:", h.@in.n);
+    return r;
+}
+
+internal static void genericStruct() {
+    gouter<@string> o = default;
+    var oʗ1 = o;
+    [GoFunc("genericStruct.func1")] void f() {
+        oʗ1.b.c.inc();
+    }
+    f();
+    fmt.Println("generic struct:", o.b.c.n);
+}
+
+internal static void rangeVariable() {
+    var hs = slice<holder>([new(), new()]);
+    nint total = 0;
+    foreach (var (_, vᴛ1) in range(hs)) {
+        var v = vᴛ1;
+
+        var vʗ1 = v;
+        [GoFunc("rangeVariable.func1")] void bump() {
+            vʗ1.@in.counter.inc();
+        }
+        bump();
+        total += v.@in.n;
+    }
+    fmt.Println("range variable:", total, hs[0].@in.n);
+}
+
 internal static void main() {
     goTwoFields();
     deferTwoFields();
@@ -177,6 +264,11 @@ internal static void main() {
     closureThreeFields();
     closureOneField();
     nearMisses();
+    closureMethodValue();
+    nestedClosure();
+    fmt.Println("named result:", paramAndResult(new holder()).@in.n);
+    genericStruct();
+    rangeVariable();
 }
 
 } // end main_package

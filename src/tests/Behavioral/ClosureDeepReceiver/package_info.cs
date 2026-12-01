@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(app))]
+[assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(server))]
 [assembly: GoFieldAccess(typeof(stats))]
 
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgqKClIKogoKykJKiuIKCkJKCgqiCgoKClIKogoKQkoKogoKSgoKUgoKCgoK6goKQkoKCgqiCgpCSgoK4goKAkoKogoKCgoKCgJKCpoKCgoKCgoKCgoI=", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2", "", "60=Invoke/1/1/3", "", "65:60,66:17")]
+[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgqKClIKogoKykJKiuIKCkJKCgqiCgoKClIKogoKQkoKogoKSgoKUgoKCgoK6goKQkoKCgqiCgpCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKSgpSCqIKCkpCSlIKoopCSkoKUgoKCqIKCkJKCqIKCgqKQkoKUpoKCgoKCgoKCgoKCgoKCgg==", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1", "", "60=Invoke/1/1/3", "", "65:60,66:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,11 +78,15 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct app {}
     internal partial struct counter {}
+    internal partial struct gmid<T> {}
+    internal partial struct gouter<T> {}
+    internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct lockedMap {}
     internal partial struct outer {}
     [GoValueClone("slots")] internal partial struct server {}
     internal partial struct stats {}
+    internal partial struct wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
