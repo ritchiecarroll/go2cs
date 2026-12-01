@@ -843,6 +843,7 @@
     <Project Path="tests/Behavioral/LookupServicePort/LookupServicePort.csproj" />
     <Project Path="tests/Behavioral/LoopVarNoGoLine/LoopVarNoGoLine.csproj" />
     <Project Path="tests/Behavioral/LoopVarPreGo122/LoopVarPreGo122.csproj" />
+    <Project Path="tests/Behavioral/LoopVarPreGo122Captures/LoopVarPreGo122Captures.csproj" />
     <Project Path="tests/Behavioral/MainDeepRecursion/MainDeepRecursion.csproj" />
     <Project Path="tests/Behavioral/MainSelectForeverAfterFunc/MainSelectForeverAfterFunc.csproj" />
     <Project Path="tests/Behavioral/MainSelectForeverWorkerExits/MainSelectForeverWorkerExits.csproj" />

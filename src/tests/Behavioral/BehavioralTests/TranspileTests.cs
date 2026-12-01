@@ -1408,6 +1408,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLoopVarPreGo122() => CheckTarget("LoopVarPreGo122");
 
     [TestMethod]
+    public void CheckLoopVarPreGo122Captures() => CheckTarget("LoopVarPreGo122Captures");
+
+    [TestMethod]
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
