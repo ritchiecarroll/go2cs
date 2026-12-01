@@ -1718,7 +1718,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			result.WriteRune('(')
 		}
 
+		// A method value's receiver snapshot renames its receiver for that element alone: the lambda conversion it opens
+		// closes before the next element, or the snapshot's name would replace the variable there too (`fn, p := d.Get,
+		// &d` took the address of the snapshot).
+		snapshotLambdaOpen := false
+		closeSnapshotLambda := func() {
+			if snapshotLambdaOpen {
+				v.exitLambdaConversion()
+				snapshotLambdaOpen = false
+			}
+		}
+		defer closeSnapshotLambda()
+
 		for i, rhs := range rhsExprs {
+			closeSnapshotLambda()
+
 			if tupleConverted {
 				break
 			}
@@ -1773,7 +1787,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// the box for it, and a snapshot rename would make that box undeclared (CS0103).
 				if v.isMethodValue(selectorExpr, false) && !v.methodValueTakesNoReceiverSnapshot(selectorExpr) {
 					v.enterLambdaConversion(selectorExpr)
-					defer v.exitLambdaConversion()
+					snapshotLambdaOpen = true
 
 					// First prepare the captures
 					v.prepareStmtCaptures(selectorExpr)
@@ -2156,7 +2170,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		// No trailing semicolon: visitForStmt appends "; " after the init clause.
 	} else {
 		// Some variables are declared and some are reassigned, or one of the types is a string or integer
+		// A method value's receiver snapshot renames its receiver for that element alone: the lambda conversion it opens
+		// closes before the next element, or the snapshot's name would replace the variable there too (`fn, p := d.Get,
+		// &d` took the address of the snapshot).
+		snapshotLambdaOpen := false
+		closeSnapshotLambda := func() {
+			if snapshotLambdaOpen {
+				v.exitLambdaConversion()
+				snapshotLambdaOpen = false
+			}
+		}
+		defer closeSnapshotLambda()
+
 		for i := range lhsLen {
+			closeSnapshotLambda()
+
 			lhs := lhsExprs[i]
 
 			var rhs ast.Expr
@@ -2217,7 +2245,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// the box for it, and a snapshot rename would make that box undeclared (CS0103).
 				if v.isMethodValue(selectorExpr, false) && !v.methodValueTakesNoReceiverSnapshot(selectorExpr) {
 					v.enterLambdaConversion(selectorExpr)
-					defer v.exitLambdaConversion()
+					snapshotLambdaOpen = true
 
 					// First prepare the captures
 					v.prepareStmtCaptures(selectorExpr)

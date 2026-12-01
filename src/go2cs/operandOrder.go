@@ -301,9 +301,26 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		w.read(e)
 	case *ast.StarExpr, *ast.SelectorExpr:
 		// A method value whose receiver is copied ahead of the statement is evaluated where Go evaluates it, among the
-		// calls, as one early form holding its receiver (methodValueCopies).
+		// calls, as one early form holding its receiver (methodValueCopies). A receiver that runs nothing (a variable, a
+		// field, an element) is read as gc reads any other operand, after the statement's calls: its reads stand outside
+		// the unit, so a later call that can write the receiver moves ahead of the copy, `use3(0, c.Get, c.Inc())`
+		// binds the incremented c.
 		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && w.copies[selector] {
+			first := len(w.events)
 			w.walkUnit(selector, operandOrderEarly, nil, selector.X)
+			receiver := w.events[first : len(w.events)-1]
+			runsNothing := true
+
+			for _, event := range receiver {
+				runsNothing = runsNothing && event.kind == operandOrderRead
+			}
+
+			if runsNothing {
+				for _, event := range receiver {
+					delete(event.ancestors, selector)
+				}
+			}
+
 			return
 		}
 
@@ -1002,9 +1019,20 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		}
 	}
 
+	// A receiver copy among the calls a read moves stays a source: it is declared after every hoist in either case,
+	// so the calls the read moves land ahead of it (methodValueCopies).
 	for _, event := range walk.events[:last+1] {
-		if sources[event.node] {
+		if sources[event.node] && !copies[event.node] {
 			sources = nil
+
+			for copied := range copies {
+				if sources == nil {
+					sources = map[ast.Expr]bool{}
+				}
+
+				sources[copied] = true
+			}
+
 			break
 		}
 	}

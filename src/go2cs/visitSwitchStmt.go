@@ -397,6 +397,31 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	if tag != nil {
 		endOperandOrder := v.beginOperandOrderPrelude(tag)
 		defer endOperandOrder()
+
+		// A method value in the tag copies its receiver where Go evaluates the tag, once, before the switch:
+		// `var cʗ1 = c; switch (store(() => cʗ1.Get())) {`. The tag is rendered here, with the copy declared ahead of
+		// the switch, and every later rendering of it reads that text (convExpr consults operandTemps first).
+		if len(v.methodValueCopies([]ast.Expr{tag}, false)) > 0 {
+			if _, hoisted := v.operandTemps[tag]; !hoisted {
+				sink := &strings.Builder{}
+				saved := v.hoistedDecls
+				v.hoistedDecls = sink
+				rendered := v.convExpr(tag, v.switchTagExprContexts(tag))
+				v.hoistedDecls = saved
+
+				if sink.Len() > 0 {
+					v.outputBuilder.WriteString(strings.TrimSuffix(sink.String(), v.newline))
+				}
+
+				if v.operandTemps == nil {
+					v.operandTemps = map[ast.Expr]string{}
+				}
+
+				v.operandTemps[tag] = rendered
+
+				defer delete(v.operandTemps, tag)
+			}
+		}
 	}
 
 	v.outputBuilder.WriteString(v.newline)
@@ -558,7 +583,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				var labelPrefix *strings.Builder
 				savedShortCircuitPrefix := v.shortCircuitPrefix
 
-				if !usePattenMatch {
+				// A tagless label in pattern form (`case {} when store(() => cʗ1.Get()) is 0:`) is one bool, so a method
+				// value's receiver copy sequences inside it the same way: `(c is var cʗ1 && store(...) is 0)`.
+				if !usePattenMatch || tag == nil && len(cc.List) == 1 {
 					labelPrefix = &strings.Builder{}
 					v.shortCircuitPrefix = labelPrefix
 				}
@@ -1066,11 +1093,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 					if caseIsFoldableTrue {
 						v.outputBuilder.WriteString(OpaqueTrueMarker)
-					} else if usePattenMatch {
+					} else if usePattenMatch && caseClauseCount > 1 {
 						v.outputBuilder.WriteString(v.convExpr(expr, []ExprContext{context}))
 					} else {
 						// A case condition runs only when the cases before it did not match, so a multi-value spread in
-						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand).
+						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand). A lone
+						// label in pattern form is one bool too, so a method value's receiver copy sequences the same way:
+						// `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`.
 						v.outputBuilder.WriteString(v.convShortCircuitOperand(expr, []ExprContext{context}))
 					}
 
