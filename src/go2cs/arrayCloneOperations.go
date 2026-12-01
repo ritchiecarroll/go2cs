@@ -1015,7 +1015,7 @@ func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
 // that storage before the last read would show through: Go reads its own copy. From entry to the last use (to the end
 // of a loop holding a use), a call that can run code, a goroutine start, a channel operation, or a store whose target
 // is not rooted in one of the body's own locals refuses. A call holding the last use as an argument runs after that
-// read, so it does not.
+// read, and an assignment holding it on its right-hand side stores after it, so neither does.
 func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident) bool {
 	lastUse := token.NoPos
 
@@ -1070,6 +1070,11 @@ func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Iden
 				observable = true
 			}
 		case *ast.AssignStmt:
+			// The stores happen after the right-hand side is read; the last read may be there.
+			if windowEnd == lastUse && len(node.Rhs) > 0 && node.Rhs[0].Pos() <= lastUse && lastUse < node.Rhs[len(node.Rhs)-1].End() {
+				break
+			}
+
 			for _, target := range node.Lhs {
 				if !v.storeRootedInOwnLocal(target) {
 					observable = true
