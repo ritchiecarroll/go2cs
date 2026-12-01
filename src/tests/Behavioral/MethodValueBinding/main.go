@@ -385,7 +385,9 @@ type VI struct{ CI }
 
 func use3(a int, f func() int, b int) int { return a + f() + b }
 
-func store(f func() int) int { kept = f; return 0 }
+func store(f func() int) int { kept = f; stores++; return 0 }
+
+var stores int
 
 func setCI(p *CI, v int) int { p.n = v; return 0 }
 
@@ -406,7 +408,7 @@ func copiedRight() {
 }
 
 // A method value in a switch tag copies its receiver once, before the cases; one in a lone label copies it when the
-// label is tried.
+// label is tried. A type switch guard is evaluated once too, also for an arm that re-binds it with more than one type.
 func switchCopies() {
 	c := CI{1}
 	switch store(c.Get) {
@@ -428,6 +430,13 @@ func switchCopies() {
 		fallthrough
 	case e.n > 100:
 		fmt.Println("switch fallthrough", kept())
+	}
+	g := CI{4}
+	stores = 0
+	switch v := any(store(g.Get)).(type) {
+	case int, string:
+		g.Inc()
+		fmt.Println("switch guard", v, kept(), stores)
 	}
 }
 
