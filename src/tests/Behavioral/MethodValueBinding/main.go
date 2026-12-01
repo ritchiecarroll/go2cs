@@ -439,6 +439,27 @@ func switchCopies() {
 		g.Inc()
 		fmt.Println("switch guard", v, kept(), stores)
 	}
+	k := CI{100}
+	r1, r2, r3, r4 := 0, 0, 0, 0
+	switch x := any(use3(0, k.Get, k.Inc())).(type) {
+	case int, int8:
+		r1 = x.(int)
+	}
+	switch x := any(use3(0, k.Get, k.Inc())).(type) {
+	case int:
+		r2 = x
+	}
+	p := &CI{100}
+	switch x := any(use3(0, p.Get, p.Inc())).(type) {
+	case int:
+		r3 = x
+	}
+	gi = C{100}
+	switch x := any(use3(0, gi.Get, resetGI())).(type) {
+	case int:
+		r4 = x
+	}
+	fmt.Println("switch guard right", r1, r2, r3, r4)
 }
 
 // A tuple's receiver snapshot stands for the method value's receiver alone, never for the variable elsewhere in the
@@ -510,3 +531,7 @@ func conditionCopies() {
 	}
 	fmt.Println("condition loop and pointee", n, d.n, x, y, z, pkgRight)
 }
+
+var gi G
+
+func resetGI() int { gi = C{200}; return 0 }
