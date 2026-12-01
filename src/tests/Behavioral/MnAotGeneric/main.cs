@@ -281,7 +281,7 @@ internal static partial void main() {
     var g5 = hold(bg.ΔClone(), 5);
     var g6 = hold(array<nint>([5, 6]), 6);
     var g7 = hold<error>(errOdd, 7);
-    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5, g6, g7);
+    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5.ΔClone(), g6.Clone(), g7);
 
     var (k1, v1) = both((@string)"k", 1.5D, 1);
     var (k2, v2) = both(new point(1, 1), bg.ΔClone(), 2);

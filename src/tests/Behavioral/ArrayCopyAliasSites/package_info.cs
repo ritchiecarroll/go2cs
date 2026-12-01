@@ -43,6 +43,7 @@ using static go.main_package;
 [assembly: GoImplement<NA, F>]
 [assembly: GoImplement<Plain, F>(Pointer = true)]
 [assembly: GoImplement<Plain, F>]
+[assembly: GoImplement<bumpErr, error>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,6 +52,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(A))]
+[assembly: GoFieldAccess(typeof(Counter))]
 [assembly: GoFieldAccess(typeof(H))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
@@ -65,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKipIKCgoKygpSCggAHEKKCyoKCpoSCgoKWgpa2goKCgoKCgg==", "241-244:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:21,273:21,275:27")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKipIKCgoKygpSCggAHEKKCyoKC7oKC/oKCpoSCgoKWgpaCgoKWtoKCgoKCgoI=", "241-244:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:21,273:21,275:27")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,9 +83,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bumpErr {}
     public partial interface F {}
     [GoValueClone("Arr")] public partial struct A {}
     [GoValueClone("A")] public partial struct B {}
+    [GoValueClone("hits")] public partial struct Counter {}
     [GoValueClone("a")] public partial struct H {}
     public partial struct Holder {}
     public partial struct NA {}

@@ -81,24 +81,24 @@ internal static void assertions() {
     any j = array<nint>([1, 2]);
     var k = j._<array<nint>>();
     k[1] = 7;
-    fmt.Println("assert:", j, k);
+    fmt.Println("assert:", j, k.Clone());
 
     var (k2, ok) = j._<array<nint>>(ᐧ);
     k2[0] = 8;
-    fmt.Println("comma-ok:", j, k2, ok);
+    fmt.Println("comma-ok:", j, k2.Clone(), ok);
 
     switch (j.type()) {
     case array<nint> v: {
         v = v.Clone();
         v[0] = 9;
-        fmt.Println("type-switch:", j, v);
+        fmt.Println("type-switch:", j, v.Clone());
         break;
     }}
 
     any s = new A(array<nint>([1, 2]));
     var sa = s._<A>();
     sa.Arr[0] = 5;
-    fmt.Println("assert struct:", s, sa);
+    fmt.Println("assert struct:", s, sa.ΔClone());
 
     var xs = slice<any>([array<nint>([1, 2]), new A(array<nint>([3, 4]))]);
     foreach (var (_, x) in range(xs)) {
@@ -124,7 +124,7 @@ internal static void assertions() {
     var m = new map<@string, any>{["a"] = array<nint>([1, 2])};
     var ma = m["a"]._<array<nint>>();
     ma[0] = 4;
-    fmt.Println("map value:", m, ma);
+    fmt.Println("map value:", m, ma.Clone());
 
     var fresh = ((any)array<nint>([1, 2]))._<array<nint>>();
     fresh[0] = 3;
@@ -315,6 +315,25 @@ internal static nint bump() {
     return 1;
 }
 
+partial struct Counter {
+    internal array<nint> hits = new(2);
+}
+
+public static @string String(this ref Counter c) {
+    c.hits[0]++;
+    return "counter";
+}
+
+partial struct bumpErr {
+}
+
+internal static array<nint> errArr = new(2);
+
+internal static @string Error(this bumpErr _) {
+    errArr[0]++;
+    return "bump";
+}
+
 internal static void fmtArgs() {
     var a = array<nint>([1, 2]);
     fmt.Println("fmt exempt:", a);
@@ -323,6 +342,11 @@ internal static void fmtArgs() {
 
     ticks.Assign(new Tick[]{new nint[]{1}.array(), new nint[]{5}.array()}.array());
     fmt.Println("fmt refused method:", ticks.Clone());
+
+    var c = Ꮡ(new Counter());
+    fmt.Println("fmt refused other operand:", c.OrTypedNil(), c.hits.Clone());
+    error e = new bumpErr();
+    fmt.Println("fmt refused error operand:", e, errArr.Clone());
 
     var evalᴛ1 = bump();
     fmt.Println("fmt refused call:", bumped.Clone(), evalᴛ1);
