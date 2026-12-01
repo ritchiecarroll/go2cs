@@ -164,17 +164,17 @@ internal static void deferredOperands() {
         var ss = slice<@string>(["p", "q"]);
         ref var h = ref heap<holder>(new holder(@as: [new("as1")], m: new map<@string, acc>{["k"] = new("m1")}, ps: [Ꮡ(new acc(name: "ps1"))]), out var Ꮡh);
         var hʗ1 = h;
-        defer(ᴛ1 => hʗ1.@as[0].add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
         h.@as[0] = new acc("as2");
         var hʗ2 = h;
-        defer(ᴛ1 => hʗ2.m["k"].add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ2.m["k"], xs, ref ᒐ);
         h.m["k"] = new acc("m2");
         var hʗ3 = h;
-        defer(ᴛ1 => hʗ3.ps[0].addp(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.addp(ᴛ1.ꓸꓸꓸ), hʗ3.ps[0], xs, ref ᒐ);
         h.ps[0] = Ꮡ(new acc(name: "ps2"));
-        defer(ᴛ1 => mk("defer").add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
-        defer((ᴛ1, ᴛ2) => getf("defer spread")(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer callee call spread:", ss, ref ᒐ);
-        defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => getf("defer")(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (@string)"defer callee call:", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), mk("defer"), xs, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getf("defer spread"), (@string)"defer callee call spread:", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), getf("defer"), (@string)"defer callee call:", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
         fmt.Println("deferred operands body done");
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -187,21 +187,21 @@ internal static partial void goOperands() {
     var c = new channel<@string>(0);
     var @as = slice<acc>([new("as1")]);
     var asʗ1 = @as;
-    goǃ((ᴛ1, ᴛ2) => asʗ1[0].report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
     @as[0] = new acc("as2");
     fmt.Println("go element receiver:", ᐸꟷ(c));
 
     var m = new map<@string, acc>{["k"] = new("m1")};
     var mʗ1 = m;
-    goǃ((ᴛ1, ᴛ2) => mʗ1["k"].report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mʗ1["k"], c, xs);
     m["k"] = new acc("m2");
     fmt.Println("go map receiver:", ᐸꟷ(c));
 
-    goǃ((ᴛ1, ᴛ2) => mk("go").report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
     fmt.Println("after go call receiver");
     fmt.Println("go call receiver:", ᐸꟷ(c));
 
-    goǃ((ᴛ1, ᴛ2) => getw("go spread")(ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
     fmt.Println("after go callee call");
     fmt.Println(ᐸꟷ(c));
 }

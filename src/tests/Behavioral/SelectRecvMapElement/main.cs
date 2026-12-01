@@ -19,7 +19,8 @@ internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
 {
     var cᴛ1 = c;
     switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
-    case 0 when cᴛ1.ꟷᐳ(out m[k]): {
+    case 0 when cᴛ1.ꟷᐳ(out var mᴛ1): {
+        m[k] = mᴛ1;
         break;
     }}
 }
@@ -110,7 +111,7 @@ internal static void main() {
     var acᴛ1 = ac;
     switch (select(ᐸꟷ(acᴛ1, ꓸꓸꓸ))) {
     case 0 when acᴛ1.ꟷᐳ(out var arrsᴛ1): {
-        arrs[1, () => new array<nint>(2)] = arrsᴛ1;
+        arrs[1] = arrsᴛ1;
         break;
     }}
     fmt.Println("map of arrays:", arrs[1, () => new array<nint>(2)], len(arrs));
