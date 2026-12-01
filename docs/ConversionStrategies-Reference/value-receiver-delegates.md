@@ -382,12 +382,15 @@ receiver when the func value ran, each for its own reason, and each now takes th
   C#'s own capture, so `n := N(1); f := n.Get; n = 2` printed 2. The `:=`, `=` and `go` positions all copy it.
 - **A value method promoted through a pointer.** Go saves a copy of the embedded value the method is declared on,
   found through the pointer at binding. A copy of the outer value still points at the same embed, so
-  `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly.
+  `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly. A method of an interface
+  embedded behind a pointer (`psi.Get`, where `SI` embeds `G`) binds over that interface, read through the pointer
+  at binding: `psi.Value.G.Get`. It did not compile before (**CS1061**).
 - **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
   ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
   and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and
   `never(mk().Val)` never. A constant receiver (`floatEncoder(32).encode`) or a struct or array literal of
-  constants (`node{3}.Val`) builds the same value at every call and stays inline. A slice or map literal does not:
+  constants (`node{3}.Val`) builds the same value at every call and stays inline in every position, `:=` included
+  (`fk := N(5).Get`). A slice or map literal does not:
   Go's saved receiver shares one backing store between calls, so `twice(buf{1}.bump)` is copied once.
 - **A package-level receiver in a package initializer.** There is no statement to hoist into, so the copy is a
   hidden static field declared just before the variable; an initializer that runs inside the package's init
@@ -404,13 +407,12 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:129-130, 173, 176, 187-188 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:148-149, 192-193, 211-212 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
     ...
     var recvʗ7 = w.C.Value;
-    ...
     var wf = () => recvʗ7.Get();
     ...
     var recvʗ9 = mk();
@@ -427,6 +429,20 @@ internal static node recvᴛ1ʗ = gs[0];
 internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
 ```
 
+The receiver copy is declared ahead of the statement, so every call or receive written to its left in that
+statement is spilled into a temp first, in Go's order: `useL(hl(), mk().Val)` runs `hl` and then `mk`, in a call
+argument, a tuple assignment and a composite-literal field alike.
+
+```go
+	r := useL(hl(), mk().Val)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:388-390 -->
+```csharp
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    nint r = useL(evalᴛ1, () => recvʗ1.Val());
+```
+
 A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
 box-ref local) no longer splits the receiver off as a method group; it passes the receiver as an argument, which
 the `defer` evaluates at the statement: `defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ)`. A deferred call whose receiver is a
@@ -437,8 +453,9 @@ Go's compiler orders one thing the converter does not reproduce, and the spec le
 receiver, `both(q.Val, k())` runs `k` before the method value's dereference panics, while the converted code copies
 the receiver first, so `k` never runs. (Guarded by `MethodValueBinding`, which output-compares every position above
 against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver, a constant receiver and a
-struct literal receiver. At the base it printed the later write on every changed row and did not build with its two deferred-copy
-functions, **CS0103**.)
+struct literal receiver. At the base it printed the later write on every changed row, did not build with its two deferred-copy
+functions (**CS0103**) or its promoted-interface rows (**CS1061**), and the left-call rows ran `mk` before `hl` at the
+seat's first cut.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its

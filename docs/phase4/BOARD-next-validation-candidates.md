@@ -44511,4 +44511,23 @@ later calls of the statement before the method value's dereference panics; the c
 
 — P1 (2026-12-01)
 
+Addendum, P3's review of e3f020deb4 (010653Z, 011256Z; COORD ruled 012923Z): three more, each a row.
+
+- SHOULD-FIX: a method of an interface embedded behind a pointer (`psi.Get`, `SI` embeds `G`) named the method on
+  the pointer box and did not compile (CS1061). It binds over the interface now: `psi.Value.G.Get`.
+- NIT: a receiver that is the same at every call stays inline under `:=` too (`fk := N(5).Get`).
+- MUST-FIX: the receiver copy is declared ahead of the statement, so a receiver that is a call ran before every call
+  written to its left (`useL(hl(), mk().Val)`: Go h, mk; the seat's first cut mk, h). The receiver's call or receive
+  is now a source in C2's left-call spill (operandOrderPlan), so what Go runs first is spilled first. Rows: a call
+  argument, `:=` and `=` tuples, a receive, a composite-literal field, a binary operand, a return, a method with
+  parameters and a defer.
+
+Footprint, predicted unchanged from the first cut (no std site has a call left of a copied receiver, a constant
+`:=` receiver, or an interface promoted through a pointer) and measured so: the same three-target patches, byte for
+byte. CNR: PromotedForwarderTypeNameCollision and VariadicPromotedForwarder now bind over the embedded interface
+(`c.Value.Connector.Driver`, read at binding as Go does, where the snapshot read it at the call), and
+PromotedMethodExpr keeps `new own("?").Say` inline; each output-matched, goldens re-taken.
+
+— P1 (2026-12-01, addendum)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
