@@ -14,6 +14,16 @@ internal static @string key(@string s) {
     return s;
 }
 
+internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
+    where MM : /* ~map[K]V */ IMap<K, V>, ISupportMake<MM>, new()
+{
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out m[k]): {
+        break;
+    }}
+}
+
 internal static void main() {
     var m = new map<@string, nint>{};
     var ch = new channel<nint>(1);
@@ -93,6 +103,23 @@ internal static void main() {
         }}
     }
     fmt.Println("other targets:", strs[1], b.n, arr, p.Value);
+
+    var arrs = new map<nint, array<nint>>{};
+    var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
+    ac.ᐸꟷ(array<nint>([8, 9]));
+    var acᴛ1 = ac;
+    switch (select(ᐸꟷ(acᴛ1, ꓸꓸꓸ))) {
+    case 0 when acᴛ1.ꟷᐳ(out var arrsᴛ1): {
+        arrs[1, () => new array<nint>(2)] = arrsᴛ1;
+        break;
+    }}
+    fmt.Println("map of arrays:", arrs[1, () => new array<nint>(2)], len(arrs));
+
+    var gm = new map<@string, nint>{};
+    var gc = new channel<nint>(1);
+    gc.ᐸꟷ(10);
+    recvInto(gm, (@string)"g", gc);
+    fmt.Println("type parameter map:", gm["g"]);
 
     var keys = new slice<@string>(0, len(m));
     foreach (var (k, _) in m) {

@@ -127,9 +127,90 @@ internal static void deferred() {
     finally { ᒐ.Run(); }
 }
 
+internal static void report(this acc a, channel<@string> c, params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.sslice();
+
+    c.ᐸꟷ(fmt.Sprint(a.name, " ", len(xs)));
+}
+
+partial struct holder {
+    internal slice<acc> @as;
+    internal map<@string, acc> m;
+    internal slice<ж<acc>> ps;
+}
+
+internal static acc mk(@string label) {
+    fmt.Println("receiver call evaluated:", label);
+    return new acc(name: label);
+}
+
+internal static Actionꓸꓸꓸ<@string, @string> getf(@string label) {
+    fmt.Println("callee call evaluated:", label);
+    return show;
+}
+
+internal static Actionꓸꓸꓸ<channel<@string>, @string> getw(@string label) {
+    fmt.Println("callee call evaluated:", label);
+    return [GoFunc("getw.func1")] (channel<@string> c, params ꓸꓸꓸstring ssʗp) => {
+        var ss = ssʗp.sslice();
+        c.ᐸꟷ(fmt.Sprint("go callee call: ", len(ss)));
+    };
+}
+
+internal static void deferredOperands() {
+    GoFrame ᒐ = default;
+    try {
+        var xs = slice<nint>([1, 2]);
+        var ss = slice<@string>(["p", "q"]);
+        ref var h = ref heap<holder>(new holder(@as: [new("as1")], m: new map<@string, acc>{["k"] = new("m1")}, ps: [Ꮡ(new acc(name: "ps1"))]), out var Ꮡh);
+        var hʗ1 = h;
+        defer(ᴛ1 => hʗ1.@as[0].add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        h.@as[0] = new acc("as2");
+        var hʗ2 = h;
+        defer(ᴛ1 => hʗ2.m["k"].add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        h.m["k"] = new acc("m2");
+        var hʗ3 = h;
+        defer(ᴛ1 => hʗ3.ps[0].addp(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        h.ps[0] = Ꮡ(new acc(name: "ps2"));
+        defer(ᴛ1 => mk("defer").add(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => getf("defer spread")(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer callee call spread:", ss, ref ᒐ);
+        defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => getf("defer")(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (@string)"defer callee call:", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+        fmt.Println("deferred operands body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goOperands() {
+    var xs = slice<nint>([1, 2, 3]);
+    var ss = slice<@string>(["p", "q"]);
+    var c = new channel<@string>(0);
+    var @as = slice<acc>([new("as1")]);
+    var asʗ1 = @as;
+    goǃ((ᴛ1, ᴛ2) => asʗ1[0].report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    @as[0] = new acc("as2");
+    fmt.Println("go element receiver:", ᐸꟷ(c));
+
+    var m = new map<@string, acc>{["k"] = new("m1")};
+    var mʗ1 = m;
+    goǃ((ᴛ1, ᴛ2) => mʗ1["k"].report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    m["k"] = new acc("m2");
+    fmt.Println("go map receiver:", ᐸꟷ(c));
+
+    goǃ((ᴛ1, ᴛ2) => mk("go").report(ᴛ1, ᴛ2.ꓸꓸꓸ), c, xs);
+    fmt.Println("after go call receiver");
+    fmt.Println("go call receiver:", ᐸꟷ(c));
+
+    goǃ((ᴛ1, ᴛ2) => getw("go spread")(ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    fmt.Println("after go callee call");
+    fmt.Println(ᐸꟷ(c));
+}
+
 internal static void main() {
     goroutines();
     deferred();
+    deferredOperands();
+    goOperands();
 }
 
 } // end main_package

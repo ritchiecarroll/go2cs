@@ -15,6 +15,13 @@ func key(s string) string {
 	return s
 }
 
+// A map of arrays stores through the map's setter; a type parameter constrained to a map indexes as the map does.
+func recvInto[K comparable, V any, MM ~map[K]V](m MM, k K, c chan V) {
+	select {
+	case m[k] = <-c:
+	}
+}
+
 func main() {
 	m := map[string]int{}
 	ch := make(chan int, 1)
@@ -69,6 +76,20 @@ func main() {
 		}
 	}
 	fmt.Println("other targets:", strs[1], b.n, arr, *p)
+
+	arrs := map[int][2]int{}
+	ac := make(chan [2]int, 1)
+	ac <- [2]int{8, 9}
+	select {
+	case arrs[1] = <-ac:
+	}
+	fmt.Println("map of arrays:", arrs[1], len(arrs))
+
+	gm := map[string]int{}
+	gc := make(chan int, 1)
+	gc <- 10
+	recvInto(gm, "g", gc)
+	fmt.Println("type parameter map:", gm["g"])
 
 	keys := make([]string, 0, len(m))
 	for k := range m {

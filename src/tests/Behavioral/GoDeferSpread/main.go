@@ -103,7 +103,76 @@ func deferred() {
 	fmt.Println("deferred body done")
 }
 
+// The receiver and the callee are evaluated at the statement too, when they are not plain identifiers: an
+// element, a map value, a call result, and a callee that is itself a call.
+
+func (a acc) report(c chan string, xs ...int) {
+	c <- fmt.Sprint(a.name, " ", len(xs))
+}
+
+type holder struct {
+	as []acc
+	m  map[string]acc
+	ps []*acc
+}
+
+func mk(label string) acc {
+	fmt.Println("receiver call evaluated:", label)
+	return acc{name: label}
+}
+
+func getf(label string) func(string, ...string) {
+	fmt.Println("callee call evaluated:", label)
+	return show
+}
+
+func getw(label string) func(chan string, ...string) {
+	fmt.Println("callee call evaluated:", label)
+	return func(c chan string, ss ...string) { c <- fmt.Sprint("go callee call: ", len(ss)) }
+}
+
+func deferredOperands() {
+	xs := []int{1, 2}
+	ss := []string{"p", "q"}
+	h := holder{as: []acc{{"as1"}}, m: map[string]acc{"k": {"m1"}}, ps: []*acc{{name: "ps1"}}}
+	defer h.as[0].add(xs...)
+	h.as[0] = acc{"as2"}
+	defer h.m["k"].add(xs...)
+	h.m["k"] = acc{"m2"}
+	defer h.ps[0].addp(xs...)
+	h.ps[0] = &acc{name: "ps2"}
+	defer mk("defer").add(xs...)
+	defer getf("defer spread")("defer callee call spread:", ss...)
+	defer getf("defer")("defer callee call:", "a", "b", "c")
+	fmt.Println("deferred operands body done")
+}
+
+func goOperands() {
+	xs := []int{1, 2, 3}
+	ss := []string{"p", "q"}
+	c := make(chan string)
+	as := []acc{{"as1"}}
+	go as[0].report(c, xs...)
+	as[0] = acc{"as2"}
+	fmt.Println("go element receiver:", <-c)
+
+	m := map[string]acc{"k": {"m1"}}
+	go m["k"].report(c, xs...)
+	m["k"] = acc{"m2"}
+	fmt.Println("go map receiver:", <-c)
+
+	go mk("go").report(c, xs...)
+	fmt.Println("after go call receiver")
+	fmt.Println("go call receiver:", <-c)
+
+	go getw("go spread")(c, ss...)
+	fmt.Println("after go callee call")
+	fmt.Println(<-c)
+}
+
 func main() {
 	goroutines()
 	deferred()
+	deferredOperands()
+	goOperands()
 }
