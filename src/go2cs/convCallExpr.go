@@ -2078,11 +2078,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	refLoweredPositions := v.refLoweredCalleePositions(callExpr)
 
 	// The fmt print family keeps no argument, so an array it formats takes no clone (see
-	// fmtPrintCallKeepsNoArgument for the proof, and fmtArgTakesNoClone for the per-argument test).
+	// fmtPrintCallKeepsNoArgument for the proof).
 	fmtKeepsNoArgument := v.fmtPrintCallKeepsNoArgument(callExpr, context)
-	fmtArgTakesNoClone := func(arg ast.Expr) bool {
-		return fmtKeepsNoArgument && !fmtArgTypeOffersMethod(v.getExprType(arg))
-	}
 
 	if funcSignature != nil {
 		// Check if any parameters of callExpr.Fun are interface or pointer types
@@ -2719,7 +2716,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					for j := i; j <= lastArg; j++ {
 						// A generic body's own local boxed into a `...any` slot stays unshared (genericLocalMovesValue), and the
 						// fmt print family keeps no argument (fmtPrintCallKeepsNoArgument).
-						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalMovesValue(callExpr.Args[j])) && !fmtArgTakesNoClone(callExpr.Args[j]) {
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalMovesValue(callExpr.Args[j])) && !fmtKeepsNoArgument {
 							if callExprContext.cloneArrayArg == nil {
 								callExprContext.cloneArrayArg = make(map[int]bool)
 							}
@@ -2895,7 +2892,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
 					// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy). The fmt
 					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
-					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) && !fmtArgTakesNoClone(callExpr.Args[j]) {
+					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) && !fmtKeepsNoArgument {
 						if callExprContext.cloneArrayArg == nil {
 							callExprContext.cloneArrayArg = make(map[int]bool)
 						}

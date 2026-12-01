@@ -264,6 +264,24 @@ func bump() int {
 	return 1
 }
 
+// A Counter's String method writes its own hits, and a bumpErr's Error method writes errArr: fmt calls
+// them before it reads the array formatted after them.
+type Counter struct{ hits [2]int }
+
+func (c *Counter) String() string {
+	c.hits[0]++
+	return "counter"
+}
+
+type bumpErr struct{}
+
+var errArr [2]int
+
+func (bumpErr) Error() string {
+	errArr[0]++
+	return "bump"
+}
+
 func fmtArgs() {
 	// fmt keeps no argument and nothing writes between: the array goes to fmt as it is.
 	a := [2]int{1, 2}
@@ -274,6 +292,12 @@ func fmtArgs() {
 	// Refused: a String method fmt calls can write the array, so the argument is a copy.
 	ticks = [2]Tick{{1}, {5}}
 	fmt.Println("fmt refused method:", ticks)
+
+	// Refused: another operand's method runs first and writes the array.
+	c := &Counter{}
+	fmt.Println("fmt refused other operand:", c, c.hits)
+	var e error = bumpErr{}
+	fmt.Println("fmt refused error operand:", e, errArr)
 
 	// Refused: another argument holds a call.
 	fmt.Println("fmt refused call:", bumped, bump())
