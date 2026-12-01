@@ -369,28 +369,37 @@ internal static void printLeftCalls() {
     var (ᴛ79, ᴛ80) = lg();
     (lsa[evalᴛ40], loks[evalᴛ41]) = ᐸꟷ(lchs[evalᴛ42 + lf(ᴛ79, ᴛ80)], ꟷ);
     lflush(fmt.Sprintf("comma-ok left-side calls %v %v"u8, lsa, loks));
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ43 = lidx();
     var (ᴛ81, ᴛ82) = lg();
-    var evalᴛ43 = lf(ᴛ81, ᴛ82);
-    switch (evalᴛ43) {
+    var selᴛ2 = lchs[evalᴛ43 + lf(ᴛ81, ᴛ82)];
+    switch (select(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when selᴛ2.ꟷᐳ(out var sv): {
+        lflush(fmt.Sprintf("select receive %d"u8, sv));
+        break;
+    }}
+    var (ᴛ83, ᴛ84) = lg();
+    var evalᴛ44 = lf(ᴛ83, ᴛ84);
+    switch (evalᴛ44) {
     case 3: {
         lnote("three");
         break;
     }}
 
     lflush("switch tag");
-    var evalᴛ44 = lh();
-    var (ᴛ83, ᴛ84) = lg();
-    var evalᴛ45 = evalᴛ44 == lf(ᴛ83, ᴛ84);
-    switch (evalᴛ45) {
+    var evalᴛ45 = lh();
+    var (ᴛ85, ᴛ86) = lg();
+    var evalᴛ46 = evalᴛ45 == lf(ᴛ85, ᴛ86);
+    switch (evalᴛ46) {
     case var ᴛ when ᴛ == true: {
         lnote("equal");
         break;
     }}
 
     lflush("switch tag with a left call");
-    var (ᴛ85, ᴛ86) = lg();
-    var evalᴛ46 = lstr(ᴛ85, ᴛ86);
-    var exprᴛ3 = evalᴛ46;
+    var (ᴛ87, ᴛ88) = lg();
+    var evalᴛ47 = lstr(ᴛ87, ᴛ88);
+    var exprᴛ3 = evalᴛ47;
     var matchᴛ1 = false;
     if (exprᴛ3 == "3"u8) {
         lnote("three");
@@ -401,23 +410,23 @@ internal static void printLeftCalls() {
     }
 
     lflush("string switch tag with fallthrough");
-    var (ᴛ87, ᴛ88) = lg();
-    var evalᴛ47 = lwrap(ᴛ87, ᴛ88);
-    switch (evalᴛ47.type()) {
+    var (ᴛ89, ᴛ90) = lg();
+    var evalᴛ48 = lwrap(ᴛ89, ᴛ90);
+    switch (evalᴛ48.type()) {
     case nint lv: {
         lnote(fmt.Sprint("int ", lv));
         break;
     }
     case @string _:
     case bool _: {
-        var lv = evalᴛ47;
+        var lv = evalᴛ48;
         lnote(fmt.Sprint("other ", lv));
         break;
     }}
     lflush("type switch guard");
-    var (ᴛ89, ᴛ90) = lg();
-    var evalᴛ48 = lwrap(ᴛ89, ᴛ90);
-    switch (evalᴛ48.type()) {
+    var (ᴛ91, ᴛ92) = lg();
+    var evalᴛ49 = lwrap(ᴛ91, ᴛ92);
+    switch (evalᴛ49.type()) {
     case nint: {
         lnote("int");
         break;
@@ -425,11 +434,11 @@ internal static void printLeftCalls() {
 
     lflush("bare type switch");
     switch (ᐧ) {
-    case {} when (lg() is var (ᴛ91, ᴛ92) && lf(ᴛ91, ᴛ92) == 4): {
+    case {} when (lg() is var (ᴛ93, ᴛ94) && lf(ᴛ93, ᴛ94) == 4): {
         lnote("four");
         break;
     }
-    case {} when ((lh()) is var evalᴛ49 && lg() is var (ᴛ93, ᴛ94) && evalᴛ49 + lf(ᴛ93, ᴛ94) == 6): {
+    case {} when ((lh()) is var evalᴛ50 && lg() is var (ᴛ95, ᴛ96) && evalᴛ50 + lf(ᴛ95, ᴛ96) == 6): {
         lnote("six");
         break;
     }}
@@ -443,9 +452,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ50 = lh();
-            var (ᴛ95, ᴛ96) = lg();
-            defer(lk, evalᴛ50, lf(ᴛ95, ᴛ96), ref ᒐ);
+            var evalᴛ51 = lh();
+            var (ᴛ97, ᴛ98) = lg();
+            defer(lk, evalᴛ51, lf(ᴛ97, ᴛ98), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
