@@ -593,8 +593,10 @@ With no arguments, the slot is taken only where the call keeps its lambda: a cal
 func type or a variadic signature (see the next section). `getv("defer")` returns a variadic func, so `defer
 getv("defer")()` becomes `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)` and `getv` runs at the `defer`. A zero-argument
 callee with none of those properties is passed as a method group, `defer(h.done, ref ᒐ)`, and C# reads the delegate
-when it converts the group, which is also at the statement. A local variable needs no slot: the capture copy made at
-the statement (`hʗ1`) already holds the value. `go` takes the same form:
+when it converts the group, which is also at the statement. A local variable that the statement copies (`hʗ1`) needs
+no slot; one it does not copy takes it: a parameter, a named result, a local that a func literal reads or writes, and
+an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`). `go` takes the same
+form:
 
 <!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:279-281 -->
 ```csharp
