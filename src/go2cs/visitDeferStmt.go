@@ -804,8 +804,11 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	var args []string
 
 	if arity := v.multiValueSpreadArity(call); arity > 1 {
-		for i := 1; i <= arity; i++ {
-			args = append(args, fmt.Sprintf("%s1.Item%d", TempVarMarker, i))
+		spreadTuple, _ := v.getExprType(ast.Unparen(call.Args[0])).(*types.Tuple)
+		params := v.soleTupleSpreadParams(call)
+
+		for i := range arity {
+			args = append(args, v.spreadThunkComponent(i, params, spreadTuple))
 		}
 	} else {
 		for i := 1; i <= paramCount; i++ {
@@ -818,6 +821,20 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	}
 
 	return "(" + strings.Join(args, ", ") + ")"
+}
+
+// spreadThunkComponent is component index of a go or defer thunk's spread tuple, `ᴛ1.Item2`. A result whose func type
+// differs from the parameter it lands in converts there, as a plain call's spread does (convExprList, funcValueForResult):
+// `defer useNamed(two())` with `two` returning `func(error)` and the parameter a named `Stop` passes
+// `builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ1.Item2)`, where C# would refuse the bare delegate (CS1503).
+func (v *Visitor) spreadThunkComponent(index int, params []types.Type, tuple *types.Tuple) string {
+	component := fmt.Sprintf("%s1.Item%d", TempVarMarker, index+1)
+
+	if tuple == nil || index >= tuple.Len() || index >= len(params) {
+		return component
+	}
+
+	return v.funcValueForResult(params[index], tuple.At(index).Type(), component)
 }
 
 // calleeIsLateValue reports whether a go or defer statement's callee is a function value that a thunk calling it
