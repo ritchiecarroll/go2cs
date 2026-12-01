@@ -26,7 +26,7 @@ internal static void main() {
         fmt.Println(real(h));
     }
 
-    var c = complex((float64)0D, (float64)(gHalfPi));
+    complex128 c = complex((float64)0D, (float64)(gHalfPi));
     fmt.Println(real(c), imag(c));
 
     float64 q = 7 / 2;
@@ -49,11 +49,11 @@ internal static void main() {
     complex128 local = /* 0.5 - 0.25i */ 0.5D + -0.25D.i();
     showComplex("local", local);
 
-    var over = complex((float64)(maxFloat32 * 2D), (float64)(maxFloat32 * 2D));
+    complex128 over = complex((float64)(maxFloat32 * 2D), (float64)(maxFloat32 * 2D));
     fmt.Printf("over %T %v %v\n"u8, over, real(over), imag(over));
     fmt.Println("over-fits-float32", (float64)(float32)real(over) == real(over));
 
-    var pair = complex((float64)(gHalfPi), (float64)(gHalfPi));
+    complex128 pair = complex((float64)(gHalfPi), (float64)(gHalfPi));
     fmt.Printf("pair %T %v %v\n"u8, pair, real(pair), imag(pair));
 
     complex64 narrow = complex((float32)(gHalfPi), (float32)(gHalfPi));

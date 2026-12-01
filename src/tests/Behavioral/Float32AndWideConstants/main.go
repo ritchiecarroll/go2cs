@@ -25,6 +25,24 @@ func litAs[T ~float32 | ~float64]() T { return 1180591620717411303424 }
 
 func scale[T ~float64](x T) T { return x * 2 }
 
+// An INTEGER constant whose float32 rounding differs, in a set mixing an integer kind with float32: the integer kind
+// takes it exactly, the float32 kind rounded once.
+func mixed[T ~int64 | ~float32]() T { return 1<<60 + 1<<36 + 1 }
+
+func mixedU[T ~uint64 | ~float32]() T { return 1<<63 + 1<<39 + 1 }
+
+// A sign over the constant, and a named constant past 64 bits, in float32 slots.
+const wide = 1<<70 + 1<<46 + 1
+
+// A named untyped float constant as a type parameter: returned, converted, and an operand.
+const quarter = 0.25
+
+func quarterAs[T ~float64 | ~float32]() T { return quarter }
+
+func quarterConv[T ~float64 | ~float32]() T { return T(quarter) }
+
+func plusQuarter[T ~float64 | ~float32](x T) T { return x + quarter }
+
 func main() {
 	fmt.Println("== float32 rounds a constant once")
 	var f float32 = tie
@@ -42,4 +60,13 @@ func main() {
 	fmt.Println(bigAs[float64](), bigAs[float32](), litAs[float64](), litAs[F32]())
 	// near misses: an explicit float64 type argument and a 64-bit value
 	fmt.Println(scale[float64](big), scale(float64(1<<62)))
+
+	fmt.Println("== integer constants with a float32 term, and float32 slots past a bare reference")
+	fmt.Println(mixed[int64](), mixed[float32](), mixedU[uint64](), mixedU[float32]())
+	var e2 float32 = -tie
+	var i2 float32 = wide
+	fmt.Println(e2, i2)
+
+	fmt.Println("== a named untyped float constant as a type parameter")
+	fmt.Println(quarterAs[float64](), quarterAs[float32](), quarterConv[float64](), plusQuarter[float64](1))
 }

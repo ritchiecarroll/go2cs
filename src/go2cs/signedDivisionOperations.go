@@ -71,6 +71,12 @@ func isGovernedSignedKind(kind types.BasicKind) bool {
 // as a term (`~int64`, `int | uint8`), through an embedded interface (constraints.Integer), or as
 // the constraint itself.
 func typeSetHoldsGovernedSigned(t types.Type, seen map[types.Type]bool) bool {
+	return typeSetHoldsBasicKind(t, isGovernedSignedKind, seen)
+}
+
+// typeSetHoldsBasicKind reports whether a constraint's type set includes a basic type whose kind satisfies holds --
+// as a term, through an embedded interface, or as the constraint itself.
+func typeSetHoldsBasicKind(t types.Type, holds func(types.BasicKind) bool, seen map[types.Type]bool) bool {
 	if t == nil || seen[t] {
 		return false
 	}
@@ -79,20 +85,20 @@ func typeSetHoldsGovernedSigned(t types.Type, seen map[types.Type]bool) bool {
 
 	switch typ := types.Unalias(t).(type) {
 	case *types.Basic:
-		return isGovernedSignedKind(typ.Kind())
+		return holds(typ.Kind())
 	case *types.Union:
 		for i := 0; i < typ.Len(); i++ {
-			if typeSetHoldsGovernedSigned(typ.Term(i).Type(), seen) {
+			if typeSetHoldsBasicKind(typ.Term(i).Type(), holds, seen) {
 				return true
 			}
 		}
 	case *types.Named:
 		if iface, ok := typ.Underlying().(*types.Interface); ok {
-			return typeSetHoldsGovernedSigned(iface, seen)
+			return typeSetHoldsBasicKind(iface, holds, seen)
 		}
 	case *types.Interface:
 		for i := 0; i < typ.NumEmbeddeds(); i++ {
-			if typeSetHoldsGovernedSigned(typ.EmbeddedType(i), seen) {
+			if typeSetHoldsBasicKind(typ.EmbeddedType(i), holds, seen) {
 				return true
 			}
 		}

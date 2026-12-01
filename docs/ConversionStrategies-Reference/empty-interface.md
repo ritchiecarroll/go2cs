@@ -194,7 +194,7 @@ and an `any(…)` control, each printed with `%v %T` against Go.)
 
 The numeric twin of the `@string` boxing above. Go materializes an untyped constant into an interface
 at its **default type**: untyped int → `int` (go2cs `nint`, an `IntPtr`), untyped rune → `rune`
-(`int32`), untyped float → `float64`. The boxed CLR type must match, because every observation of an
+(`int32`), untyped float → `float64`, untyped complex → `complex128`. The boxed CLR type must match, because every observation of an
 interface value dispatches on it: `x.(int)` (emitted `x._<nint>()`) panics on a boxed `Int32`
 (`interface conversion: interface {} is int32, not int`: a boxed `Int32` is Go's `int32`, and only
 `nint` is Go's `int`); a `case int:` type switch falls through; golib `AreEqual` bails early on
@@ -206,10 +206,15 @@ Two renderings need a cast, for different reasons:
   renders `unchecked((nint)…L)`, and a rune literal renders `(rune)'A'` / a float literal `2.5D` — all already the
   default CLR type, so those need nothing.)
 - Any expression referencing a **named untyped constant** (`const fsize = 5`), which `visitValueSpec`
-  emits as a golib `UntypedInt`/`UntypedFloat` **wrapper struct**, never a CLR number — `fsize + 1`
+  emits as a golib `UntypedInt`/`UntypedFloat`/`UntypedComplex` **wrapper struct**, never a CLR number — `fsize + 1`
   evaluates through the wrapper's operator overloads and boxes the STRUCT, which matches *no* Go type
-  at all. This holds at every magnitude and for every wrapped kind, which is why the int32-range test
+  at all (`fmt.Println(c)` of `const c = 2 + 3i` printed `{(2+3i)}`, and `%T` read `UntypedComplex`).
+  This holds at every magnitude and for every wrapped kind, which is why the int32-range test
   applies to the literal rendering only.
+  <!-- 2026-11-30 (i9, S4 of the pre-freeze hunt, COORD 20261130T221656Z): the complex kind joined the cast on
+       claude/i9-constant-fidelity; before it a named untyped complex constant reached any interface slot as the
+       wrapper. Guarded by the ConstantFidelity behavioral test, output-compared vs Go. -->
+
 
 The cast applies at every empty-interface position — call argument (variadic `...any` included),
 var-spec, assignment, `return`, channel send, slice/array element, keyed struct-field, map value, map
@@ -255,7 +260,7 @@ interface slot — so a literal (`42`), a unary (`-5`), a binary (`1 + 2`), and 
 all classified by one rule. Whether the rendering is a wrapper struct comes from
 `exprRendersUntypedConstWrapper`, which walks the expression for an `*ast.Ident` resolving (via
 `Info.Uses`) to a `*types.Const` whose **OWN** declared type is `UntypedInt`/`UntypedRune`/
-`UntypedFloat` — `info.Types[arg]` cannot answer this, since it reports plain `int` for a literal and a
+`UntypedFloat`/`UntypedComplex` — `info.Types[arg]` cannot answer this, since it reports plain `int` for a literal and a
 named untyped const alike. A defined-type-over-int constant (`type MyInt int`) is excluded (its box is
 the generated wrapper, asserted as `MyInt`). Call arguments reuse the per-argument `castArgToType`
 plumbing; the other positions wrap through `boxUntypedConstAsDefaultType`.

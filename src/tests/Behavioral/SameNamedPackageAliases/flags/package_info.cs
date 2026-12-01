@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("A2", "go.SameNamedPackageAliases.b.util_package.Kind")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -54,8 +55,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("first.go", "first.cs", "AAkW")]
-[assembly: GoPositionMap("second.go", "second.cs", "/A==")]
+[assembly: GoPositionMap("first.go", "first.cs", "AAkWlg==")]
+[assembly: GoPositionMap("second.go", "second.cs", "AAkM")]
 // </GoSourcePositionMaps>
 
 namespace go.SameNamedPackageAliases;
@@ -102,6 +103,7 @@ public static partial class flags_package
 // <MethodForwarders>
 partial class flagsᴛBools {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static global::go.SameNamedPackageAliases.a.util_package.Kind First(this Bools b, global::go.SameNamedPackageAliases.a.util_package.Kind k) => flags_package.First⁔(b, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (global::go.SameNamedPackageAliases.a.util_package.Kind, A2) Mix(this Bools b, global::go.SameNamedPackageAliases.a.util_package.Kind x, A2 y) => flags_package.Mix⁔(b, x, y);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static global::go.SameNamedPackageAliases.b.util_package.Kind Second(this Bools b, global::go.SameNamedPackageAliases.b.util_package.Kind k) => flags_package.Second⁔(b, k);
 }
 // </MethodForwarders>

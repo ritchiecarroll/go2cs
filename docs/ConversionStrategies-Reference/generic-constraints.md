@@ -333,7 +333,7 @@ non-integer numeric type parameter, both runtime/minmax.go; no `var x T = const`
 -stdlib footprint read exactly that on all three targets: runtime/minmax.cs -2/+2, marker gate 0. -->
 
 Inside the wrap a constant keeps its Go spelling where C# computes the same value: a literal (`3`, `0.5D`), a
-named constant, and an operator form whose value fits `int32` (`1 << 3`; a
+named constant other than an untyped float one, and an operator form whose value fits `int32` (`1 << 3`; a
 subtree whose own value leaves `int32` is untyped, so `overflowingConstLiteral` has already folded it, and
 `1 << 40 >> 20` is `1099511627776L >> 20`). An operator form past `int32` is FOLDED to Go's exact value instead,
 because C# would compute it in `int`: `v + 1<<40` is `v + builtin.ConvertToType<T>(1099511627776L)`, where the
@@ -344,17 +344,33 @@ belongs to a float set only, and folds as a double with its exact digits: `v / (
 `v / builtin.ConvertToType<T>(18446744073709551616D)`, where C# would read the shift as `1 << 0`. So does a literal
 or a named constant past 64 bits, which otherwise keep their form: no golib overload takes a `GoBigConst` and a C#
 integer literal that large does not compile (CS1021), so `return big` with `big = 1 << 70` is
-`builtin.ConvertToType<T>(/* big */ 1180591620717411303424D)`. Where the set holds a float32 kind (`~float32`,
-`float32`) and the constant's float32 value, rounded once from the exact constant, differs from the float32 rounding
-of its double, the call carries both: `return tie` with `tie = 1 + 2^-24 + 2^-60` is
-`builtin.ConvertToType<T>(tie, 1.0000001F)`, because the double is the float32 tie `1 + 2^-24`, which rounds to 1,
-where Go gives `1 + 2^-23`. golib's two-value overload hands a float32-kind `T`, a type defined over float32
-included, the float32 value, and any other kind the double. A constant
+`builtin.ConvertToType<T>(/* big */ 1180591620717411303424D)`. A named UNTYPED FLOAT constant folds too, to its
+double: it renders as golib's `UntypedFloat`, which converts implicitly to `long` as well as to `double`, and C#
+overload resolution prefers `ConvertToType<T>(long)` for it, so `return quarter` with `quarter = 0.25` would read 0 at a
+float64 `T`. It is `builtin.ConvertToType<T>(/* quarter */ 0.25D)`, returned, converted (`T(quarter)`) or an
+operand alike. (A golib `UntypedFloat` overload cannot cure it: `long` and `UntypedFloat` convert implicitly to each
+other, so every `ConvertToType<T>` of an `int` would become ambiguous.) Where the set holds a float32 kind
+(`~float32`, `float32`) and the constant's float32 value, rounded once from the exact constant, differs from the
+float32 rounding of its double, the call carries both: `return tie` with `tie = 1 + 2^-24 + 2^-60` is
+`builtin.ConvertToType<T>(/* tie */ 1.0000000596046448D, 1.0000001F)`, because the double is the float32 tie
+`1 + 2^-24`, which rounds to 1, where Go gives `1 + 2^-23`. golib's two-value overload hands a float32-kind `T`, a
+type defined over float32 included, the float32 value, and any other kind the double. An INTEGER constant takes the
+integer two-value form where its set mixes an integer kind with float32: `return 1<<60 + 1<<36 + 1` in a function
+over `~int64 | ~float32` is `builtin.ConvertToType<T>(1152921573326323713L, 1.1529216e+18F)`, so the integer kind
+takes the exact `long` (or `ulong`) and never a double, which would read `...712`, and the float32 kind Go's
+single rounding, where the double would round to even at the tie it lands on. The two-value overloads are hidden
+(`[EditorBrowsable(Never)]`) and carry no public-surface row. A constant
 CONVERTED to a numeric type parameter, `T(9)` or `T(0.5)`, takes the same `ConvertToType<T>` (a cast is CS0030),
 whichever kinds the set holds. Guarded by `NamedNumericOperatorConstraint`'s `shifted`, `signBit`, `narrowed`,
 `nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`; the past-64-bit and float32 cases by
 `Float32AndWideConstants` (`tieAs`, `onlyF32`, `bigAs` and `litAs` at `float32`, `float64` and a type defined over
-float32, values vs Go).
+float32; `mixed` and `mixedU` at their integer kind and at `float32`; `quarterAs`, `quarterConv` and `plusQuarter`
+at `float64` and `float32`, values vs Go).
+<!-- 2026-12-01 (i9, P3's read of 2f58bed471 items 1 and 7, and a named-untyped-float defect found re-baselining).
+At 2f58bed471 (its converter and golib) the program read mixed[int64] and mixedU[uint64] one low, and quarterAs,
+quarterConv and plusQuarter 0 0 0 1 where Go prints 0.25 0.25 0.25 1.25; the last also at master, whose
+typeParamConstText kept every named constant's form. -->
+
 <!-- 2026-11-28 (P2; P3's MUST on 21982e5b12, COORD 20261128T151238Z, the narrower fold accepted at 154516Z).
 Census (go/types over std, GOOS windows, linux and darwin, the exact fold predicate): 0 sites; the one past-int32
 constant typed as a type parameter is internal/trace's `maxID >= math.MaxInt`, a named constant, kept. The

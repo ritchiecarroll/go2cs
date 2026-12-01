@@ -1,3 +1,5 @@
+global using A2 = go.SameNamedPackageAliases.b.util_package.Kind;
+
 namespace go.SameNamedPackageAliases;
 
 using util = go.SameNamedPackageAliases.b.util_package;

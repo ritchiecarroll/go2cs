@@ -416,6 +416,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstSubexprOverflow() => CheckTarget("ConstSubexprOverflow");
 
     [TestMethod]
+    public void CheckConstantFidelity() => CheckTarget("ConstantFidelity");
+
+    [TestMethod]
     public void CheckConstrainedSliceParamInPlace() => CheckTarget("ConstrainedSliceParamInPlace");
 
     [TestMethod]

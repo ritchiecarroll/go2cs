@@ -609,35 +609,19 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 	return v.convExprCore(expr, contexts)
 }
 
-// float32ConstRefLiteral renders a bare reference to an untyped FLOAT constant in a float32-kind slot (`float32(c)`,
-// `var f float32 = c`, a float32 argument) as Go's float32 value, the exact constant rounded once, where the reference's
-// UntypedFloat would round twice: it holds the constant's double, and the conversion rounds that to float32. Elsewhere
-// the reference keeps its form and "" is returned. A named float32 type keeps its type with a cast.
+// float32ConstRefLiteral renders a constant expression that names an untyped constant, in a float32-kind slot
+// (`float32(c)`, `var f float32 = -c`, a float32 argument or operand), as Go's float32 value, the exact constant
+// rounded once, where the emitted C# would land elsewhere. An UntypedFloat holds the constant's double and the slot
+// rounds that again: tie = 1 + 2^-24 + 2^-60 is the float32 tie 1 + 2^-24 as a double, which rounds to even, 1, where
+// Go gives 1 + 2^-23. The emitted value is steppedEmittedValue's double rounded to float32; the literal is taken where
+// it differs from Go's, or where the emission is not modelled (a constant past 64 bits, a GoBigConst). A bare untyped
+// INTEGER constant within 64 bits converts from its long once, as Go does, and keeps its form, as does every
+// expression whose emission already gives Go's value; "" is returned for those. A named float32 type keeps its type
+// with a cast.
 func (v *Visitor) float32ConstRefLiteral(expr ast.Expr) string {
-	var ident *ast.Ident
-
-	switch e := ast.Unparen(expr).(type) {
-	case *ast.Ident:
-		ident = e
-	case *ast.SelectorExpr:
-		ident = e.Sel
-	default:
-		return ""
-	}
-
-	constObj, ok := v.info.Uses[ident].(*types.Const)
-
-	if !ok {
-		return ""
-	}
-
-	if basic, ok := constObj.Type().(*types.Basic); !ok || basic.Kind() != types.UntypedFloat {
-		return ""
-	}
-
 	tv, ok := v.info.Types[expr]
 
-	if !ok || tv.Type == nil {
+	if !ok || tv.Type == nil || tv.Value == nil || (tv.Value.Kind() != constant.Int && tv.Value.Kind() != constant.Float) {
 		return ""
 	}
 
@@ -645,13 +629,26 @@ func (v *Visitor) float32ConstRefLiteral(expr ast.Expr) string {
 		return ""
 	}
 
-	f32, differs := float32OnceRounded(constObj.Val())
-
-	if !differs {
+	if !v.containsUntypedNamedConstRef(expr) {
 		return ""
 	}
 
-	lit := fmt.Sprintf("/* %s */ %sF", strings.TrimSpace(v.getPrintedNode(expr)), strconv.FormatFloat(float64(f32), 'g', -1, 32))
+	// go/types records a typed float32 constant already rounded to float32: Go's value.
+	goValue, _ := constant.Float32Val(constant.ToFloat(tv.Value))
+
+	if v.isNamedConstRef(expr) {
+		if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok && (basic.Kind() == types.UntypedInt || basic.Kind() == types.UntypedRune) {
+			if _, fits := constant.Int64Val(constant.ToInt(tv.Value)); fits {
+				return ""
+			}
+		}
+	}
+
+	if stepped, ok := v.steppedEmittedValue(expr); ok && float32(stepped) == goValue {
+		return ""
+	}
+
+	lit := fmt.Sprintf("/* %s */ %sF", strings.TrimSpace(v.getPrintedNode(expr)), strconv.FormatFloat(float64(goValue), 'g', -1, 32))
 
 	if _, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
 		return fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), lit)
@@ -745,7 +742,16 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 		beyond64 = !fitsInt64 && !fitsUint64
 	}
 
-	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr))
+	// A named UNTYPED FLOAT constant renders as golib's UntypedFloat, which converts implicitly to long as well as to
+	// double, and C# overload resolution prefers ConvertToType<T>(long) for it: `const h = 0.5` materialized as a
+	// float64 T read 0. Such a reference goes in folded, as the double it is.
+	namedUntypedFloat := false
+
+	if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok && basic.Kind() == types.UntypedFloat {
+		namedUntypedFloat = true
+	}
+
+	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedFloat)
 
 	if text == "" || keepsForm {
 		return rendered
@@ -832,6 +838,27 @@ func (v *Visitor) isNamedConstRef(expr ast.Expr) bool {
 	_, isConst := v.info.ObjectOf(ident).(*types.Const)
 
 	return isConst
+}
+
+// namedConstRefType answers the declared type of the constant a named constant reference names (UntypedFloat for
+// `const c = 0.5`, not the type the reference takes in its slot), or nil when expr names none.
+func (v *Visitor) namedConstRefType(expr ast.Expr) types.Type {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return nil
+	}
+
+	if constObj, ok := v.info.ObjectOf(ident).(*types.Const); ok {
+		return constObj.Type()
+	}
+
+	return nil
 }
 
 // convExprCore is convExpr without the type-parameter constant materialization.

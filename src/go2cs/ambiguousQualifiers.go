@@ -9,6 +9,7 @@
 package main
 
 import (
+	"go/ast"
 	"go/types"
 	"strings"
 
@@ -78,6 +79,30 @@ func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
 	return ambiguous
 }
 
+// ambiguousReferentsOf answers, for each ambiguous qualifier file imports, the namespace its records spell it
+// through.
+func (v *Visitor) ambiguousReferentsOf(file *ast.File) map[string]string {
+	if len(ambiguousPackageQualifiers) == 0 || file == nil {
+		return nil
+	}
+
+	referents := map[string]string{}
+
+	for _, spec := range file.Imports {
+		pkgName := v.info.PkgNameOf(spec)
+
+		if pkgName == nil {
+			continue
+		}
+
+		if qualifier := v.packageInfoQualifier(pkgName.Imported()); ambiguousPackageQualifiers[qualifier] {
+			referents[qualifier] = "global::" + RootNamespace + "." + convertImportPathToNamespace(pkgName.Imported().Path(), PackageSuffix)
+		}
+	}
+
+	return referents
+}
+
 // packageInfoQualifier answers the qualifier a record in package_info.cs spells pkg's types through, as this file
 // renders them: the file's explicit alias for the import, else the package name (Δ-renamed where an import is).
 func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {
@@ -98,7 +123,17 @@ func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string
 		return text
 	}
 
+	// The text spells a qualifier as THIS file binds it, so the file's own import of it decides first: a type of the
+	// other package reached through an alias declared in a sibling file (`type A2 = util.Kind` there) is spelled A2,
+	// and walking to it must not rebind `util`. A qualifier the file does not import falls back to the walk.
 	referents := map[string]string{}
+	fileBound := map[string]bool{}
+
+	for qualifier, referent := range v.fileAmbiguousReferents {
+		referents[qualifier] = referent
+		fileBound[qualifier] = true
+	}
+
 	visited := map[types.Type]bool{}
 	var walk func(t types.Type)
 
@@ -132,7 +167,7 @@ func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string
 			walkTuple(t.Results(), walk)
 		case *types.Named:
 			if pkg := t.Obj().Pkg(); pkg != nil && pkg != v.pkg {
-				if qualifier := v.packageInfoQualifier(pkg); ambiguousPackageQualifiers[qualifier] {
+				if qualifier := v.packageInfoQualifier(pkg); ambiguousPackageQualifiers[qualifier] && !fileBound[qualifier] {
 					referents[qualifier] = "global::" + RootNamespace + "." + convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 				}
 			}

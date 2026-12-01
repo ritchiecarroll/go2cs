@@ -19,6 +19,15 @@ public readonly struct complex64
     : IConvertible, 
       IEquatable<complex64>, 
       IEqualityOperators<complex64, complex64, bool>,
+      // The arithmetic a Go type set holding ~complex64 lifts to (getGenericDefinition's operator interfaces): without
+      // them a generic instantiated at complex64 failed the constraint (CS0315), though every operator was defined.
+      IAdditionOperators<complex64, complex64, complex64>,
+      ISubtractionOperators<complex64, complex64, complex64>,
+      IMultiplyOperators<complex64, complex64, complex64>,
+      IDivisionOperators<complex64, complex64, complex64>,
+      IIncrementOperators<complex64>,
+      IDecrementOperators<complex64>,
+      IUnaryNegationOperators<complex64, complex64>,
       IFormattable,
       IGoEquatable
 // TODO: Implement new numeric interfaces / validate against System.Numerics.Complex:
@@ -113,6 +122,17 @@ IUtf8SpanFormattable*/
         return new complex64(-value.m_real, -value.m_imaginary);
     }
 
+    // Go's `c++` and `c--` on a complex value add and subtract 1, which moves the real part only.
+    public static complex64 operator ++(complex64 value)
+    {
+        return new complex64(value.m_real + 1, value.m_imaginary);
+    }
+
+    public static complex64 operator --(complex64 value)
+    {
+        return new complex64(value.m_real - 1, value.m_imaginary);
+    }
+
     public static complex64 operator +(complex64 left, complex64 right)
     {
         return new complex64(left.m_real + right.m_real, left.m_imaginary + right.m_imaginary);
@@ -133,20 +153,9 @@ IUtf8SpanFormattable*/
 
     public static complex64 operator /(complex64 left, complex64 right)
     {
-        // Division : Smith's formula.
-        float a = left.m_real;
-        float b = left.m_imaginary;
-        float c = right.m_real;
-        float d = right.m_imaginary;
-
-        if (Math.Abs(d) < Math.Abs(c))
-        {
-            float doc = d / c;
-            return new complex64((a + b * doc) / (c + d * doc), (b - a * doc) / (c + d * doc));
-        }
-
-        float cod = c / d;
-        return new complex64((b + a * cod) / (d + c * cod), (-a + b * cod) / (d + c * cod));
+        // Go divides complex64 through complex128 and rounds back: the compiler converts both operands and calls
+        // the runtime's complex128div, so the C99 infinity correction and the double-width intermediates apply.
+        return (complex64)builtin.quo((complex128)left, (complex128)right);
     }
 
     public static float Abs(complex64 value)

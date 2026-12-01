@@ -12,8 +12,10 @@ internal static void main() {
     var b = (flags.Bools)3;
     var k1 = b.First((first.Kind)5);
     var k2 = b.Second((second.Kind)5);
+    var (m1, m2) = b.Mix((first.Kind)10, (second.Kind)10);
     fmt.Printf("%v %T\n"u8, k1, k1);
     fmt.Printf("%v %T\n"u8, k2, k2);
+    fmt.Printf("%v %T %v %T\n"u8, m1, m1, m2, m2);
 }
 
 } // end main_package

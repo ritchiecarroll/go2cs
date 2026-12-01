@@ -1808,8 +1808,8 @@ public static partial class builtin
 
     /// <summary>
     /// Go's <c>a / b</c> over a type parameter whose type set holds a signed int, int32 or int64:
-    /// <see cref="quo(nint, nint)"/> when <typeparamref name="T"/> is one of those, the type's own
-    /// division otherwise.
+    /// <see cref="quo(nint, nint)"/> when <typeparamref name="T"/> is one of those,
+    /// <see cref="quo(complex128, complex128)"/> for complex128, the type's own division otherwise.
     /// </summary>
     /// <remarks>
     /// A generic body divides through <see cref="System.Numerics.IDivisionOperators{TSelf, TOther, TResult}"/>, which
@@ -1829,6 +1829,11 @@ public static partial class builtin
 
         if (typeof(T) == typeof(nint))
             return (T)(object)quo((nint)(object)a!, (nint)(object)b!);
+
+        // complex128 is System.Numerics.Complex, whose operator does not divide as Go does
+        // (see quo(complex128, complex128)); complex64's own operator already routes there.
+        if (typeof(T) == typeof(complex128))
+            return (T)(object)quo((complex128)(object)a!, (complex128)(object)b!);
 
         return a / b;
     }

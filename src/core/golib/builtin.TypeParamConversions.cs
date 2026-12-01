@@ -135,14 +135,28 @@ public static partial class builtin
     /// Go gives 1 + 2^-23. A float32-kind <typeparamref name="T"/> takes <paramref name="float32Value"/>; any other kind
     /// converts <paramref name="value"/> as <see cref="ConvertToType{T}(double)"/> does.
     /// </summary>
-    public static T ConvertToType<T>(double value, float float32Value) where T : new()
-    {
-        if (typeof(T) == typeof(float)) return (T)(object)float32Value;
-        if (typeof(T) == typeof(double)) return (T)(object)value;
-        if (Float32KindOf<T>.Value) return NumericWrapper<T>("ConvertToType").FromFloat64(float32Value);
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static T ConvertToType<T>(double value, float float32Value) where T : new() =>
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
 
-        return ConvertToType<T>(value);
-    }
+    /// <summary>
+    /// The two-value form for an INTEGER constant (a type set mixing an integer kind with float32): a float32-kind
+    /// <typeparamref name="T"/> takes <paramref name="float32Value"/>, and an integer kind the exact
+    /// <paramref name="value"/>, as <see cref="ConvertToType{T}(long)"/> converts it, never through a double.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static T ConvertToType<T>(long value, float float32Value) where T : new() =>
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
+
+    /// <summary>The unsigned twin of <see cref="ConvertToType{T}(long, float)"/>, as <see cref="ConvertToType{T}(ulong)"/>.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static T ConvertToType<T>(ulong value, float float32Value) where T : new() =>
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
+
+    private static bool IsFloat32Kind<T>() => typeof(T) == typeof(float) || Float32KindOf<T>.Value;
+
+    private static T Float32ToType<T>(float value) where T : new() =>
+        typeof(T) == typeof(float) ? (T)(object)value : NumericWrapper<T>("ConvertToType").FromFloat64(value);
 
     // Whether T is a type defined over float32 (go2cs-gen's numeric wrapper), told by what its conversion keeps: a
     // float32 keeps 0.5 and drops the low bits of 1 + 2^-30, a float64 keeps both, and an integer drops 0.5.
