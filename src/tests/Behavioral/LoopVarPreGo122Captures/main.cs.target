@@ -26,61 +26,55 @@ internal static void show(@string label, slice<Func<nint>> fs) {
 internal static void main() {
     slice<Func<nint>> fs = default;
     {
-        ж<T> p = default;
+        ref var p = ref heap<ж<T>>(out var Ꮡp);
         foreach (var (_, vᴛ1) in range(slice<ж<T>>([Ꮡ(new T(1)), Ꮡ(new T(2))]))) {
             p = vᴛ1;
 
-            var pʗ1 = p;
-            fs = append(fs, [GoFunc("main.func1")] () => pʗ1.n);
+            fs = append(fs, [GoFunc("main.func1")] () => Ꮡp.ValueSlot.n);
         }
     }
     show("pointer element", fs);
 
     fs = default;
     {
-        I x = default;
+        ref var x = ref heap<I>(out var Ꮡx);
         foreach (var (_, vᴛ2) in range(slice<I>([new T(1), new T(2)]))) {
             x = vᴛ2;
 
-            var xʗ1 = x;
-            fs = append(fs, [GoFunc("main.func2")] () => xʗ1.get());
+            fs = append(fs, [GoFunc("main.func2")] () => Ꮡx.ValueSlot.get());
         }
     }
     show("interface element", fs);
 
     fs = default;
     {
-        slice<nint> s = default;
+        ref var s = ref heap<slice<nint>>(out var Ꮡs);
         foreach (var (_, vᴛ3) in range(slice<slice<nint>>([[1], [2, 3]]))) {
             s = vᴛ3;
 
-            var sʗ1 = s;
-            fs = append(fs, [GoFunc("main.func3")] () => len(sʗ1));
+            fs = append(fs, [GoFunc("main.func3")] () => len(Ꮡs.ValueSlot));
         }
     }
     show("slice element", fs);
 
     fs = default;
     {
-        map<@string, nint> m = default;
+        ref var m = ref heap<map<@string, nint>>(out var Ꮡm);
         foreach (var (_, vᴛ4) in range(slice<map<@string, nint>>([new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2, ["b"] = 3}]))) {
             m = vᴛ4;
 
-            var mʗ1 = m;
-            fs = append(fs, [GoFunc("main.func4")] () => len(mʗ1));
+            fs = append(fs, [GoFunc("main.func4")] () => len(Ꮡm.ValueSlot));
         }
     }
     show("map element", fs);
 
     fs = default;
     {
-        Func<nint> g = default;
-
+        ref var g = ref heap<Func<nint>>(out var Ꮡg);
         foreach (var (_, vᴛ5) in range(new Func<nint>[]{[GoFunc("main.func5")] () => 1, [GoFunc("main.func6")] () => 2}.slice())) {
             g = vᴛ5;
 
-            var gʗ1 = g;
-            fs = append(fs, [GoFunc("main.func7")] () => gʗ1());
+            fs = append(fs, [GoFunc("main.func7")] () => Ꮡg.ValueSlot());
         }
     }
     show("func element", fs);
@@ -91,28 +85,28 @@ internal static void main() {
         foreach (var (_, vᴛ6) in range(slice<T>([new(1), new(2)]))) {
             t = vᴛ6;
 
-            var tʗ1 = t;
-            fs = append(fs, [GoFunc("main.func8")] () => tʗ1.n);
+            fs = append(fs, [GoFunc("main.func8")] () => Ꮡt.Value.n);
         }
     }
     show("struct element", fs);
 
     slice<Func<@string>> es = default;
     {
-        error e = default;
+        ref var e = ref heap<error>(out var Ꮡe);
         foreach (var (_, vᴛ7) in range(slice<error>([errors.New("a"), errors.New("b")]))) {
             e = vᴛ7;
 
-            var eʗ1 = e;
-            es = append(es, [GoFunc("main.func9")] () => eʗ1.Error());
+            es = append(es, [GoFunc("main.func9")] () => Ꮡe.ValueSlot.Error());
         }
     }
     fmt.Println("error element:", es[0](), es[1]());
 
     fs = default;
-    for (var p = (Ꮡ(new T(1))); p.n < 3; p = (Ꮡ(new T(p.n + 1)))) {
-        var pʗ2 = p;
-        fs = append(fs, [GoFunc("main.func10")] () => pʗ2.n);
+    {
+        ref var p = ref heap<ж<T>>(out var Ꮡp);
+        for (p = (Ꮡ(new T(1))); p.n < 3; p = (Ꮡ(new T(p.n + 1)))) {
+            fs = append(fs, [GoFunc("main.func10")] () => Ꮡp.ValueSlot.n);
+        }
     }
     show("three-clause pointer", fs);
 
@@ -127,20 +121,20 @@ internal static void main() {
             v = vᴛ8;
 
             ps = append(ps, Ꮡv);
-            var vʗ1 = v;
-            fs = append(fs, [GoFunc("main.func11")] () => vʗ1);
+            fs = append(fs, [GoFunc("main.func11")] () => Ꮡv.Value);
         }
     }
     ps[0].Value = 9;
     show("address stored and captured", fs);
 
     fs = default;
-    ref var i = ref heap<nint>(out var Ꮡi);
-    for (i = 0; i < 2; i++) {
-        var p = Ꮡi;
-        var iʗ1 = i;
-        var pʗ3 = p;
-        fs = append(fs, [GoFunc("main.func12")] () => iʗ1 + pʗ3.Value);
+    {
+        ref var i = ref heap<nint>(out var Ꮡi);
+        for (i = 0; i < 2; i++) {
+            var p = Ꮡi;
+            var pʗ1 = p;
+            fs = append(fs, [GoFunc("main.func12")] () => Ꮡi.Value + pʗ1.Value);
+        }
     }
     show("three-clause boxed", fs);
 
@@ -150,10 +144,9 @@ internal static void main() {
         foreach (var (_, vᴛ9) in range(slice<T>([new(1), new(2)]))) {
             t = vᴛ9;
 
-            var tʗ2 = t;
             ws = append(ws, [GoFunc("main.func13")] () => {
-                tʗ2.n += 10;
-                fmt.Print(" ", tʗ2.n);
+                Ꮡt.Value.n += 10;
+                fmt.Print(" ", Ꮡt.Value.n);
             });
         }
     }
@@ -176,9 +169,8 @@ internal static void deferred() {
             foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
                 t = vᴛ1;
 
-                var tʗ1 = t;
                 defer([GoFunc("deferred.func1")] () => {
-                    fmt.Print(" ", tʗ1.n);
+                    fmt.Print(" ", Ꮡt.Value.n);
                 }, ref ᒐ);
             }
         }
@@ -197,10 +189,9 @@ internal static partial void goroutines() {
 
             var doneʗ1 = done;
             var startʗ1 = start;
-            var tʗ1 = t;
             goǃ([GoFunc("goroutines.func1")] () => {
                 ᐸꟷ(startʗ1);
-                doneʗ1.ᐸꟷ(tʗ1.n);
+                doneʗ1.ᐸꟷ(Ꮡt.Value.n);
             });
         }
     }

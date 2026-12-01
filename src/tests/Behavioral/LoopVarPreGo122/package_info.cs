@@ -43,7 +43,7 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 85, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 87, 9, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAcYgoKClIKClKaCgoCClKaCgoKClIKClKaCgoKCgoKUxoKClKaigoCkgpSipIKCgoKigqiCgqaCguKkgoKUpoKCwqSmgoLCpMKkgsKkgoKUpoKCguKkgoKCgoKCsqSmgoLCgqSmgoKClIKUwqSCgpSmgoKCgoKCgoKCgoKCgoI=", "15-15:1;35-35:1;53-53:1;65-65:1;77-80:1;91-91:1;111-111:1;114-114:2;131-131:1;149-149:1;157-157:1;160-160:2;163-163:3", "", "", "71:25", "66:60,67:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcYgoKClIKClKaCgpCCpKaCgoKClIKClKaCgoKCgoKUxoKClKaigoCkgpSipIKCgoKigqiCgqaCguKkgoKUpoKCwqSmgoLCpMKkgsKkgoKUpoKCguKkgoKCgoKCsqSmgoLCgqSmgoKClIKUwqSCgpSmgoKCgoKCgoKCgoKCgoI=", "15-15:1;35-35:1;53-53:1;65-65:1;77-80:1;91-91:1;111-111:1;114-114:2;131-131:1;149-149:1;157-157:1;160-160:2;163-163:3", "", "", "73:25", "68:60,69:17")]
 [assembly: GoPositionMap("periter.go", "periter.cs", "AAYSgoKSlIKylJaCgoKCgqSCpA==", "12-12:1")]
 // </GoSourcePositionMaps>
 

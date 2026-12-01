@@ -19,9 +19,11 @@ internal static void threeClauseClosure() {
 
 internal static void threeClauseAddress() {
     slice<ж<nint>> ps = default;
-    ref var i = ref heap<nint>(out var Ꮡi);
-    for (i = 0; i < 3; i++) {
-        ps = append(ps, Ꮡi);
+    {
+        ref var i = ref heap<nint>(out var Ꮡi);
+        for (i = 0; i < 3; i++) {
+            ps = append(ps, Ꮡi);
+        }
     }
     fmt.Println("three-clause address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
 }
