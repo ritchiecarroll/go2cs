@@ -117,8 +117,8 @@ func main() {
 		`new any[]{[GoFunc("main.func3")] int64 () => 4}.slice()`,      // unkeyed composite element (funcLitCollection_test.go)
 		`new holder([GoFunc("main.func4")] int64 () => 5)`,             // positional struct field
 		`ꟷ([GoFunc("main.func5")] int64 () => 6)`,                      // channel send
-		`any first = [GoFunc("main.func6")] int64 () => 7;`,            // multi-name var
-		`any second = [GoFunc("main.func7")] int64 () => 8;`,
+		// a multi-name var, one declaration with a declarator per name
+		`any first = [GoFunc("main.func6")] int64 () => 7, second = [GoFunc("main.func7")] int64 () => 8;`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("func literal at an empty-interface position must state its Go result type (%q): %s", want, mainCs)
