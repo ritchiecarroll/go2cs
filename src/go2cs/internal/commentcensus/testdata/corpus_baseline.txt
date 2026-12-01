@@ -3,15 +3,15 @@
 # Lower a count only in the commit whose corpus re-emission lowers it (see corpus_test.go).
 blank2:member-boundary	15
 body:extra:after-lowered-switch	95
-body:extra:after-named-result-locals	263
-body:extra:after-param-prelude	195
-body:extra:unexplained	2432
-body:go-blank-cs-none	1835
-body:go-blank-unmapped	2060
+body:extra:after-named-result-locals	261
+body:extra:after-param-prelude	189
+body:extra:unexplained	2408
+body:go-blank-cs-none	1831
+body:go-blank-unmapped	2038
 eol:cs-ragged-run	78
 eol:missing	3
 eol:moved-to-own-line	4
-eol:split	20
+eol:split	18
 group:unmapped	11
 misplaced:after-case-label/anchor-differs	1
 misplaced:after-open-brace/anchor-differs	4
