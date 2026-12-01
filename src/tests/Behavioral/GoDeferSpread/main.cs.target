@@ -241,28 +241,28 @@ internal static void deferredCallees() {
         var ss = slice<@string>(["p", "q"]);
         var h = Ꮡ(new fns(f: shown("field before")));
         var hʗ1 = h;
-        defer((ᴛ1, ᴛ2) => hʗ1.f(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.f, (@string)"x", ss, ref ᒐ);
         h.f = shown("field after");
         var hʗ2 = h;
-        defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => hʗ2.f(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (@string)"x", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), hʗ2.f, (@string)"x", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
         h.f = shown("field last");
         var fs = slice<Actionꓸꓸꓸ<@string, @string>>([shown("element before")]);
         var fsʗ1 = fs;
-        defer((ᴛ1, ᴛ2) => fsʗ1[0](ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", ss, ref ᒐ);
         fs[0] = shown("element after");
         var fm = new map<@string, Actionꓸꓸꓸ<@string, @string>>{["k"] = shown("map before")};
         var fmʗ1 = fm;
-        defer((ᴛ1, ᴛ2) => fmʗ1["k"](ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fmʗ1["k"], (@string)"x", ss, ref ᒐ);
         fm["k"] = shown("map after");
         ref var f = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("deref before"), out var Ꮡf);
         var pf = Ꮡf;
         var pfʗ1 = pf;
-        defer((ᴛ1, ᴛ2) => pfʗ1.ValueSlot(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pfʗ1.ValueSlot, (@string)"x", ss, ref ᒐ);
         pf.ValueSlot = shown("deref after");
-        defer((ᴛ1, ᴛ2) => pkgf(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
         pkgf = shown("package var after");
-        defer((ᴛ1, ᴛ2) => geth("defer").f(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"x", ss, ref ᒐ);
-        defer(() => getv("defer")(), ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), geth("defer").f, (@string)"x", ss, ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ);
         fmt.Println("deferred callees body done");
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -277,7 +277,7 @@ internal static partial void goCallees() {
         cΔ1.ᐸꟷ(fmt.Sprint("go field before ", len(ssΔ1)));
     }));
     var hʗ1 = h;
-    goǃ((ᴛ1, ᴛ2) => hʗ1.w(ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
     h.w = [GoFunc("goCallees.func2")] (channel<@string> cΔ2, params ꓸꓸꓸstring ssΔ2ʗp) => {
         var ssΔ2 = ssΔ2ʗp.sslice();
         cΔ2.ᐸꟷ("go field after");
@@ -289,7 +289,7 @@ internal static partial void goCallees() {
         cΔ3.ᐸꟷ("go element before");
     }}.slice();
     var wsʗ1 = ws;
-    goǃ((ᴛ1, ᴛ2) => wsʗ1[0](ᴛ1, ᴛ2.ꓸꓸꓸ), c, ss);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), wsʗ1[0], c, ss);
     ws[0] = [GoFunc("goCallees.func4")] (channel<@string> cΔ4, params ꓸꓸꓸstring ssΔ4ʗp) => {
         var ssΔ4 = ssΔ4ʗp.sslice();
         cΔ4.ᐸꟷ("go element after");
@@ -298,7 +298,7 @@ internal static partial void goCallees() {
 
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ(() => func([GoFunc("goCallees.func5")] Actionꓸꓸꓸ<@string> (@string label) => {
+    goǃ(ᴛ0 => ᴛ0(), func([GoFunc("goCallees.func5")] Actionꓸꓸꓸ<@string> (@string label) => {
         fmt.Println("callee call evaluated:", label);
         var doneʗ2 = doneʗ1;
         return [GoFunc("goCallees.func5.1")] (params ꓸꓸꓸstring ssΔ5ʗp) => {
@@ -306,7 +306,7 @@ internal static partial void goCallees() {
             fmt.Println("go zero-argument callee call:", len(ssΔ5));
             doneʗ2.ᐸꟷ(true);
         };
-    })("go")());
+    })("go"));
     fmt.Println("after go zero-argument callee call");
     ᐸꟷ(done);
 }
