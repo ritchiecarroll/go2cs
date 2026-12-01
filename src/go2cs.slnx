@@ -381,6 +381,11 @@
     <Project Path="tests/Behavioral/PackageVarDriverInit/driver/PackageVarDriverInit.driver.csproj" />
     <Project Path="tests/Behavioral/PackageVarDriverInit/registry/PackageVarDriverInit.registry.csproj" />
     <Project Path="tests/Behavioral/PackageVarFlagInit/PackageVarFlagInit.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineForeignStart/PackageVarGoroutineForeignStart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineForeignStart/helperstart/PackageVarGoroutineForeignStart.helperstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineForeignStart/runner/PackageVarGoroutineForeignStart.runner.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineForeignStart/timerstart/PackageVarGoroutineForeignStart.timerstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineForeignStart/wgstart/PackageVarGoroutineForeignStart.wgstart.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineInit/PackageVarGoroutineInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineTypeInit/PackageVarGoroutineTypeInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineWaitInit/PackageVarGoroutineWaitInit.csproj" />
