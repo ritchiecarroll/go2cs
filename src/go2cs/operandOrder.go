@@ -1221,7 +1221,19 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 		v.operandTemps = map[ast.Expr]string{}
 	}
 
+	before := sink.Len()
 	rendered := v.convExpr(ast.Unparen(hoist), nil)
+
+	// A method value whose receiver copy the rendering has just written to sink is already evaluated in Go's place: the
+	// copy is the evaluation, and the func value over it reads nothing a later call can change. It stays inline,
+	// `ExpandLabel(() => recvʗ1.New(), …)`, rather than taking a second temp of its own (methodValueCopies).
+	if selector, isSelector := ast.Unparen(hoist).(*ast.SelectorExpr); isSelector && sink.Len() > before {
+		if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+			v.operandTemps[hoist] = rendered
+			return rendered
+		}
+	}
+
 	// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
 	// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
 	// its condition spilled (visitForStmt).
