@@ -138,6 +138,8 @@ internal static T total<T>(slice<T> xs, nint n)
 }
 
 internal static array<T> twice<T>(T v, nint n) {
+    v = v.ΔCopy();
+
     var a = hold(v, n);
     var b = hold(v, n + 1);
     return array<T>([a.ΔCopy(), b.ΔCopy()]);
@@ -149,11 +151,15 @@ partial struct box<T> {
 }
 
 internal static T val<T>(this box<T> b, nint n) {
+    b = b.ΔClone();
+
     park(n);
     return b.v.ΔCopy();
 }
 
 internal static T swap<T>(this ref box<T> b, T v, nint n) {
+    v = v.ΔCopy();
+
     var old = b.v.ΔCopy();
     nint w = park(n);
     b.n += w;

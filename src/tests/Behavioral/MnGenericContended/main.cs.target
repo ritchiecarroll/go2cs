@@ -157,6 +157,9 @@ internal static (T, bool) pick<T>(channel<T> a, channel<T> b) {
 }
 
 internal static bool selectFair<T>(T va, T vb) {
+    va = va.ΔCopy();
+    vb = vb.ΔCopy();
+
     var (a, b) = (new channel<T>(1), new channel<T>(1));
     a.ᐸꟷ(va.ΔCopy());
     b.ᐸꟷ(vb.ΔCopy());

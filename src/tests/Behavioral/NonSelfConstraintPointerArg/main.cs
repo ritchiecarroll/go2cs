@@ -59,6 +59,8 @@ internal static (O, error) parse<O>(O parser, @string key)
 }
 
 internal static void each<O>(O parser, slice<@string> keys, Action<O, @string> f) {
+    parser = parser.ΔCopy();
+
     foreach (var (_, k) in range(keys)) {
         f(parser, k);
     }

@@ -139,6 +139,43 @@ internal static T firstField<T>(Tally<T> t)
     where T : /* ~[2]int */ IArray<nint>, new()
 { return t.v.ΔCopy(); }
 
+internal static array<nint> shared = new(2);
+
+internal static void writeShared() { shared[0] = 9; }
+
+internal static nint readAfterCall<T>(T t)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    t = t.ΔCopy();
+
+    writeShared();
+    return t[0];
+}
+
+internal static nint /*s*/ rangeWrites<T>(T a)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    nint s = default;
+    a = a.ΔCopy();
+
+    foreach (var (i, x) in range(a.ΔCopy())) {
+        a[1 - i] = 100;
+        s += x;
+    }
+    return s;
+}
+
+internal static nint /*s*/ rangeReads<T>(T a)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    nint s = default;
+
+    foreach (var (_, x) in range(a)) {
+        s += x;
+    }
+    return s;
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
@@ -371,6 +408,11 @@ internal static void main() {
     dup(si);
     si[1] = 9;
     fmt.Println("near miss, int element to element:", si);
+
+    shared.Assign(array<nint>([1, 2]));
+    fmt.Println("read-only parameter, caller's array written by a call:", readAfterCall(shared), shared.Clone());
+    var ra = array<nint>([1, 2]);
+    fmt.Println("range over a type parameter's value:", rangeWrites(ra), rangeReads(ra), ra.Clone());
 }
 
 } // end main_package

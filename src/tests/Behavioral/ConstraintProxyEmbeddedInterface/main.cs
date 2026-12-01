@@ -47,6 +47,7 @@ internal static void use<T>(T v)
     fmt.Println(c.Name(), c.Size(), v.Name(), v.Size());
 
     var ok = v.Each("leaf", [GoFunc("use[...].func1")] (T child) => {
+        child = child.ΔCopy();
         fmt.Println("each", child.Name(), child.Size());
     });
 
@@ -58,6 +59,8 @@ internal static void use<T>(T v)
 internal static @string second<T>(T v)
     where T : Constrained<T>
 {
+    v = v.ΔCopy();
+
     var c = v.Clone();
     return fmt.Sprint(c.Name(), "/", c.Size(), "/", v.Name(), "/", v.Size());
 }
@@ -65,6 +68,8 @@ internal static @string second<T>(T v)
 internal static void callback<T>(T v, Action<T, nint> f)
     where T : Constrained<T>
 {
+    v = v.ΔCopy();
+
     f(v, 7);
     f(v.Clone(), 8);
 }

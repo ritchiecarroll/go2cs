@@ -79,6 +79,8 @@ internal static T firstOr<T>(slice<T> xs, Func<T> fallback) {
 internal static nint countLike<T>(slice<T> xs, T like)
     where T : Named
 {
+    like = like.ΔCopy();
+
     nint n = 0;
     foreach (var (_, x) in range(xs)) {
         if (x.Name() == like.Name()) {

@@ -247,6 +247,8 @@ internal static void stampFirst(slice<@string> dst, @string v) { dst[0] = v; }
 public static slice<T> StampThrough<T, TΔSource>(T s, slice<@string> parts)
     where TΔSource : struct, SourceΔshape<T>
 {
+    s = s.ΔCopy();
+
     TΔSource.Stamp(s, parts.ꓸꓸꓸ);
     return [s];
 }

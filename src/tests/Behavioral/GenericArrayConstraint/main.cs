@@ -23,8 +23,6 @@ internal static T /*s*/ addPoly<T>(T a, T b)
 internal static T scalePoly<T>(T a, fieldElement k)
     where T : /* ~[4]go2cs/GenericArrayConstraint.fieldElement */ IArray<fieldElement>, new()
 {
-    a = a.ΔCopy();
-
     T f = builtin.GoZero<T>();
     foreach (var i in range(len(a))) {
         f[i] = (fieldElement)(a[i] * k);
@@ -35,10 +33,8 @@ internal static T scalePoly<T>(T a, fieldElement k)
 internal static fieldElement sum<T>(T a)
     where T : /* ~[4]go2cs/GenericArrayConstraint.fieldElement */ IArray<fieldElement>, new()
 {
-    a = a.ΔCopy();
-
     fieldElement total = default;
-    foreach (var (_, x) in range(a.ΔRangeSnapshot())) {
+    foreach (var (_, x) in range(a)) {
         total += x;
     }
     return total;

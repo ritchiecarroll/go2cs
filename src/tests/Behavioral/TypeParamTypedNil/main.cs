@@ -41,6 +41,8 @@ internal static slice<any> slot<E>(E e) {
 }
 
 internal static any send<E>(E e) {
+    e = e.ΔCopy();
+
     var c = new channel<any>(1);
     c.ᐸꟷ((e.ΔCopy()).OrTypedNilOf());
     return ᐸꟷ(c);

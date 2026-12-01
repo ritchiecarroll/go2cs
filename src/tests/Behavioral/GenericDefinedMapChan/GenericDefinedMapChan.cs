@@ -69,6 +69,7 @@ public static (V, bool) Get<K, V>(this Index<K, V> ix, K key) {
 
 public static void Put<K, V>(this ref Index<K, V> ix, K key, V value) {
     key = key.ΔCopy();
+    value = value.ΔCopy();
 
     if (ix == nil) {
         ix = new Index<K, V>(0);
@@ -78,6 +79,8 @@ public static void Put<K, V>(this ref Index<K, V> ix, K key, V value) {
 }
 
 public static void Send<T>(this Pipe<T> p, T value) {
+    value = value.ΔCopy();
+
     p.ᐸꟷ(value.ΔCopy());
 }
 

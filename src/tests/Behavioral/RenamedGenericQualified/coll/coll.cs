@@ -44,6 +44,7 @@ partial struct OrderedMap<K, V> {
 
 internal static void Set⁔<K, V>(/*this*/ ref OrderedMap<K, V> o, K k, V v) {
     k = k.ΔCopy();
+    v = v.ΔCopy();
 
     if (o.m == nil) {
         o.m = new map<K, V>{};

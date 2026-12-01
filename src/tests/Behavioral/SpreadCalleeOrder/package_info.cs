@@ -51,7 +51,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCgpD6lJSCgqaCguqCgqaCgqaCgoC2goKQtriEopSilKKUopSilKKUopailKKWkpSSlIKUgpaCkLKUooCSoqKmgqKClKKAkpKipIKC", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "189=Invoke/1/1/4;211=Invoke/1/1/4", "197:25,207:15,218:25", "192:50,193:17,214:50,215:17")]
 [assembly: GoPositionMap("pkglevel.go", "pkglevel.cs", "AAkalIKCpoKC6pSCgqi0uKLI1IKCyoKC", "22-22:1")]
-[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCpoKCpoKCpqiClIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSigJKikg==", "134-137:1;135-135:1.1", "", "144=Invoke/1/1/3", "", "147:73,148:21")]
+[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCprKCpoKCpqiClIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSigJKikg==", "134-137:1;135-135:1.1", "", "147=Invoke/1/1/3", "", "150:73,151:21")]
 [assembly: GoPositionMap("spreadleft.go", "spreadleft.cs", "AAkelIKCpoKUgICApIKktKSmgICkgICkgICkgICkgIDogICkgICkgIAACQyAgKSAgKSAgKSAgKSipKLmgMSAxIKClKaA1IKClKKCsoKCooKigqKCsoKCgoKCopSCgpSClLSClLSCopSCgoKCgqiCgoKCgpS0gpKClIKCgoKqgoKCgoKUgqKCopSigoKigsKCsoKygpKCooKUooCSoqKkgg==", "191-195:1;192-192:1.1", "", "300=Invoke/1/1/4", "", "303:60,304:17")]
 // </GoSourcePositionMaps>
 

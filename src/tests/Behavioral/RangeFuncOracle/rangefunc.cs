@@ -203,6 +203,8 @@ public static Seq2<U, V> Check2<U, V>(Seq2<U, V> forall) {
     return [GoFunc("Check2[...].func1")] (Func<U, V, bool> body) => {
         nint state = READY;
         forall([GoFunc("Check2[...].func1.1")] (U u, V v) => {
+            u = u.ΔCopy();
+            v = v.ΔCopy();
             nint tmp = state;
             state = PANIC;
             if (tmp != READY) {
@@ -227,6 +229,7 @@ public static Seq<U> Check<U>(Seq<U> forall) {
     return [GoFunc("Check[...].func1")] (Func<U, bool> body) => {
         nint state = READY;
         forall([GoFunc("Check[...].func1.1")] (U u) => {
+            u = u.ΔCopy();
             nint tmp = state;
             state = PANIC;
             if (tmp != READY) {

@@ -48,6 +48,8 @@ internal static map<K, V> mapTo<K, V>(K k, V v) {
 }
 
 internal static channel<T> chanOf<T>(T v) {
+    v = v.ΔCopy();
+
     var ch = new channel<T>(1);
     ch.ᐸꟷ(v.ΔCopy());
     return ch;

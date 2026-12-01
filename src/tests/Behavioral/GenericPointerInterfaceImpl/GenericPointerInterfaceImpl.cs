@@ -82,6 +82,8 @@ internal static @string Fresh<Point>(this ref curve<Point> c)
 internal static @string describe<P>(P p)
     where P : point<P>
 {
+    p = p.ΔCopy();
+
     return p.label() + "/"u8 + p.combine(p).label();
 }
 
