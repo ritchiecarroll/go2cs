@@ -730,12 +730,18 @@ JIT and Native AOT alike. A type-parameter parameter takes its copy on entry, wh
 generic struct holding `T` is stamped `[GoValueClone]`, and go2cs-gen copies its type-parameter fields through
 `GoValueAssign`. Copies nothing can observe are not written: a parameter only read, compared, ranged, or read
 through a field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return), as long
-as nothing between entry and its last read can write the caller's array, which the parameter still holds: a call
-that can run code, a goroutine or channel operation, or a store into anything but the body's own locals keeps the
-copy (`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first), while a call or a store
-that holds the last read itself does not; a local bound once and only read while nothing can write its source; a
-generic swap; and an owned local moved for the last time into another local, a return or an interface. A pointer
-method called on the value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
+as nothing in its read window can write the caller's array, which the parameter still holds. The window runs from
+entry to the end of the statement holding the last read (an `if`, `switch` or case clause counts its header) and to
+the end of any loop around a read; a body holding a `goto` has none. In it, a call that can run code, a goroutine or
+channel operation, or a store into anything but the body's own locals keeps the copy
+(`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first, and so does
+`return pick(x, mut())`, whose later argument runs before `pick` copies), while the call taking the last read as an
+argument, with no later argument that runs code, and an assignment storing after it do not. The same window
+decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
+swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
+comma-ok map read, a type assertion or a type switch clause shares its source's array, so it is not owned and its
+return copies (`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A pointer method called on the
+value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
 where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
 the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
