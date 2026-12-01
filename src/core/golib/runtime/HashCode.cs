@@ -23,7 +23,7 @@ namespace go.golib;
     // GoEqualityComparer.InterfacePartHash, which unwraps the value's adapters (so it hashes as AreEqual compares) and
     // refuses an unhashable dynamic type. Whether any field is one is a JIT-time constant per instantiation, so a
     // struct with no interface field pays nothing. The params form (more than eight fields) cannot see a field's static
-    // type and keeps the plain hash.
+    // type, so it hashes every value as an interface part.
     public static int Combine<T1>(T1 value1) =>
         Any<T1>() ? System.HashCode.Combine(Part(value1)) : System.HashCode.Combine(value1);
 
@@ -99,28 +99,17 @@ namespace go.golib;
                 };
         }
 
-        // For more than 8 objects, combine in groups of 8 and then combine the results
-        int hashCode = 0;
-    
-        for (int i = 0; i < objects.Length; i += 8)
-        {
-            int remaining = Math.Min(8, objects.Length - i);
-        
-            int groupHash = remaining switch
-            {
-                1 => System.HashCode.Combine(objects[i]),
-                2 => System.HashCode.Combine(objects[i], objects[i + 1]),
-                3 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2]),
-                4 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2], objects[i + 3]),
-                5 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2], objects[i + 3], objects[i + 4]),
-                6 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2], objects[i + 3], objects[i + 4], objects[i + 5]),
-                7 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2], objects[i + 3], objects[i + 4], objects[i + 5], objects[i + 6]),
-                8 => System.HashCode.Combine(objects[i], objects[i + 1], objects[i + 2], objects[i + 3], objects[i + 4], objects[i + 5], objects[i + 6], objects[i + 7]),
-                _ => 0 // Won't reach here
-            };
+        // More than eight values: a generated struct of nine or more compared fields, whose field types this form
+        // cannot see. Each value hashes as an interface part all the same (InterfacePartHash): a value that is not one
+        // hashes as itself (a number, a string, a struct, an array, by the same type tests), and an `any` field's value
+        // is unwrapped and checked as Go's hash does. A struct holding a value Go cannot hash (a slice field) is not
+        // comparable in Go, so no Go map hashes it.
+        System.HashCode hash = default;
 
-            hashCode = System.HashCode.Combine(hashCode, groupHash);
-        }
+        foreach (object value in objects)
+            hash.Add(Part(value));
+
+        int hashCode = hash.ToHashCode();
 
         return hashCode;
     }
