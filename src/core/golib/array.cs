@@ -896,9 +896,9 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         // comparable VALUES — a `map[[2]int]V` key must be found again by an equal array with
         // different backing storage (e.g. the defensive `.Clone()` a stored key takes). The
         // previous `m_array.GetHashCode()` hashed the backing REFERENCE, so every structural-
-        // equal key missed.
-        IStructuralEquatable equatable = WindowArray;
-        return equatable.GetHashCode(PointerNilIdentity<T>.ElementComparer);
+        // equal key missed. Every element, with Go's map rules (ArrayElementEquality.Hash): .NET's
+        // IStructuralEquatable hashed only the last eight elements and boxed each.
+        return ArrayElementEquality<T>.Hash(ToSpan());
     }
 
     public override bool Equals(object? obj)

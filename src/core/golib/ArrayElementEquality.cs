@@ -38,6 +38,52 @@ internal static class ArrayElementEquality<T>
 {
     private static readonly bool s_interface = typeof(T).IsInterface || typeof(T) == typeof(object);
 
+    // An element whose equality is its bits: the integer kinds, bool and char. A float is not one (+0 equals -0,
+    // and NaN is not equal to itself), and neither is a struct (padding, and fields with their own rules).
+    private static readonly bool s_bitwise =
+        typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte) || typeof(T) == typeof(short) || typeof(T) == typeof(ushort) ||
+        typeof(T) == typeof(int) || typeof(T) == typeof(uint) || typeof(T) == typeof(long) || typeof(T) == typeof(ulong) ||
+        typeof(T) == typeof(nint) || typeof(T) == typeof(nuint) || typeof(T) == typeof(char) || typeof(T) == typeof(bool);
+
+    /// <summary>
+    /// The hash of an array's elements, consistent with <see cref="Equal"/>: every element, so keys that differ anywhere
+    /// spread (.NET's IStructuralEquatable hashed only the last eight elements, boxing each, so a <c>map[[16]byte]V</c>
+    /// whose keys differ early held one chain). Integer, bool and char elements hash as one run of bytes; a pointer
+    /// element hashes its two nils alike; an interface element hashes its unwrapped dynamic value and refuses one Go
+    /// cannot hash, as Go's map does ("hash of unhashable type []int"); any other element hashes with its own hash.
+    /// </summary>
+    internal static int Hash(ReadOnlySpan<T> span)
+    {
+        System.HashCode hash = default;
+
+        if (s_bitwise)
+        {
+            hash.AddBytes(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(span)), span.Length * Unsafe.SizeOf<T>()));
+            return hash.ToHashCode();
+        }
+
+        if (PointerNilIdentity<T>.IsPointerType)
+        {
+            foreach (T element in span)
+                hash.Add(PointerNilIdentity<T>.IsNil(element) ? 0 : EqualityComparer<T>.Default.GetHashCode(element!));
+
+            return hash.ToHashCode();
+        }
+
+        if (s_interface)
+        {
+            foreach (T element in span)
+                hash.Add(GoEqualityComparer.InterfacePartHash(element));
+
+            return hash.ToHashCode();
+        }
+
+        foreach (T element in span)
+            hash.Add(element);
+
+        return hash.ToHashCode();
+    }
+
     internal static bool Equal(ReadOnlySpan<T> left, ReadOnlySpan<T> right)
     {
         if (left.Length != right.Length)
