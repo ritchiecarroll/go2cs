@@ -44276,4 +44276,26 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-12-01 — P4 (COORD 20261130T223606Z item 2): the variadic private-copy Limitations line is CURED at master; retired, with a regression row
+
+**Reading.** docs/Limitations.md said a variadic function that keeps, returns or captures its `...T` parameter, or
+`append`s or `copy`s into it, works on a private copy, so after `f(s...)` its writes are not the caller's `s`. At master
+4e3850f0b8 that is no longer true: the variadic<T> pack hands a spread the caller's slice header, and the heap prologue
+`var xs = xsʗp.slice();` returns it (src/core/golib/variadicPack.cs:118-119); a literal pack is still copied, as in
+Go. The line predates the pack and was not retired when the pack landed.
+
+**Change.** No converter or golib change. The Limitations bullet is retired (an HTML comment keeps its text), the
+Variadic functions row of GoFeatureSupport.md moves to Supported, and the reference's Guarded-by note in
+multi-result-and-comma-ok.md names the new row.
+
+**Regression row.** VariadicSpreadShares, output-compared with `go run`, registered in go2cs.slnx: 21 shapes (keep,
+return with an element-address equality, capture, append within capacity, copy, element write, address write,
+forwarding, a value method, a generic, a func value, an interface method, a method value, a stack-only write, read
+then keep, range then keep, an array and a struct field array sliced and spread, sum then write, a subslice, and
+loose arguments as the private control). With line 119 made to copy a spread, the row fails Output on 20 of its 21
+lines (the control holds); restored byte-identical, it passes. VariadicSpreadHeapAlias (P2) already covered keep,
+return, append and capture; the new row adds the other shapes.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

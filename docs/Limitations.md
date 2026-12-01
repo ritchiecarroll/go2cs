@@ -264,8 +264,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        are a BOARD row of 2026-10-22 (H); a test host lists a main package's dep lines and none for any other package,
        as Go's test binary does. -->
 * **A few quiet ones**, each rare, where converted code gives a different answer and says nothing:
-  * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
-    into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
+  <!-- 2026-12-01 (P4): retired "A variadic function that keeps, returns or captures its `...T` parameter, or
+       `append`s or `copy`s into it, works on a private copy". The variadic<T> pack hands a spread the caller's slice
+       itself (src/core/golib/variadicPack.cs:118-119); src/tests/Behavioral/VariadicSpreadShares checks 21 shapes
+       against Go and fails on 20 of them with that line made to copy. -->
   * Copying a struct by value shares any fixed-size array inside an embedded struct.
   * A slice of one number type laid over another's storage
     (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`.
