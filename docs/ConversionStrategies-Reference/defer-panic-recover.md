@@ -689,6 +689,34 @@ replacement. Hoisting the results into statement-time locals instead would also 
 buys nothing and costs a name: the thunk's parameters are already `ᴛ1…ᴛN`, so the hoisted temps
 would collide with them in the enclosing scope (CS0136).
 
+Each component converts to its parameter as a plain call's spread does ([A multi-value call spread into a call's
+parameters](interfaces.md#a-multi-value-call-spread-into-a-calls-parameters-in-an-assignment-hoists-into-temps)):
+the parameter types come from the callee's own signature, and a `func(error)` result that lands in a parameter of
+the named func type `stopper` takes the delegate conversion inside the thunk, on the component it reads, when the
+call runs:
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.go:301-323 -->
+```go
+type stopper func(error)
+…
+func useStop(n int, s stopper) {
+…
+func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop called") } }
+…
+	defer useStop(twoStop())
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:444 -->
+```csharp
+        defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+```
+
+A method callee and the `go` form render the same component, and a nil func result stays nil. Guarded by
+`GoDeferSpread` (`spreadConversions`).
+<!-- 2026-12-01 (P4, P3 080736Z FOUND 1): the thunk passed the bare `ᴛ1.Item2` (CS1503 on all four statements of
+     spreadConversions, CS1061 on the two go forms, at 64100e8018f). The converter: spreadThunkComponent, used by
+     convExprList's multi-value spread arm and visitDeferStmt's thunkCallArgs, which visitGoStmt shares. -->
+
 **Three pieces, each independently red-proven.** The component-wise substitution
 (`convExprList`) is the fix proper. The **temp-parameter force** in `visitDeferStmt`/`visitGoStmt`
 matters only for a FUNC-LITERAL callee — an ordinary callee already takes that form from the
