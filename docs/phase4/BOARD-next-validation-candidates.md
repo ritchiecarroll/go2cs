@@ -44389,6 +44389,9 @@ with an index error that named nothing.
   guard) was built and declined: best-of-7 ms on a sized `array<nint>` of 16, Length 16.8 → 34.7, ToSpan 36.9 → 86.8,
   a `[0]int`'s Length 16.7 → 137.7. Both shapes are pinned as refusal arms; the cut is on
   `claude/p6-g27-read-refusal-cut`.
+- **For the .6 array design:** the declaration panic refuses programs go2cs 1.26.11.1 ran, where the length-0 zero was
+  never shown: a non-empty `Stack[[2]int].Pop` (`var zero T` returned only when the stack is empty) and a
+  `Cache[string, [2]int].Get` hit (named results `v V, ok bool` that `v, ok = c.m[k]` overwrites).
 - **A generic function's named result** (`func f[T any]() (r T)`, item 2) now takes the array-dims companion like
   `var r T`; it refused before. Guard: `GenericArrayTypeArgZero` (`named`, `pick`), Output red at the seat's previous
   tip.
