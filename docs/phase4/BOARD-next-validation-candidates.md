@@ -44415,4 +44415,17 @@ the switch, with the spread's results just ahead of it.
 - KnownIssues entry {#a-multi-value-spread-in-a-switch-tag-does-not-compile} removed; this row closes the 2026-11-30
   OPEN 2. — C2 (2026-12-01)
 
+## 2026-12-01 — C2 (P3 023347Z, COORD 024934Z/050933Z): a spread in a type switch's guard, or in a tagless pattern label, did not compile — CURED on claude/c2-switch-tag-spread
+
+`switch v := wrap(g()).(type)`, `switch wrap(g()).(type)` and `switch { case f(g()) == 4: }` emitted the spread
+unspilled (`switch (wrap(g()).type())`, `case {} when f(g()) is 4:`), CS7036, at master and at 8e4d84c7cf. The guard
+operand now takes hoistSpreadTag (visitTypeSwitchStmt.go), and the re-binding arms read its temp; canUsePatternMatch
+refuses a label holding a spread, so it keeps the `==` form that convShortCircuitOperand sequences.
+
+- SpreadCalleeOrder/spreadleft.go rows (type switch guard with a multi-type arm, bare type switch, tagless labels with
+  and without a left call): CS7036 x4 at 8e4d84c7cf; equal to go run after.
+  TestSpreadInATypeSwitchGuardAndATaglessPatternLabel 5/5 pins red without the fix.
+- Population: predicted 0 in std (each shape failed to compile), measured by the hosted reconvert-footprint.
+  — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

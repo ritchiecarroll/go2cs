@@ -1429,6 +1429,13 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 		return false
 	}
 
+	// A multi-value spread in a label (`case f(g()) == 4:`) is sequenced inside the condition, ahead of the call that
+	// takes it (convShortCircuitOperand), which only the `==` form renders: the constant pattern (`f(g()) is 4`) would
+	// pass g's results to f as one argument.
+	if len(v.spreadSources(caseClause.List)) > 0 {
+		return false
+	}
+
 	if inferExprTarget {
 		// Verify that all expressions are non-call values
 		for _, expr := range caseClause.List {

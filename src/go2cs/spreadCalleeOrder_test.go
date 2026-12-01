@@ -530,3 +530,55 @@ func TestSpreadInASwitchTagEvaluatesOnceAheadOfIt(t *testing.T) {
 		}
 	}
 }
+
+const spreadTypeSwitchFixture = `package main
+
+import "fmt"
+
+func g() (int, int)     { return 1, 2 }
+func f(a, b int) int    { return a + b }
+func h() int            { return 3 }
+func wrap(a, b int) any { return a + b }
+
+func main() {
+	switch v := wrap(g()).(type) {
+	case int:
+		fmt.Println("int", v)
+	case string, bool:
+		fmt.Println("other", v)
+	}
+	switch wrap(g()).(type) {
+	case int:
+		fmt.Println("int")
+	}
+	switch {
+	case f(g()) == 4:
+		fmt.Println("four")
+	case h()+f(g()) == 6:
+		fmt.Println("six")
+	}
+}
+`
+
+// A spread in a type switch's guard is evaluated once ahead of the switch, as a tag is, and the re-binding arm reads
+// the temp; a spread in a tagless label that compares with a constant keeps the sequenced `==` form, not the constant
+// pattern, which would pass g's results to f as one argument.
+func TestSpreadInATypeSwitchGuardAndATaglessPatternLabel(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadTypeSwitchFixture)
+
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = wrap(ᴛ1, ᴛ2);\n    switch (evalᴛ1.type()) {",
+		"case bool _: {\n        var v = evalᴛ1;",
+		"var (ᴛ3, ᴛ4) = g();\n    var evalᴛ2 = wrap(ᴛ3, ᴛ4);\n    switch (evalᴛ2.type()) {",
+		"case {} when (g() is var (ᴛ5, ᴛ6) && f(ᴛ5, ᴛ6) == 4): {",
+		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3 + f(ᴛ7, ᴛ8) == 6): {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

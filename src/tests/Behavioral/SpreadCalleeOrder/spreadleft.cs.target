@@ -114,6 +114,7 @@ internal static bool lpv = evalᴛ7ʗ == lf(tupleᴛ5ʗ.Item1, tupleᴛ5ʗ.Item2
 internal static nint evalᴛ8ʗ = lh();
 internal static (nint, nint) tupleᴛ6ʗ = lg();
 internal static nint lpv2 = lk(evalᴛ8ʗ, lf(tupleᴛ6ʗ.Item1, tupleᴛ6ʗ.Item2));
+
 internal static (nint, nint) tupleᴛ7ʗ = lmk(2).pair();
 internal static nint lpp = lf(tupleᴛ7ʗ.Item1, tupleᴛ7ʗ.Item2);
 internal static nint lpr;
@@ -133,6 +134,11 @@ internal static nint lret() {
 internal static @string lstr(nint a, nint b) {
     lnote("str");
     return fmt.Sprint(a + b);
+}
+
+internal static any lwrap(nint a, nint b) {
+    lnote("wrap");
+    return a + b;
 }
 
 internal static bool lretAnd(bool p) {
@@ -332,6 +338,40 @@ internal static void printLeftCalls() {
     }
 
     lflush("string switch tag with fallthrough");
+    var (ᴛ71, ᴛ72) = lg();
+    var evalᴛ34 = lwrap(ᴛ71, ᴛ72);
+    switch (evalᴛ34.type()) {
+    case nint lv: {
+        lnote(fmt.Sprint("int ", lv));
+        break;
+    }
+    case @string _:
+    case bool _: {
+        var lv = evalᴛ34;
+        lnote(fmt.Sprint("other ", lv));
+        break;
+    }}
+    lflush("type switch guard");
+    var (ᴛ73, ᴛ74) = lg();
+    var evalᴛ35 = lwrap(ᴛ73, ᴛ74);
+    switch (evalᴛ35.type()) {
+    case nint: {
+        lnote("int");
+        break;
+    }}
+
+    lflush("bare type switch");
+    switch (ᐧ) {
+    case {} when (lg() is var (ᴛ75, ᴛ76) && lf(ᴛ75, ᴛ76) == 4): {
+        lnote("four");
+        break;
+    }
+    case {} when ((lh()) is var evalᴛ36 && lg() is var (ᴛ77, ᴛ78) && evalᴛ36 + lf(ᴛ77, ᴛ78) == 6): {
+        lnote("six");
+        break;
+    }}
+
+    lflush("tagless pattern label");
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -340,9 +380,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ34 = lh();
-            var (ᴛ71, ᴛ72) = lg();
-            defer(lk, evalᴛ34, lf(ᴛ71, ᴛ72), ref ᒐ);
+            var evalᴛ37 = lh();
+            var (ᴛ79, ᴛ80) = lg();
+            defer(lk, evalᴛ37, lf(ᴛ79, ᴛ80), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

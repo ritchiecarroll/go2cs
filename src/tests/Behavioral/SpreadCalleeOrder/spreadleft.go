@@ -66,6 +66,7 @@ func lcnt(xs []any) int { lnote(fmt.Sprint("cnt ", xs[0])); return len(xs) }
 
 var lpv = lh() == lf(lg())
 var lpv2 = lk(lh(), lf(lg()))
+
 // Near miss: a call inside the spread itself (its receiver) runs as part of it and is not moved.
 var lpp = lf(lmk(2).pair())
 var lpr = llater + lh() + lf(lg())
@@ -74,6 +75,8 @@ var llater = 1
 func lret() int { return lh() + lf(lg()) }
 
 func lstr(a, b int) string { lnote("str"); return fmt.Sprint(a + b) }
+
+func lwrap(a, b int) any { lnote("wrap"); return a + b }
 
 func lretAnd(p bool) bool { return lh() == lf(lg()) && p }
 
@@ -207,6 +210,26 @@ func printLeftCalls() {
 		lnote("four")
 	}
 	lflush("string switch tag with fallthrough")
+	// A spread in a type switch's guard, and in a tagless switch's label that compares with a constant.
+	switch lv := lwrap(lg()).(type) {
+	case int:
+		lnote(fmt.Sprint("int ", lv))
+	case string, bool:
+		lnote(fmt.Sprint("other ", lv))
+	}
+	lflush("type switch guard")
+	switch lwrap(lg()).(type) {
+	case int:
+		lnote("int")
+	}
+	lflush("bare type switch")
+	switch {
+	case lf(lg()) == 4:
+		lnote("four")
+	case lh()+lf(lg()) == 6:
+		lnote("six")
+	}
+	lflush("tagless pattern label")
 	fmt.Println(x, y, z, a, b, p, n, r)
 
 	func() {
