@@ -151,7 +151,7 @@ internal static @string report(@string shape) {
         defer(() => cancelʗ1(), ref ᒐ);
 
         var cmd = exec.CommandContext(ctx, Δos.Args[0]);
-        cmd.Env = append(Δos.Environ(), "DEADLOCK_ASLEEP_CHILD="u8 + shape);
+        cmd.Env = append(Δos.Environ(), "DEADLOCK_ASLEEP_CHILD="u8 + shape, (@string)"GO2CS_MN=0");
         ref var stdout = ref heap(new bytes.Buffer(), out var Ꮡstdout);
         ref var stderr = ref heap(new bytes.Buffer(), out var Ꮡstderr);
         cmd.Stdout = new bytes_BufferжWriter(Ꮡstdout);

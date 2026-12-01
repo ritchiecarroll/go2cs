@@ -138,8 +138,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   blocks, where Go's is immediate. It differs from Go's in these ways:
   * Only a goroutine waiting on a nil channel or an empty `select {}` prints its frames. Every other goroutine prints
     `[stack unavailable: ...]` under its header.
-  * A deadlock that involves a `sync.Mutex` hangs, because golib cannot tell when a goroutine waiting for a mutex has
-    been woken.
+  * A deadlock that involves a `sync.Mutex`, or a `sync.RWMutex` writer waiting behind another writer, hangs: golib
+    cannot tell when a goroutine waiting for a mutex has been woken.
   * Detection is off under `GO2CS_DEADLOCK=0`, in a program that uses cgo, under the M:N scheduler (`GO2CS_MN=1`), in
     a converted test host, and in C# code that calls converted packages. A deadlock there hangs.
   * A thread your own C# code starts is not a goroutine. If such a thread sends on a channel or closes one, it should

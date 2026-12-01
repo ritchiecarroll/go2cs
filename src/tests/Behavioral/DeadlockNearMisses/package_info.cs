@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
+[assembly: GoImplement<os_package.File, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -52,9 +53,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 57, 9, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 68, 9, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 158, 9, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 60, 13, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 71, 13, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 161, 13, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -64,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABtKgpSCkoKCgoK4tIKQkrSCgoKClIK0gpKClIK0goKClIKigoKUlIKCgoKUkrSCgILWgpKCgqS0tIKWgpCSlIKCuIKCkoKSgoKUlIKCgqaCtIKC/oKCuIKAgoK4goKCgoKygrKkgoK4ooSCgpSCpIKCkoKClIKCpoKClIKUgoKClLTG", "41-49:1;53-53:2;58-61:3;66-69:4;79-85:5;101-105:6;111-117:7;115-115:7.1;126-134:8;128-132:8.1;135-140:9;171-174:1", "", "130=Invoke/1/1/6;147=Invoke/1/1/8", "226:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABxUopSCkoKCgoK4tIKQkrSCgoKClIK0gpKClIK0goKClIKigoKUlIKCgoKUkrSCgILWgpKCgqS0tIKWgpCSlIKCuIKCkoKSgoKUlIKCgqaCtoKSgqS0goKUkoK0goLUyoKCuIKAgoK4goKCgoKygrKkgoK4ooSCgpSCpIKUkoKCgoSCgpSCgoKCpqaCgqaCgpSClIKCgpS0xg==", "46-54:1;58-58:2;63-66:3;71-74:4;84-90:5;106-110:6;116-122:7;120-120:7.1;131-139:8;133-137:8.1;140-145:9;151-154:10;157-160:11;192-195:1", "", "133=Invoke/1/1/6;150=Invoke/1/1/8", "254:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -94,6 +95,8 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸcontext() => builtin.initPackage(typeof(context_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
+    [GoInit] internal static void initᴛᴛimportꓸiter() => builtin.initPackage(typeof(iter_package));
     [GoInit] internal static void initᴛᴛimportꓸnet() => builtin.initPackage(typeof(net_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));

@@ -123,7 +123,9 @@ func report(shape string) string {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, os.Args[0])
-	cmd.Env = append(os.Environ(), "DEADLOCK_ASLEEP_CHILD="+shape)
+	// The children run in golib's default mode even in an M:N run (BehavioralRunner --mn sets GO2CS_MN=1, which
+	// turns deadlock detection off for .5): what this row checks is the default mode's report. Go ignores it.
+	cmd.Env = append(os.Environ(), "DEADLOCK_ASLEEP_CHILD="+shape, "GO2CS_MN=0")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

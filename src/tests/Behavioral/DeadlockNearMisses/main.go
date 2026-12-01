@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"iter"
 	"net"
 	"os"
 	"os/exec"
@@ -18,11 +20,14 @@ import (
 
 // Guards the other side of Go's deadlock report: a program whose goroutines are all blocked
 // for a while, but which something will wake, is NOT deadlocked, and must not be reported.
-// Each shape blocks every goroutine past golib's grace window (1 s) and is woken by what Go's
-// checkdead waits out: a timer (a Ticker, AfterFunc, time.Sleep), a goroutine that is running,
-// a goroutine in a network wait or a child process wait, a finalizer. The last shape is woken
-// by nothing: after signal.Notify a receive waits for a signal, and Go neither reports nor
-// ends it, so the child is killed when its 4 s are up, on both sides.
+// The children run with golib's grace window cut to 300 ms (GO2CS_DEADLOCK_GRACE_MS; Go ignores
+// it), and each shape blocks every goroutine for five times that, so a report the proof should
+// have refused would land well inside the shape. Each is woken by what Go's checkdead waits
+// out: a timer (a Ticker, AfterFunc, time.Sleep), a goroutine that is running, a goroutine in
+// a network wait, a child process wait or a read of stdin, a coroutine (iter.Pull) whose body
+// is running, a finalizer. The last shape is woken by nothing: after signal.Notify a receive
+// waits for a signal, and Go neither reports nor ends it, so the child is killed when its 4 s
+// are up, on both sides. The children run in golib's default mode even in an M:N run.
 //
 // golib's monitor also counts the wakes it cannot account for (a thread that is no goroutine
 // and no timer readying a goroutine), and one turns detection off for the process. With
@@ -37,7 +42,7 @@ type payload struct{ n, pad int }
 func child(shape string) {
 	switch shape {
 	case "ticker":
-		ticker := time.NewTicker(20 * time.Millisecond)
+		ticker := time.NewTicker(wait / 3)
 		go func() {
 			for i := 1; ; i++ {
 				<-ticker.C
@@ -140,6 +145,22 @@ func child(shape string) {
 		}()
 		<-c
 		fmt.Println("finalizer-slow: ran")
+	case "stdin":
+		// The parent writes the line only after the wait.
+		c := make(chan string)
+		go func() {
+			line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+			c <- strings.TrimSpace(line)
+		}()
+		fmt.Println("stdin: read", <-c)
+	case "iterpull":
+		next, stop := iter.Pull(func(yield func(int) bool) {
+			spin(wait)
+			yield(1)
+		})
+		defer stop()
+		v, ok := next()
+		fmt.Println("iterpull:", v, ok)
 	case "notify":
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt)
@@ -163,7 +184,7 @@ func main() {
 	}
 
 	// The children run at once, and their reports print in order: the row takes as long as its slowest shape.
-	shapes := []string{"ticker", "afterfunc", "sleep", "busy", "accept", "exec", "finalizer", "finalizer-slow", "notify"}
+	shapes := []string{"ticker", "afterfunc", "sleep", "busy", "accept", "exec", "stdin", "iterpull", "finalizer", "finalizer-slow", "notify"}
 	reports := make([]string, len(shapes))
 	var wg sync.WaitGroup
 	for i, shape := range shapes {
@@ -190,11 +211,27 @@ func report(shape string) string {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, os.Args[0])
-	cmd.Env = append(os.Environ(), "DEADLOCK_NEAR_CHILD="+shape, "GO2CS_DEADLOCK_CENSUS=1")
+	cmd.Env = append(os.Environ(), "DEADLOCK_NEAR_CHILD="+shape, "GO2CS_DEADLOCK_CENSUS=1",
+		"GO2CS_DEADLOCK_GRACE_MS=300", "GO2CS_MN=0")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	err := cmd.Run()
+	var err error
+	if shape == "stdin" {
+		// The child's stdin stays silent for the wait, then gets one line.
+		in, pipeErr := cmd.StdinPipe()
+		if pipeErr != nil {
+			return fmt.Sprintln("== stdin:", pipeErr)
+		}
+		if err = cmd.Start(); err == nil {
+			time.Sleep(wait)
+			io.WriteString(in, "hello\n")
+			in.Close()
+			err = cmd.Wait()
+		}
+	} else {
+		err = cmd.Run()
+	}
 
 	if ctx.Err() != nil {
 		fmt.Fprintf(&out, "== %s: did not finish in time\n", shape)

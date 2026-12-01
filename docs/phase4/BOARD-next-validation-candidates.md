@@ -44300,7 +44300,7 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
   to fail by unmarking the timer thread); GolibTests `AsleepDeadlockDecisionTests`.
 - **Found, not fixed (census, read only).** runtime/windows/signal_windows_impl.cs:144 catches
   NotImplementedException around `block()`, but `gopark` now throws PanicException on a thread with no goroutine
-  identity (runtime/park_impl.cs:86). A CTRL_CLOSE, CTRL_LOGOFF or CTRL_SHUTDOWN with signal.Notify active takes the
+  identity (runtime/park_impl.cs:85). A CTRL_CLOSE, CTRL_LOGOFF or CTRL_SHUTDOWN with signal.Notify active takes the
   generic catch, declines the event, and the process ends at once instead of getting Go's grace window.
 
 — G (2026-12-01)
