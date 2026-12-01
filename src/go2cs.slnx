@@ -271,6 +271,7 @@
   </Folder>
   <Folder Name="/gen/">
     <Project Path="gen/go2cs-arrays-gen/go2cs-arrays-gen.csproj" />
+    <Project Path="gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj" />
     <Project Path="gen/go2cs-gen/go2cs-gen.csproj" />
   </Folder>
   <Folder Name="/go2cs/">
@@ -348,6 +349,7 @@
     <Project Path="tests/Behavioral/AppendNilSliceElement/AppendNilSliceElement.csproj" />
     <Project Path="tests/Behavioral/AppendOfMake/AppendOfMake.csproj" />
     <Project Path="tests/Behavioral/AppendUntypedConst/AppendUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/ApproxStringDefinedType/ApproxStringDefinedType.csproj" />
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
@@ -1026,6 +1028,7 @@
     <Project Path="tests/Behavioral/NegativeShiftCount/NegativeShiftCount.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/NestedAliasUser.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/inner/NestedAliasUser.inner.csproj" />
+    <Project Path="tests/Behavioral/NestedConstraint/NestedConstraint.csproj" />
     <Project Path="tests/Behavioral/NestedEmbeddingPromotion/NestedEmbeddingPromotion.csproj" />
     <Project Path="tests/Behavioral/NestedFieldElementAddr/NestedFieldElementAddr.csproj" />
     <Project Path="tests/Behavioral/NestedFieldPointerAssign/NestedFieldPointerAssign.csproj" />

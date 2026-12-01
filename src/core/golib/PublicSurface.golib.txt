@@ -132,6 +132,7 @@ go.GoImplementAttribute`2
 go.GoImplicitConvAttribute`2
 go.GoInlineConstraintLiftAttribute
 go.GoInterfaceShellAttribute
+go.GoInternalRootAttribute
 go.GoLazyAttribute
 go.GoLibcCall
 go.GoLibcErrnoRule
@@ -275,6 +276,7 @@ cap
 clear
 close
 complex
+ConvertNumeric
 ConvertToFloat32
 ConvertToFloat64
 ConvertToType
@@ -328,6 +330,7 @@ select
 slice
 StackAllocThreshold
 str
+StringToType
 subslice
 subslice3
 tmpstring
@@ -733,6 +736,8 @@ go.builtin :: method static System.Void println(params System.Object[])
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
+go.builtin :: method static T StringToType<T>(go.string)
+go.builtin :: method static TTo ConvertNumeric<TTo, TFrom>(TFrom)
 go.builtin :: method static T GoZero<T>()
 go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)
@@ -913,6 +918,7 @@ go.complex64 :: method static go.complex64 Subtract(go.complex64, go.complex64)
 go.complex64 :: method static go.complex64 Tan(go.complex64)
 go.complex64 :: method static go.complex64 Tanh(go.complex64)
 go.complex64 :: method static go.complex64 op_Addition(go.complex64, go.complex64)
+go.complex64 :: method static go.complex64 op_Decrement(go.complex64)
 go.complex64 :: method static go.complex64 op_Division(go.complex64, go.complex64)
 go.complex64 :: method static go.complex64 op_Explicit(System.Decimal)
 go.complex64 :: method static go.complex64 op_Explicit(System.Double)
@@ -928,6 +934,7 @@ go.complex64 :: method static go.complex64 op_Implicit(System.UInt16)
 go.complex64 :: method static go.complex64 op_Implicit(System.UInt32)
 go.complex64 :: method static go.complex64 op_Implicit(System.UInt64)
 go.complex64 :: method static go.complex64 op_Implicit(go.NilType)
+go.complex64 :: method static go.complex64 op_Increment(go.complex64)
 go.complex64 :: method static go.complex64 op_Multiply(go.complex64, go.complex64)
 go.complex64 :: method static go.complex64 op_Subtraction(go.complex64, go.complex64)
 go.complex64 :: method static go.complex64 op_UnaryNegation(go.complex64)

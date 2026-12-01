@@ -100,18 +100,18 @@ public class NumericWrapperConversionTests
             Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToFloat32(new Bare(1))).Message);
     }
 
-    // The two-parameter U(x) dispatches on the SOURCE kind: a float truncates toward zero, a signed integer keeps
-    // its sign into a wrapper (-1 into a byte wrapper is 255, as Go wraps it), an unsigned one wraps by width, and a
-    // named numeric source reports its own kind through its wrapper.
+    // ConvertNumeric, U(x) between numeric type parameters, dispatches on the SOURCE kind: a float truncates toward
+    // zero, a signed integer keeps its sign into a wrapper (-1 into a byte wrapper is 255, as Go wraps it), an
+    // unsigned one wraps by width, and a named numeric source reports its own kind through its wrapper.
     [TestMethod]
-    public void TheTwoParameterConversionFollowsTheSourceKind()
+    public void ConvertNumericFollowsTheSourceKind()
     {
-        Assert.AreEqual((byte)200, builtin.ConvertToType<Small, double>(200.7).Value);
-        Assert.AreEqual((byte)255, builtin.ConvertToType<Small, long>(-1L).Value);
-        Assert.AreEqual((byte)44, builtin.ConvertToType<Small, ulong>(300UL).Value);
-        Assert.AreEqual(-3L, builtin.ConvertToType<long, double>(-3.9));
-        Assert.AreEqual(-1.0, builtin.ConvertToType<double, int>(-1));
-        Assert.AreEqual(9.0, builtin.ConvertToType<double, Small>(new Small(9)));
+        Assert.AreEqual((byte)200, builtin.ConvertNumeric<Small, double>(200.7).Value);
+        Assert.AreEqual((byte)255, builtin.ConvertNumeric<Small, long>(-1L).Value);
+        Assert.AreEqual((byte)44, builtin.ConvertNumeric<Small, ulong>(300UL).Value);
+        Assert.AreEqual(-3L, builtin.ConvertNumeric<long, double>(-3.9));
+        Assert.AreEqual(-1.0, builtin.ConvertNumeric<double, int>(-1));
+        Assert.AreEqual(9.0, builtin.ConvertNumeric<double, Small>(new Small(9)));
     }
 
     // The trim contract: a converted generic function's type parameter flows into these methods, and the converter
@@ -124,7 +124,7 @@ public class NumericWrapperConversionTests
             .Where(method => method.Name is "ConvertToType" or "ConvertToUInt64" or "ConvertToFloat64" or "ConvertToFloat32")
             .ToArray();
 
-        Assert.AreEqual(7, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
+        Assert.AreEqual(6, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
 
         string[] annotated = conversions
             .Where(method => method.GetGenericArguments().Any(parameter => parameter.IsDefined(typeof(DynamicallyAccessedMembersAttribute))))
