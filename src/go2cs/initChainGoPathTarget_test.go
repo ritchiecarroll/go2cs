@@ -24,6 +24,8 @@ import (
 )
 
 func TestInitChainTargetOfAGoPathPackageKeepsItsRoot(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 	libDir := filepath.Join(appDir, "xlib")
