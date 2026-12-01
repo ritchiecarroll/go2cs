@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Level, Leveler>]
 [assembly: GoImplement<Mode, Stringer>]
 // </InterfaceImplementations>
 
@@ -50,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pCUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pCYkJSQlJCUkLr+kJSQxIKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,7 +67,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Leveler<ΔT> {}
     public partial interface Stringer<ΔT> {}
+    public partial struct Level {}
     public partial struct Mode {}
     // </TypeAccessibility>
 
