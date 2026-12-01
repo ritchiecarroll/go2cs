@@ -1382,7 +1382,9 @@ method values bind), and the companion sizes a bare `T`, not a struct that holds
 value is built, the converter emits golib's `builtin.GoZero<T>()` (`@new<T>()` for `new(T)`), the same
 line it emits for any type parameter's zero. Both are the plain zero for every type argument but
 `array<E>`, where they panic by name, since a length-0 array would be a wrong value no later code can
-tell from a right one. The test folds away for every other type argument. A struct that holds type
+tell from a right one. The test folds away for every other type argument, and a type parameter whose constraint
+admits no unnamed array (one with a method, or a union with no array term, such as a numeric constraint) is not tested
+at all: a struct holding it and a map read of it keep the plain form. A struct that holds type
 parameters by value reads `builtin.GoZero<S, T1, …>()` (`@new<S, T1, …>()`), which passes the held
 parameters after its own type, at most three, and tests each the same way.
 
