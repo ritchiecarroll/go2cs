@@ -528,3 +528,52 @@ func TestSpreadJoinsTheReadTriggersHoists(t *testing.T) {
 		}
 	}
 }
+
+const spreadCommaOkFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func f(a, b int) int { return a + b }
+func idx() int       { return 0 }
+
+func main() {
+	m := map[int]int{3: 7}
+	v, ok := m[idx()+f(g())]
+	v, ok = m[idx()+f(g())]
+	chs := []chan int{nil, nil, nil, make(chan int, 1)}
+	chs[3] <- 9
+	r, rok := <-chs[idx()+f(g())]
+	ifs := []any{0, 0, 0, 5}
+	n, nok := ifs[idx()+f(g())].(int)
+	chs[3] <- 9
+	select {
+	case s := <-chs[idx()+f(g())]:
+		fmt.Println(s)
+	}
+	fmt.Println(v, ok, r, rok, n, nok)
+}
+`
+
+// A comma-ok form orders the calls of its operand as a single-value read does: idx runs before g. The select receive
+// case is a named limit (Known issues): its channel operand keeps C#'s order, g before idx, and is pinned as it is.
+func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadCommaOkFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = idx();\n    var (ᴛ1, ᴛ2) = g();\n    var (v, ok) = m[evalᴛ1 + f(ᴛ1, ᴛ2), ꟷ];",
+		"var evalᴛ2 = idx();\n    var (ᴛ3, ᴛ4) = g();\n    (v, ok) = m[evalᴛ2 + f(ᴛ3, ᴛ4), ꟷ];",
+		"var evalᴛ3 = idx();\n    var (ᴛ5, ᴛ6) = g();\n    var (r, rok) = ᐸꟷ(chs[evalᴛ3 + f(ᴛ5, ᴛ6)], ꟷ);",
+		"var evalᴛ4 = idx();\n    var (ᴛ7, ᴛ8) = g();\n    var (n, nok) = ifs[evalᴛ4 + f(ᴛ7, ᴛ8)]._<nint>(ᐧ);",
+		// The named limit, pinned: the select receive case's operand keeps C#'s order.
+		"var (ᴛ9, ᴛ10) = g();\n    var selᴛ1 = chs[idx() + f(ᴛ9, ᴛ10)];",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

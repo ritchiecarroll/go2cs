@@ -114,6 +114,7 @@ internal static bool lpv = evalᴛ7ʗ == lf(tupleᴛ5ʗ.Item1, tupleᴛ5ʗ.Item2
 internal static nint evalᴛ8ʗ = lh();
 internal static (nint, nint) tupleᴛ6ʗ = lg();
 internal static nint lpv2 = lk(evalᴛ8ʗ, lf(tupleᴛ6ʗ.Item1, tupleᴛ6ʗ.Item2));
+
 internal static (nint, nint) tupleᴛ7ʗ = lmk(2).pair();
 internal static nint lpp = lf(tupleᴛ7ʗ.Item1, tupleᴛ7ʗ.Item2);
 internal static nint lpr;
@@ -320,6 +321,26 @@ internal static void printLeftCalls() {
     var evalᴛ34 = lf(ᴛ67, ᴛ68);
     nint ry = evalᴛ33 + lrs[0] + evalᴛ34;
     lflush(fmt.Sprintf("read beside a spread, later read %d"u8, ry));
+    var lcm = new map<nint, nint>{[3] = 7};
+    var evalᴛ35 = lidx();
+    var (ᴛ69, ᴛ70) = lg();
+    var (cv, cok) = lcm[evalᴛ35 + lf(ᴛ69, ᴛ70), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map read %d %v"u8, cv, cok));
+    var evalᴛ36 = lidx();
+    var (ᴛ71, ᴛ72) = lg();
+    (cv, cok) = lcm[evalᴛ36 + lf(ᴛ71, ᴛ72), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map assignment %d %v"u8, cv, cok));
+    var lchs = slice<channel<nint>>([default, default, default, new channel<nint>(1)]);
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ37 = lidx();
+    var (ᴛ73, ᴛ74) = lg();
+    var (cr, crok) = ᐸꟷ(lchs[evalᴛ37 + lf(ᴛ73, ᴛ74)], ꟷ);
+    lflush(fmt.Sprintf("comma-ok receive %d %v"u8, cr, crok));
+    var lifs = slice<any>([(nint)0, (nint)0, (nint)0, (nint)5]);
+    var evalᴛ38 = lidx();
+    var (ᴛ75, ᴛ76) = lg();
+    var (cn, cnok) = lifs[evalᴛ38 + lf(ᴛ75, ᴛ76)]._<nint>(ᐧ);
+    lflush(fmt.Sprintf("comma-ok assertion %d %v"u8, cn, cnok));
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -328,9 +349,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ35 = lh();
-            var (ᴛ69, ᴛ70) = lg();
-            defer(lk, evalᴛ35, lf(ᴛ69, ᴛ70), ref ᒐ);
+            var evalᴛ39 = lh();
+            var (ᴛ77, ᴛ78) = lg();
+            defer(lk, evalᴛ39, lf(ᴛ77, ᴛ78), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

@@ -44419,4 +44419,19 @@ ahead of it. Other tuple hoists keep C#'s order.
 
 Known issues keeps only the later-spread shape. — C2 (2026-12-01)
 
+## 2026-12-01 — C2 (P3 021312Z/045501Z, COORD 024934Z/050933Z): a spread in a comma-ok form's operand ran before a call to its left — CURED on claude/c2-read-spread; select receive case NAMED
+
+`v, ok := m[idx()+f(g())]`, `r, ok := <-chs[idx()+f(g())]` and `n, ok := ifs[idx()+f(g())].(int)` (and the `=` form)
+ran g, idx, f at 769bb7ecd3 and at master (Go idx, g, f): the assignment skipped the operand order whenever its sides
+differed in length. commaOkOperands (visitAssignStmt.go) now runs it over the comma-ok expression's operands when they
+hold a spread; the two-value expression still renders once.
+
+- SpreadCalleeOrder/spreadleft.go: four comma-ok rows, each printed g,idx,f at 769bb7ecd3 against Go's idx,g,f; equal
+  to go run after. TestSpreadInACommaOkFormOrdersItsOperand: 4/4 cure pins red without the fix.
+- Found beside them, NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`) keeps g before idx; named in
+  Known issues ({#a-spread-call-runs-before-a-call-to-its-left}) and pinned as it is in the same test.
+- Found beside them, a separate defect, NOT cured: `var y, ok = m[f(g())]` fails CS7036 at master with no call to its
+  left (the var declaration's comma-ok path has no sink for the spread). Routed to COORD.
+  — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
