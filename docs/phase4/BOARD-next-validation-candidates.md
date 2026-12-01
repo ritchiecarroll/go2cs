@@ -44302,15 +44302,15 @@ the `outer`, `outerp` and partial arms, passes Transpile, Compile, Target and Ou
   unhashable dynamic type, and a struct (go.golib.HashCode.Combine) or array (ArrayElementEquality.Hash) hashes
   its interface parts through it, with no box and no reflection. An empty map, where nothing is hashed, walks the
   key by value. Measured against master: a struct{a any; n int} key lookup costs 31-33 ns (base 30-31), no extra
-  bytes. Residual: a struct key of more than eight fields hashes through the params form and is not refused on a
-  populated map.
+  bytes. A struct key of nine or more fields hashes every field the same way (P3's `wide` row).
 - **FOUND A (P3), performance.** array<T>.GetHashCode hashed only the last eight elements (.NET's
   IStructuralEquatable), boxing each, so map[[16]byte] keys that differ early shared one chain: 53-60 us a
   lookup at 4,096 keys. Every element is hashed now: 45-48 ns. map[[4]int] lookups take 47-50 ns, down from
   174-199.
-- **P1, panic text (G's wave-2 hunt, COORD's fold).** An unrecovered panic of a struct, pointer, slice, map, array
-  or channel printed its value (`panic: {1 2}`), where Go prints `panic: (main.pt) 0xc000012345`. `PanicText` now
-  prints `(<type>) 0x<id>`, the address being the value's identity, since Go's own is not this process's.
+- **P1, panic text (G's wave-2 hunt, COORD's fold).** An unrecovered panic of a struct, pointer, slice, map, array,
+  channel, func or unsafe.Pointer printed its value (`panic: {1 2}`), where Go prints `panic: (main.pt) 0xc000012345`.
+  `PanicText` now prints `(<type>) 0x<id>` for a Go value: the address is the value's identity, since Go's own is
+  not this process's, and a nil pointer or map prints `0x0` as Go's does. A .NET object keeps its own text.
 - **Not reproduced:** i9's generic `eq(float32(NaN), float32(NaN))` reads false, as Go does, at master, over
   float32, float64, a float32 variable, `eq[float32]`, named float types and a struct of one.
 - **Handed over (COORD's ruling):** S4 (untyped complex constants in interface slots) and S5 (complex division)
