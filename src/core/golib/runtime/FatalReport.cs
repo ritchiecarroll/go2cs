@@ -144,6 +144,46 @@ namespace go.golib;
     /// this reuses <see cref="CrashReport"/>'s writer rather than growing a second one.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// Whether an exception escaping converted code is .NET's report of a <c>go.map</c> written by two goroutines at
+    /// once, which Go reports as the fatal error <c>concurrent map writes</c>. A go.map is a Dictionary underneath,
+    /// and Dictionary raises this InvalidOperationException when it notices an operation racing a write
+    /// (ThrowHelper.ThrowInvalidOperationException_ConcurrentOperationsNotSupported). It notices only sometimes,
+    /// as Go's own check does, and a race it misses can leave the table corrupt.
+    /// </summary>
+    /// <param name="exception">The exception the unhandled-exception backstop received.</param>
+    /// <remarks>
+    /// <para>
+    /// The InvalidOperationException's message is .NET's English text, or its resource key in a build that strips
+    /// resource strings. A race Dictionary does not notice can corrupt the table first, and the next resize or probe then
+    /// fails inside Dictionary itself: Array.Copy's "array was not long enough" (an ArgumentException) or an index
+    /// outside a bucket array. Measured on H3's eight-writer program, 2 runs of 5 ended that way.
+    /// </para>
+    /// <para>
+    /// Each counts only with a stack running through Dictionary and then a go.map: a Dictionary golib keeps for itself,
+    /// and Dictionary's duplicate-key ArgumentException, keep .NET's own report. An InvalidOperationException with no
+    /// stack text (a Native AOT build without stack-trace data) is taken on its message alone.
+    /// </para>
+    /// </remarks>
+    internal static bool IsConcurrentMapWrite(Exception? exception)
+    {
+        if (exception is null)
+            return false;
+
+        string? trace = exception.StackTrace;
+        bool underGoMap = trace is not null && trace.Contains("go.map`2", StringComparison.Ordinal) && trace.Contains("Dictionary`2", StringComparison.Ordinal);
+
+        return exception switch
+        {
+            InvalidOperationException => (exception.Message.StartsWith("Operations that change non-concurrent collections", StringComparison.Ordinal) ||
+                                          exception.Message.Contains("ConcurrentOperationsNotSupported", StringComparison.Ordinal)) &&
+                                         (string.IsNullOrEmpty(trace) || underGoMap),
+            ArgumentException => underGoMap && exception.Message.Contains("array was not long enough", StringComparison.Ordinal),
+            IndexOutOfRangeException => underGoMap,
+            _ => false
+        };
+    }
+
     [DoesNotReturn]
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Fatal(string text, bool userFault)
