@@ -297,7 +297,7 @@ defer tgv.m(tg())
 defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
 ```
 
-A later `tgv = tval{9}` no longer reaches the deferred call, and `defer arr[tidx()].m(tg())` runs `tidx` at the statement, ahead of `tg`. A local variable is copied by the capture hoist already and keeps its form. (Guarded by `SpreadCalleeOrder`'s thunk rows and `TestSpreadThunkSnapshotsItsReceiverAndFuncValue`; `spreadLateOperand` and `thunkCallArgs` in `visitDeferStmt.go` own the rule, for `go` too.)
+A later `tgv = tval{9}` no longer reaches the deferred call, and `defer arr[tidx()].m(tg())` runs `tidx` at the statement, ahead of `tg`. A local variable is copied by the capture hoist already and keeps its form. A spread nested inside an argument, `defer use(h() == f(g()), k())`, spills its tuple into the same prelude, so the eager argument reads the temps. (Guarded by `SpreadCalleeOrder`'s thunk rows, `TestSpreadThunkSnapshotsItsReceiverAndFuncValue` and `TestSpreadInADeferArgumentSpillsAtTheStatement`; `spreadLateOperand` and `thunkCallArgs` in `visitDeferStmt.go` own the rule, for `go` too.)
 <!-- Item 3, 2026-11-30 (C2; P3's find on 368e8ef81b): at 8943ac9895 the rows printed m9, m2, pm9, gf2, fn1, h2, idx at
      unwind, and gom9 for the go statement; 0 after. Population at go1.26.11: 0 production spread go/defer in std. -->
 

@@ -72,9 +72,32 @@ func (t tval) gom(a, b int) {
 	close(tdone)
 }
 
+func tf(a, b int) int { tnote("f"); return a + b }
+
+func th() int { tnote("h"); return 3 }
+
+func tk() int { tnote("k"); return 4 }
+
+func tp() bool { tnote("p"); return true }
+
+func tuse(b bool, n int) { tnote(fmt.Sprint("use ", b, n)) }
+
+// A spread nested inside an argument, evaluated at the statement with the other arguments.
+func targs() {
+	defer func(b bool) { tnote(fmt.Sprint("lit ", b)) }(th() == tf(tg()))
+	defer tuse(th() == tf(tg()), tk())
+	trelease, tdone = make(chan struct{}), make(chan struct{})
+	close(trelease)
+	go func(b bool) { tnote(fmt.Sprint("go ", b)); close(tdone) }(th() == tf(tg()) && tp())
+	<-tdone
+	tnote("body")
+}
+
 func printThunkSpreads() {
 	tdefers()
 	tflush("deferred spreads")
+	targs()
+	tflush("spread in an argument")
 
 	trelease, tdone = make(chan struct{}), make(chan struct{})
 	go tgo.gom(tg())

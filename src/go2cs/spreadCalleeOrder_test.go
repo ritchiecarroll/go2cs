@@ -547,3 +547,41 @@ func TestSpreadThunkSnapshotsItsReceiverAndFuncValue(t *testing.T) {
 		}
 	}
 }
+
+// spreadDeferArgumentFixture nests a spread inside a go or defer argument. Go evaluates the arguments at the statement,
+// so the spread's results spill into the statement's prelude with the operand hoists, and the eager argument reads the
+// tuple temps; passed whole, `f(g())` gave f one argument where it takes two (CS7036).
+const spreadDeferArgumentFixture = `package main
+
+func g() (int, int)      { return 1, 2 }
+func f(a, b int) int     { return a + b }
+func h() int             { return 3 }
+func k() int             { return 4 }
+func p() bool            { return true }
+func use(b bool, n int)  {}
+
+func main() {
+	defer func(b bool) {}(h() == f(g()))
+	defer use(h() == f(g()), k())
+	go func(b bool) {}(h() == f(g()) && p())
+}
+`
+
+func TestSpreadInADeferArgumentSpillsAtTheStatement(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadDeferArgumentFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = h();\n        var (ᴛ1, ᴛ2) = g();\n        defer(",
+		"}, evalᴛ1 == f(ᴛ1, ᴛ2), ref ᒐ);",
+		"var evalᴛ2 = h();\n        var (ᴛ3, ᴛ4) = g();\n        defer(use, evalᴛ2 == f(ᴛ3, ᴛ4), k(), ref ᒐ);",
+		"}, evalᴛ3 == f(ᴛ5, ᴛ6) && p());",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

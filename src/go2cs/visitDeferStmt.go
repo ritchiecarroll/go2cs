@@ -236,7 +236,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		v.deferredClosureLit = nil
 	}
 
+	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
+	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps.
+	savedArgumentHoist := v.hoistedDecls
+	v.hoistedDecls = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(deferStmt.Call, lambdaContext))
+	v.hoistedDecls = savedArgumentHoist
 	v.deferGoCallSelector = savedCallSelector
 
 	v.deferredClosureLit = savedDeferredClosure

@@ -44420,4 +44420,17 @@ a non-local func value as `ᴛ0`.
 
 — C2 (2026-11-30)
 
+## 2026-12-01 — C2 (P3's FOUND on 8943ac9895, COORD 232749Z): a spread nested in a go / defer ARGUMENT did not compile — CURED on claude/c2-defer-spread-receiver
+
+`defer func(b bool){…}(h() == f(g()))`, `defer use(h() == f(g()), k())` and `go func(b bool){…}(h() == f(g()) &&
+p())` passed `f(g())` whole: CS7036 x3 in the SpreadCalleeOrder rows, at master as at the seat. Cause: visitDeferStmt /
+visitGoStmt restored v.hoistedDecls before rendering the call, so a call nested under a binary had no sink; a map
+literal argument worked through its key/value context. Now v.hoistedDecls holds the statement's prelude while the call
+renders. Rows equal to go run after; TestSpreadInADeferArgumentSpillsAtTheStatement 4 of 4 pins red before. Census,
+positive-controlled 4/4 on a probe: 0 such spreads in std (production and tests, three targets); 3 behavioral sites,
+pre-existing in SpreadCalleeOrder and already compiling, unchanged in CNR. Cosmetic, not fixed: in the go row the callee
+literal's capture copy lands between the hoist and the tuple, with a blank line.
+
+— C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

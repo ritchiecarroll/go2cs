@@ -106,9 +106,59 @@ internal static void gom(this tval t, nint a, nint b) {
     close(tdone);
 }
 
+internal static nint tf(nint a, nint b) {
+    tnote("f");
+    return a + b;
+}
+
+internal static nint th() {
+    tnote("h");
+    return 3;
+}
+
+internal static nint tk() {
+    tnote("k");
+    return 4;
+}
+
+internal static bool tp() {
+    tnote("p");
+    return true;
+}
+
+internal static void tuse(bool b, nint n) { tnote(fmt.Sprint("use ", b, n)); }
+
+internal static partial void targs() {
+    GoFrame ᒐ = default;
+    try {
+        var evalᴛ1 = th();
+        var (ᴛ1, ᴛ2) = tg();
+        defer([GoFunc("targs.func1")] (bool b) => {
+            tnote(fmt.Sprint("lit ", b));
+        }, evalᴛ1 == tf(ᴛ1, ᴛ2), ref ᒐ);
+        var evalᴛ2 = th();
+        var (ᴛ3, ᴛ4) = tg();
+        defer(tuse, evalᴛ2 == tf(ᴛ3, ᴛ4), tk(), ref ᒐ);
+        (trelease, tdone) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
+        close(trelease);
+        var evalᴛ3 = th();
+        var (ᴛ5, ᴛ6) = tg();
+        goǃ([GoFunc("targs.func2")] (bool b) => {
+            tnote(fmt.Sprint("go ", b));
+            close(tdone);
+        }, evalᴛ3 == tf(ᴛ5, ᴛ6) && tp());
+        ᐸꟷ(tdone);
+        tnote("body");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static partial void printThunkSpreads() {
     tdefers();
     tflush("deferred spreads");
+    targs();
+    tflush("spread in an argument");
 
     (trelease, tdone) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
     goǃ((ᴛ0, ᴛ1) => ᴛ0.gom(ᴛ1.Item1, ᴛ1.Item2), tgo, tg());
