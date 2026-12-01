@@ -19,6 +19,8 @@ import (
 // (carriedComment); a block comment may hold a line break and keeps them. The behavioral rows are emitted
 // without -comments, so this is the row for P3's NIT 2 (inbox/R/20261201T031603Z-P3.md).
 func TestLineCommentSeparatorsAreEscaped(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
 	nel, ls, ps := string(rune(0x85)), string(rune(0x2028)), string(rune(0x2029))
 
 	source := "package main\n\n" +
