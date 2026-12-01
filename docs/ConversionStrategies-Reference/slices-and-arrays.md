@@ -728,10 +728,16 @@ argument, so it cannot name the strongly-typed `Clone()`. It writes `x.ΔCopy()`
 JIT and Native AOT alike. A type-parameter parameter takes its copy on entry, which replaces the caller's clone
 (`func id[T any](x T) T { return x }` emits `x = x.ΔCopy();` and the caller passes `s`, not `s.ΔClone()`). A
 generic struct holding `T` is stamped `[GoValueClone]`, and go2cs-gen copies its type-parameter fields through
-`GoValueAssign`. Copies nothing can observe are not written: a parameter only read, compared, or read through a
-field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return); a local bound
-once and only read while nothing can write its source; a generic swap; and an owned local moved for the last
-time into another local, a return or an interface. A pointer method called on the value keeps the entry copy.
+`GoValueAssign`. Copies nothing can observe are not written: a parameter only read, compared, ranged, or read
+through a field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return), as long
+as nothing between entry and its last read can write the caller's array, which the parameter still holds: a call
+that can run code, a goroutine or channel operation, or a store into anything but the body's own locals keeps the
+copy (`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first), while a call or a store
+that holds the last read itself does not; a local bound once and only read while nothing can write its source; a
+generic swap; and an owned local moved for the last time into another local, a return or an interface. A pointer
+method called on the value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
+where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
+the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
 `runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
 (output-compared).
