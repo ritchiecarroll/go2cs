@@ -552,10 +552,22 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 	if !isDefine {
 		if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
 			if xType := v.info.TypeOf(index.X); xType != nil {
-				if _, isMap := xType.Underlying().(*types.Map); isMap {
+				_, isMap := xType.Underlying().(*types.Map)
+
+				// A type parameter constrained `~map[K]V` indexes the same way.
+				if tp, isTypeParam := types.Unalias(xType).(*types.TypeParam); isTypeParam && typeParamMapCore(tp) != nil {
+					isMap = true
+				}
+
+				if isMap {
 					tempName := v.getTempVarName(valueAssignTempRoot(lhs))
 
-					return "var " + tempName, fmt.Sprintf("%s = %s;", v.convExpr(lhs, nil), tempName)
+					// The store renders as an assignment's target does: a READ of a map of arrays takes the
+					// zero-factory indexer, which has no setter.
+					indexContext := DefaultIndexExprContext()
+					indexContext.isAssignmentTarget = true
+
+					return "var " + tempName, fmt.Sprintf("%s = %s;", v.convExpr(lhs, []ExprContext{indexContext}), tempName)
 				}
 			}
 		}
