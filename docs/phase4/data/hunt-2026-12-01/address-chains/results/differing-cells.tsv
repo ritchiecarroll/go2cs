@@ -1,0 +1,576 @@
+id	arm	root_var	op	chain	leaf	go	cs
+488	master	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+490	master	param	addrwrite	embedptr.field	S	v=6,0	v=1,0
+492	master	valrecv	addrwrite	embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+496	master	result	addrwrite	embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+502	master	range	addrwrite	embedptr.field	S	v=6,0	v=1,0
+504	master	loop	addrwrite	embedptr.field	S	v=6,0	v=1,0
+524	master	local	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+526	master	param	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+528	master	valrecv	addrwrite	embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+532	master	result	addrwrite	embedptr.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+538	master	range	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+540	master	loop	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+1303	master	ptrrecv	pmeth	paren.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+1339	master	ptrrecv	pmeth	paren.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+1357	master	ptrrecv	pmeth	paren.embedptr	S	v=2,0 x=2,0	v=1,0 x=1,0
+1496	master	local	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1498	master	param	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1500	master	valrecv	addrwrite	field.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1504	master	result	addrwrite	field.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1510	master	range	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1512	master	loop	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1820	master	local	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1822	master	param	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1824	master	valrecv	addrwrite	embed.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1828	master	result	addrwrite	embed.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1834	master	range	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1836	master	loop	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1982	master	local	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1984	master	param	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1986	master	valrecv	addrwrite	embedptr.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1990	master	result	addrwrite	embedptr.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1996	master	range	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1998	master	loop	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+2144	master	local	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2146	master	param	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2148	master	valrecv	addrwrite	array.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2150	master	ptrrecv	addrwrite	array.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2152	master	result	addrwrite	array.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2158	master	range	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2160	master	loop	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2306	master	local	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2308	master	param	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2310	master	valrecv	addrwrite	slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2312	master	ptrrecv	addrwrite	slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2314	master	result	addrwrite	slice.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2320	master	range	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2322	master	loop	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2467	master	local	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2468	master	local	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2469	master	param	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2470	master	param	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2471	master	valrecv	pmeth	map.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2472	master	valrecv	addrwrite	map.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2473	master	ptrrecv	pmeth	map.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2474	master	ptrrecv	addrwrite	map.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2475	master	result	pmeth	map.embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2476	master	result	addrwrite	map.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2477	master	pkgvar	pmeth	map.embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+2481	master	range	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2482	master	range	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2483	master	loop	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2484	master	loop	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2629	master	local	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2630	master	local	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2631	master	param	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2632	master	param	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2633	master	valrecv	pmeth	call.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2634	master	valrecv	addrwrite	call.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2635	master	ptrrecv	pmeth	call.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2636	master	ptrrecv	addrwrite	call.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2637	master	result	pmeth	call.embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2638	master	result	addrwrite	call.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2639	master	pkgvar	pmeth	call.embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+2640	master	pkgvar	addrwrite	call.embedptr.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+2641	master	boxed	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2642	master	boxed	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2643	master	range	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2644	master	range	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2645	master	loop	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2646	master	loop	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2774	master	local	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2776	master	param	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2778	master	valrecv	addrwrite	paren.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2779	master	ptrrecv	pmeth	paren.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2782	master	result	addrwrite	paren.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2788	master	range	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2790	master	loop	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2864	master	local	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2866	master	param	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2868	master	valrecv	addrwrite	ptrfield.slice.field.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2870	master	ptrrecv	addrwrite	ptrfield.slice.field.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2872	master	result	addrwrite	ptrfield.slice.field.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2874	master	pkgvar	addrwrite	ptrfield.slice.field.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+2876	master	boxed	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2878	master	range	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2880	master	loop	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2899	master	local	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2900	master	local	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2901	master	param	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2902	master	param	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2903	master	valrecv	pmeth	map.field.field.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+2904	master	valrecv	addrwrite	map.field.field.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+2905	master	ptrrecv	pmeth	map.field.field.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+2906	master	ptrrecv	addrwrite	map.field.field.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+2907	master	result	pmeth	map.field.field.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2908	master	result	addrwrite	map.field.field.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2909	master	pkgvar	pmeth	map.field.field.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+2913	master	range	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2914	master	range	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2915	master	loop	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2916	master	loop	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+3008	master	local	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3010	master	param	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3012	master	valrecv	addrwrite	embedptr.embedptr.field.paren	S	v=6,0 x=6,0	v=1,0 x=1,0
+3016	master	result	addrwrite	embedptr.embedptr.field.paren	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3022	master	range	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3024	master	loop	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3188	master	local	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3190	master	param	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3192	master	valrecv	addrwrite	ptrfield.slice.embed.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3194	master	ptrrecv	addrwrite	ptrfield.slice.embed.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3196	master	result	addrwrite	ptrfield.slice.embed.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3198	master	pkgvar	addrwrite	ptrfield.slice.embed.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+3200	master	boxed	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3202	master	range	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3204	master	loop	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3223	master	local	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3224	master	local	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3225	master	param	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3226	master	param	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3227	master	valrecv	pmeth	map.field.embed.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3228	master	valrecv	addrwrite	map.field.embed.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3229	master	ptrrecv	pmeth	map.field.embed.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3230	master	ptrrecv	addrwrite	map.field.embed.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3231	master	result	pmeth	map.field.embed.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+3232	master	result	addrwrite	map.field.embed.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3233	master	pkgvar	pmeth	map.field.embed.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+3237	master	range	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3238	master	range	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3239	master	loop	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3240	master	loop	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3332	master	local	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3334	master	param	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3336	master	valrecv	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0 x=6,0	v=1,0 x=1,0
+3340	master	result	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3346	master	range	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3348	master	loop	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3350	master	local	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3352	master	param	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3354	master	valrecv	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3356	master	ptrrecv	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3358	master	result	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3360	master	pkgvar	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+3362	master	boxed	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3364	master	range	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3366	master	loop	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3385	master	local	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3386	master	local	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3387	master	param	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3388	master	param	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3389	master	valrecv	pmeth	map.field.embedptr.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3390	master	valrecv	addrwrite	map.field.embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3391	master	ptrrecv	pmeth	map.field.embedptr.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3392	master	ptrrecv	addrwrite	map.field.embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3393	master	result	pmeth	map.field.embedptr.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+3394	master	result	addrwrite	map.field.embedptr.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3395	master	pkgvar	pmeth	map.field.embedptr.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+3399	master	range	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3400	master	range	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3401	master	loop	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3402	master	loop	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+4178	master	local	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4180	master	param	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4182	master	valrecv	addrwrite	map.field.paren.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+4184	master	ptrrecv	addrwrite	map.field.paren.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+4186	master	result	addrwrite	map.field.paren.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+4192	master	range	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4194	master	loop	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4273	master	local	defer	field.field	S	body=1,0 after=2,0	body=1,0 after=1,0
+4280	master	local	defer	field.field	N	body=1 after=2	body=1 after=1
+4295	master	local	defer	field.field	G	body=1,0 after=2,0	body=1,0 after=1,0
+4333	master	local	defer	field.embed	S	body=1,0 after=2,0	body=1,0 after=1,0
+4340	master	local	defer	field.embed	N	body=1 after=2	body=1 after=1
+4355	master	local	defer	field.embed	G	body=1,0 after=2,0	body=1,0 after=1,0
+4510	master	local	methval	field.paren	S	v=2,0	v=1,0
+4513	master	local	defer	field.paren	S	body=1,0 after=2,0	body=1,0 after=1,0
+4517	master	local	methval	field.paren	N	v=2	v=1
+4520	master	local	defer	field.paren	N	body=1 after=2	body=1 after=1
+4532	master	local	methval	field.paren	G	v=2,0	v=1,0
+4535	master	local	defer	field.paren	G	body=1,0 after=2,0	body=1,0 after=1,0
+4813	master	local	defer	embed.field	S	body=1,0 after=2,0	body=1,0 after=1,0
+4820	master	local	defer	embed.field	N	body=1 after=2	body=1 after=1
+4835	master	local	defer	embed.field	G	body=1,0 after=2,0	body=1,0 after=1,0
+4873	master	local	defer	embed.embed	S	body=1,0 after=2,0	body=1,0 after=1,0
+4880	master	local	defer	embed.embed	N	body=1 after=2	body=1 after=1
+4895	master	local	defer	embed.embed	G	body=1,0 after=2,0	body=1,0 after=1,0
+5050	master	local	methval	embed.paren	S	v=2,0	v=1,0
+5053	master	local	defer	embed.paren	S	body=1,0 after=2,0	body=1,0 after=1,0
+5057	master	local	methval	embed.paren	N	v=2	v=1
+5060	master	local	defer	embed.paren	N	body=1 after=2	body=1 after=1
+5072	master	local	methval	embed.paren	G	v=2,0	v=1,0
+5075	master	local	defer	embed.paren	G	body=1,0 after=2,0	body=1,0 after=1,0
+5077	master	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+5080	master	local	methval	embedptr.field	S	v=2,0	v=1,0
+5084	master	local	keep	embedptr.field	S	v=8,0	v=1,0
+5085	master	local	addrwrite	embedptr.field	N	v=6	v=1
+5087	master	local	methval	embedptr.field	N	v=2	v=1
+5091	master	local	keep	embedptr.field	N	v=8	v=1
+5099	master	local	addrwrite	embedptr.field	G	v=6,0	v=1,0
+5102	master	local	methval	embedptr.field	G	v=2,0	v=1,0
+5106	master	local	keep	embedptr.field	G	v=8,0	v=1,0
+5137	master	local	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+5140	master	local	methval	embedptr.embed	S	v=2,0	v=1,0
+5144	master	local	keep	embedptr.embed	S	v=8,0	v=1,0
+5145	master	local	addrwrite	embedptr.embed	N	v=6	v=1
+5147	master	local	methval	embedptr.embed	N	v=2	v=1
+5151	master	local	keep	embedptr.embed	N	v=8	v=1
+5159	master	local	addrwrite	embedptr.embed	G	v=6,0	v=1,0
+5162	master	local	methval	embedptr.embed	G	v=2,0	v=1,0
+5166	master	local	keep	embedptr.embed	G	v=8,0	v=1,0
+5320	master	local	methval	embedptr.paren	S	v=2,0	v=1,0
+5323	master	local	defer	embedptr.paren	S	body=1,0 after=2,0	body=1,0 after=1,0
+5327	master	local	methval	embedptr.paren	N	v=2	v=1
+5330	master	local	defer	embedptr.paren	N	body=1 after=2	body=1 after=1
+5342	master	local	methval	embedptr.paren	G	v=2,0	v=1,0
+5345	master	local	defer	embedptr.paren	G	body=1,0 after=2,0	body=1,0 after=1,0
+5590	master	local	methval	array.paren	S	v=2,0	v=1,0
+5593	master	local	defer	array.paren	S	body=1,0 after=2,0	body=1,0 after=1,0
+5597	master	local	methval	array.paren	N	v=2	v=1
+5600	master	local	defer	array.paren	N	body=1 after=2	body=1 after=1
+5612	master	local	methval	array.paren	G	v=2,0	v=1,0
+5615	master	local	defer	array.paren	G	body=1,0 after=2,0	body=1,0 after=1,0
+5860	master	local	methval	slice.paren	S	v=2,0	v=1,0
+5863	master	local	defer	slice.paren	S	body=1,0 after=2,0	body=1,0 after=1,0
+5867	master	local	methval	slice.paren	N	v=2	v=1
+5870	master	local	defer	slice.paren	N	body=1 after=2	body=1 after=1
+5882	master	local	methval	slice.paren	G	v=2,0	v=1,0
+5885	master	local	defer	slice.paren	G	body=1,0 after=2,0	body=1,0 after=1,0
+6430	master	local	methval	paren.field	S	v=2,0	v=1,0
+6433	master	local	defer	paren.field	S	body=1,0 after=2,0	body=1,0 after=1,0
+6437	master	local	methval	paren.field	N	v=2	v=1
+6440	master	local	defer	paren.field	N	body=1 after=2	body=1 after=1
+6452	master	local	methval	paren.field	G	v=2,0	v=1,0
+6455	master	local	defer	paren.field	G	body=1,0 after=2,0	body=1,0 after=1,0
+6490	master	local	methval	paren.embed	S	v=2,0	v=1,0
+6493	master	local	defer	paren.embed	S	body=1,0 after=2,0	body=1,0 after=1,0
+6497	master	local	methval	paren.embed	N	v=2	v=1
+6500	master	local	defer	paren.embed	N	body=1 after=2	body=1 after=1
+6512	master	local	methval	paren.embed	G	v=2,0	v=1,0
+6515	master	local	defer	paren.embed	G	body=1,0 after=2,0	body=1,0 after=1,0
+8557	master	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8560	master	local	methval	embedptr.field	S	v=2,0	v=1,0
+8564	master	local	keep	embedptr.field	S	v=8,0	v=1,0
+8565	master	param	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8568	master	param	methval	embedptr.field	S	v=2,0	v=1,0
+8571	master	param	defer	embedptr.field	S	body=1,0 after=2,0	body=1,0 after=1,0
+8572	master	param	keep	embedptr.field	S	v=8,0	v=1,0
+8573	master	valrecv	addrwrite	embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+8576	master	valrecv	methval	embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+8579	master	valrecv	defer	embedptr.field	S	body=1,0 after=2,0 x=2,0	body=1,0 after=1,0 x=1,0
+8580	master	valrecv	keep	embedptr.field	S	v=8,0 x=8,0	v=1,0 x=1,0
+8589	master	result	addrwrite	embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+8592	master	result	methval	embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+8595	master	result	defer	embedptr.field	S	body=1,0 after=2,0 ret=2,0	body=1,0 after=1,0 ret=1,0
+8596	master	result	keep	embedptr.field	S	v=8,0 ret=8,0	v=1,0 ret=1,0
+8600	master	pkgvar	methval	embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+8613	master	range	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8616	master	range	methval	embedptr.field	S	v=2,0	v=1,0
+8620	master	range	keep	embedptr.field	S	v=8,0	v=1,0
+8621	master	loop	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8624	master	loop	methval	embedptr.field	S	v=2,0	v=1,0
+8628	master	loop	keep	embedptr.field	S	v=8,0	v=1,0
+8629	master	local	addrwrite	embedptr.field	N	v=6	v=1
+8631	master	local	methval	embedptr.field	N	v=2	v=1
+8635	master	local	keep	embedptr.field	N	v=8	v=1
+8636	master	param	addrwrite	embedptr.field	N	v=6	v=1
+8638	master	param	methval	embedptr.field	N	v=2	v=1
+8641	master	param	defer	embedptr.field	N	body=1 after=2	body=1 after=1
+8642	master	param	keep	embedptr.field	N	v=8	v=1
+8643	master	valrecv	addrwrite	embedptr.field	N	v=6 x=6	v=1 x=1
+8645	master	valrecv	methval	embedptr.field	N	v=2 x=2	v=1 x=1
+8648	master	valrecv	defer	embedptr.field	N	body=1 after=2 x=2	body=1 after=1 x=1
+8649	master	valrecv	keep	embedptr.field	N	v=8 x=8	v=1 x=1
+8657	master	result	addrwrite	embedptr.field	N	v=6 ret=6	v=1 ret=1
+8659	master	result	methval	embedptr.field	N	v=2 ret=2	v=1 ret=1
+8662	master	result	defer	embedptr.field	N	body=1 after=2 ret=2	body=1 after=1 ret=1
+8663	master	result	keep	embedptr.field	N	v=8 ret=8	v=1 ret=1
+8666	master	pkgvar	methval	embedptr.field	N	v=2 g=2	v=1 g=1
+8678	master	range	addrwrite	embedptr.field	N	v=6	v=1
+8680	master	range	methval	embedptr.field	N	v=2	v=1
+8684	master	range	keep	embedptr.field	N	v=8	v=1
+8685	master	loop	addrwrite	embedptr.field	N	v=6	v=1
+8687	master	loop	methval	embedptr.field	N	v=2	v=1
+8691	master	loop	keep	embedptr.field	N	v=8	v=1
+8755	master	local	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8758	master	local	methval	embedptr.field	G	v=2,0	v=1,0
+8762	master	local	keep	embedptr.field	G	v=8,0	v=1,0
+8763	master	param	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8766	master	param	methval	embedptr.field	G	v=2,0	v=1,0
+8769	master	param	defer	embedptr.field	G	body=1,0 after=2,0	body=1,0 after=1,0
+8770	master	param	keep	embedptr.field	G	v=8,0	v=1,0
+8771	master	valrecv	addrwrite	embedptr.field	G	v=6,0 x=6,0	v=1,0 x=1,0
+8774	master	valrecv	methval	embedptr.field	G	v=2,0 x=2,0	v=1,0 x=1,0
+8777	master	valrecv	defer	embedptr.field	G	body=1,0 after=2,0 x=2,0	body=1,0 after=1,0 x=1,0
+8778	master	valrecv	keep	embedptr.field	G	v=8,0 x=8,0	v=1,0 x=1,0
+8787	master	result	addrwrite	embedptr.field	G	v=6,0 ret=6,0	v=1,0 ret=1,0
+8790	master	result	methval	embedptr.field	G	v=2,0 ret=2,0	v=1,0 ret=1,0
+8793	master	result	defer	embedptr.field	G	body=1,0 after=2,0 ret=2,0	body=1,0 after=1,0 ret=1,0
+8794	master	result	keep	embedptr.field	G	v=8,0 ret=8,0	v=1,0 ret=1,0
+8798	master	pkgvar	methval	embedptr.field	G	v=2,0 g=2,0	v=1,0 g=1,0
+8811	master	range	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8814	master	range	methval	embedptr.field	G	v=2,0	v=1,0
+8818	master	range	keep	embedptr.field	G	v=8,0	v=1,0
+8819	master	loop	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8822	master	loop	methval	embedptr.field	G	v=2,0	v=1,0
+8826	master	loop	keep	embedptr.field	G	v=8,0	v=1,0
+488	union	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+490	union	param	addrwrite	embedptr.field	S	v=6,0	v=1,0
+492	union	valrecv	addrwrite	embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+496	union	result	addrwrite	embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+502	union	range	addrwrite	embedptr.field	S	v=6,0	v=1,0
+504	union	loop	addrwrite	embedptr.field	S	v=6,0	v=1,0
+524	union	local	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+526	union	param	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+528	union	valrecv	addrwrite	embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+532	union	result	addrwrite	embedptr.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+538	union	range	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+540	union	loop	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+1496	union	local	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1498	union	param	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1500	union	valrecv	addrwrite	field.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1504	union	result	addrwrite	field.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1510	union	range	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1512	union	loop	addrwrite	field.embedptr.field	S	v=6,0	v=1,0
+1820	union	local	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1822	union	param	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1824	union	valrecv	addrwrite	embed.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1828	union	result	addrwrite	embed.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1834	union	range	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1836	union	loop	addrwrite	embed.embedptr.field	S	v=6,0	v=1,0
+1982	union	local	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1984	union	param	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1986	union	valrecv	addrwrite	embedptr.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+1990	union	result	addrwrite	embedptr.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+1996	union	range	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+1998	union	loop	addrwrite	embedptr.embedptr.field	S	v=6,0	v=1,0
+2144	union	local	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2146	union	param	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2148	union	valrecv	addrwrite	array.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2150	union	ptrrecv	addrwrite	array.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2152	union	result	addrwrite	array.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2158	union	range	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2160	union	loop	addrwrite	array.embedptr.field	S	v=6,0	v=1,0
+2306	union	local	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2308	union	param	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2310	union	valrecv	addrwrite	slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2312	union	ptrrecv	addrwrite	slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2314	union	result	addrwrite	slice.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2320	union	range	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2322	union	loop	addrwrite	slice.embedptr.field	S	v=6,0	v=1,0
+2467	union	local	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2468	union	local	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2469	union	param	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2470	union	param	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2471	union	valrecv	pmeth	map.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2472	union	valrecv	addrwrite	map.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2473	union	ptrrecv	pmeth	map.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2474	union	ptrrecv	addrwrite	map.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2475	union	result	pmeth	map.embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2476	union	result	addrwrite	map.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2477	union	pkgvar	pmeth	map.embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+2481	union	range	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2482	union	range	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2483	union	loop	pmeth	map.embedptr.field	S	v=2,0	v=1,0
+2484	union	loop	addrwrite	map.embedptr.field	S	v=6,0	v=1,0
+2629	union	local	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2630	union	local	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2631	union	param	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2632	union	param	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2633	union	valrecv	pmeth	call.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2634	union	valrecv	addrwrite	call.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2635	union	ptrrecv	pmeth	call.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2636	union	ptrrecv	addrwrite	call.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2637	union	result	pmeth	call.embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2638	union	result	addrwrite	call.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2639	union	pkgvar	pmeth	call.embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+2640	union	pkgvar	addrwrite	call.embedptr.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+2641	union	boxed	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2642	union	boxed	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2643	union	range	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2644	union	range	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2645	union	loop	pmeth	call.embedptr.field	S	v=2,0	v=1,0
+2646	union	loop	addrwrite	call.embedptr.field	S	v=6,0	v=1,0
+2774	union	local	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2776	union	param	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2778	union	valrecv	addrwrite	paren.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2779	union	ptrrecv	pmeth	paren.embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+2782	union	result	addrwrite	paren.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2788	union	range	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2790	union	loop	addrwrite	paren.embedptr.field	S	v=6,0	v=1,0
+2864	union	local	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2866	union	param	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2868	union	valrecv	addrwrite	ptrfield.slice.field.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2870	union	ptrrecv	addrwrite	ptrfield.slice.field.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+2872	union	result	addrwrite	ptrfield.slice.field.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2874	union	pkgvar	addrwrite	ptrfield.slice.field.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+2876	union	boxed	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2878	union	range	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2880	union	loop	addrwrite	ptrfield.slice.field.field	S	v=6,0	v=1,0
+2899	union	local	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2900	union	local	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2901	union	param	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2902	union	param	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2903	union	valrecv	pmeth	map.field.field.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+2904	union	valrecv	addrwrite	map.field.field.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+2905	union	ptrrecv	pmeth	map.field.field.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+2906	union	ptrrecv	addrwrite	map.field.field.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+2907	union	result	pmeth	map.field.field.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+2908	union	result	addrwrite	map.field.field.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+2909	union	pkgvar	pmeth	map.field.field.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+2913	union	range	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2914	union	range	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+2915	union	loop	pmeth	map.field.field.embed	S	v=2,0	v=1,0
+2916	union	loop	addrwrite	map.field.field.embed	S	v=6,0	v=1,0
+3008	union	local	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3010	union	param	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3012	union	valrecv	addrwrite	embedptr.embedptr.field.paren	S	v=6,0 x=6,0	v=1,0 x=1,0
+3016	union	result	addrwrite	embedptr.embedptr.field.paren	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3022	union	range	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3024	union	loop	addrwrite	embedptr.embedptr.field.paren	S	v=6,0	v=1,0
+3188	union	local	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3190	union	param	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3192	union	valrecv	addrwrite	ptrfield.slice.embed.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3194	union	ptrrecv	addrwrite	ptrfield.slice.embed.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3196	union	result	addrwrite	ptrfield.slice.embed.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3198	union	pkgvar	addrwrite	ptrfield.slice.embed.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+3200	union	boxed	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3202	union	range	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3204	union	loop	addrwrite	ptrfield.slice.embed.field	S	v=6,0	v=1,0
+3223	union	local	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3224	union	local	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3225	union	param	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3226	union	param	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3227	union	valrecv	pmeth	map.field.embed.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3228	union	valrecv	addrwrite	map.field.embed.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3229	union	ptrrecv	pmeth	map.field.embed.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3230	union	ptrrecv	addrwrite	map.field.embed.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3231	union	result	pmeth	map.field.embed.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+3232	union	result	addrwrite	map.field.embed.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3233	union	pkgvar	pmeth	map.field.embed.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+3237	union	range	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3238	union	range	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3239	union	loop	pmeth	map.field.embed.embed	S	v=2,0	v=1,0
+3240	union	loop	addrwrite	map.field.embed.embed	S	v=6,0	v=1,0
+3332	union	local	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3334	union	param	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3336	union	valrecv	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0 x=6,0	v=1,0 x=1,0
+3340	union	result	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3346	union	range	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3348	union	loop	addrwrite	embedptr.embedptr.embed.paren	S	v=6,0	v=1,0
+3350	union	local	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3352	union	param	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3354	union	valrecv	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3356	union	ptrrecv	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+3358	union	result	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3360	union	pkgvar	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0 g=6,0	v=1,0 g=1,0
+3362	union	boxed	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3364	union	range	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3366	union	loop	addrwrite	ptrfield.slice.embedptr.field	S	v=6,0	v=1,0
+3385	union	local	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3386	union	local	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3387	union	param	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3388	union	param	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3389	union	valrecv	pmeth	map.field.embedptr.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3390	union	valrecv	addrwrite	map.field.embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3391	union	ptrrecv	pmeth	map.field.embedptr.embed	S	v=2,0 x=2,0	v=1,0 x=1,0
+3392	union	ptrrecv	addrwrite	map.field.embedptr.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+3393	union	result	pmeth	map.field.embedptr.embed	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+3394	union	result	addrwrite	map.field.embedptr.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+3395	union	pkgvar	pmeth	map.field.embedptr.embed	S	v=2,0 g=2,0	v=1,0 g=1,0
+3399	union	range	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3400	union	range	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+3401	union	loop	pmeth	map.field.embedptr.embed	S	v=2,0	v=1,0
+3402	union	loop	addrwrite	map.field.embedptr.embed	S	v=6,0	v=1,0
+4178	union	local	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4180	union	param	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4182	union	valrecv	addrwrite	map.field.paren.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+4184	union	ptrrecv	addrwrite	map.field.paren.embed	S	v=6,0 x=6,0	v=1,0 x=1,0
+4186	union	result	addrwrite	map.field.paren.embed	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+4192	union	range	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+4194	union	loop	addrwrite	map.field.paren.embed	S	v=6,0	v=1,0
+5077	union	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+5080	union	local	methval	embedptr.field	S	v=2,0	v=1,0
+5084	union	local	keep	embedptr.field	S	v=8,0	v=1,0
+5085	union	local	addrwrite	embedptr.field	N	v=6	v=1
+5087	union	local	methval	embedptr.field	N	v=2	v=1
+5091	union	local	keep	embedptr.field	N	v=8	v=1
+5099	union	local	addrwrite	embedptr.field	G	v=6,0	v=1,0
+5102	union	local	methval	embedptr.field	G	v=2,0	v=1,0
+5106	union	local	keep	embedptr.field	G	v=8,0	v=1,0
+5137	union	local	addrwrite	embedptr.embed	S	v=6,0	v=1,0
+5140	union	local	methval	embedptr.embed	S	v=2,0	v=1,0
+5144	union	local	keep	embedptr.embed	S	v=8,0	v=1,0
+5145	union	local	addrwrite	embedptr.embed	N	v=6	v=1
+5147	union	local	methval	embedptr.embed	N	v=2	v=1
+5151	union	local	keep	embedptr.embed	N	v=8	v=1
+5159	union	local	addrwrite	embedptr.embed	G	v=6,0	v=1,0
+5162	union	local	methval	embedptr.embed	G	v=2,0	v=1,0
+5166	union	local	keep	embedptr.embed	G	v=8,0	v=1,0
+8557	union	local	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8560	union	local	methval	embedptr.field	S	v=2,0	v=1,0
+8564	union	local	keep	embedptr.field	S	v=8,0	v=1,0
+8565	union	param	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8568	union	param	methval	embedptr.field	S	v=2,0	v=1,0
+8571	union	param	defer	embedptr.field	S	body=1,0 after=2,0	body=1,0 after=1,0
+8572	union	param	keep	embedptr.field	S	v=8,0	v=1,0
+8573	union	valrecv	addrwrite	embedptr.field	S	v=6,0 x=6,0	v=1,0 x=1,0
+8576	union	valrecv	methval	embedptr.field	S	v=2,0 x=2,0	v=1,0 x=1,0
+8579	union	valrecv	defer	embedptr.field	S	body=1,0 after=2,0 x=2,0	body=1,0 after=1,0 x=1,0
+8580	union	valrecv	keep	embedptr.field	S	v=8,0 x=8,0	v=1,0 x=1,0
+8589	union	result	addrwrite	embedptr.field	S	v=6,0 ret=6,0	v=1,0 ret=1,0
+8592	union	result	methval	embedptr.field	S	v=2,0 ret=2,0	v=1,0 ret=1,0
+8595	union	result	defer	embedptr.field	S	body=1,0 after=2,0 ret=2,0	body=1,0 after=1,0 ret=1,0
+8596	union	result	keep	embedptr.field	S	v=8,0 ret=8,0	v=1,0 ret=1,0
+8600	union	pkgvar	methval	embedptr.field	S	v=2,0 g=2,0	v=1,0 g=1,0
+8613	union	range	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8616	union	range	methval	embedptr.field	S	v=2,0	v=1,0
+8620	union	range	keep	embedptr.field	S	v=8,0	v=1,0
+8621	union	loop	addrwrite	embedptr.field	S	v=6,0	v=1,0
+8624	union	loop	methval	embedptr.field	S	v=2,0	v=1,0
+8628	union	loop	keep	embedptr.field	S	v=8,0	v=1,0
+8629	union	local	addrwrite	embedptr.field	N	v=6	v=1
+8631	union	local	methval	embedptr.field	N	v=2	v=1
+8635	union	local	keep	embedptr.field	N	v=8	v=1
+8636	union	param	addrwrite	embedptr.field	N	v=6	v=1
+8638	union	param	methval	embedptr.field	N	v=2	v=1
+8641	union	param	defer	embedptr.field	N	body=1 after=2	body=1 after=1
+8642	union	param	keep	embedptr.field	N	v=8	v=1
+8643	union	valrecv	addrwrite	embedptr.field	N	v=6 x=6	v=1 x=1
+8645	union	valrecv	methval	embedptr.field	N	v=2 x=2	v=1 x=1
+8648	union	valrecv	defer	embedptr.field	N	body=1 after=2 x=2	body=1 after=1 x=1
+8649	union	valrecv	keep	embedptr.field	N	v=8 x=8	v=1 x=1
+8657	union	result	addrwrite	embedptr.field	N	v=6 ret=6	v=1 ret=1
+8659	union	result	methval	embedptr.field	N	v=2 ret=2	v=1 ret=1
+8662	union	result	defer	embedptr.field	N	body=1 after=2 ret=2	body=1 after=1 ret=1
+8663	union	result	keep	embedptr.field	N	v=8 ret=8	v=1 ret=1
+8666	union	pkgvar	methval	embedptr.field	N	v=2 g=2	v=1 g=1
+8678	union	range	addrwrite	embedptr.field	N	v=6	v=1
+8680	union	range	methval	embedptr.field	N	v=2	v=1
+8684	union	range	keep	embedptr.field	N	v=8	v=1
+8685	union	loop	addrwrite	embedptr.field	N	v=6	v=1
+8687	union	loop	methval	embedptr.field	N	v=2	v=1
+8691	union	loop	keep	embedptr.field	N	v=8	v=1
+8755	union	local	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8758	union	local	methval	embedptr.field	G	v=2,0	v=1,0
+8762	union	local	keep	embedptr.field	G	v=8,0	v=1,0
+8763	union	param	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8766	union	param	methval	embedptr.field	G	v=2,0	v=1,0
+8769	union	param	defer	embedptr.field	G	body=1,0 after=2,0	body=1,0 after=1,0
+8770	union	param	keep	embedptr.field	G	v=8,0	v=1,0
+8771	union	valrecv	addrwrite	embedptr.field	G	v=6,0 x=6,0	v=1,0 x=1,0
+8774	union	valrecv	methval	embedptr.field	G	v=2,0 x=2,0	v=1,0 x=1,0
+8777	union	valrecv	defer	embedptr.field	G	body=1,0 after=2,0 x=2,0	body=1,0 after=1,0 x=1,0
+8778	union	valrecv	keep	embedptr.field	G	v=8,0 x=8,0	v=1,0 x=1,0
+8787	union	result	addrwrite	embedptr.field	G	v=6,0 ret=6,0	v=1,0 ret=1,0
+8790	union	result	methval	embedptr.field	G	v=2,0 ret=2,0	v=1,0 ret=1,0
+8793	union	result	defer	embedptr.field	G	body=1,0 after=2,0 ret=2,0	body=1,0 after=1,0 ret=1,0
+8794	union	result	keep	embedptr.field	G	v=8,0 ret=8,0	v=1,0 ret=1,0
+8798	union	pkgvar	methval	embedptr.field	G	v=2,0 g=2,0	v=1,0 g=1,0
+8811	union	range	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8814	union	range	methval	embedptr.field	G	v=2,0	v=1,0
+8818	union	range	keep	embedptr.field	G	v=8,0	v=1,0
+8819	union	loop	addrwrite	embedptr.field	G	v=6,0	v=1,0
+8822	union	loop	methval	embedptr.field	G	v=2,0	v=1,0
+8826	union	loop	keep	embedptr.field	G	v=8,0	v=1,0
