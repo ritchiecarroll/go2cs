@@ -44570,4 +44570,35 @@ the switch, with the spread's results just ahead of it.
 - KnownIssues entry {#a-multi-value-spread-in-a-switch-tag-does-not-compile} removed; this row closes the 2026-11-30
   OPEN 2. — C2 (2026-12-01)
 
+Addendum, P3's third read of 34afd60676 (034646Z; COORD 041926Z): three more, each a row.
+
+- MUST-FIX: a call to the RIGHT of a copied method value that writes its receiver ran after the copy, so
+  `use3(0, c.Get, c.Inc())` bound 100 where Go binds 101. gc reads a receiver that runs nothing as it reads any other
+  operand, after the statement's calls: the copy's reads now stand outside its unit, so the call moves ahead of it
+  (`var evalᴛ1 = c.Inc(); var cʗ1 = c;`). Rows: copiedRight (a local, a value embed, calls on both sides, a pointer
+  embed, an element). The twin with no copy, an interface or a pointer receiver (`use3(0, i.Get, func() int { i =
+  C{6}; return 0 }())`), binds its delegate where C# evaluates it; its receiver is now a read too, so the call moves
+  ahead (row boundRight, rather than the Known issues line COORD allowed).
+- SHOULD-FIX: a method value in a switch tag or a lone tagless label read its receiver late. The tag builds on C2's
+  hoistSpreadTag (merged at 8e4d84c7cf): the tag is rendered once with the copy ahead of the switch. A lone label in
+  pattern form sequences the copy inside the label. Rows: switchCopies (tag, second label, fallthrough label).
+- FOUND at master: a tuple element's receiver snapshot stayed open for the elements after it, so `fn, a := d.Get,
+  d.Inc()` wrote the snapshot and `fn, p := g.Get, &g` named an undeclared box. The snapshot now closes per element.
+  Rows: tupleSnapshots.
+
+Footprint, predicted before measurement (the handshake sites back to the first cut's shape, no other file) and
+measured: every predicted line held, and the file set MISSED by one, crypto/tls/key_schedule.cs on all three targets.
+There the base already copied `c.hash`, so no read was recorded and no call moved; now `Size()` spills ahead of the
+copy, as at the handshake sites. Go-equivalent (`Size` writes nothing). CNR: MultiValueFuncLiteralDefine,
+NamedChanMapNumericShadow and NamedSliceMethodShadow snapshot the variable, not the previous snapshot
+(`var sʗ2 = s;`); each output-matched, goldens re-taken.
+
+The twin came after that run, so its footprint was predicted again before a second run: the same files byte for
+byte plus text/template/exec.cs, where `defer s.pop(s.mark())` now evaluates its argument first (`var evalᴛ1 =
+Ꮡs.Value.mark();`), and that file's position map. Measured: held exactly (linux 7, darwin 7, windows 9 files).
+CNR at the tip: no regression across 1283 packages beyond the rows and goldens named here.
+
+— P1 (2026-12-01, third addendum)
+
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

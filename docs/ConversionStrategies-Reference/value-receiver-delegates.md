@@ -436,31 +436,38 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:397-399 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:401-403 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
     nint r = useL(evalᴛ1, () => recvʗ1.Val());
 ```
 
-The same holds for a receiver with no call of its own. Go copies it where the method value sits in the statement,
-so a call to its left that writes the receiver runs first: `useL(c.Inc(), c.Get)` binds the incremented `c`. That
-covers an identifier, a package variable, an index, a field and a value method promoted through a pointer
-(`w.Get` with `W{*C}`). A value method promoted through value embeds (`mkvn().Val`, where `VN` embeds `node`)
-copies the outer value in a call argument as a direct method does. In a `:=` tuple, a pointer method on a call's
+A receiver with no call of its own (a variable, a field, an element) is read as gc reads any other operand: after
+every call in the statement. So a call on either side that writes the receiver runs first: `useL(c.Inc(), c.Get)`
+and `use3(0, c.Get, c.Inc())` both bind the incremented `c`. That covers an identifier, a package variable, an
+index, a field and a value method promoted through a pointer (`w.Get` with `W{*C}`). A method value that takes no
+copy, over an interface or a pointer, binds its delegate where C# evaluates it, so its receiver is ordered the same
+way: `use3(0, i.Get, reset())` binds the interface value `reset` stored. A value method promoted through value
+embeds (`mkvn().Val`, where `VN` embeds `node`) copies the outer value in a call argument as a direct method does. In a `:=` tuple, a pointer method on a call's
 result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first.
 
 ```go
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:521-524 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:525-528 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();
     var cʗ1 = c;
     nint a = useL(evalᴛ1, () => cʗ1.Get());
 ```
+
+A method value in a switch tag copies its receiver once, ahead of the switch, as Go evaluates the tag before the
+cases: `var cʗ1 = c; switch (store(() => cʗ1.Get())) {`. One in a case label copies it when that label is tried,
+inside the label's own condition: `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`. In a tuple, the
+snapshot names the method value's receiver alone: `fn, p := g.Get, &g` takes the address of `g` itself.
 
 A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
 box-ref local) no longer splits the receiver off as a method group; it passes the receiver as an argument, which
@@ -475,7 +482,9 @@ against `go run`, with near misses for a `var` declaration, an interface receive
 struct literal receiver. At the base it printed the later write on every changed row, did not build with its two deferred-copy
 functions (**CS0103**) or its promoted-interface rows (**CS1061**), and the left-call rows ran `mk` before `hl` at the
 seat's first cut. At its second cut the copied-receiver rows bound the value before the call to their left wrote it,
-and the value-promoted argument rows read the receiver late.)
+and the value-promoted argument rows read the receiver late. At its third, the rows with a call to the right bound
+the old value, the switch rows read the receiver late, and two tuple rows named a box nothing declares; at the
+merge with C2's switch-tag seat, the interface and pointer twins bound the old receiver.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
