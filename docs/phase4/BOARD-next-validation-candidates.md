@@ -44368,4 +44368,49 @@ literal in std production code meets the shape. Regen committed; the package bui
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 105926Z FOUND A, COORD 113543Z): a closure that calls a pointer method deep in a local struct value worked on a copy (CURED on claude/p4-closure-deep-receiver)
+
+**Was.** The capture analysis shares a heap-boxed local with a closure, `defer` or `go` (box-ref, `Ꮡs.Value`) when
+the closure's call needs the variable's address: a pointer-receiver method on the variable or on ONE value field of
+it. A deeper receiver (`s.st.hits.Add(1)`, `s.slots[1].hits.Add(1)`, `(s.st).hits.Add(1)`, or `a.c.Lock()` with `c`
+embedding `sync.Mutex`) fell back to the snapshot `var sʗ1 = s;`. Where the emission spells the box (`Ꮡsʗ1.Ꮡst...`)
+the build fails CS0103; where it binds the `ref` overload on the snapshot the closure counts or locks a copy, which
+is silent. The parenthesized form took the address of a copy (`Ꮡ((Ꮡs.Value.st))`) even when the variable was shared.
+The same at master and in 1.26.11.1.
+
+**Fix.** selectorImpliesReceiverAddr walks the receiver to its storage root (receiverStorageRoot: value fields of a
+struct with no pointer hop, array elements, parentheses), as writeTargetRootIdent does for writes, and no longer
+refuses a method promoted through the field's own value embeds. The `&` arm and the capture-mode selector arm strip
+parentheses around an address chain (unparenAddressChain), so `(s.st).hits` renders `Ꮡs.Ꮡst.Ꮡhits`; a `(*p)` operand
+keeps its parentheses. A pointer field hop keeps the snapshot, which copies the pointer and shares its target.
+
+**Rows.** ClosureDeepReceiver, eighteen lines each compared with go run: `go`, `defer` and a plain closure two fields
+down (atomic.Int64), parentheses, an array element, a promoted sync.Mutex locked in a closure and checked with TryLock
+outside it, three fields down, one field down as the control, two value-receiver near misses, and P3 121945Z's five:
+a method value (`f := h.in.inc`), a nested closure, a parameter and a named result, a generic struct, a range
+variable. Red at 7ff08ba8475 (CS0103; each of the five reads a snapshot in the base emission).
+
+**G's closure grid** (claude/g-hunt-programs e84dfbf67f, all eleven kinds, plain run on linux, the same programs
+on both arms; COORD 125801Z): at 7ff08ba8475 R1 334 cells differ and C1 297 fail to compile (G's master counts); at
+the cure R1 24, C1 0, with no cell newly failing or newly wrong. The 24: 21 `for` clause cells whose body write does
+not reach the next iteration (the copy-back, which the clause seat widens), and 3 `defer v.mid.in.Add(7)` statements
+on a parameter, receiver or named result (R3's copy at depth two). Six `for` cells that failed CS0103 now build and
+show R8 (the per-iteration array copy, P2's). G's r1-deep-receiver witness matches Go.
+
+**Also folded (P3 142636Z FOUND 1, at master).** A pointer method promoted through a value embed and called on an
+element of an array whose variable has no box (`var arr [2]mid; arr[1].inc()`, a range index, `h.mids[1]`, a value
+parameter or receiver) spelled the element's address through the root's box (`Ꮡarr.at<mid>(1).of(mid.Ꮡcounter)`),
+which is never declared: CS0103. No closure is needed. The all-value descent now calls the method on the member
+chain (`arr[1].counter.inc()`) when unboxedArrayElementReceiver holds, as its copy-box fallback already does; a boxed
+root keeps its path. Row PromotedPtrMethodArrayElement, twelve lines compared with go run, red at f4bb13661ad.
+
+**Footprint.** CNR: the cure moves ClosureDeepReceiver only, the array-element arm PromotedPtrMethodArrayElement
+only. Std, census before the fix by an instrumented converter on the four targets: 0 sites where the new receiver
+rule fires (5 `(*p)` sites where only the parentheses arm would, which the narrowing leaves alone), so the
+prediction was 0 files; for the array-element arm 0, since the std compiles and each such site is CS0103.
+Two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
+arm), for each of the two changes: 0 files. Both predictions met.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
