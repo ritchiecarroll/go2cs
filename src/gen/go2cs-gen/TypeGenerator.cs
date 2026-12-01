@@ -959,7 +959,10 @@ public class TypeGenerator : ISourceGenerator
 
         foreach (string fieldName in valueCloneFields)
         {
-            if (structSymbol.GetMembers(fieldName).OfType<IFieldSymbol>().FirstOrDefault() is { Type: ITypeParameterSymbol })
+            // The attribute carries the C# spelling (`@base` for Go's `base`); the symbol's name is the bare identifier.
+            string memberName = fieldName.StartsWith("@") ? fieldName.Substring(1) : fieldName;
+
+            if (structSymbol.GetMembers(memberName).OfType<IFieldSymbol>().FirstOrDefault() is { Type: ITypeParameterSymbol })
                 fields.Add(fieldName);
         }
 

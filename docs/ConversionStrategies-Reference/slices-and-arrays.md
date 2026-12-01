@@ -712,10 +712,12 @@ does: `e := any(s)` emits `var e = (any)s.ΔClone();`.
 Printf, Sprint*, Fprint*, Append* and Errorf keep no argument, so the clone is unobservable when nothing can write
 between the argument's read and fmt's read of it. Two conditions make that so (`fmtPrintCallKeepsNoArgument`,
 `arrayCloneOperations.go`): no argument of the call holds a call (other than a conversion, `len` or `cap`) or a
-receive, and the argument's type offers fmt no method to call (String, GoString, Format or Error on the type, its
-pointer, or anything fmt prints inside it, and no interface or type parameter there). Otherwise the clone stays:
-`fmt.Println(ticks)` where an element's `String` writes `ticks` prints Go's copy, and `fmt.Println(g, f())` keeps
-`g.Clone()`. A deferred or spawned call always clones, since its arguments are read at the statement and formatted
+receive, and no operand's type offers fmt a method to call (String, GoString, Format or Error on the type, its
+pointer, or anything fmt prints inside it, and no interface or type parameter there; the Fprint writer is not an
+operand). Every operand is tested because fmt formats in order: a method on a later operand can write an array an
+earlier one names. Otherwise every clone stays: `fmt.Println(ticks)` where an element's `String` writes `ticks`
+prints Go's copy, `fmt.Println(c, c.hits)` keeps `c.hits.Clone()` because `*Counter`'s `String` writes it, and
+`fmt.Println(g, f())` keeps `g.Clone()`. A deferred or spawned call always clones, since its arguments are read at the statement and formatted
 later. Guarded by `ArrayCopyAliasSites` (its `fmtArgs` and explicit-conversion rows, output-compared).
 
 **A generic body copies a type parameter's value where concrete code would.** A `T` instantiated with an array,
