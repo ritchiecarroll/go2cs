@@ -802,7 +802,8 @@ on the division; the converted program panics first, so `bump` never runs.
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
 concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
 time, but a race can also go unnoticed: the program finishes, and the map can be left missing entries or with a
-damaged table. A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
+damaged table. Now and then the damaged table fails first, and the program prints .NET's
+`System.IndexOutOfRangeException` report instead of Go's text (still exit 2). A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
 concurrent map read and map write`, when the read notices it and its frame is still in the trace; with every
 frame inlined, it reads as two writers do.
 
@@ -818,7 +819,9 @@ damaged.
      JIT 20 of 20 report it, and Native AOT (dotnet publish -p:PublishAot=true) 0 of 20: Dictionary noticed nothing and
      every run exited 0. GolibTests' shape (8 threads, distinct growing keys, 12 cores, Release JIT): 100 of 100 runs
      caught in the first round; 97 report Go's text, 3 end in an IndexOutOfRangeException whose every map and
-     Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). With a hashWriting
+     Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). At 8dd2f46c34's
+     classifier, the writer in a `_package` class as the GolibTests row has it: 13 of 300 runs end that way; the row
+     races again on that shape (G, 2026-12-01, scratch racecatch2). With a hashWriting
      flag on the store (an uncommitted arm), H3 10 of 10. RaceBench, best of 3, step a -> flag: JIT map[int]int store 6.52 -> 6.51 ns,
      lookup 4.81 -> 4.83; AOT store 8.06 -> 8.49 (+5.3%), lookup 9.39 -> 9.62 (+2.4%), map[string]int store
      35.6 -> 36.0 (+1.1%), lookup 35.8 -> 35.9. COORD's bar was 1 percent on JIT and AOT; the flag was not seated. -->

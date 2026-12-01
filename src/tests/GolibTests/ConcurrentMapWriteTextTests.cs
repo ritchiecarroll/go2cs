@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using go;
 using go.golib;
@@ -31,6 +32,10 @@ public class ConcurrentMapWriteTextTests
         // keys that repeat, a writer overwrites once the table is full, and the race window is a round's first
         // microseconds (P3 033003Z). Measured on 12 cores, Release: the first round caught it in each of 100 runs;
         // with the old keys, 98 runs of 100 missed all 50 rounds.
+        //
+        // A round can also end in an IndexOutOfRangeException from the damaged table with every map and Dictionary
+        // frame inlined into the writer (13 of 300 runs at 8dd2f46c34): converted code's ordinary index error has the
+        // same trace, so it reads as no map race (disclosed in KnownIssues). That round counts as not caught.
         Exception? caught = null;
 
         for (int round = 0; round < 50 && caught is null; round++)
@@ -57,6 +62,13 @@ public class ConcurrentMapWriteTextTests
 
             foreach (Thread writer in writers)
                 writer.Join();
+
+            if (caught is IndexOutOfRangeException inlined && inlined.StackTrace is { } trace &&
+                !trace.Contains("go.map`2", StringComparison.Ordinal) && !trace.Contains("Dictionary`2", StringComparison.Ordinal))
+            {
+                Assert.IsNull(FatalReport.ConcurrentMapFault(inlined), inlined.ToString());
+                caught = null;
+            }
         }
 
         if (caught is null)
@@ -172,6 +184,30 @@ public class ConcurrentMapWriteTextTests
         // The corruption arms need a Dictionary frame and then a go.map frame: an IndexOutOfRangeException in converted
         // code is an ordinary one.
         Assert.IsNull(FatalReport.ConcurrentMapFault(new IndexOutOfRangeException()));
+
+        // So a damaged table's IndexOutOfRangeException with every map and Dictionary frame inlined into the writer
+        // keeps .NET's text: its trace is converted code's index error (disclosed, KnownIssues).
+        IndexOutOfRangeException? index = null;
+
+        try
+        {
+            inlined_package.Index([1, 2], 2);
+        }
+        catch (IndexOutOfRangeException ex)
+        {
+            index = ex;
+        }
+
+        Assert.IsNotNull(index);
+        StringAssert.Contains(index.StackTrace, "inlined_package.Index");
+        Assert.IsNull(FatalReport.ConcurrentMapFault(index), "a damaged table, every map frame inlined");
+    }
+
+    // IndexOutOfRangeException is sealed: a real one, thrown from a frame named as converted code's.
+    private static class inlined_package
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static int Index(int[] values, int i) => values[i];
     }
 
     // Under Release JIT the go.map accessor and Dictionary's insert are inlined into the caller, and ThrowHelper hides
