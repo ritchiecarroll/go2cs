@@ -96,6 +96,34 @@ func bumpParam[T ~[2]int](t Tally[T]) { t.bump() }
 // A field read out of a value parameter, returned: the caller writes what it gets back.
 func firstField[T ~[2]int](t Tally[T]) T { return t.v }
 
+// A parameter only read keeps the caller's storage only while nothing can write it: here a call writes the
+// caller's array between entry and the read, and Go reads its own copy.
+var shared [2]int
+
+func writeShared() { shared[0] = 9 }
+
+func readAfterCall[T ~[2]int](t T) int {
+	writeShared()
+	return t[0]
+}
+
+// Ranging a type parameter's value iterates a copy when the loop writes the value, and the value itself when it
+// only reads it.
+func rangeWrites[T ~[2]int](a T) (s int) {
+	for i, x := range a {
+		a[1-i] = 100
+		s += x
+	}
+	return
+}
+
+func rangeReads[T ~[2]int](a T) (s int) {
+	for _, x := range a {
+		s += x
+	}
+	return
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -317,4 +345,9 @@ func main() {
 	dup(si)
 	si[1] = 9
 	fmt.Println("near miss, int element to element:", si)
+
+	shared = [2]int{1, 2}
+	fmt.Println("read-only parameter, caller's array written by a call:", readAfterCall(shared), shared)
+	ra := [2]int{1, 2}
+	fmt.Println("range over a type parameter's value:", rangeWrites(ra), rangeReads(ra), ra)
 }

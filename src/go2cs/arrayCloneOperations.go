@@ -514,6 +514,55 @@ func appendRangeSnapshot(rendered string) string {
 	return rendered + suffix
 }
 
+// appendValueCopy is appendRangeSnapshot for a type parameter's value: golib's ΔCopy.
+func appendValueCopy(rendered string) string {
+	suffix := fmt.Sprintf(".%s()", ValueCopyMethod)
+
+	if strings.HasPrefix(rendered, PointerDerefOp) {
+		return fmt.Sprintf("(%s)%s", rendered, suffix)
+	}
+
+	return rendered + suffix
+}
+
+// genericRangeUnobservable reports whether a range over a type parameter's value can iterate the value as it is: the
+// operand is a local or parameter the body owns (genericLocalOwns), and every use of it inside the loop only reads it.
+// Nothing else can write it there: an owned local is reachable by no other name, and a parameter or binding that kept
+// the caller's storage did so only because nothing could write that storage while it was in use, the loop included
+// (genericParamUnobservable, genericBindUnobservable).
+func (v *Visitor) genericRangeUnobservable(rangeStmt *ast.RangeStmt) bool {
+	ident, isIdent := ast.Unparen(rangeStmt.X).(*ast.Ident)
+
+	if !isIdent || !v.genericLocalOwns(ident) {
+		return false
+	}
+
+	obj := v.info.ObjectOf(ident)
+	var stack []ast.Node
+	observable := false
+
+	ast.Inspect(rangeStmt.Body, func(n ast.Node) bool {
+		if observable {
+			return false
+		}
+
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
+		if node, isIdent := n.(*ast.Ident); isIdent && v.info.Uses[node] == obj && !v.genericUseReads(node, stack) {
+			observable = true
+		}
+
+		stack = append(stack, n)
+
+		return !observable
+	})
+
+	return !observable
+}
+
 // withValueCloneArgs flags every POSITIONAL composite-literal element that reads a CLONE-NEEDING
 // value out of existing storage for the `.Clone()` suffix (CallExprContext.cloneArrayArg — Go
 // copies the value into the composite's slot, and the emitted struct copy would alias its
@@ -956,9 +1005,154 @@ func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
 		return false
 	}
 
-	_, ok := v.genericValueUses(obj, body, nil)
+	uses, ok := v.genericValueUses(obj, body, nil)
 
-	return ok
+	return ok && v.genericParamUnobservable(body, uses)
+}
+
+// genericParamUnobservable reports whether nothing can write a parameter's array while body still reads it. The
+// parameter holds the caller's storage (the caller passes it as it is, since the callee copies), so code that writes
+// that storage before the last read would show through: Go reads its own copy. From entry to the last use (to the end
+// of a loop holding a use), a call that can run code, a goroutine start, a channel operation, or a store whose target
+// is not rooted in one of the body's own locals refuses. A call holding the last use as an argument runs after that
+// read, so it does not.
+func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident) bool {
+	lastUse := token.NoPos
+
+	for _, use := range uses {
+		if use.Pos() > lastUse {
+			lastUse = use.Pos()
+		}
+	}
+
+	if lastUse == token.NoPos {
+		return true
+	}
+
+	windowEnd := lastUse
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt:
+			for _, use := range uses {
+				if use.Pos() >= node.Pos() && use.Pos() < node.End() && node.End() > windowEnd {
+					windowEnd = node.End()
+				}
+			}
+		}
+
+		return true
+	})
+
+	observable := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if observable || n == nil || n.Pos() >= windowEnd {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.CallExpr:
+			if v.callCannotWrite(node) {
+				break
+			}
+
+			// The callee's body runs after its arguments are read; the last read may be one of them.
+			if windowEnd == lastUse && node.Fun.End() < lastUse && lastUse < node.End() {
+				break
+			}
+
+			observable = true
+		case *ast.SendStmt, *ast.SelectStmt, *ast.GoStmt:
+			observable = true
+		case *ast.UnaryExpr:
+			if node.Op == token.ARROW {
+				observable = true
+			}
+		case *ast.AssignStmt:
+			for _, target := range node.Lhs {
+				if !v.storeRootedInOwnLocal(target) {
+					observable = true
+				}
+			}
+		case *ast.IncDecStmt:
+			if !v.storeRootedInOwnLocal(node.X) {
+				observable = true
+			}
+		case *ast.RangeStmt:
+			if node.Tok == token.ASSIGN {
+				for _, target := range []ast.Expr{node.Key, node.Value} {
+					if target != nil && !v.storeRootedInOwnLocal(target) {
+						observable = true
+					}
+				}
+			}
+		}
+
+		return !observable
+	})
+
+	return !observable
+}
+
+// hasArrayCore reports whether t is an array, or a type parameter whose constraint's core type is one.
+func (v *Visitor) hasArrayCore(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	t = types.Unalias(t)
+
+	if typeParam, isTypeParam := t.(*types.TypeParam); isTypeParam {
+		t = v.getConstraintType(typeParam)
+
+		if t == nil {
+			return false
+		}
+	}
+
+	_, isArray := t.Underlying().(*types.Array)
+
+	return isArray
+}
+
+// storeRootedInOwnLocal reports whether a store into target writes only storage of the current function's own locals:
+// target is a local variable, or an element of an array or a field of a struct reached from one without a pointer,
+// slice or map in between. A package variable, or anything reached through a pointer, a slice or a map, may be storage
+// a caller handed in.
+func (v *Visitor) storeRootedInOwnLocal(target ast.Expr) bool {
+	for {
+		switch t := ast.Unparen(target).(type) {
+		case *ast.Ident:
+			if t.Name == "_" {
+				return true
+			}
+
+			obj, isVar := v.info.ObjectOf(t).(*types.Var)
+
+			return isVar && !obj.IsField() && obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope()
+		case *ast.IndexExpr:
+			if !v.hasArrayCore(v.getExprType(t.X)) {
+				return false
+			}
+
+			target = t.X
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[t]
+
+			if selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+				return false
+			}
+
+			if _, isPointer := v.getExprType(t.X).Underlying().(*types.Pointer); isPointer {
+				return false
+			}
+
+			target = t.X
+		default:
+			return false
+		}
+	}
 }
 
 // genericBindUnobservable reports whether the copy a generic body's local binding would take (`x := s[i]`, a range
@@ -1218,6 +1412,9 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 	case *ast.ReturnStmt:
 		// A field selected out of the value is copied by the return (only an owned local returns as it is).
 		return selected
+	case *ast.RangeStmt:
+		// Ranging the value reads it; visitRangeStmt copies it when the loop could write it.
+		return p.X == child && !selected
 	case *ast.SelectorExpr:
 		selection := v.info.Selections[p]
 

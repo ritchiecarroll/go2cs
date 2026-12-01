@@ -494,7 +494,16 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	snapshotted := false
 
 	if isArray && !rangedThroughPointer && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && v.exprReadsValueNeedingClone(rangeStmt.X) {
-		rangeExpr = appendRangeSnapshot(rangeExpr)
+		if typeIsTypeParam(v.getExprType(rangeStmt.X)) {
+			// A type parameter's value has no snapshot method; it takes golib's ΔCopy, and none when the loop cannot
+			// write it (genericRangeUnobservable).
+			if !v.genericRangeUnobservable(rangeStmt) {
+				rangeExpr = appendValueCopy(rangeExpr)
+			}
+		} else {
+			rangeExpr = appendRangeSnapshot(rangeExpr)
+		}
+
 		snapshotted = true
 	}
 
