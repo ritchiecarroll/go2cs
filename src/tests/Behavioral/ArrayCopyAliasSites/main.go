@@ -234,6 +234,37 @@ func deferArgs() {
 	s.Arr[0] = 9
 }
 
+// Value methods deferred or spawned on a receiver Go copies at the statement: an identifier under the lambda form
+// (a result, a variadic, every go) and a method promoted through a pointer.
+type AE struct{ A }
+
+func (a A) Report() int { fmt.Println("defer result receiver:", a.Arr); return 0 }
+
+func (a A) ShowAll(labels ...string) { fmt.Println(labels, a.Arr) }
+
+func (a A) Send(ch chan [2]int) { ch <- a.Arr }
+
+func (a A) SendAll(ch chan [2]int, _ ...int) { ch <- a.Arr }
+
+func deferGoReceivers() {
+	s := A{[2]int{1, 2}}
+	pv := &AE{A{[2]int{3, 4}}}
+	defer s.Report()
+	defer s.ShowAll("defer variadic receiver:")
+	defer pv.Show("defer promoted through a pointer:")
+	ch := make(chan [2]int, 3)
+	go s.Send(ch)
+	go s.SendAll(ch)
+	go pv.Send(ch)
+	s.Arr[0] = 9
+	pv.Arr[0] = 9
+	got := map[[2]int]bool{}
+	for range 3 {
+		got[<-ch] = true
+	}
+	fmt.Println("go receivers:", got[[2]int{1, 2}], got[[2]int{3, 4}], len(got))
+}
+
 func goArgs() {
 	a := [2]int{1, 2}
 	done := make(chan [2]int)
@@ -356,6 +387,7 @@ func main() {
 	interfaceConversions()
 	variadicArgs()
 	deferArgs()
+	deferGoReceivers()
 	goArgs()
 	fmtArgs()
 	genericInstances()

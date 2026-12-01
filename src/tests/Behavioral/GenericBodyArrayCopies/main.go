@@ -124,6 +124,105 @@ func rangeReads[T ~[2]int](a T) (s int) {
 	return
 }
 
+// A read window runs to the end of the statement holding the last read: a later argument runs before the callee
+// takes its entry copy, and a goto brings control back to a read.
+var later [2]int
+
+func mutLater() int { later[0] = 9; return 0 }
+
+func pick[T any](x T, _ int) T { return x }
+
+type setter[T any] struct{ v T }
+
+func (r *setter[T]) set(x T, _ int) { r.v = x }
+
+func laterArg[T any](x T, m func() int) T { return pick(x, m()) }
+
+func laterMethod[T any](x T, m func() int) T {
+	var r setter[T]
+	r.set(x, m())
+	return r.v
+}
+
+func laterFunc[T any](x T, m func() int) T {
+	f := pick[T]
+	return f(x, m())
+}
+
+func gotoBack[T comparable](x, want T, m func() int) (n int) {
+	i := 0
+loop:
+	if x == want {
+		n++
+	}
+	if i < 1 {
+		i++
+		m()
+		goto loop
+	}
+	return
+}
+
+// A bound local's window is the same, and a write through a concrete pointer, slice or asserted pointer can reach
+// the array it was bound from.
+var laterS = [][2]int{{1, 2}}
+
+func mutLaterS() int { laterS[0][0] = 9; return 0 }
+
+func bindLater[T any](s []T, m func() int) T {
+	v := s[0]
+	return pick(v, m())
+}
+
+func bindPtr[T comparable](s []T, p *[2]int, want T) bool {
+	v := s[0]
+	p[0] = 9
+	return v == want
+}
+
+func bindSlice[T comparable](s []T, raw []int, want T) bool {
+	v := s[0]
+	raw[0] = 9
+	return v == want
+}
+
+func bindAssert[T comparable](s []T, want T) bool {
+	v := s[0]
+	if p, ok := any(&s[0]).(*[2]int); ok {
+		p[0] = 9
+	}
+	return v == want
+}
+
+// A comma-ok map read, a type assertion and a type switch clause bind no copy, so returning the local copies.
+func viaCommaOk[T any](m map[string]T, k string) T {
+	v, ok := m[k]
+	if !ok {
+		var z T
+		return z
+	}
+	return v
+}
+
+func viaAssert[T any](a any) T {
+	v := a.(T)
+	return v
+}
+
+func viaAssertOk[T any](a any) T {
+	v, _ := a.(T)
+	return v
+}
+
+func viaSwitch[T any](a any) T {
+	switch v := a.(type) {
+	case T:
+		return v
+	}
+	var z T
+	return z
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -350,4 +449,34 @@ func main() {
 	fmt.Println("read-only parameter, caller's array written by a call:", readAfterCall(shared), shared)
 	ra := [2]int{1, 2}
 	fmt.Println("range over a type parameter's value:", rangeWrites(ra), rangeReads(ra), ra)
+
+	later = [2]int{1, 2}
+	fmt.Println("later argument runs code:", laterArg(later, mutLater), later)
+	later = [2]int{1, 2}
+	fmt.Println("later argument, method:", laterMethod(later, mutLater), later)
+	later = [2]int{1, 2}
+	fmt.Println("later argument, func value:", laterFunc(later, mutLater), later)
+	later = [2]int{1, 2}
+	fmt.Println("goto back to a read:", gotoBack(later, [2]int{1, 2}, mutLater), later)
+
+	laterS[0] = [2]int{1, 2}
+	fmt.Println("bound local, later argument runs code:", bindLater(laterS, mutLaterS), laterS[0])
+	bs1 := [][2]int{{1, 2}}
+	fmt.Println("bound local, write through a pointer:", bindPtr(bs1, &bs1[0], [2]int{1, 2}), bs1[0])
+	bs2 := [][2]int{{1, 2}}
+	fmt.Println("bound local, write through a slice:", bindSlice(bs2, bs2[0][:], [2]int{1, 2}), bs2[0])
+	bs3 := [][2]int{{1, 2}}
+	fmt.Println("bound local, write after a type assertion:", bindAssert(bs3, [2]int{1, 2}), bs3[0])
+
+	vm := map[string][2]int{"a": {1, 2}}
+	r1 := viaCommaOk(vm, "a")
+	r1[0] = 9
+	var ia any = [2]int{1, 2}
+	r2 := viaAssert[[2]int](ia)
+	r2[0] = 9
+	r3 := viaAssertOk[[2]int](ia)
+	r3[0] = 9
+	r4 := viaSwitch[[2]int](ia)
+	r4[0] = 9
+	fmt.Println("comma-ok, assertion and switch binds returned:", vm["a"], ia, r1, r2, r3, r4)
 }

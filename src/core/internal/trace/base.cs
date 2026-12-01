@@ -183,7 +183,7 @@ internal static (E, bool) get⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
         }
     } else if (d.sparse != nil) {
         var (data, ok) = d.sparse[id, ꟷ]; if (ok) {
-            return (data, true);
+            return (data.ΔCopy(), true);
         }
     }
     return (@new<E>().ValueSlot, false);

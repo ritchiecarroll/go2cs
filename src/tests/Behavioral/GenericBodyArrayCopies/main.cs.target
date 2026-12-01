@@ -176,6 +176,136 @@ internal static nint /*s*/ rangeReads<T>(T a)
     return s;
 }
 
+internal static array<nint> later = new(2);
+
+internal static nint mutLater() {
+    later[0] = 9;
+    return 0;
+}
+
+internal static T pick<T>(T x, nint _) {
+    x = x.ΔCopy();
+
+    return x;
+}
+
+partial struct setter<T> {
+    internal T v;
+}
+
+internal static void set<T>(this ref setter<T> r, T x, nint _) { r.v = x.ΔCopy(); }
+
+internal static T laterArg<T>(T x, Func<nint> m) {
+    x = x.ΔCopy();
+
+    return pick(x, m());
+}
+
+internal static T laterMethod<T>(T x, Func<nint> m) {
+    x = x.ΔCopy();
+
+    setter<T> r = default;
+    r.set(x, m());
+    return r.v.ΔCopy();
+}
+
+internal static T laterFunc<T>(T x, Func<nint> m) {
+    x = x.ΔCopy();
+
+    var f = pick<T>;
+    return f(x, m());
+}
+
+internal static nint /*n*/ gotoBack<T>(T x, T want, Func<nint> m) {
+    nint n = default;
+    x = x.ΔCopy();
+    want = want.ΔCopy();
+
+    nint i = 0;
+loop:
+    if (AreEqual(x, want)) {
+        n++;
+    }
+    if (i < 1) {
+        i++;
+        m();
+        goto loop;
+    }
+    return n;
+}
+
+internal static slice<array<nint>> laterS = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
+
+internal static nint mutLaterS() {
+    laterS[0][0] = 9;
+    return 0;
+}
+
+internal static T bindLater<T>(slice<T> s, Func<nint> m) {
+    var v = s[0].ΔCopy();
+    return pick(v, m());
+}
+
+internal static bool bindPtr<T>(slice<T> s, ref array<nint> p, T want) {
+    want = want.ΔCopy();
+
+    var v = s[0].ΔCopy();
+    p[0] = 9;
+    return AreEqual(v, want);
+}
+
+internal static bool bindSlice<T>(slice<T> s, slice<nint> raw, T want) {
+    want = want.ΔCopy();
+
+    var v = s[0].ΔCopy();
+    raw[0] = 9;
+    return AreEqual(v, want);
+}
+
+internal static bool bindAssert<T>(slice<T> s, T want) {
+    want = want.ΔCopy();
+
+    var v = s[0].ΔCopy();
+    var (p, ok) = ((any)(Ꮡ(s, 0)))._<ж<array<nint>>>(ᐧ); if (ok) {
+        p.Value[0] = 9;
+    }
+    return AreEqual(v, want);
+}
+
+internal static T viaCommaOk<T, Tᴀ>(map<@string, T> m, @string k)
+    where Tᴀ : IGoArrayDims
+{
+    var (v, ok) = m[k, ꟷ];
+    if (!ok) {
+        T z = GoArrayZero.Of<T, Tᴀ>();
+        return z;
+    }
+    return v.ΔCopy();
+}
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+
+internal static T viaAssert<T>(any a) {
+    var v = a._<T>();
+    return v.ΔCopy();
+}
+
+internal static T viaAssertOk<T>(any a) {
+    var (v, _) = a._<T>(ᐧ);
+    return v.ΔCopy();
+}
+
+internal static T viaSwitch<T, Tᴀ>(any a)
+    where Tᴀ : IGoArrayDims
+{
+    switch (a.type()) {
+    case T v: {
+        return v.ΔCopy();
+    }}
+    T z = GoArrayZero.Of<T, Tᴀ>();
+    return z;
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
@@ -413,6 +543,36 @@ internal static void main() {
     fmt.Println("read-only parameter, caller's array written by a call:", readAfterCall(shared), shared.Clone());
     var ra = array<nint>([1, 2]);
     fmt.Println("range over a type parameter's value:", rangeWrites(ra), rangeReads(ra), ra.Clone());
+
+    later.Assign(array<nint>([1, 2]));
+    fmt.Println("later argument runs code:", laterArg<array<nint>>(later, mutLater), later.Clone());
+    later.Assign(array<nint>([1, 2]));
+    fmt.Println("later argument, method:", laterMethod<array<nint>>(later, mutLater), later.Clone());
+    later.Assign(array<nint>([1, 2]));
+    fmt.Println("later argument, func value:", laterFunc<array<nint>>(later, mutLater), later.Clone());
+    later.Assign(array<nint>([1, 2]));
+    fmt.Println("goto back to a read:", gotoBack<array<nint>>(later, array<nint>([1, 2]), mutLater), later.Clone());
+
+    laterS[0].Assign(array<nint>([1, 2]));
+    fmt.Println("bound local, later argument runs code:", bindLater<array<nint>>(laterS, mutLaterS), laterS[0].Clone());
+    var bs1 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
+    fmt.Println("bound local, write through a pointer:", bindPtr(bs1, ref bs1[0], array<nint>([1, 2])), bs1[0].Clone());
+    var bs2 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
+    fmt.Println("bound local, write through a slice:", bindSlice(bs2, bs2[0][..], array<nint>([1, 2])), bs2[0].Clone());
+    var bs3 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
+    fmt.Println("bound local, write after a type assertion:", bindAssert(bs3, array<nint>([1, 2])), bs3[0].Clone());
+
+    var vm = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    var r1 = viaCommaOk<array<nint>, ᴀ2>(vm, "a");
+    r1[0] = 9;
+    any ia = array<nint>([1, 2]);
+    var r2 = viaAssert<array<nint>>(ia);
+    r2[0] = 9;
+    var r3 = viaAssertOk<array<nint>>(ia);
+    r3[0] = 9;
+    var r4 = viaSwitch<array<nint>, ᴀ2>(ia);
+    r4[0] = 9;
+    fmt.Println("comma-ok, assertion and switch binds returned:", vm["a", () => new array<nint>(2)].Clone(), ia, r1.Clone(), r2.Clone(), r3.Clone(), r4.Clone());
 }
 
 } // end main_package

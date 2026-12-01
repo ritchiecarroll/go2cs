@@ -22,8 +22,6 @@ public static @string Label(this Leaf l) { return l.name; }
 public static nint Count<N>(N n)
     where N : Tree<N>
 {
-    n = n.ΔCopy();
-
     nint total = 1;
 
     foreach (var (_, kid) in range(n.Children())) {
