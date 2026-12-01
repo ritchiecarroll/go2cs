@@ -44308,4 +44308,23 @@ output ahead of the spec changed. Appearance only: no emitted behavior moves.
   reconvert, as with items 3 and 4.
   — P1 (2026-12-01)
 
+## 2026-12-01 — P1 (Tour item 2 addendum, P3 MUST-FIX): the merge found a spec's comment by searching for `; //`
+
+Cures a defect in the entry above, found by P3 in review. The post-pass split each declaration from its trailing
+comment by searching the line for `; //`, and a string literal can hold that text: `var a, b = "x; // y", "z"`
+converted to `@string a = "x, b = "z"; // y";`, which does not compile. The converter now records where it writes
+the spec's own comment (writeCommentString) and the post-pass splits the line at that offset only; a line with no
+recorded comment must end in `;` to merge, so a comment the spec did not write also keeps its run apart.
+
+- Row: MultiNameVarSpec gains `var sep, term = "x; // y", "end"` (package level) and `var lit, after = "p; // q",
+  "z"` (in main), printed beside the others (`x; // y end p; // q z`). Red at adfe3fcd84: the converted program does
+  not compile. Green at the fix, golden re-baselined; output matches Go.
+- Unit guard: TestParseMultiNameDeclaration, 13 cases, among them a literal holding a comment's text with and
+  without a real comment after it, and a comment the spec did not write.
+- Behavioral (CNR): only MultiNameVarSpec moves, as predicted; 1279 packages otherwise byte-identical.
+- Footprint, two-seeded, f2ccce43d0 against the fix, five targets. Predicted 0 files per target, reasoned rather
+  than censused: HELD,
+  0 files on windows, linux, darwin, linux/arm64 and darwin/arm64. So no std spec reaches either case.
+  — P1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
