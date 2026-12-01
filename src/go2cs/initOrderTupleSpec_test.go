@@ -8,7 +8,8 @@
 
 // Guards the tuple-spec arm of the init-order relocation (docs/phase4/FINDING-init-order-tuple-specs.md):
 // a package-level `var a, b = f()` whose initializer depends on a later-declared package var must
-// relocate into the ordered static constructor (package_init.cs) exactly like a plain spec. The
+// relocate into package_init.cs (the ordered static constructor, or ᴛᴛinit outside the standard
+// library) exactly like a plain spec. The
 // refusal this replaces left crypto/internal/edwards25519's `identity`/`generator` inline with a
 // loud warning, so the package cctor read `feOne` while still null and every one of the package's
 // 55 test verdicts died at type initialization. Both emission sub-shapes are pinned: ONE non-blank
@@ -60,6 +61,13 @@ var left, right, _ = makeTriple()
 var seed = 41
 
 var label = "lbl"
+`)
+
+	// The order-safe controls sit in a file that sorts first. Outside the standard library a call
+	// whose running can be seen keeps its place in Go's order, so declared after the relocated
+	// specs above they would relocate too; as the package's first such initializers, with nothing
+	// relocated before them, they stay field initializers.
+	writeModuleFile(t, filepath.Join(pkgDir, "a_control.go"), `package tuples
 
 // Control: no dependency on any package var, so the inline holder emission stays.
 var whole, rest = splitPair()
@@ -123,14 +131,15 @@ var gamma, _ = splitPair()
 	}
 
 	varsCs := readGenerated(t, filepath.Join(outDir, "vars.cs"))
+	controlCs := readGenerated(t, filepath.Join(outDir, "a_control.cs"))
 
 	initAlpha := "init" + TempVarMarker + "alpha"
 	initLeft := "init" + TempVarMarker + "left"
-	tupleLocal := "tuple" + TempVarMarker + "1" + CapturedVarMarker
+	tupleLocal := "tuple" + TempVarMarker + "2" + CapturedVarMarker
 	blankOne := "_" + TempVarMarker + "1" + CapturedVarMarker
 	blankTwo := "_" + TempVarMarker + "2" + CapturedVarMarker
 	blankThree := "_" + TempVarMarker + "3" + CapturedVarMarker
-	controlHolder := "tuple" + TempVarMarker + "2" + CapturedVarMarker
+	controlHolder := "tuple" + TempVarMarker + "1" + CapturedVarMarker
 
 	// Sub-shape 1 — one non-blank name: every non-blank field bare, the init method assigns the
 	// component directly from the once-run call.
@@ -171,13 +180,13 @@ var gamma, _ = splitPair()
 	// field is emitted for it on either path: an uninitialized, never-assigned field is exactly
 	// what C# reports as CS0649. The temp counter still advances, so later names do not shift.
 	for _, blank := range []string{blankOne, blankTwo, blankThree} {
-		if strings.Contains(varsCs, blank) {
-			t.Errorf("a blank tuple component still emits a field %q:\n%s", blank, varsCs)
+		if strings.Contains(varsCs+controlCs, blank) {
+			t.Errorf("a blank tuple component still emits a field %q:\n%s\n%s", blank, controlCs, varsCs)
 		}
 	}
 
-	if want := "internal static nint gamma = splitPair().Item1;"; !strings.Contains(varsCs, want) {
-		t.Errorf("inline tuple spec with a blank lost %q:\n%s", want, varsCs)
+	if want := "internal static nint gamma = splitPair().Item1;"; !strings.Contains(controlCs, want) {
+		t.Errorf("inline tuple spec with a blank lost %q:\n%s", want, controlCs)
 	}
 
 	// Control: the order-safe spec keeps the existing inline emission — a hidden once-evaluated
@@ -187,12 +196,12 @@ var gamma, _ = splitPair()
 		"internal static nint whole = " + controlHolder + ".Item1;",
 		"internal static nint rest = " + controlHolder + ".Item2;",
 	} {
-		if !strings.Contains(varsCs, want) {
-			t.Errorf("order-safe tuple spec lost its inline holder emission %q:\n%s", want, varsCs)
+		if !strings.Contains(controlCs, want) {
+			t.Errorf("order-safe tuple spec lost its inline holder emission %q:\n%s", want, controlCs)
 		}
 	}
 
-	// The ordered static ctor calls one method per relocated SPEC, in InitOrder ordinal order:
+	// package_init.cs calls one method per relocated SPEC, in InitOrder ordinal order:
 	// alpha (ready as soon as seed is) initializes before left (which also waits on label).
 	packageInit := readGenerated(t, filepath.Join(outDir, PackageInitFileName))
 	alphaCall := strings.Index(packageInit, initAlpha+"();")

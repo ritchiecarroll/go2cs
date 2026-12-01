@@ -392,6 +392,10 @@ func TestPlainLiteralsInPackageVarsAndComposites(t *testing.T) {
 	}
 }
 
+// pureValueFixture: relocationFixture's package with nothing to initialize at run time: no init function,
+// no initializer that makes a call, and nothing relocated.
+const pureValueFixture = "package plit\n\nvar greeting = \"hello there world\"\n\nfunc use() string { return greeting }\n"
+
 // relocationFixture: a package-level initializer that reaches a function with a local string const
 // (LocalStringConstHoist's shape). Hoisted, the const is a field the initializer reads, so the var is
 // relocated into package_init.cs; plain, it reads no field and stays a field initializer.
@@ -405,6 +409,11 @@ const relocationFixture = "package plit\n\n" +
 // an init method this conversion no longer declares (CS0103; measured on LocalStringConstHoist,
 // GlobalTupleVarDecl and StringLiteralHoisting when plain literals landed). A hand-written
 // package_init.cs is never touched.
+//
+// Outside the standard library a package whose initializers make a call initializes from ᴛᴛinit in
+// package_init.cs even when nothing relocates (Go initializes it before main), so the plain conversion
+// of relocationFixture rewrites the file without the stale call, and the retirement is measured on a
+// source whose initializers are all plain values (pureValueFixture).
 func TestAStalePackageInitIsRetiredWhenNothingRelocates(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	root := t.TempDir()
@@ -453,12 +462,19 @@ func TestAStalePackageInitIsRetiredWhenNothingRelocates(t *testing.T) {
 
 	convert(false)
 
-	if _, err := os.Stat(initPath); !os.IsNotExist(err) {
-		t.Errorf("the plain conversion relocates nothing, so %s must be retired (stat err %v)", initPath, err)
+	if rewritten := readGenerated(t, initPath); strings.Contains(rewritten, "initᴛgreeting") {
+		t.Errorf("the plain conversion relocates nothing, so %s must not call initᴛgreeting:\n%s", initPath, rewritten)
 	}
 
 	if emitted := readGenerated(t, filepath.Join(pkgDir, "plit.cs")); strings.Contains(emitted, "initᴛgreeting") {
 		t.Errorf("the plain conversion must not relocate greeting:\n%s", emitted)
+	}
+
+	writeModuleFile(t, filepath.Join(appDir, "plit.go"), pureValueFixture)
+	convert(false)
+
+	if _, err := os.Stat(initPath); !os.IsNotExist(err) {
+		t.Errorf("a conversion with nothing to initialize must retire %s (stat err %v)", initPath, err)
 	}
 
 	// CONTROL: a hand-written package_init.cs (no generated header) survives a conversion that
