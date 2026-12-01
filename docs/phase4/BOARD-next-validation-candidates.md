@@ -44383,6 +44383,15 @@ with an index error that named nothing.
   `*new(T)` idiom, six sites, plus `errors.As`'s target box), so the refusal is right there.
 - **Limits.** A `[0]E` argument refuses too; a receive from a closed channel, a failed type assertion and a composite
   literal leaving a type-parameter field out are not covered. See Known issues.
+- **A zero Go never shows refuses too** (P3 123531Z item 1, COORD 132432Z): a stack's `var zero T` returned only when
+  the stack is empty refuses on a non-empty `Pop`, and named results a map hit overwrites refuse on the hit. A refusal
+  where the zero is READ (golib `array<E>.Unsized`, every member of `array<E>` covered, red control named the dropped
+  guard) was built and declined: best-of-7 ms on a sized `array<nint>` of 16, Length 16.8 → 34.7, ToSpan 36.9 → 86.8,
+  a `[0]int`'s Length 16.7 → 137.7. Both shapes are pinned as refusal arms; the cut is on
+  `claude/p6-g27-read-refusal-cut`.
+- **A generic function's named result** (`func f[T any]() (r T)`, item 2) now takes the array-dims companion like
+  `var r T`; it refused before. Guard: `GenericArrayTypeArgZero` (`named`, `pick`), Output red at the seat's previous
+  tip.
 
 Guard: `ArrayTypeArgZeroRefusals` (Output red at master, and its paired-store arm red at the seat's previous tip);
 converter unit tests `TestArrayTypeArgZero` and `TestUnsizedNewStore`; GolibTests `GoZeroArrayRefusalTests`.

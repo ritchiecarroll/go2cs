@@ -2,9 +2,10 @@ package main
 
 // The zero value of a type parameter whose type argument is an unnamed array, where no array-dims companion carries
 // the length: in a method of a generic type, or as a generic struct that holds the parameter. C# spells every [N]E as
-// one array<E>, so that zero has no length to give; the conversion builds it, copies and overwrites it freely, and
-// panics by name where it is READ, rather than show a length-0 array. A zero that is never read (a stack's `var zero T`
-// on a non-empty stack, named results a map hit overwrites) runs as in Go. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
+// one array<E>, so that zero would be a length-0 array; the conversion panics by name where it is built instead of
+// handing it on. A zero that Go builds and never shows refuses too (a stack's `var zero T` on a non-empty stack,
+// named results a map hit overwrites): the refusal cannot wait for a read without a test on every sized array's
+// length read. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
 // prefix; the non-array arms and the forms that build no visible value (a blank or ok-guarded map miss) run as in Go.
 // The last arm is not recovered: the program ends on it.
 
@@ -92,7 +93,8 @@ func (t *Table[K, T]) Lookup(k K) string {
 	return "missing"
 }
 
-// A zero declared but read only when the stack is empty: Go never shows it on a non-empty stack.
+// A zero declared but read only when the stack is empty: Go never shows it on a non-empty stack, and the conversion
+// refuses it where it is declared.
 type Stack[T any] struct{ items []T }
 
 func (s *Stack[T]) Push(v T) {
@@ -110,7 +112,7 @@ func (s *Stack[T]) Pop() (T, bool) {
 	return v, true
 }
 
-// Named results that a hit overwrites before they are read.
+// Named results that a hit overwrites before they are read, refused where they are declared.
 type Cache[K comparable, V any] struct{ m map[K]V }
 
 func (c *Cache[K, V]) Get(k K) (v V, ok bool) {

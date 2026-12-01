@@ -1612,7 +1612,10 @@ site of a generic struct that holds its type parameter by value with an unnamed 
 A named array type argument converts to a struct that knows its own length and is not warned; neither is
 a pointer or slice type argument, nor a struct that holds the parameter only through a pointer.
 
-**Limits.** Not covered: a receive from a closed channel, a failed type assertion and a composite literal
+**Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
+`Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
+refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
+read of every array. Not covered: a receive from a closed channel, a failed type assertion and a composite literal
 that leaves a type-parameter field out, in generic code; and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
 reached). A `[0]E` type argument panics too, where Go's empty array is right: `[0]E` and `[2]E` are one
@@ -1628,11 +1631,14 @@ array does not build (`ΔClone` is not defined on the generic struct). See
      did; it was GoArrayZero.Unsized<T>() before. golib's own callers take GoZeroUnchecked<T>().
      The new-then-store pairing (collectUnsizedNewStores) followed: with the refusal inside @new, unique's newEntryNode
      (`k := new(T); *k = key`) refused for an array key (GolibTests UniqueMakeWithDimsKeysOnTheValue); a census of Go's
-     tree found two type-parameter members, that one and a bcache test. -->
+     tree found two type-parameter members, that one and a bcache test.
+     COORD 132432Z on P3 123531Z item 1: a read-site refusal was built and declined for its cost on sized arrays; the
+     numbers are in KnownIssues.md beside the entry, the cut on claude/p6-g27-read-refusal-cut. -->
 
 Guarded by: `ArrayTypeArgZeroRefusals` (a method's `var` zero, map miss, struct-of-T map miss, named
 result, `new(T)`, address-taken `var` zero, named result a deferred closure addresses, and a struct zero
-each panic by name; a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
+each panic by name, and so do a non-empty stack's pop and a cache hit, whose zeros Go never shows (pinned as a limit);
+a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
 a hit, a blank miss, an ok-guarded miss, slice and int arguments run; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
 two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);

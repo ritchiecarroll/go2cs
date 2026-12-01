@@ -861,7 +861,10 @@ and nowhere else:
   with the message above when the type argument is an unnamed array. It is right for every other type argument. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`, or `if v, ok := m[k]; ok { ... }` that does not
   read `v` in an `else`) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
-  builds no zero at all.
+  builds no zero at all. Any other zero panics where it is declared, even when Go never shows it: a stack's
+  `var zero T` returned only when the stack is empty panics on a non-empty `Pop` too, and named results that a map hit
+  overwrites (`func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }`) panic on the hit. Refusing
+  only where the zero is read would put a test on every length read of every array, sized ones included.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
@@ -885,7 +888,13 @@ but the conversion still warns at that site, and a map miss has no field to set.
 A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
 
-The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds the length-0 array silently.
+The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
+that is never shown, as in the stack and the cache above, ran there and panics now.
+<!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: a refusal where the zero is READ was built and measured
+     (golib array<E>.Unsized; every member of array<E> covered by GolibTests, red control named the dropped guard) and
+     declined: on a sized array<nint> of 16, best of 7 ms, base vs cut, Length 16.8/34.7, ToSpan 36.9/86.8, a len loop
+     52.3/68.2, a [0]int's Length 16.7/137.7. The declaration panic stays; ArrayTypeArgZeroRefusals pins both shapes
+     (stack pop, cache hit) as refusals. The measured cut is kept on claude/p6-g27-read-refusal-cut. -->
 <!-- 2026-12-01, P6 (claude/p6-array-type-arg-zero), COORD ruling 033453Z (refuse A and B at the zero, warn C).
      The hunt's g27 family: g27/g27a (method zero), g27b (a struct holding T), g27c/g27d (concrete instantiations),
      g27e (named array). Workarounds measured against go run with probe g27w (set field, pointer, slice, named array
