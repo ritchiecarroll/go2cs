@@ -8,7 +8,8 @@
 
 // Guards arrayTypeArgZero.go. A zero value that a type parameter's array type argument would leave short reads
 // builtin.GoZero, which panics by name for an array and nothing else; a map miss whose value is seen passes it as the
-// miss factory, and one whose value is never seen keeps the plain read. A concrete instantiation of a generic struct holding its type parameter by value, with an
+// miss factory, and one whose value is never seen keeps the plain read (a blank value, a read guarded by ok, or by an
+// `ok && x` or `!ok || x` chain whose miss branch does not read it). A concrete instantiation of a generic struct holding its type parameter by value, with an
 // unnamed array type argument, is warned at conversion (GO2CS2019), once per instantiation site; a named array, a
 // pointer or slice type argument, and a struct that holds the parameter only through a pointer are not.
 // ArrayTypeArgZeroRefusals runs the panics.
@@ -101,6 +102,29 @@ func anyCell[V any]() Cell[V] {
 func pairRead[P Pair](m map[string]P, k string) P {
 	return m[k]
 }
+
+type CTable[T comparable] struct{ m map[string]T }
+
+func (t *CTable[T]) NotOkOr(k string, x T) bool {
+	if v, ok := t.m[k]; !ok || v != x {
+		return false
+	}
+	return true
+}
+
+func (t *CTable[T]) NotOkReads(k string, x T) T {
+	if v, ok := t.m[k]; !ok {
+		return v
+	}
+	return x
+}
+
+func (t *CTable[T]) OkAnd(k string, x T) bool {
+	if v, ok := t.m[k]; ok && v == x {
+		return true
+	}
+	return false
+}
 `)
 
 	goRoot := build.Default.GOROOT
@@ -145,6 +169,20 @@ func pairRead[P Pair](m map[string]P, k string) P {
 
 		if strings.Contains(mainCs, "() => builtin.GoZero<") || strings.Contains(mainCs, "GoArrayZero.Unsized") {
 			t.Errorf("a miss factory is a lambda, or a zero reads the retired GoArrayZero.Unsized:\n%s", mainCs)
+		}
+	})
+
+	// `!ok || x` reaches its then-branch on a miss and runs x only on a hit, so x may read the value and the body may
+	// not (maps.Equal's shape); `ok && x` is the mirror, its else reached on a miss.
+	t.Run("short-circuit guards", func(t *testing.T) {
+		for _, want := range []string{
+			"var (v, ok) = t.m[k, ꟷ]; if (!ok || ",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (!ok) {",
+			"var (v, ok) = t.m[k, ꟷ]; if (ok && ",
+		} {
+			if !strings.Contains(mainCs, want) {
+				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+			}
 		}
 	})
 

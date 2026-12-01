@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAsgqaCgqiCgqiCgqiCgqiiqIKogoSogoKCqNKAktiCgqiCgqaogoKoooKCxqKCgpSCpriypIKCgpSQgJKSkpKQgJKCgpKSkICSkICSkpKSkpQ=", "75-75:1;108-118:1;128-128:1;129-129:2;130-130:3;131-131:4;132-132:5;133-133:6;134-134:7;135-135:8;136-136:9;137-137:10;138-138:11;139-139:12;140-140:13;141-141:14;142-142:15;143-143:16", "", "", "", "68:64,69:13,108:43,109:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEygqaCgqiCgqiCgqiCgqiiqKKCqIKogoSogoKCqNKAktiCgqiCgqbugqaCgoKmgoLssoKqgqaCgqiCgqiigoLGooKClIKmuLKkgoKClJCAkpKSkpCAkoKCpIKClJCAkpCAqIKSkpKQgJKQgJKSkKKSkpKCkICSkICkgpQ=", "84-84:1;155-165:1;175-175:1;176-176:2;177-177:3;178-178:4;179-179:5;180-180:6;181-181:7;182-182:8;188-188:9;189-189:10;194-194:11;195-195:12;196-196:13;197-197:14;198-198:15;199-199:16;200-200:17;201-201:18;202-202:19;203-203:20;204-204:21;205-205:22;206-206:23;208-208:24;209-209:25", "", "", "", "76:64,77:13,156:43,157:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -64,7 +64,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Cache<K, V> {}
     public partial struct Cell<T> {}
+    public partial struct Stack<T> {}
     public partial struct Table<K, T> {}
     // </TypeAccessibility>
 
@@ -76,6 +78,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmaps() => builtin.initPackage(typeof(maps_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

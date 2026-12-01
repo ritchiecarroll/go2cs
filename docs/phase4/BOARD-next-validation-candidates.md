@@ -44429,6 +44429,30 @@ with an index error that named nothing.
   `*new(T)` idiom, six sites, plus `errors.As`'s target box), so the refusal is right there.
 - **Limits.** A `[0]E` argument refuses too; a receive from a closed channel, a failed type assertion and a composite
   literal leaving a type-parameter field out are not covered. See Known issues.
+- **A zero Go never shows refuses too** (P3 123531Z item 1, COORD 132432Z): a stack's `var zero T` returned only when
+  the stack is empty refuses on a non-empty `Pop`, and named results a map hit overwrites refuse on the hit. A refusal
+  where the zero is READ (golib `array<E>.Unsized`, every member of `array<E>` covered, red control named the dropped
+  guard) was built and declined: best-of-7 ms on a sized `array<nint>` of 16, Length 16.8 → 34.7, ToSpan 36.9 → 86.8,
+  a `[0]int`'s Length 16.7 → 137.7. Both shapes are pinned as refusal arms; the cut is on
+  `claude/p6-g27-read-refusal-cut`.
+- **For the .6 array design:** the declaration panic refuses programs go2cs 1.26.11.1 ran, where the length-0 zero was
+  never shown: a non-empty `Stack[[2]int].Pop` (`var zero T` returned only when the stack is empty) and a
+  `Cache[string, [2]int].Get` hit (named results `v V, ok bool` that `v, ok = c.m[k]` overwrites).
+- **`!ok || x` is an unread miss** (COORD 162252Z, option b): `maps.Equal` and `maps.EqualFunc` read
+  `if v2, ok := m2[k]; !ok || v1 != v2`, which shows v2 only on a hit; the miss factory refused there for an array
+  value where Go returns false. The guard now also exempts a `!ok || …` chain whose body does not read the value and an
+  `ok && …` chain whose else does not; maps.cs regenerated. `iter.Pull`/`Pull2` over an array element stay refused
+  (their state struct holds V and the closing `next()` shows its zero) and are disclosed.
+- **A blank named result's zero** (P3 150533Z items 1 and 3, COORD 162252Z): a naked return handed back `default`
+  for `_`, so `func f() (_ [2]int, n int)` returned `[]` where Go returns `[0 0]`, and a generic method's blank `_ T`
+  neither refused nor built its zero. It now takes the zero-value ladder (`new(2)`, `new()`, the type parameter's
+  zero). Corpus member: `errors.asType`'s `(_ E, _ bool)` now returns `builtin.GoZero<E>()`, as `AsType`'s `var zero E`
+  already did; GOROOT's other naked-return blank results are a bool and interfaces, unchanged. `make([]T, n)` and
+  `var a [2]T` in generic code build length-0 elements and are not refused (a buffer whose elements are all assigned
+  is right); both pinned in `ArrayTypeArgZeroRefusals` and listed in Known issues.
+- **A generic function's named result** (`func f[T any]() (r T)`, item 2) now takes the array-dims companion like
+  `var r T`; it refused before. Guard: `GenericArrayTypeArgZero` (`named`, `pick`), Output red at the seat's previous
+  tip.
 
 Guard: `ArrayTypeArgZeroRefusals` (Output red at master, and its paired-store arm red at the seat's previous tip);
 converter unit tests `TestArrayTypeArgZero` and `TestUnsizedNewStore`; GolibTests `GoZeroArrayRefusalTests`.

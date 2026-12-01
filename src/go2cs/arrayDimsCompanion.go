@@ -529,10 +529,11 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	return facts
 }
 
-// zeroSinkTypeParams returns the indices of fn's own type parameters whose zero value decl's body
-// builds: a `var x T` without a value, `new(T)`, or a READ of a map whose element type is T, which
-// answers the zero on a miss (plain and comma-ok alike; a store is not a read). Func literals inside the
-// body count, since they share the declaration's type parameters.
+// zeroSinkTypeParams returns the indices of fn's own type parameters whose zero value decl builds: a
+// result named in its signature (declared at its zero before the body runs), a `var x T` without a
+// value, `new(T)`, or a READ of a map whose element type is T, which answers the zero on a miss (plain and
+// comma-ok alike; a store is not a read). Func literals inside the body count, named results included,
+// since they share the declaration's type parameters.
 func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
 	typeParams := fn.Type().(*types.Signature).TypeParams()
 	owned := make(map[*types.TypeParam]int, typeParams.Len())
@@ -551,6 +552,20 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 		}
 	}
 
+	markNamedResults := func(funcType *ast.FuncType) {
+		if funcType == nil || funcType.Results == nil {
+			return
+		}
+
+		for _, field := range funcType.Results.List {
+			if len(field.Names) > 0 {
+				mark(info.TypeOf(field.Type))
+			}
+		}
+	}
+
+	markNamedResults(decl.Type)
+
 	stores := map[ast.Expr]bool{}
 
 	ast.Inspect(decl.Body, func(node ast.Node) bool {
@@ -565,6 +580,8 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 
 	ast.Inspect(decl.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
+		case *ast.FuncLit:
+			markNamedResults(n.Type)
 		case *ast.ValueSpec:
 			if n.Type != nil && len(n.Values) == 0 {
 				mark(info.TypeOf(n.Type))

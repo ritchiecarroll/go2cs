@@ -3,12 +3,15 @@ package main
 // The zero value of a type parameter whose type argument is an unnamed array, where no array-dims companion carries
 // the length: in a method of a generic type, or as a generic struct that holds the parameter. C# spells every [N]E as
 // one array<E>, so that zero would be a length-0 array; the conversion panics by name where it is built instead of
-// handing it on. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
+// handing it on. A zero that Go builds and never shows refuses too (a stack's `var zero T` on a non-empty stack,
+// named results a map hit overwrites): the refusal cannot wait for a read without a test on every sized array's
+// length read. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
 // prefix; the non-array arms and the forms that build no visible value (a blank or ok-guarded map miss) run as in Go.
 // The last arm is not recovered: the program ends on it.
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 )
 
@@ -51,6 +54,12 @@ func (t *Table[K, T]) Named() (v T) {
 	return
 }
 
+// A method's blank named result, handed back by a naked return.
+func (t *Table[K, T]) Blank() (_ T, n int) {
+	n = 1
+	return
+}
+
 // A method's new(T).
 func (t *Table[K, T]) New() *T {
 	return new(T)
@@ -89,6 +98,44 @@ func (t *Table[K, T]) Lookup(k K) string {
 	}
 
 	return "missing"
+}
+
+// A zero declared but read only when the stack is empty: Go never shows it on a non-empty stack, and the conversion
+// refuses it where it is declared.
+type Stack[T any] struct{ items []T }
+
+func (s *Stack[T]) Push(v T) {
+	s.items = append(s.items, v)
+}
+
+func (s *Stack[T]) Pop() (T, bool) {
+	var zero T
+	if len(s.items) == 0 {
+		return zero, false
+	}
+
+	v := s.items[len(s.items)-1]
+	s.items = s.items[:len(s.items)-1]
+	return v, true
+}
+
+// Named results that a hit overwrites before they are read, refused where they are declared.
+type Cache[K comparable, V any] struct{ m map[K]V }
+
+func (c *Cache[K, V]) Get(k K) (v V, ok bool) {
+	v, ok = c.m[k]
+	return
+}
+
+// Elements made in generic code are zeros of T that nothing sizes or refuses: `make([]T, n)` and an array of T. Each
+// element is a length-0 array where Go's has 2 (Known issues); the two arms pin that.
+func fill[T any](n int) []T {
+	return make([]T, n)
+}
+
+func pairOf[T any]() [2]T {
+	var a [2]T
+	return a
 }
 
 // An unexported generic function's struct zero, beside the companion its bare T carries.
@@ -133,14 +180,33 @@ func main() {
 	try("int cell zero", func() string { return fmt.Sprint(zeroCell[int]()) })
 	try("companion address-taken zero", func() string { return fmt.Sprint(addrZero[[2]int]()) })
 	try("new then store", func() string { return fmt.Sprint(*t.Store([2]int{3, 4})) })
+
+	st := &Stack[[2]int]{}
+	st.Push([2]int{3, 4})
+	c := &Cache[string, [2]int]{m: map[string][2]int{"a": {1, 2}}}
+
+	try("stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
+	try("cache hit", func() string { v, ok := c.Get("a"); return fmt.Sprint(v, ok) })
+
+	// maps.Equal reads its comma-ok value only on a hit (`!ok || v1 != v2`), so a key missing from the second map
+	// builds no visible zero.
+	m1 := map[string][2]int{"a": {1, 2}}
+	try("maps.Equal miss", func() string { return fmt.Sprint(maps.Equal(m1, map[string][2]int{"b": {1, 2}})) })
+	try("maps.Equal hit", func() string { return fmt.Sprint(maps.Equal(m1, map[string][2]int{"a": {1, 2}})) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
 	try("named result", func() string { return fmt.Sprint(t.Named()) })
+	try("blank named result", func() string { return fmt.Sprint(t.Blank()) })
 	try("new", func() string { return fmt.Sprint(*t.New()) })
 	try("address-taken zero", func() string { return fmt.Sprint(t.AddrZero()) })
 	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
 	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
+	try("empty stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
+	try("cache miss", func() string { v, ok := c.Get("zz"); return fmt.Sprint(v, ok) })
+
+	try("make([]T, n) element length (Go: 2)", func() string { return fmt.Sprint(len(fill[[2]int](2)[0])) })
+	try("[2]T element length (Go: 2)", func() string { return fmt.Sprint(len(pairOf[[2]int]()[0])) })
 
 	fmt.Println("not reached in the conversion:", t.Zero())
 }
