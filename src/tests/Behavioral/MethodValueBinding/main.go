@@ -259,6 +259,7 @@ func main() {
 	copiedRight()
 	boundRight()
 	conditionCopies()
+	commaOkCopies()
 	switchCopies()
 	tupleSnapshots()
 	deferPromoted()
@@ -535,3 +536,23 @@ func conditionCopies() {
 var gi G
 
 func resetGI() int { gi = C{200}; return 0 }
+
+// A comma-ok form and a select receive read a copied receiver after the calls in their operand too.
+func commaOkCopies() {
+	g := CI{100}
+	v, isInt := any(use3(0, g.Get, g.Inc())).(int)
+	m := map[int]string{0: "x"}
+	h := CI{100}
+	w, has := m[use3(0, h.Get, h.Inc())-101]
+	chs := []chan int{make(chan int, 1), make(chan int, 1)}
+	chs[1] <- 7
+	a := CI{100}
+	got := 0
+	select {
+	case r := <-chs[use3(0, a.Get, a.Inc())-100]:
+		got = r
+	default:
+		got = -1
+	}
+	fmt.Println("comma ok", v, isInt, w, has, got)
+}
