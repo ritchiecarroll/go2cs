@@ -445,7 +445,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			iifeContext.iifeTyped = sig.Params().Len() <= iifeFuncMaxParams
 
 			lambda := v.convFuncLit(funcLit, iifeContext)
-			args := v.convExprList(callExpr.Args, callExpr.Lparen, DefaultCallExprContext())
+
+			// A sole multi-value argument spreads into the literal's parameters, so its results convert
+			// as they would at a named callee: `func(n int, s Stop){…}(two())`.
+			argsContext := DefaultCallExprContext()
+			argsContext.tupleSpreadParams = v.soleTupleSpreadParams(callExpr)
+			args := v.convExprList(callExpr.Args, callExpr.Lparen, argsContext)
 
 			if iifeContext.iifeTyped {
 				return fmt.Sprintf("func(%s)(%s)", lambda, args)
@@ -2061,6 +2066,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// expression; a defer/go site is a BOXED site categorically — its eager arguments keep
 	// today's emission and the invoke-time thunk derives each ref (marked for convExprList).
 	refLoweredPositions := v.refLoweredCalleePositions(callExpr)
+
+	// A SOLE multi-value argument spreads its results into the parameters, `use(context.WithCancelCause(p))`: the
+	// parameters are read from the call's own instantiated signature, since a generic callee's declaration names
+	// its type parameters, and convExprList converts each result as it would a written argument.
+	callExprContext.tupleSpreadParams = v.soleTupleSpreadParams(callExpr)
 
 	if funcSignature != nil {
 		// Check if any parameters of callExpr.Fun are interface or pointer types
@@ -8316,4 +8326,54 @@ func (v *Visitor) reflectHeaderDataOperand(arg ast.Expr) (ast.Expr, bool) {
 	}
 
 	return nil, false
+}
+
+// soleTupleSpreadParams is the parameter type each result lands in when the call's SOLE argument is a multi-value call,
+// read from the callee's own instantiated signature; nil for any other call.
+func (v *Visitor) soleTupleSpreadParams(callExpr *ast.CallExpr) []types.Type {
+	if len(callExpr.Args) != 1 {
+		return nil
+	}
+
+	inner, ok := callExpr.Args[0].(*ast.CallExpr)
+	if !ok {
+		return nil
+	}
+
+	tuple, ok := v.getExprType(inner).(*types.Tuple)
+	if !ok || tuple.Len() < 2 {
+		return nil
+	}
+
+	calleeType := v.info.TypeOf(callExpr.Fun)
+	if calleeType == nil {
+		return nil
+	}
+
+	sig, ok := calleeType.Underlying().(*types.Signature)
+	if !ok {
+		return nil
+	}
+
+	return spreadParamTypes(sig, tuple.Len())
+}
+
+// spreadParamTypes is the parameter type each of count spread results lands in: its own parameter, or for a variadic
+// tail the slice's element. A result past a non-variadic signature's parameters has none (nil).
+func spreadParamTypes(sig *types.Signature, count int) []types.Type {
+	params := sig.Params()
+	result := make([]types.Type, count)
+
+	for i := range count {
+		switch {
+		case sig.Variadic() && i >= params.Len()-1:
+			if slice, ok := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); ok {
+				result[i] = slice.Elem()
+			}
+		case i < params.Len():
+			result[i] = params.At(i).Type()
+		}
+	}
+
+	return result
 }
