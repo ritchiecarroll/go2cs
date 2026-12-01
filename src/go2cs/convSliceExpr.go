@@ -912,6 +912,42 @@ func typeParamMapCore(tp *types.TypeParam) *types.Map {
 	return core
 }
 
+// typeParamChanCore returns the channel CORE type of a type parameter constrained `~chan E` (all of the constraint's
+// type-set terms share the channel underlying, direction included), or nil. The third twin of typeParamSliceCore and
+// typeParamMapCore: a type parameter's Underlying() is its constraint interface, so every site that asks for a
+// *types.Chan through Underlying() misses it.
+func typeParamChanCore(tp *types.TypeParam) *types.Chan {
+	var core *types.Chan
+
+	for _, term := range typeParamTermTypes(tp) {
+		c, ok := term.Underlying().(*types.Chan)
+
+		if !ok {
+			return nil
+		}
+
+		core = c
+	}
+
+	return core
+}
+
+// typeChanCore returns t's channel core: its underlying channel, or a type parameter's channel core
+// (typeParamChanCore); nil for any other type.
+func typeChanCore(t types.Type) *types.Chan {
+	if t == nil {
+		return nil
+	}
+
+	if tp, ok := types.Unalias(t).(*types.TypeParam); ok {
+		return typeParamChanCore(tp)
+	}
+
+	c, _ := t.Underlying().(*types.Chan)
+
+	return c
+}
+
 // pointerArrayViewConversion returns the type conversion whose slice reads memory: expr itself
 // when it is a conversion to a pointer to an array (named or not), or the conversion inside extra
 // parentheses or an explicit dereference of it. nil for any other expression.

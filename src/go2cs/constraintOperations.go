@@ -1398,6 +1398,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else if core := typeParamMapCore(typeParam); core != nil {
 					// The map twin: a map set reached through a named constraint takes the same IMap surface.
 					typeConstraint = fmt.Sprintf("IMap<%s, %s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Key(), false)), convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
+				} else if core := typeParamChanCore(typeParam); core != nil {
+					// The channel twin: `~chan E`, or a channel set reached through a named constraint, takes the IChannel
+					// surface the `chan ` prefix arms write. The operations on the parameter (receive, send, range, close)
+					// reach it through typeChanCore.
+					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())

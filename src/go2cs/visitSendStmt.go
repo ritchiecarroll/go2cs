@@ -39,7 +39,11 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 
 	var channelOperation string
 
-	if v.chanOperatorSpelling(sendStmt.Chan) {
+	// A TYPE PARAMETER with a channel core (`[C ~chan E]`) is constrained to IChannel<E>, which declares Send and not the
+	// operator member a channel<T> or a named-channel wrapper carries.
+	if tp, ok := types.Unalias(v.getExprType(sendStmt.Chan)).(*types.TypeParam); ok && typeParamChanCore(tp) != nil {
+		channelOperation = "Send"
+	} else if v.chanOperatorSpelling(sendStmt.Chan) {
 		channelOperation = ChannelLeftOp
 	} else {
 		channelOperation = "Send"
@@ -109,10 +113,8 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 func (v *Visitor) convSendValueExpr(sendStmt *ast.SendStmt) string {
 	var elemType types.Type
 
-	if chanExprType := v.getExprType(sendStmt.Chan); chanExprType != nil {
-		if chanType, ok := chanExprType.Underlying().(*types.Chan); ok {
-			elemType = chanType.Elem()
-		}
+	if chanType := typeChanCore(v.getExprType(sendStmt.Chan)); chanType != nil {
+		elemType = chanType.Elem()
 	}
 
 	elemIsNonEmptyIface := false

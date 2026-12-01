@@ -13,53 +13,53 @@ partial interface Chans<E> {
 }
 
 public static void Send<C, E>(C c, E v)
-    where C : /* ~chan E */ new()
-{ c.ᐸꟷ(v); }
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ c.Send(v); }
 
 public static E Recv<C, E>(C c)
-    where C : /* ~chan E */ new()
-{ return <-c; }
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ return c.Receive(); }
 
 public static (E, bool) RecvOk<C, E>(C c)
-    where C : /* ~chan E */ new()
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 {
-    var (v, ok) = <-c;
+    var (v, ok) = c.Receive(ꟷ);
     return (v, ok);
 }
 
 public static (nint, nint) LenCap<C, E>(C c)
-    where C : /* ~chan E */ new()
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 { return (len(c), cap(c)); }
 
 public static void Close<C, E>(C c)
-    where C : /* Chans[E] */ new()
-{ close(c); }
+    where C : /* Chans[E] */ IChannel<E>, ISupportMake<C>, new()
+{ c.Close(); }
 
 public static slice<E> Drain<C, E>(C c)
-    where C : /* ~chan E */ new()
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 {
     slice<E> s = default;
-    foreach (var v in c) {
+    foreach (E v in c) {
         s = append(s, v);
     }
     return s;
 }
 
 public static C Make<C, E>(nint n)
-    where C : /* ~chan E */ new()
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 { return make<C>(n); }
 
 public static void Fan<C, E>(C @out, params variadic<C> insʗp)
-    where C : /* ~chan E */ new()
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
 {
     var ins = insʗp.sslice();
 
     foreach (var (_, @in) in range(ins)) {
-        foreach (var v in @in) {
-            @out.ᐸꟷ(v);
+        foreach (E v in @in) {
+            @out.Send(v);
         }
     }
-    close(@out);
+    @out.Close();
 }
 
 internal static void main() {

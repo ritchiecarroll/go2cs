@@ -1260,6 +1260,19 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 	}
 
 	if unaryExpr.Op == token.ARROW {
+		// A receive from a TYPE PARAMETER with a channel core (`[C ~chan E]`): C is constrained to IChannel<E>, which
+		// declares the typed receive and its comma-ok twin, so it takes the method form. The operator form needs a
+		// channel<T> and cannot bind a type parameter.
+		if tp, ok := types.Unalias(v.getType(unaryExpr.X, false)).(*types.TypeParam); ok && typeParamChanCore(tp) != nil {
+			var tupleResult string
+
+			if context.isTupleResult {
+				tupleResult = OverloadDiscriminator
+			}
+
+			return fmt.Sprintf("%s.Receive(%s)", v.convExpr(unaryExpr.X, nil), tupleResult)
+		}
+
 		// Check if the unary expression is channel receive operation
 		if _, ok := v.getType(unaryExpr.X, true).(*types.Chan); ok {
 			var tupleResult string
