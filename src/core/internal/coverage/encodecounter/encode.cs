@@ -234,7 +234,7 @@ internal static error writeHeader⁔(/*this*/ ref CoverageDataWriter cfw, /*[16]
         CFlavor: cfw.cflavor,
         BigEndian: false
     );
-    var err = binary.Write(new bufio_WriterжWriter(cfw.w), binary.LittleEndian, ch); if (err != nil) {
+    var err = binary.Write(new bufio_WriterжWriter(cfw.w), binary.LittleEndian, ch.ΔClone()); if (err != nil) {
         return err;
     }
     return default;
@@ -329,7 +329,7 @@ internal static error writeFooter⁔(/*this*/ ref CoverageDataWriter cfw) {
         Magic: coverage.CovCounterMagic.Clone(),
         NumSegments: cfw.segs
     );
-    var err = binary.Write(new bufio_WriterжWriter(cfw.w), binary.LittleEndian, cf); if (err != nil) {
+    var err = binary.Write(new bufio_WriterжWriter(cfw.w), binary.LittleEndian, cf.ΔClone()); if (err != nil) {
         return err;
     }
     return default;

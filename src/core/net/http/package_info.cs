@@ -455,7 +455,7 @@ public static partial class http_package
     internal partial struct connectMethodKey {}
     internal partial struct countingWriter {}
     internal partial struct dirEntryDirs {}
-    internal partial struct entry<K, V> {}
+    [GoValueClone("key", "value")] internal partial struct entry<K, V> {}
     internal partial struct eofReader {}
     internal partial struct errorReader {}
     internal partial struct exactSig {}

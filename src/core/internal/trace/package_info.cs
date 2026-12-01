@@ -179,7 +179,7 @@ public static partial class trace_package
     public partial interface EventDetails<ΔT> {}
     public partial struct ClockSnapshot {}
     [GoValueClone("@base")] public partial struct Event {}
-    public partial struct EventConfig<T> {}
+    [GoValueClone("Details")] public partial struct EventConfig<T> {}
     public partial struct EventKind {}
     public partial struct ExperimentalBatch {}
     public partial struct ExperimentalEvent {}

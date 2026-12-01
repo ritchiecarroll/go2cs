@@ -368,7 +368,7 @@ internal static error openMetaFile⁔(/*this*/ ref emitState s, /*[16]*/ array<b
     metaHash = metaHash.Clone();
 
     // Open meta-outfile for reading to see if it exists.
-    @string fn = fmt.Sprintf("%s.%x"u8, coverage.MetaFilePref, metaHash);
+    @string fn = fmt.Sprintf("%s.%x"u8, coverage.MetaFilePref, metaHash.Clone());
     s.mfname = filepath.Join(s.outdir, fn);
     var (fi, err) = os.Stat(s.mfname);
     if (err != nil || fi.Size() != (int64)metaLen) {
@@ -390,7 +390,7 @@ internal static error openCounterFile⁔(/*this*/ ref emitState s, /*[16]*/ arra
     metaHash = metaHash.Clone();
 
     nint processID = os.Getpid();
-    @string fn = fmt.Sprintf(coverage.CounterFileTempl, coverage.CounterFilePref, metaHash, processID, time.Now().UnixNano());
+    @string fn = fmt.Sprintf(coverage.CounterFileTempl, coverage.CounterFilePref, metaHash.Clone(), processID, time.Now().UnixNano());
     s.cfname = filepath.Join(s.outdir, fn);
     s.cftmp = filepath.Join(s.outdir, "tmp." + fn);
     error err = default;

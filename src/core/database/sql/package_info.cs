@@ -155,7 +155,7 @@ public static partial class sql_package
     public partial struct DBStats {}
     public partial struct IsolationLevel {}
     public partial struct NamedArg {}
-    public partial struct Null<T> {}
+    [GoValueClone("V")] public partial struct Null<T> {}
     public partial struct NullBool {}
     public partial struct NullByte {}
     public partial struct NullFloat64 {}

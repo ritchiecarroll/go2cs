@@ -45,12 +45,12 @@ public static slice<byte> TestingOnlyExpandedBytes1024(ж<DecapsulationKey1024> 
 
     // ByteEncode₁₂(s)
     foreach (var i in range(len(dk.s))) {
-        b = polyByteEncode(b, dk.s[i]);
+        b = polyByteEncode(b, dk.s[i].Clone());
     }
 
     // ByteEncode₁₂(t) || ρ
     foreach (var i in range(len(dk.t))) {
-        b = polyByteEncode(b, dk.t[i]);
+        b = polyByteEncode(b, dk.t[i].Clone());
     }
     b = appendꓸꓸꓸ(b, dk.ρ[..]);
 
@@ -88,7 +88,7 @@ internal static slice<byte> Bytes⁔(/*this*/ ref EncapsulationKey1024 ek) {
 
 internal static slice<byte> bytes⁔(/*this*/ ref EncapsulationKey1024 ek, slice<byte> b) {
     foreach (var i in range(len(ek.t))) {
-        b = polyByteEncode(b, ek.t[i]);
+        b = polyByteEncode(b, ek.t[i].Clone());
     }
     b = appendꓸꓸꓸ(b, ek.ρ[..]);
     return b;
@@ -262,7 +262,7 @@ internal static void kemKeyGen1024(ж<DecapsulationKey1024> Ꮡdk, /*[32]*/ ж<a
         t.Value[i].Assign(e[i]);
         foreach (var j in range(s, 4)) {
             var evalᴛ1 = nttMul(A.Value[i * (nint)k1024 + j], s.Value[j]);
-            t.Value[i].Assign(polyAdd<nttElement>(t.Value[i], evalᴛ1));
+            t.Value[i].Assign(polyAdd<nttElement>(t.Value[i].Clone(), evalᴛ1));
         }
     }
 
@@ -417,19 +417,19 @@ internal static slice<byte> pkeEncrypt1024(/*[1568]*/ ж<array<byte>> Ꮡcc, ref
         nttElement uHat = default;
         foreach (var j in range(len(r))) {
             // Note that i and j are inverted, as we need the transposed of A.
-            uHat.Assign(polyAdd<nttElement>(uHat, nttMul(ex.a[j * (nint)k1024 + i], r[j])));
+            uHat.Assign(polyAdd<nttElement>(uHat.Clone(), nttMul(ex.a[j * (nint)k1024 + i], r[j])));
         }
         var evalᴛ1 = inverseNTT(uHat);
-        u[i].Assign(polyAdd(e1[i], evalᴛ1));
+        u[i].Assign(polyAdd(e1[i].Clone(), evalᴛ1));
     }
 
     var μ = ringDecodeAndDecompress1(ref (m).DerefOrNull());
 
     nttElement vNTT = default; // t⊺ ◦ r
     foreach (var i in range(len(ex.t))) {
-        vNTT.Assign(polyAdd(vNTT, nttMul(ex.t[i], r[i])));
+        vNTT.Assign(polyAdd(vNTT.Clone(), nttMul(ex.t[i], r[i])));
     }
-    var v = polyAdd(polyAdd(inverseNTT(vNTT), e2), μ);
+    var v = polyAdd(polyAdd(inverseNTT(vNTT), e2.Clone()), μ.Clone());
 
     var c = cc[..0];
     foreach (var (_, vᴛ1) in range(u)) {
@@ -506,9 +506,9 @@ internal static slice<byte> pkeDecrypt1024(ref decryptionKey1024 dx, /*[1568]*/ 
     nttElement mask = default; // s⊺ ◦ NTT(u)
     foreach (var i in range(len(dx.s))) {
         var evalᴛ1 = ntt(u[i]);
-        mask.Assign(polyAdd(mask, nttMul(dx.s[i], evalᴛ1)));
+        mask.Assign(polyAdd(mask.Clone(), nttMul(dx.s[i], evalᴛ1)));
     }
-    var w = polySub(v, inverseNTT(mask));
+    var w = polySub(v.Clone(), inverseNTT(mask));
 
     return ringCompressAndEncode1(default, w);
 }

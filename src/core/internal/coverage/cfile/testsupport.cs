@@ -92,7 +92,7 @@ public static error ProcessCoverTestDir(@string dir, @string cfile, @string cm, 
         // hash for this test, then look only for pods that refer to that
         // hash (just in case there are multiple instrumented executables
         // in play). See issue #57924 for more on this.
-        @string hashstring = fmt.Sprintf("%x"u8, finalHash);
+        @string hashstring = fmt.Sprintf("%x"u8, finalHash.Clone());
         var importpaths = new map<@string, EmptyStruct>();
         foreach (var (_, p) in range(podlist)) {
             if (!strings.Contains(p.MetaFile, hashstring)) {
