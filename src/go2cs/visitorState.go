@@ -715,7 +715,7 @@ type Visitor struct {
 	fileFuncDecls map[*types.Func]*ast.FuncDecl
 
 	// unsizedZeroExempt marks the file's comma-ok map reads whose value a miss never shows
-	// (collectUnsizedZeroExemptReads); their miss builds no GoArrayZero.Unsized test.
+	// (collectUnsizedZeroExemptReads); their miss passes no builtin.GoZero factory.
 	unsizedZeroExempt map[*ast.IndexExpr]bool
 
 	// untypedConstContexts maps an UNTYPED constant subexpression to the resolved type of its

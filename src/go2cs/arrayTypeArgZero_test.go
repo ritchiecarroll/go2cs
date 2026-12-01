@@ -7,8 +7,8 @@
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
 // Guards arrayTypeArgZero.go. A zero value that a type parameter's array type argument would leave short reads
-// GoArrayZero.Unsized, which panics by name for an array and nothing else; a map miss whose value is never seen
-// keeps the plain read. A concrete instantiation of a generic struct holding its type parameter by value, with an
+// builtin.GoZero, which panics by name for an array and nothing else; a map miss whose value is seen passes it as the
+// miss factory, and one whose value is never seen keeps the plain read. A concrete instantiation of a generic struct holding its type parameter by value, with an
 // unnamed array type argument, is warned at conversion (GO2CS2019), once per instantiation site; a named array, a
 // pointer or slice type argument, and a struct that holds the parameter only through a pointer are not.
 // ArrayTypeArgZeroRefusals runs the panics.
@@ -108,18 +108,18 @@ func main() {
 
 	t.Run("zero sites", func(t *testing.T) {
 		for _, want := range []string{
-			"T z = GoArrayZero.Unsized<T>();",
+			"T z = builtin.GoZero<T>();",
 			"var (_, ok) = t.m[k, ꟷ];",
 			"var (v, ok) = t.m[k, ꟷ]; if (ok) {",
-			"var (v, ok) = t.m[k, () => GoArrayZero.Unsized<T>(), ꟷ]; if (ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (ok) {",
 		} {
 			if !strings.Contains(mainCs, want) {
 				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
 			}
 		}
 
-		if strings.Contains(mainCs, "builtin.GoZero<") {
-			t.Errorf("a type-parameter zero still reads builtin.GoZero:\n%s", mainCs)
+		if strings.Contains(mainCs, "() => builtin.GoZero<") || strings.Contains(mainCs, "GoArrayZero.Unsized") {
+			t.Errorf("a miss factory is a lambda, or a zero reads the retired GoArrayZero.Unsized:\n%s", mainCs)
 		}
 	})
 

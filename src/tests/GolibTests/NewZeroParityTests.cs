@@ -211,7 +211,9 @@ public class NewZeroParityTests
     {
         Assert.IsTrue(NewValue<slice<int>>() == nil && GoZero<slice<int>>() == nil);
         Assert.IsTrue(NewValue<@string>() == GoZero<@string>());
-        Assert.IsTrue(NewValue<array<int>>() == GoZero<array<int>>());
+        // A bare array type argument has no length in C#: both refuse by name rather than build a short zero.
+        Assert.ThrowsException<PanicException>(() => NewValue<array<int>>());
+        Assert.ThrowsException<PanicException>(() => GoZero<array<int>>());
         Assert.AreEqual(GoZero<HookedGenericNeedy<int>>().vals.Length, NewValue<HookedGenericNeedy<int>>().vals.Length);
         Assert.AreEqual(DigestStateLength(GoZero<sha3.SHA3>()), DigestStateLength(NewValue<sha3.SHA3>()));
     }

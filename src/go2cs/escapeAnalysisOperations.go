@@ -2289,6 +2289,17 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		createNew = false
 	}
 
+	// An address-taken TYPE-PARAMETER local (`var z T; p := &z`), or a struct holding one by value, boxes the zero
+	// typeParamZero builds, as the plain local does: `heap<T>(out …)` boxes golib's unchecked zero, a length-0
+	// array for an array type argument, companion or not (arrayTypeArgZero.go).
+	if zero := v.typeParamZero(identType); zero != "" {
+		if v.options.preferVarDecl {
+			return fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", varName, v.heapIntrinsicName(), zero, AddressPrefix, csIDName)
+		}
+
+		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), zero, PointerPrefix, csTypeName, AddressPrefix, csIDName)
+	}
+
 	if v.options.preferVarDecl {
 		if createNew {
 			return fmt.Sprintf("ref var %s = ref %s(new %s(), out var %s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName)

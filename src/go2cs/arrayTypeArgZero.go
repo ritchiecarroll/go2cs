@@ -28,16 +28,19 @@ import (
 //   - the zero of a STRUCT that holds a type parameter by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`): the
 //     companion sizes a bare T only.
 //
-// Such a zero reads golib's GoArrayZero.Unsized, which folds to builtin.GoZero for every type argument but an
-// unnamed array and panics by name there: the value would be wrong, and only there (COORD ruling 2026-12-01, the
-// hunt's g27 family). A NAMED array type argument converts to a wrapper that knows its own length and is not short.
-// A map miss whose value is not seen builds nothing visible, so it is left alone: a blank value (`_, ok := m[k]`)
-// and an ok-guarded one (`if v, ok := m[k]; ok { ... }` with v unread in the else branch).
+// golib's builtin.GoZero<T>() and @new<T>() panic by name for an unnamed array T and are the plain zero for every
+// other type argument (COORD ruling 2026-12-01, the hunt's g27 family), so a bare type parameter's zero keeps the line
+// it always had. A struct holding type parameters reads builtin.GoZero<S, T1, ...>() and @new<S, T1, ...>(), which
+// test each held parameter the same way. A NAMED array type argument converts to a wrapper that knows its own length
+// and is not short. A map read cannot use the indexer's own miss zero, which must not panic, so a read whose value a
+// miss shows passes builtin.GoZero as its miss factory; a read whose value is not seen builds nothing visible and is
+// left alone: a blank value (`_, ok := m[k]`) and an ok-guarded one (`if v, ok := m[k]; ok { ... }` with v unread in
+// the else branch).
 //
 // A CONCRETE instantiation (`var c Cell[[2]int]`, outside any generic) has no type parameter to test at run time and
-// is warned at conversion instead (arrayTypeArgStructWarnings, GO2CS2019).
+// is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019).
 
-// unsizedZeroMaxParams is the most type parameters golib's GoArrayZero.Unsized overloads test beside the zero type.
+// unsizedZeroMaxParams is the most type parameters golib's builtin.GoZero and @new overloads test beside the zero type.
 const unsizedZeroMaxParams = 3
 
 // unsizedZeroParams returns the type parameters whose array type argument would leave t's zero value short: t itself
@@ -96,7 +99,8 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 	return params, false
 }
 
-// unsizedZeroTypeArgs renders the GoArrayZero.Unsized type-argument list for t, or "" when t's zero needs no test.
+// unsizedZeroTypeArgs renders the type-argument list of the builtin.GoZero or @new call that tests t's zero: t alone
+// for a type parameter, t and each held parameter for a struct, or "" when t's zero needs no test.
 func (v *Visitor) unsizedZeroTypeArgs(t types.Type) string {
 	params, isParam := v.unsizedZeroParams(t)
 
@@ -124,33 +128,44 @@ func (v *Visitor) unsizedZeroTypeArgs(t types.Type) string {
 	return strings.Join(names, ", ")
 }
 
-// unsizedZero renders t's zero value as GoArrayZero.Unsized, or "" when no type parameter can leave it short.
-func (v *Visitor) unsizedZero(t types.Type) string {
+// unsizedStructZero renders the zero of a struct t that holds a type parameter by value as builtin.GoZero<t, T1, ...>(),
+// or "" when t is no such struct (a bare type parameter's zero is builtin.GoZero<T>() already; see typeParamZero).
+func (v *Visitor) unsizedStructZero(t types.Type) string {
+	if _, isParam := types.Unalias(t).(*types.TypeParam); isParam {
+		return ""
+	}
+
 	if typeArgs := v.unsizedZeroTypeArgs(t); typeArgs != "" {
-		return fmt.Sprintf("GoArrayZero.Unsized<%s>()", typeArgs)
+		return fmt.Sprintf("builtin.GoZero<%s>()", typeArgs)
 	}
 
 	return ""
 }
 
-// unsizedNew renders `new(t)` as GoArrayZero.UnsizedNew, or "" when no type parameter can leave t's zero short.
-func (v *Visitor) unsizedNew(t types.Type) string {
+// unsizedStructNew renders `new(t)` of a struct that holds a type parameter by value as @new<t, T1, ...>(), or "" when
+// t is no such struct.
+func (v *Visitor) unsizedStructNew(t types.Type) string {
+	if _, isParam := types.Unalias(t).(*types.TypeParam); isParam {
+		return ""
+	}
+
 	if typeArgs := v.unsizedZeroTypeArgs(t); typeArgs != "" {
-		return fmt.Sprintf("GoArrayZero.UnsizedNew<%s>()", typeArgs)
+		return fmt.Sprintf("@new<%s>()", typeArgs)
 	}
 
 	return ""
 }
 
-// unsizedMapReadZero renders the miss factory of a map read whose element's zero a type parameter can leave short,
-// or "" when it cannot or when the read's value is never seen on a miss (unsizedZeroExemptReads).
+// unsizedMapReadZero renders the miss factory of a map read whose element's zero a type parameter can leave short, the
+// method group builtin.GoZero<...>, or "" when it cannot or when the read's value is never seen on a miss
+// (collectUnsizedZeroExemptReads).
 func (v *Visitor) unsizedMapReadZero(elemType types.Type, indexExpr *ast.IndexExpr) string {
 	if indexExpr != nil && v.unsizedZeroExempt[indexExpr] {
 		return ""
 	}
 
-	if zero := v.unsizedZero(elemType); zero != "" {
-		return "() => " + zero
+	if typeArgs := v.unsizedZeroTypeArgs(elemType); typeArgs != "" {
+		return fmt.Sprintf("builtin.GoZero<%s>", typeArgs)
 	}
 
 	return ""
