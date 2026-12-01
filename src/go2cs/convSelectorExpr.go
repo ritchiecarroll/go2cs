@@ -1808,7 +1808,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// declares (CS0103). The lambda, in turn, called the [GoRecv] ж<T>
 							// extension with a struct VALUE receiver (CS1929 / CS1501 — net's
 							// `poll.CloseFunc = sw.Closesocket`, six hook installs).
-							boundRecv := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 					}
@@ -1956,7 +1956,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, isPtrRecv := sig.Recv().Type().(*types.Pointer); isPtrRecv {
 					if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 						if _, alreadyPtr := recvType.(*types.Pointer); !alreadyPtr {
-							boundRecv := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
@@ -2700,7 +2700,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									// direct-ж target has no `ref` forwarder and keeps the box. The copy box is
 									// recognized by its SPELLING, `Ꮡ(<expr>)`, which convUnaryExprCore's last-resort
 									// address arms produce; a change there must keep this test in step.
-									if strings.HasPrefix(box, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+									if receiverAddressIsCopyBox(box, context.isCallExpr && selectorExpr != v.deferGoCallSelector) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 										box = v.convExpr(selectorExpr.X, nil)
 									}
 
@@ -2726,7 +2726,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// unexported hop's accessor (CS0122). The value itself is the receiver: the
 								// generated `ref` forwarder on its type binds it in place, as the box shim does
 								// for a pointer. A direct-ж target has no `ref` forwarder and keeps the path below.
-								if strings.HasPrefix(fieldAddr, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+								if receiverAddressIsCopyBox(fieldAddr, context.isCallExpr && selectorExpr != v.deferGoCallSelector) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
@@ -2749,7 +2749,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// correctly and keeps its path byte for byte) and to a target that HAS the
 							// ref overload — a direct-ж method takes `ж<T>` and would not bind (CS1929),
 							// and for it the copy box remains the only available spelling.
-							if strings.HasPrefix(fieldAddr, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+							if receiverAddressIsCopyBox(fieldAddr, context.isCallExpr && selectorExpr != v.deferGoCallSelector) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 								hopPath := make([]string, 0, len(hopFields))
 
 								for _, hop := range hopFields {
@@ -3220,4 +3220,67 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 	}
 
 	return fmt.Sprintf("[GoWrapper(%q)] ", goName)
+}
+
+// isElementAliasBox reports whether an address the &-machinery rendered is the two-argument ELEMENT box `Ꮡ(x, i)` (a
+// real alias of a slice or array element), as opposed to the one-argument COPY box `Ꮡ(value)`. Both begin `Ꮡ(`; the
+// element box has a comma at the top level of that first group.
+func isElementAliasBox(addr string) bool {
+	if !strings.HasPrefix(addr, AddressPrefix+"(") {
+		return false
+	}
+
+	depth := 0
+
+	for _, r := range addr[len(AddressPrefix):] {
+		switch r {
+		case '(', '[', '<', '{':
+			depth++
+		case ')', ']', '>', '}':
+			depth--
+
+			if depth == 0 {
+				return false
+			}
+		case ',':
+			if depth == 1 {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// receiverAddressIsCopyBox reports whether a promoted-method receiver address should take the plain member chain
+// (`<base>.<hop>.<method>`) in place of its box, which is right for a COPY box. In a CALL the chain is right for an
+// element box too (the `ref` overload binds the element in place); in a method VALUE (a bound method, or a defer or go
+// callee, which the statement passes as a method group: deferGoCallSelector) the chain is a method group over a
+// value, which C# refuses (CS1113): there an element box is kept,
+// `Ꮡ(ps, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc`.
+func receiverAddressIsCopyBox(addr string, isCallExpr bool) bool {
+	if !strings.HasPrefix(addr, AddressPrefix+"(") {
+		return false
+	}
+
+	return isCallExpr || !isElementAliasBox(addr)
+}
+
+// methodValueReceiverAddress is the receiver a pointer-method VALUE binds (`f := x.M` is `(&x).M`). A method reached
+// through an EMBEDDED POINTER (the selection is indirect) binds the pointer the receiver holds, so when the receiver is
+// an element of an array that has no box of its own (`r[0].Bump`, `r` a local `[2]Elp`, Elp embedding `*Ep`) a box
+// of the element's copy carries the same pointer: `Ꮡ(r[0]).Bump`. The element's own address named a box the array
+// does not have (`Ꮡr.at<Elp>(0).Bump`, CS0103).
+func (v *Visitor) methodValueReceiverAddress(selectorExpr *ast.SelectorExpr) string {
+	if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() {
+		if indexExpr, ok := ast.Unparen(selectorExpr.X).(*ast.IndexExpr); ok && !v.arrayOperandRoutesThroughBox(indexExpr) {
+			if baseType := v.info.TypeOf(indexExpr.X); baseType != nil {
+				if _, isArray := baseType.Underlying().(*types.Array); isArray {
+					return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(selectorExpr.X, nil))
+				}
+			}
+		}
+	}
+
+	return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 }

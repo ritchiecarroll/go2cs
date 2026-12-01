@@ -1590,11 +1590,16 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 				return false
 			}
 
-			switch baseType.Underlying().(type) {
+			switch base := baseType.Underlying().(type) {
 			case *types.Slice:
 				return true
 			case *types.Array:
 				expr = x.X
+			case *types.Pointer:
+				// A POINTER to an array (`pr := &[2]row{}; &pr[1].cells[2]`) is itself the box: `pr.at<row>(1)…`.
+				_, pointsAtArray := base.Elem().Underlying().(*types.Array)
+
+				return pointsAtArray
 			default:
 				return false
 			}

@@ -231,7 +231,7 @@ internal static partial void deferGoPromoted() {
         GoFrame ᒐ = default;
         try {
             var psʗ2 = psʗ1;
-            defer(psʗ2[0].mids[1].counter.inc, ref ᒐ);
+            defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
@@ -247,7 +247,7 @@ internal static partial void deferGoPromoted() {
                 doneʗ2.ᐸꟷ(true);
             }, ref ᒐ);
             var psʗ4 = psʗ3;
-            defer(psʗ4[1].mids[0].counter.inc, ref ᒐ);
+            defer(Ꮡ(psʗ4, 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
@@ -258,7 +258,7 @@ internal static partial void deferGoPromoted() {
 
 internal static void pointerToArrayRoot() {
     var pr = Ꮡ(new row[]{}.array(2, () => new()));
-    var p = Ꮡpr.Value[1].cells.at<nint>(2);
+    var p = pr.at<row>(1).at(row.Ꮡcells, 2);
     p.Value = 8;
     fmt.Println("pointer to array", pr.Value[1].cells);
 }
@@ -273,11 +273,11 @@ partial struct Hp {
 
 internal static void methodValueEmbedPtr() {
     var r = mkAp();
-    var f = Ꮡr.at<Elp>(0).Bump;
+    var f = Ꮡ(r[0]).Bump;
     f();
     Hp h = new();
     h.a[1] = new Elp(Ꮡ(new Ep()));
-    var g = Ꮡh.a.at<Elp>(1).Bump;
+    var g = Ꮡ(h.a[1]).Bump;
     g();
     g();
     fmt.Println("method value embedptr", r[0].e.n, h.a[1].e.n);
