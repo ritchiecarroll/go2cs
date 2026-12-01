@@ -49,6 +49,10 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(mid))]
 [assembly: GoFieldAccess(typeof(outer))]
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 242, 5, 0)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -57,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKyspKCwpCSspKCqIKCgoKolNiCgoKCgoKCgoKogoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "201-203:1;205-208:2;206-206:2.1", "", "229=Invoke/1/1/2", "", "246:61,247:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -93,6 +97,7 @@ public static partial class main_package
     public partial struct Elp {}
     public partial struct Ep {}
     public partial struct Grid {}
+    [GoValueClone("a")] public partial struct Hp {}
     public partial struct O {}
     [GoValueClone("f")] public partial struct R {}
     [GoValueClone("E3")] public partial struct R3 {}

@@ -195,6 +195,48 @@ func k3EmbedPtrUnderArrayElement() {
 	fmt.Println("k3 array-embedptr", r[1].e.n)
 }
 
+// P3's SHOULD-FIX 1: the promoted pointer method on an array element of a slice element, deferred and in a go literal.
+func deferGoPromoted() {
+	ps := []pouter{{}, {}}
+	func() {
+		defer ps[0].mids[1].inc()
+	}()
+	done := make(chan bool)
+	go func() {
+		defer func() { done <- true }()
+		defer ps[1].mids[0].inc()
+	}()
+	<-done
+	fmt.Println("defer go promoted", ps[0].mids[1].n, ps[1].mids[0].n)
+}
+
+// P3's SHOULD-FIX 2: a POINTER to an array as the chain's root.
+func pointerToArrayRoot() {
+	pr := &[2]row{}
+	p := &pr[1].cells[2]
+	*p = 8
+	fmt.Println("pointer to array", pr[1].cells)
+}
+
+// P3's F1: a pointer-method VALUE through an element's embedded pointer, the array unboxed (and under a struct local).
+func mkAp() Ap { return Ap{Elp{&Ep{}}, Elp{&Ep{}}} }
+
+func (e *Ep) Bump() { e.e.n++ }
+
+type Hp struct{ a Ap }
+
+func methodValueEmbedPtr() {
+	r := mkAp()
+	f := r[0].Bump
+	f()
+	var h Hp
+	h.a[1] = Elp{&Ep{}}
+	g := h.a[1].Bump
+	g()
+	g()
+	fmt.Println("method value embedptr", r[0].e.n, h.a[1].e.n)
+}
+
 // Near misses: the whole array of a slice element, and an element of a local array (no slice on the chain).
 func nearMisses() {
 	s := []outer{{}, {}}
@@ -227,5 +269,8 @@ func main() {
 	k4ArrayOfArrays()
 	k7UnderEmbed()
 	k3EmbedPtrUnderArrayElement()
+	deferGoPromoted()
+	pointerToArrayRoot()
+	methodValueEmbedPtr()
 	nearMisses()
 }

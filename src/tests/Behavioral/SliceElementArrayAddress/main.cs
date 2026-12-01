@@ -224,6 +224,65 @@ internal static void k3EmbedPtrUnderArrayElement() {
     fmt.Println("k3 array-embedptr", r[1].e.n);
 }
 
+internal static partial void deferGoPromoted() {
+    var ps = slice<pouter>([new(), new()]);
+    var psʗ1 = ps;
+    func([GoFunc("deferGoPromoted.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var psʗ2 = psʗ1;
+            defer(psʗ2[0].mids[1].counter.inc, ref ᒐ);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    var psʗ3 = ps;
+    goǃ([GoFunc("deferGoPromoted.func2")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var doneʗ2 = doneʗ1;
+            defer([GoFunc("deferGoPromoted.func2.1")] () => {
+                doneʗ2.ᐸꟷ(true);
+            }, ref ᒐ);
+            var psʗ4 = psʗ3;
+            defer(psʗ4[1].mids[0].counter.inc, ref ᒐ);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    });
+    ᐸꟷ(done);
+    fmt.Println("defer go promoted", ps[0].mids[1].n, ps[1].mids[0].n);
+}
+
+internal static void pointerToArrayRoot() {
+    var pr = Ꮡ(new row[]{}.array(2, () => new()));
+    var p = Ꮡpr.Value[1].cells.at<nint>(2);
+    p.Value = 8;
+    fmt.Println("pointer to array", pr.Value[1].cells);
+}
+
+internal static Ap mkAp() { return new Ap(new Elp[]{new Elp(Ꮡ(new Ep())), new Elp(Ꮡ(new Ep()))}.array()); }
+
+public static void Bump(this ref Ep e) { e.e.n++; }
+
+partial struct Hp {
+    internal Ap a;
+}
+
+internal static void methodValueEmbedPtr() {
+    var r = mkAp();
+    var f = Ꮡr.at<Elp>(0).Bump;
+    f();
+    Hp h = new();
+    h.a[1] = new Elp(Ꮡ(new Ep()));
+    var g = Ꮡh.a.at<Elp>(1).Bump;
+    g();
+    g();
+    fmt.Println("method value embedptr", r[0].e.n, h.a[1].e.n);
+}
+
 internal static void nearMisses() {
     var s = slice<outer>([new(), new()]);
     var pm = Ꮡ(s, 1).Ꮡmids;
@@ -255,6 +314,9 @@ internal static void main() {
     k4ArrayOfArrays();
     k7UnderEmbed();
     k3EmbedPtrUnderArrayElement();
+    deferGoPromoted();
+    pointerToArrayRoot();
+    methodValueEmbedPtr();
     nearMisses();
 }
 
