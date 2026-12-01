@@ -380,6 +380,10 @@ receiver when the func value ran, each for its own reason, and each now takes th
 
 - **A named basic local** (`type N int`). The capture analysis leaves a basic-typed local that does not escape to
   C#'s own capture, so `n := N(1); f := n.Get; n = 2` printed 2. The `:=`, `=` and `go` positions all copy it.
+  A func-typed parameter, receiver or named result is the same case: the capture analysis copies a func type only
+  when it escapes, which a local does and these do not, so `peek := v.Peek; v = g` on a parameter `v NF` called
+  `g`. It takes the temp too: `var recvʗ1 = v; NF peek = () => recvʗ1.Peek();`. (Rows `func param`,
+  `func receiver` and `func result` in MethodValueBinding/funcrecv.go.)
 - **A value method promoted through a pointer.** Go saves a copy of the embedded value the method is declared on,
   found through the pointer at binding. A copy of the outer value still points at the same embed, so
   `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly. A method of an interface
