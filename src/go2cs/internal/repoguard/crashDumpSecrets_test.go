@@ -17,7 +17,7 @@ import (
 // The hosted windows behavioral steps keep a minidump of a crashed child and upload it (artifacts/dumps). A dump holds the
 // stacks of a process that inherited the step's environment, so no secret and no job token may be mapped into those steps,
 // into the job that runs them, or into the workflow's own env.
-var crashDumpSecret = regexp.MustCompile(`(?i)\bsecrets\.|\bgithub\.token\b|\bGITHUB_TOKEN\b|\bGH_TOKEN\b`)
+var crashDumpSecret = regexp.MustCompile(`(?i)\bsecrets\b|\bgithub\.token\b|\bgithub\s*\[|toJSON\(\s*github\b|GITHUB_TOKEN|GH_TOKEN`)
 
 // crashDumpSecretLines returns the lines of one YAML block (the text from start's line until a line indented no deeper) that
 // name a secret or the job token outside a comment.
@@ -93,8 +93,14 @@ func TestCrashDumpStepsHoldNoSecret(t *testing.T) {
 		}
 	}
 
+	// A value another step writes to GITHUB_ENV reaches the behavioral steps too, so the run job writes none.
+	if got := strings.Count(runJob, "GITHUB_ENV"); got != 0 {
+		t.Errorf("os-matrix.yml: the run job names GITHUB_ENV %d times, want 0: what one step writes there reaches the steps that keep crash dumps", got)
+	}
+
 	// The control: the matcher fires on each spelling, and not in a comment.
-	for _, bad := range []string{"GH_TOKEN: ${{ github.token }}", "X: ${{ secrets.NUGET }}", "A: $GITHUB_TOKEN"} {
+	for _, bad := range []string{"GH_TOKEN: ${{ github.token }}", "X: ${{ secrets.NUGET }}", "A: $GITHUB_TOKEN", "B: ${{ secrets['NUGET'] }}",
+		"C: ${{ toJSON(secrets) }}", "D: ${{ toJSON(github) }}", "E: ${{ github['token'] }}"} {
 		if len(crashDumpSecretLines("  "+bad)) != 1 {
 			t.Errorf("control: %q is not reported", bad)
 		}
