@@ -2225,6 +2225,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				}
 			}
 
+			// A DIRECT-ж (box-receiver) method called through the explicit dereference, `(*p).Wrap(1)`: Go
+			// takes `&(*p)`, which is `p`. The dereference renders the VALUE (`p.ValueSlot`, or a parameter's
+			// alias), on which the `this ж<T>` extension cannot bind -- for a named func type no overload takes
+			// the value at all (CS1929, P3's read of F2). The &-machinery renders `&*p` as the pointer itself.
+			if _, isStar := baseExpr.(*ast.StarExpr); isStar && context.isCallExpr && v.selectorCallsDirectBoxMethod(selectorExpr) {
+				ptrAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: baseExpr}, DefaultUnaryExprContext())
+				return fmt.Sprintf("%s.%s", ptrAddr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+			}
+
 			return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 		}
 

@@ -42,6 +42,11 @@ internal static void viaPointer(ж<Counter> p) {
     p.Wrap(30);
 }
 
+internal static void viaDeref(ж<Counter> p) {
+    p.nilcheck().Wrap(2);
+    p.nilcheck().Wrap(3);
+}
+
 internal static void main() {
     GoFrame ᒐ = default;
     try {
@@ -57,6 +62,11 @@ internal static void main() {
 
         viaPointer(Ꮡc);
         fmt.Println("through a pointer:", c());
+
+        viaDeref(Ꮡc);
+        var pc = Ꮡc;
+        pc.nilcheck().Wrap(4);
+        fmt.Println("through a dereference:", c());
 
         fmt.Println("parameter:", viaParam(new Counter(one)), "caller's unchanged:", c());
         fmt.Println("named result:", viaResult()());

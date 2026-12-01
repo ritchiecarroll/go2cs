@@ -34,6 +34,12 @@ func viaPointer(p *Counter) {
 	p.Wrap(30)
 }
 
+// viaDeref spells the receiver as an explicit dereference: Go takes `&(*p)`, which is p.
+func viaDeref(p *Counter) {
+	(*p).Wrap(2)
+	(*(p)).Wrap(3)
+}
+
 func main() {
 	var c Counter = one
 	c.Wrap(100)
@@ -45,6 +51,11 @@ func main() {
 
 	viaPointer(&c)
 	fmt.Println("through a pointer:", c())
+
+	viaDeref(&c)
+	pc := &c
+	(*pc).Wrap(4)
+	fmt.Println("through a dereference:", c())
 
 	fmt.Println("parameter:", viaParam(one), "caller's unchanged:", c())
 	fmt.Println("named result:", viaResult()())
