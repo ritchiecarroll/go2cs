@@ -963,12 +963,13 @@ is declared as the box:
 <!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.go:74-81 -->
 ```go
 case NS:
-    show := func() { fmt.Println("slice closure", v) }
-    p := &v
-    *p = append(*p, 7)
-    push := v.Push
-    push(8)
-    show()
+	show := func() { fmt.Println("slice closure", v) }
+	p := &v
+	*p = append(*p, 7)
+	push := v.Push
+	push(8)
+	show()
+	fmt.Println("slice body", v)
 ```
 <!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:71-80 -->
 ```csharp
