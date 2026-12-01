@@ -1434,6 +1434,7 @@
     <Project Path="tests/Behavioral/TypeInference/TypeInference.csproj" />
     <Project Path="tests/Behavioral/TypeParamFloatConversion/TypeParamFloatConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamFuncArgNoBox/TypeParamFuncArgNoBox.csproj" />
+    <Project Path="tests/Behavioral/TypeParamLocalShadow/TypeParamLocalShadow.csproj" />
     <Project Path="tests/Behavioral/TypeParamMethodExpression/TypeParamMethodExpression.csproj" />
     <Project Path="tests/Behavioral/TypeParamNumericConversion/TypeParamNumericConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />

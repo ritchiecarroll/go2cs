@@ -3028,6 +3028,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamFuncArgNoBox() => CheckTarget("TypeParamFuncArgNoBox");
 
     [TestMethod]
+    public void CheckTypeParamLocalShadow() => CheckTarget("TypeParamLocalShadow");
+
+    [TestMethod]
     public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
 
     [TestMethod]
