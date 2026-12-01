@@ -402,6 +402,37 @@ internal static void clauseMethodDefer() {
     fmt.Println();
 }
 
+partial struct counterPair {
+    internal Counter @in;
+}
+
+partial struct nested {
+    internal counterPair mid;
+}
+
+internal static void clauseDeepMethod() {
+    slice<Func<nint>> fs = default;
+    for (var tᴛ1 = (new nested()); tᴛ1.mid.@in.n < 3; ) {
+        var t = tᴛ1;
+        fs = append(fs, [GoFunc("clauseDeepMethod.func1")] () => t.mid.@in.n);
+        t.mid.@in.inc();
+        (t.mid).@in.inc();
+        tᴛ1 = t;
+    }
+    fmt.Println("for clause written by a deep method:", len(fs), fs[0](), fs[1]());
+}
+
+internal static void clauseParenMethod() {
+    slice<Func<nint>> fs = default;
+    for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
+        var c = cᴛ1;
+        fs = append(fs, [GoFunc("clauseParenMethod.func1")] () => c.n);
+        (c).inc();
+        cᴛ1 = c;
+    }
+    fmt.Println("for clause written through parentheses:", len(fs), fs[0](), fs[1]());
+}
+
 internal static void main() {
     structWrite();
     sliceAppend();
@@ -429,6 +460,8 @@ internal static void main() {
     clauseMethodWrite();
     clauseMethodPost();
     clauseMethodDefer();
+    clauseDeepMethod();
+    clauseParenMethod();
 }
 
 } // end main_package
