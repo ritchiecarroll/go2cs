@@ -80,6 +80,12 @@ func hold[E any](p Wrap[E]) *Wrap[E] { return &p }
 
 func toAny[T any](x T) any { return any(x) }
 
+func boxThenWrite[T ~[2]int](t T) any {
+	x := any(t)
+	t[0] = 9
+	return x
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -187,6 +193,7 @@ func main() {
 	xa := toAny(ca)
 	ca[0] = 4
 	fmt.Println("explicit any in a generic body:", ca, xa)
+	fmt.Println("explicit any, then a write to the parameter:", boxThenWrite([2]int{1, 2}))
 
 	// Standard library generic bodies.
 	orig := [][2]int{{1, 2}, {3, 4}}
