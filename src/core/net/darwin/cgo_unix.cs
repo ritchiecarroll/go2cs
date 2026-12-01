@@ -67,7 +67,7 @@ internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @st
             GoFrame ᒐ = default;
             try {
                 defer(releaseThread, ref ᒐ);
-                ref var r = ref heap(new doBlockingWithCtx_result<T>(), out var Ꮡr);
+                ref var r = ref heap(builtin.GoZero<doBlockingWithCtx_result<T>, T>(), out var Ꮡr);
                 (r.res, r.err) = blocking();
                 resʗ1.ᐸꟷ(r);
             }
