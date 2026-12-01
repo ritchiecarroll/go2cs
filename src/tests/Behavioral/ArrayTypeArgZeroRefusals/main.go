@@ -11,6 +11,7 @@ package main
 
 import (
 	"fmt"
+	"iter"
 	"maps"
 	"strings"
 )
@@ -187,6 +188,18 @@ func main() {
 
 	try("stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
 	try("cache hit", func() string { v, ok := c.Get("a"); return fmt.Sprint(v, ok) })
+
+	// iter.Pull and Pull2 hold a zero of the element in their state, so they refuse when called (Known issues); Go
+	// prints [1 2] true for both.
+	seq := func(yield func([2]int) bool) { yield([2]int{1, 2}) }
+	seq2 := func(yield func(string, [2]int) bool) { yield("a", [2]int{1, 2}) }
+	try("iter.Pull", func() string { next, stop := iter.Pull(seq); defer stop(); v, ok := next(); return fmt.Sprint(v, ok) })
+	try("iter.Pull2", func() string {
+		next, stop := iter.Pull2(seq2)
+		defer stop()
+		_, v, ok := next()
+		return fmt.Sprint(v, ok)
+	})
 
 	// maps.Equal reads its comma-ok value only on a hit (`!ok || v1 != v2`), so a key missing from the second map
 	// builds no visible zero.

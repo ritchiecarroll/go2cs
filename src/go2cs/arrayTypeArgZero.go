@@ -374,7 +374,6 @@ func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 	})
 }
 
-// nodeUsesObject reports whether node reads obj anywhere.
 // chainHead returns the leftmost operand of a chain of op (`a && b && c` is `(a && b) && c`, whose head is a), which
 // Go evaluates first; every other operand runs only when the head did not decide the chain.
 func chainHead(expr ast.Expr, op token.Token) ast.Expr {
@@ -401,6 +400,7 @@ func isNotOkIdent(info *types.Info, expr ast.Expr, okIdent *ast.Ident) bool {
 	return ok && unary.Op == token.NOT && isOkIdent(info, unary.X, okIdent)
 }
 
+// nodeUsesObject reports whether node reads obj anywhere.
 func nodeUsesObject(info *types.Info, node ast.Node, obj types.Object) bool {
 	found := false
 

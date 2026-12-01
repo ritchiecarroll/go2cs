@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using maps = maps_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -107,6 +108,10 @@ internal static void main() {
     fmt.Println("blank result of an array type:", za, na);
     var (zs, err) = blankStruct();
     fmt.Println("blank result of a struct holding an array:", zs, err);
+
+    var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    fmt.Println("maps.Equal miss:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}));
+    fmt.Println("maps.Equal hit:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}));
 }
 
 } // end main_package
