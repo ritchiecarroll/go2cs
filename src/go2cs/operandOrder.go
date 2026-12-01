@@ -791,6 +791,110 @@ func (v *Visitor) spreadSources(exprs []ast.Expr) map[ast.Expr]bool {
 	return sources
 }
 
+// methodValueReceiverSources returns, for each method value in exprs whose receiver the converter copies ahead of the
+// statement (a value method's receiver that is not an identifier and not the same at every call, or a value method
+// promoted through a pointer), the outermost call or receive its receiver holds, outside func literals. Go runs that
+// call at its lexical place among the statement's calls; the copy runs it in the prelude.
+func (v *Visitor) methodValueReceiverSources(exprs []ast.Expr) map[ast.Expr]bool {
+	var sources map[ast.Expr]bool
+
+	callees := map[ast.Expr]bool{}
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.CallExpr:
+				callees[ast.Unparen(n.Fun)] = true
+			case *ast.SelectorExpr:
+				if callees[n] || !v.methodValueReceiverIsCopied(n) {
+					return true
+				}
+
+				if event := outermostCallOrReceive(n.X); event != nil {
+					if sources == nil {
+						sources = map[ast.Expr]bool{}
+					}
+
+					sources[event] = true
+				}
+			}
+
+			return true
+		})
+	}
+
+	return sources
+}
+
+// methodValueReceiverIsCopied reports whether sel is a method value whose receiver expression the converter evaluates
+// into a receiver copy (hoistReceiverTemp, hoistPointerPromotedReceiver) rather than in place.
+func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
+	selection := v.info.Selections[sel]
+
+	if selection == nil || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	if pointerPromotedValuePath(selection) != nil {
+		return true
+	}
+
+	if len(selection.Index()) != 1 {
+		return false
+	}
+
+	fn, ok := selection.Obj().(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
+		return false
+	}
+
+	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); isIdent {
+		return false
+	}
+
+	return !v.receiverIsSameAtEveryCall(sel.X)
+}
+
+// outermostCallOrReceive returns the first call or receive a pre-order walk of expr meets, outside func literals: the
+// one whose operands hold any other, so it runs last of them.
+func outermostCallOrReceive(expr ast.Expr) ast.Expr {
+	var found ast.Expr
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if found != nil {
+			return false
+		}
+
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.CallExpr:
+			found = n
+		case *ast.UnaryExpr:
+			if n.Op == token.ARROW {
+				found = n
+			}
+		}
+
+		return found == nil
+	})
+
+	return found
+}
+
 // operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
@@ -839,6 +943,17 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// A read that moves a call after a spread keeps the spread among the hoists, as before: beginOperandOrder then keeps
 	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
 	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
+
+	// A method value's receiver copy is declared ahead of the statement too (hoistReceiverTemp), so when its receiver
+	// holds a call or a receive, what Go runs before that call moves ahead of it the same way: `use(h(), mk().Get)`
+	// runs h, then mk.
+	for receiver := range v.methodValueReceiverSources(append(append([]ast.Expr{}, stores...), exprs...)) {
+		if sources == nil {
+			sources = map[ast.Expr]bool{}
+		}
+
+		sources[receiver] = true
+	}
 
 	// A spread inside an ordered unit (an && or || left operand, a map literal) is evaluated ahead of the statement all
 	// the same, so with no read trigger the walk opens those units and what Go runs before the spread moves too:
