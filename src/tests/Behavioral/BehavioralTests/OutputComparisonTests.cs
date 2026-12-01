@@ -1049,6 +1049,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
 
     [TestMethod]
+    public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
+
+    [TestMethod]
     public void CheckGoHostModuleShadow() => CheckTarget("GoHostModuleShadow");
 
     [TestMethod]
@@ -2598,6 +2601,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
+
+    [TestMethod]
+    public void CheckSelectRecvMapElement() => CheckTarget("SelectRecvMapElement");
 
     [TestMethod]
     public void CheckSelectSendDefault() => CheckTarget("SelectSendDefault");
