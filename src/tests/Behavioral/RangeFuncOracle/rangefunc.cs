@@ -43,7 +43,9 @@ public static Seq2<nint, T> VeryBadOfSliceIndex<T, S>(S s)
     where S : /* ~[]T */ ISlice<T>, ISupportMake<S>, ISliceWrap<S, T>, new()
 {
     return [GoFunc("VeryBadOfSliceIndex[...].func1")] (Func<nint, T, bool> yield) => {
-        foreach (var (i, v) in range(s)) {
+        foreach (var (i, vᴛ1) in range(s)) {
+            var v = vᴛ1.ΔCopy();
+
             var vʗ1 = v;
             func([GoFunc("VeryBadOfSliceIndex[...].func1.1")] () => {
                 GoFrame ᒐ = default;
@@ -65,7 +67,9 @@ public static Seq2<nint, T> SwallowPanicOfSliceIndex<T, S>(S s)
     where S : /* ~[]T */ ISlice<T>, ISupportMake<S>, ISliceWrap<S, T>, new()
 {
     return [GoFunc("SwallowPanicOfSliceIndex[...].func1")] (Func<nint, T, bool> yield) => {
-        foreach (var (i, v) in range(s)) {
+        foreach (var (i, vᴛ1) in range(s)) {
+            var v = vᴛ1.ΔCopy();
+
             var done = false;
             var vʗ1 = v;
             func([GoFunc("SwallowPanicOfSliceIndex[...].func1.1")] () => {
@@ -199,6 +203,8 @@ public static Seq2<U, V> Check2<U, V>(Seq2<U, V> forall) {
     return [GoFunc("Check2[...].func1")] (Func<U, V, bool> body) => {
         nint state = READY;
         forall([GoFunc("Check2[...].func1.1")] (U u, V v) => {
+            u = u.ΔCopy();
+            v = v.ΔCopy();
             nint tmp = state;
             state = PANIC;
             if (tmp != READY) {
@@ -223,6 +229,7 @@ public static Seq<U> Check<U>(Seq<U> forall) {
     return [GoFunc("Check[...].func1")] (Func<U, bool> body) => {
         nint state = READY;
         forall([GoFunc("Check[...].func1.1")] (U u) => {
+            u = u.ΔCopy();
             nint tmp = state;
             state = PANIC;
             if (tmp != READY) {
@@ -2930,6 +2937,8 @@ public static void TestGotoB(ж<T> Ꮡt) {
 }
 
 internal static Seq<T> once<T>(T x) {
+    x = x.ΔCopy();
+
     return [GoFunc("once[...].func1")] (Func<T, bool> yield) => {
         yield(x);
     };
@@ -3206,6 +3215,9 @@ public static void TestPanicReturns(ж<T> Ꮡt) {
 }
 
 internal static Seq<T> twice<T>(T x, T y) {
+    x = x.ΔCopy();
+    y = y.ΔCopy();
+
     return [GoFunc("twice[...].func1")] (Func<T, bool> yield) => {
         ref var p = ref heap<any>(out var Ꮡp);
         var done = false;

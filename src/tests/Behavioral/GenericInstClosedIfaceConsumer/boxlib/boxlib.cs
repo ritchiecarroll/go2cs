@@ -10,7 +10,7 @@ partial struct Box<T> {
     public T V;
 }
 
-internal static T Val⁔<T>(/*this*/ Box<T> b) { return b.V; }
+internal static T Val⁔<T>(/*this*/ Box<T> b) { return b.V.ΔCopy(); }
 
 partial interface Valuer {
     Point Val();

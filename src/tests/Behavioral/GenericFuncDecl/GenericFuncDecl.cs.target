@@ -5,6 +5,9 @@ using fmt = fmt_package;
 partial class main_package {
 
 public static (T, T) Swap<T>(T a, T b) {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     return (b, a);
 }
 

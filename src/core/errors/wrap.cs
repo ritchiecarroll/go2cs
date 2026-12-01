@@ -211,7 +211,7 @@ internal static (E, bool) asType<E>(error err, ref ж<E> ppe) {
                     ppe = @new<E>();
                 }
                 if (x.As(ppe.OrTypedNil())) {
-                    return (ppe.ValueSlot, true);
+                    return (ppe.ValueSlot.ΔCopy(), true);
                 }
             }
         }

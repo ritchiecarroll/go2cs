@@ -73,9 +73,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Field {}
-    public partial struct Expected<T> {}
+    [GoValueClone("Value")] public partial struct Expected<T> {}
     public partial struct Fields {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     public partial struct Snapshot {}
     // </TypeAccessibility>
 

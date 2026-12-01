@@ -75,7 +75,7 @@ internal static error Write⁔(/*this*/ ж<CoverageMetaFileWriter> Ꮡm, /*[16]*
         CGranularity: granularity
     );
     error err = default;
-    err = binary.Write(new bufio_WriterжWriter(m.w), binary.LittleEndian, mh); if (err != nil) {
+    err = binary.Write(new bufio_WriterжWriter(m.w), binary.LittleEndian, mh.ΔClone()); if (err != nil) {
         return fmt.Errorf("error writing %s: %v"u8, m.mfname, err);
     }
 

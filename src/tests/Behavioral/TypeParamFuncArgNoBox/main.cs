@@ -5,6 +5,9 @@ using fmt = fmt_package;
 partial class main_package {
 
 public static T IfElse<T>(bool b, T whenTrue, T whenFalse) {
+    whenTrue = whenTrue.ΔCopy();
+    whenFalse = whenFalse.ΔCopy();
+
     if (b) {
         return whenTrue;
     }
@@ -14,7 +17,7 @@ public static T IfElse<T>(bool b, T whenTrue, T whenFalse) {
 internal static T first<T>(params variadic<T> xsʗp) {
     var xs = xsʗp.sslice();
 
-    return xs[0];
+    return xs[0].ΔCopy();
 }
 
 partial struct NameGenerator {

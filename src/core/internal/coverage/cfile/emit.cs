@@ -390,7 +390,7 @@ internal static error openCounterFile⁔(/*this*/ ref emitState s, /*[16]*/ arra
     metaHash = metaHash.Clone();
 
     nint processID = os.Getpid();
-    @string fn = fmt.Sprintf(coverage.CounterFileTempl, coverage.CounterFilePref, metaHash, processID, time.Now().UnixNano());
+    @string fn = fmt.Sprintf(coverage.CounterFileTempl, coverage.CounterFilePref, metaHash.Clone(), processID, time.Now().UnixNano());
     s.cfname = filepath.Join(s.outdir, fn);
     s.cftmp = filepath.Join(s.outdir, "tmp." + fn);
     error err = default;

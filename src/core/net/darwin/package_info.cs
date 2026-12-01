@@ -270,7 +270,7 @@ public static partial class net_package
     internal partial struct conn {}
     [GoLocalName("dialResult")] internal partial struct dialParallel_dialResult {}
     internal partial struct dnsConfig {}
-    [GoLocalName("result")] internal partial struct doBlockingWithCtx_result<T> {}
+    [GoLocalName("result")] [GoValueClone("res")] internal partial struct doBlockingWithCtx_result<T> {}
     internal partial struct fileAddr {}
     [GoLocalName("result")] internal partial struct goLookupIPCNAMEOrder_result {}
     internal partial struct hostLookupOrder {}

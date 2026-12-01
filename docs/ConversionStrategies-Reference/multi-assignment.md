@@ -96,7 +96,7 @@ small, even := func(v int) bool { return v < n }, func(v int) bool { return v%2 
 d, t := double, triple
 ```
 
-<!-- source: src/tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.cs:25-26, 29-30 -->
+<!-- source: src/tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.cs:30-31, 34-35 -->
 ```csharp
 var small = [GoFunc("main.func1")] (nint v) => v < n;
 var even = [GoFunc("main.func2")] (nint v) => v % 2 == 0;
@@ -255,7 +255,7 @@ flush("callee call")
 
 fmt.Println(mk().add(g()))
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-125 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:121-128 -->
 ```csharp
 var evalᴛ1 = pick();
 var (ᴛ1, ᴛ2) = g();
@@ -309,7 +309,7 @@ if ok && spick()(sg()) {
 	snote("then")
 }
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:78-80 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:83-85 -->
 ```csharp
 if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
     snote("then");

@@ -58,7 +58,9 @@ internal static slice<@string> sortedNames<T>(slice<T> xs, Func<T, T, nint> cmp)
 internal static (T, bool) find<T>(slice<T> xs, @string name)
     where T : Named
 {
-    foreach (var (_, x) in range(xs)) {
+    foreach (var (_, vᴛ1) in range(xs)) {
+        var x = vᴛ1.ΔCopy();
+
         if (x.Name() == name) {
             return (x, true);
         }
@@ -71,12 +73,14 @@ internal static T firstOr<T>(slice<T> xs, Func<T> fallback) {
     if (len(xs) == 0) {
         return fallback();
     }
-    return xs[0];
+    return xs[0].ΔCopy();
 }
 
 internal static nint countLike<T>(slice<T> xs, T like)
     where T : Named
 {
+    like = like.ΔCopy();
+
     nint n = 0;
     foreach (var (_, x) in range(xs)) {
         if (x.Name() == like.Name()) {

@@ -69,7 +69,7 @@ public static partial class dup_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Marker {}
     public partial struct Widget {}
     // </TypeAccessibility>

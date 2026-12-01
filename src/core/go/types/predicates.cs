@@ -614,7 +614,7 @@ internal static ж<T> clone<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 

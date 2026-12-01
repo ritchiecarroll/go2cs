@@ -79,7 +79,7 @@ internal static error Event⁔(/*this*/ ж<Validator> Ꮡv, trace.Event ev) {
     // Validate timestamp order.
     if (v.lastTs != 0) {
         if (ev.Time() <= v.lastTs) {
-            e.Errorf("timestamp out-of-order (want > %v) for %+v", v.lastTs, ev);
+            e.Errorf("timestamp out-of-order (want > %v) for %+v", v.lastTs, ev.ΔClone());
         } else {
             v.lastTs = ev.Time();
         }

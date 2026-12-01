@@ -80,7 +80,9 @@ partial struct Tree /*map[@string, Tree]*/;
 
 internal static slice<@string> keys<K, V>(map<K, V> m) {
     slice<@string> @out = default;
-    foreach (var (k, _) in m) {
+    foreach (var (kᴛ1, _) in m) {
+        var k = kᴛ1.ΔCopy();
+
         @out = append(@out, fmt.Sprint((k).OrTypedNilOf()));
     }
     sort.Strings(@out);

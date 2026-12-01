@@ -44,11 +44,16 @@ internal static sacc smk() {
 }
 
 internal static (T, T) spair<T>(T v) {
+    v = v.ΔCopy();
+
     snote("spair");
     return (v, v);
 }
 
 internal static bool ssame<T>(T a, T b) {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     snote("ssame");
     return AreEqual(a, b);
 }

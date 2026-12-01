@@ -76,7 +76,9 @@ public static T Or<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
     T zero = builtin.GoZero<T>();
-    foreach (var (_, val) in range(vals)) {
+    foreach (var (_, vᴛ1) in range(vals)) {
+        var val = vᴛ1.ΔCopy();
+
         if (!AreEqual(val, zero)) {
             return val;
         }

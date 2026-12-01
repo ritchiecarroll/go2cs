@@ -37,7 +37,11 @@ internal static nint variadicF(params ꓸꓸꓸF fsʗp) {
     return len(fs);
 }
 
-internal static @string generic<T>(T v) { return fmt.Sprintf("%T"u8, (v).OrTypedNilOf()); }
+internal static @string generic<T>(T v) {
+    v = v.ΔCopy();
+
+    return fmt.Sprintf("%T"u8, (v).OrTypedNilOf());
+}
 
 partial struct stringer {
     internal @string s;

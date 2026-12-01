@@ -96,6 +96,8 @@ internal static nint bytesConst() {
 }
 
 internal static @string genericLabel<T>(T v) {
+    v = v.ΔCopy();
+
     @string prefix = "generic:";
     return fmt.Sprint(prefix, (v).OrTypedNilOf());
 }

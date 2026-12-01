@@ -137,7 +137,7 @@ internal static void nativeMemory() {
     p = native("abcdefgh");
     var v = @unsafe.Pointer.LoadArray<byte>(ptr(p), 4);
     poke(p, "WXYZ");
-    fmt.Printf("whole array loaded      : %q %s %q\n"u8, v, peek(p, 4), last(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
+    fmt.Printf("whole array loaded      : %q %s %q\n"u8, v.Clone(), peek(p, 4), last(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 
     var q = native("12345678");
     @unsafe.Pointer.StoreArray<byte>(ptr(q + 4), 4, @unsafe.Pointer.LoadArray<byte>(ptr(p), 4));
@@ -188,7 +188,7 @@ internal static void goMemory() {
     @unsafe.Pointer.ElementRef<int32>(ptr(n), 2, 4) = 5;
     arr[3] = 6;
     var evalᴛ1 = ptr(n);
-    fmt.Println("array by its number     :", arr, @unsafe.Pointer.ElementRef<int32>(evalᴛ1, 3, 4));
+    fmt.Println("array by its number     :", arr.Clone(), @unsafe.Pointer.ElementRef<int32>(evalᴛ1, 3, 4));
 
     ref var buf = ref heap(new array<byte>(8), out var Ꮡbuf);
     var m = (uintptr)Ꮡbuf.at<byte>(4);

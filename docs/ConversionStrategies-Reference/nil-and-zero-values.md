@@ -531,7 +531,7 @@ func main() {
 	var up *T
 	var z any = up
 ```
-<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:109-118 -->
+<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:113-122 -->
 ```csharp
     P p = default;
     any x = (p ?? (P)nil);
@@ -560,7 +560,7 @@ decides per type argument; for a named pointer type argument it answers the same
 
 <!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:37 -->
 ```csharp
-internal static any boxE<E>(E e) { return (e).OrTypedNilOf(); }
+internal static any boxE<E>(E e) {
 ```
 
 **Limits.** A named `unsafe.Pointer` (`type UP unsafe.Pointer`) is a generated struct, cannot be

@@ -37,8 +37,8 @@ internal static void main() {
     show("ptr TypeOf/TypeFor", reflect.TypeOf(p.OrTypedNil()), reflect.TypeFor<ж<T>>());
     show("ptr TypeOf/&x.Elem", reflect.TypeOf(p.OrTypedNil()), reflect.TypeOf(Ꮡp).Elem());
     show("ptr TypeFor/PointerTo", reflect.TypeFor<ж<T>>(), reflect.PointerTo(reflect.TypeFor<T>()));
-    show("array TypeOf/TypeFor", reflect.TypeOf(a), reflect.TypeFor<Arr>());
-    show("array TypeOf/&x.Elem", reflect.TypeOf(a), reflect.TypeOf(Ꮡa).Elem());
+    show("array TypeOf/TypeFor", reflect.TypeOf(a.Clone()), reflect.TypeFor<Arr>());
+    show("array TypeOf/&x.Elem", reflect.TypeOf(a.Clone()), reflect.TypeOf(Ꮡa).Elem());
     show("int TypeOf/TypeFor", reflect.TypeOf(n), reflect.TypeFor<nint>());
     show("value.Type/TypeFor", reflect.ValueOf(s).Type(), reflect.TypeFor<T>());
     show("anon struct", reflect.TypeOf(new EmptyStruct()), reflect.TypeFor<EmptyStruct>());
@@ -60,7 +60,7 @@ internal static void main() {
     Ꮡsm.Store(reflect.TypeOf(s), (nint)1);
     var (_, ok3) = Ꮡsm.Load(reflect.TypeFor<T>());
     Ꮡsm.Store(reflect.TypeFor<Arr>(), (nint)2);
-    var (_, ok4) = Ꮡsm.Load(reflect.TypeOf(a));
+    var (_, ok4) = Ꮡsm.Load(reflect.TypeOf(a.Clone()));
     fmt.Println("sync.Map TypeOf->TypeFor", ok3, "TypeFor->TypeOf", ok4);
 }
 

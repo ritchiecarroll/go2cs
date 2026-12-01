@@ -58,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8euJTCgoKUAAkSlKKClAAIDJCUooKClAAQIsKCgoKClIKUAAgSgoKUgoKClIKCgoKUgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8euJTCgoKUAAkSlNKClAAIDJCUooKClAAQIsKCgoKClIKUAAgSgoKUgoKClIKCgoKUgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,7 +81,7 @@ public static partial class main_package
     public partial interface Adder<A> {}
     public partial interface GraphNode<N> {}
     public partial interface Ordered<T> {}
-    public partial struct Graph<N> {}
+    [GoValueClone("head")] public partial struct Graph<N> {}
     public partial struct MinSet<T> {}
     // </TypeAccessibility>
 

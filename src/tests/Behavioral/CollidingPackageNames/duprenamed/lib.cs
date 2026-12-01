@@ -17,6 +17,6 @@ partial struct Box<T> {
     public T V;
 }
 
-internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V; }
+internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V.ΔCopy(); }
 
 } // end dup_package

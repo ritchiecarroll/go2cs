@@ -133,7 +133,7 @@ internal static nint AbsIdx⁔(/*this*/ ref PkgDecoder pr, SectionKind k, RelEle
         absIdx += (nint)pr.elemEndsEnds[k - 1];
     }
     if (absIdx >= (nint)pr.elemEndsEnds[k]) {
-        panicf("%v:%v is out of bounds; %v", k, idx, pr.elemEndsEnds);
+        panicf("%v:%v is out of bounds; %v", k, idx, pr.elemEndsEnds.Clone());
     }
     return absIdx;
 }

@@ -96,7 +96,7 @@ internal static T firstOf<T>(slice<T> p)
         return zero;
     }
 
-    return p[0];
+    return p[0].ΔCopy();
 }
 
 public static nint UseRecordUnion() {

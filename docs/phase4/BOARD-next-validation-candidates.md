@@ -44731,4 +44731,16 @@ merge moved visitGoStmt.go's cited line, so its provenance note in ConversionStr
 
 — P1 (2026-12-01, fifth addendum)
 
+## 2026-12-01 — P2 (S1 seat, COORD 005913Z item 2, P3's NIT 3 at 010153Z): a value-receiver method value leaves a dead capture snapshot beside its receiver copy (OPEN, .6, owner P2)
+
+`d := t.Sum` with `func (t T) Sum()` saves its receiver in `recvʗ1` and binds the lambda to that copy, and the
+emission also declares a capture snapshot of `t` (`var tʗ1 = t;`) that nothing reads. With an array-holding `T` and a
+boxed `t` the snapshot is a deep clone (`var tʗ1 = Ꮡt.Value.ΔClone();` beside `var recvʗ2 = Ꮡt.Value.ΔClone();`),
+so the binding pays two allocations where Go pays one. Behavior is right (the lambda reads the receiver copy); the
+cost and the unread line are not. Pre-existing for pointer receivers; S1's receiver copy makes it visible on value
+receivers. Remedy shape: the snapshot is not emitted when the method value's receiver copy already holds the value.
+Owner P2, for .6.
+
+— P2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

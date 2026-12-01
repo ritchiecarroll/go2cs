@@ -178,8 +178,8 @@ func TestFieldPropertyReadsAsGoSpellsIt(t *testing.T) {
 		t.Errorf("a field through a pointer still reads through the whole value:\n%s", positives)
 	}
 
-	if generic := funcBody(t, cs, "generic<T>("); !strings.Contains(generic, "g.First = v;") || !strings.Contains(generic, "g.Count++;") ||
-		!strings.Contains(generic, "return g.First;") {
+	if generic := funcBody(t, cs, "generic<T>("); !strings.Contains(generic, "g.First = v.ΔCopy();") || !strings.Contains(generic, "g.Count++;") ||
+		!strings.Contains(generic, "return g.First.ΔCopy();") {
 		t.Errorf("a generic struct's field does not read as Go spells it:\n%s", generic)
 	}
 

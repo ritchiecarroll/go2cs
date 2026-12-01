@@ -10,7 +10,7 @@ partial struct Pair<T> {
     public nint B;
 }
 
-internal static T First⁔<T>(/*this*/ Pair<T> p) { return p.A; }
+internal static T First⁔<T>(/*this*/ Pair<T> p) { return p.A.ΔCopy(); }
 
 partial struct Q /*Pair<nint>*/;
 

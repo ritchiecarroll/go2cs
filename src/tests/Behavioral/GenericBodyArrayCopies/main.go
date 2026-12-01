@@ -1,0 +1,353 @@
+package main
+
+import (
+	"fmt"
+	"iter"
+	"maps"
+	"slices"
+	"sort"
+	"sync"
+)
+
+// GenericBodyArrayCopies: Go copies an array, or a struct holding one, at every value transfer, inside a generic body
+// too. A generic body is compiled once for every type argument, so the copy cannot be the value's own Clone(); a copy
+// taken there must not see a later write to its source. Each line prints the source after the write, then the copy.
+
+type A struct {
+	Arr [2]int
+}
+
+type Box[T any] struct {
+	v T
+}
+
+func (b Box[T]) Get() T       { return b.v }
+func (b *Box[T]) Set(v T)     { b.v = v }
+func (b Box[T]) Copy() Box[T] { c := b; return c }
+
+func lookup[K comparable, V any](m map[K]V, k K) V { return m[k] }
+
+func at[T any](s []T, i int) T { return s[i] }
+
+func first[T any](s []T) T {
+	x := s[0]
+	return x
+}
+
+func store[T any](dst *T, v T) { *dst = v }
+
+func dup[T any](s []T) { s[1] = s[0] }
+
+func Ptr[T any](v T) *T { return &v }
+
+func ptrOf[T any](s []T) *T { return Ptr(s[0]) }
+
+func ptrs[T any](s []T) []*T {
+	var out []*T
+	for _, v := range s {
+		out = append(out, &v)
+	}
+	return out
+}
+
+func send[T any](s []T) T {
+	ch := make(chan T, 1)
+	ch <- s[0]
+	return <-ch
+}
+
+func wrap[T any](s []T) Box[T] { return Box[T]{s[0]} }
+
+func boxes[T any](b Box[T]) Box[T] {
+	c := b
+	return c
+}
+
+func setFirst[T ~[2]int](a T) T {
+	b := a
+	b[0] = 9
+	return a
+}
+
+type Stack[E any] struct{ items []E }
+
+func (s *Stack[E]) Push(v E) { s.items = append(s.items, v) }
+func (s *Stack[E]) Top() E   { return s.items[len(s.items)-1] }
+
+type Wrap[E any] struct{ V E }
+
+func hold[E any](p Wrap[E]) *Wrap[E] { return &p }
+
+func toAny[T any](x T) any { return any(x) }
+
+func boxThenWrite[T ~[2]int](t T) any {
+	x := any(t)
+	t[0] = 9
+	return x
+}
+
+// A pointer method called on a generic value parameter writes the parameter's own copy.
+type Tally[T ~[2]int] struct{ v T }
+
+func (t *Tally[T]) bump() { t.v[0]++ }
+
+func bumpParam[T ~[2]int](t Tally[T]) { t.bump() }
+
+// A field read out of a value parameter, returned: the caller writes what it gets back.
+func firstField[T ~[2]int](t Tally[T]) T { return t.v }
+
+// A parameter only read keeps the caller's storage only while nothing can write it: here a call writes the
+// caller's array between entry and the read, and Go reads its own copy.
+var shared [2]int
+
+func writeShared() { shared[0] = 9 }
+
+func readAfterCall[T ~[2]int](t T) int {
+	writeShared()
+	return t[0]
+}
+
+// Ranging a type parameter's value iterates a copy when the loop writes the value, and the value itself when it
+// only reads it.
+func rangeWrites[T ~[2]int](a T) (s int) {
+	for i, x := range a {
+		a[1-i] = 100
+		s += x
+	}
+	return
+}
+
+func rangeReads[T ~[2]int](a T) (s int) {
+	for _, x := range a {
+		s += x
+	}
+	return
+}
+
+func main() {
+	m := map[string][2]int{"k": {1, 2}}
+	r := lookup(m, "k")
+	r[0] = 9
+	fmt.Println("map read returned as T:", m["k"], r)
+
+	b := Box[[2]int]{[2]int{1, 2}}
+	g := b.Get()
+	g[0] = 9
+	fmt.Println("method field read:", b.v, g)
+
+	s := [][2]int{{1, 2}, {3, 4}}
+	e := at(s, 0)
+	e[0] = 9
+	fmt.Println("slice element returned:", s[0], e)
+
+	f := first(s)
+	f[0] = 9
+	fmt.Println("slice element through a local:", s[0], f)
+
+	var d [2]int
+	src := [2]int{1, 2}
+	store(&d, src)
+	d[0] = 9
+	fmt.Println("store through a pointer:", src, d)
+
+	s2 := [][2]int{{1, 2}, {3, 4}}
+	dup(s2)
+	s2[1][0] = 9
+	fmt.Println("element to element:", s2[0], s2[1])
+
+	s3 := [][2]int{{1, 2}}
+	p := ptrOf(s3)
+	p[0] = 9
+	fmt.Println("address of a parameter, generic caller:", s3[0], *p)
+
+	s4 := [][2]int{{1, 2}, {3, 4}}
+	ps := ptrs(s4)
+	ps[0][0] = 9
+	fmt.Println("address of a range value:", s4[0], *ps[0])
+
+	s5 := [][2]int{{1, 2}}
+	c := send(s5)
+	c[0] = 9
+	fmt.Println("channel send:", s5[0], c)
+
+	s6 := [][2]int{{1, 2}}
+	w := wrap(s6)
+	w.v[0] = 9
+	fmt.Println("composite element:", s6[0], w.v)
+
+	b7 := Box[[2]int]{[2]int{1, 2}}
+	c7 := boxes(b7)
+	c7.v[0] = 9
+	fmt.Println("generic struct copied in a generic body:", b7.v, c7.v)
+
+	b8 := Box[[2]int]{[2]int{1, 2}}
+	c8 := b8.Copy()
+	c8.v[0] = 9
+	fmt.Println("generic struct copied by its own method:", b8.v, c8.v)
+
+	fmt.Println("array core type:", setFirst([2]int{1, 2}))
+
+	// Explicit instantiation and an instantiated function value: the body copies on entry.
+	ka := [2]int{1, 2}
+	k1 := Ptr[[2]int](ka)
+	kf := Ptr[[2]int]
+	k2 := kf(ka)
+	ka[0] = 7
+	fmt.Println("explicit instantiation:", ka, *k1, *k2)
+
+	// A method of a generic type, in both directions.
+	sa := [2]int{1, 2}
+	b9 := Box[[2]int]{}
+	b9.Set(sa)
+	sa[0] = 9
+	g9 := b9.Get()
+	g9[1] = 8
+	fmt.Println("generic method set and get:", sa, b9.v, g9)
+
+	st := &Stack[[2]int]{}
+	pa := [2]int{9, 2}
+	st.Push(pa)
+	pa[0] = 5
+	top := st.Top()
+	top[1] = 7
+	fmt.Println("generic method push and top:", pa, st.items[0], top)
+
+	bs := Box[A]{}
+	as := A{[2]int{1, 2}}
+	bs.Set(as)
+	as.Arr[0] = 6
+	gs := bs.Get()
+	gs.Arr[1] = 9
+	fmt.Println("generic method, struct element:", as, bs.v, gs)
+
+	// A parameter whose type contains the type parameter.
+	wv := Wrap[[2]int]{[2]int{1, 2}}
+	h := hold(wv)
+	wv.V[0] = 9
+	fmt.Println("parameter type containing T:", wv.V, h.V)
+
+	// An explicit conversion to any inside a generic body.
+	ca := [2]int{1, 2}
+	xa := toAny(ca)
+	ca[0] = 4
+	fmt.Println("explicit any in a generic body:", ca, xa)
+	fmt.Println("explicit any, then a write to the parameter:", boxThenWrite([2]int{1, 2}))
+	ta := Tally[[2]int]{[2]int{1, 2}}
+	bumpParam(ta)
+	ff := firstField(ta)
+	ff[1] = 9
+	fmt.Println("pointer method on a value parameter, then a field read:", ta.v, ff)
+
+	// Standard library generic bodies.
+	orig := [][2]int{{1, 2}, {3, 4}}
+	cl := slices.Clone(orig)
+	cl[0][0] = 9
+	fmt.Println("slices.Clone:", orig[0], cl[0])
+
+	ins := slices.Insert([][2]int{{5, 6}}, 0, orig[1])
+	ins[0][0] = 9
+	fmt.Println("slices.Insert:", orig[1], ins[0])
+
+	del := [][2]int{{1, 2}, {3, 4}, {5, 6}}
+	kept := del[2]
+	del = slices.Delete(del, 0, 1)
+	del[1][0] = 9
+	fmt.Println("slices.Delete:", kept, del)
+
+	rv := [][2]int{{1, 2}, {3, 4}}
+	slices.Reverse(rv)
+	rv[0][0] = 9
+	fmt.Println("slices.Reverse:", rv)
+
+	so := [][2]int{{3, 4}, {1, 2}}
+	sort.Slice(so, func(i, j int) bool { return so[i][0] < so[j][0] })
+	so[0][0] = 9
+	fmt.Println("sort.Slice:", so)
+
+	mv := map[string][2]int{"a": {1, 2}}
+	mc := maps.Clone(mv)
+	x := mc["a"]
+	x[0] = 9
+	fmt.Println("maps.Clone:", mv["a"], mc["a"])
+
+	vals := slices.Collect(maps.Values(mv))
+	vals[0][0] = 9
+	fmt.Println("maps.Values:", mv["a"], vals[0])
+
+	all := [][2]int{{1, 2}}
+	for _, v := range slices.All(all) {
+		v[0] = 9
+	}
+	fmt.Println("slices.All:", all[0])
+
+	var sm sync.Map
+	sm.Store("a", [2]int{1, 2})
+	l1, _ := sm.Load("a")
+	a1 := l1.([2]int)
+	a1[0] = 9
+	l2, _ := sm.Load("a")
+	fmt.Println("sync.Map:", l2, a1)
+
+	sv := [][2]int{{1, 2}}
+	cv := slices.Collect(slices.Values(sv))
+	cv[0][0] = 9
+	fmt.Println("slices.Values:", sv[0], cv[0])
+
+	mf := [][2]int{{1, 2}, {3, 4}}
+	mx := slices.MaxFunc(mf, func(a, b [2]int) int { return a[0] - b[0] })
+	mx[0] = 9
+	fmt.Println("slices.MaxFunc:", mf[1], mx)
+
+	mm := map[string][2]int{"a": {1, 2}}
+	cp := map[string][2]int{}
+	maps.Copy(cp, mm)
+	fmt.Println("maps.Copy:", mm["a"], cp["a"])
+
+	ks := map[[2]int]bool{{1, 2}: true}
+	keys := slices.Collect(maps.Keys(ks))
+	keys[0][0] = 9
+	fmt.Println("maps.Keys:", ks[[2]int{1, 2}], keys[0])
+
+	rep := slices.Repeat([][2]int{{1, 2}}, 2)
+	rep[0][0] = 9
+	fmt.Println("slices.Repeat:", rep)
+
+	cc := [][2]int{{1, 2}}
+	con := slices.Concat(cc, cc)
+	con[0][0] = 9
+	fmt.Println("slices.Concat:", cc[0], con)
+
+	ov := [2]int{1, 2}
+	once := sync.OnceValue(func() [2]int { return ov })
+	o1 := once()
+	o1[0] = 9
+	fmt.Println("sync.OnceValue:", once(), o1)
+
+	var sr sync.Map
+	sr.Store("a", [2]int{1, 2})
+	sr.Range(func(k, v any) bool { a := v.([2]int); a[0] = 9; return true })
+	l3, _ := sr.Load("a")
+	fmt.Println("sync.Map.Range:", l3)
+
+	pv := [][2]int{{1, 2}}
+	next, stop := iter.Pull(slices.Values(pv))
+	pn, _ := next()
+	stop()
+	pn[0] = 9
+	fmt.Println("iter.Pull:", pv[0], pn)
+
+	// Near misses: an int type argument copies as a C# struct does.
+	mi := map[string]int{"k": 1}
+	ri := lookup(mi, "k")
+	ri++
+	fmt.Println("near miss, int map read:", mi["k"], ri)
+	si := []int{1, 2}
+	dup(si)
+	si[1] = 9
+	fmt.Println("near miss, int element to element:", si)
+
+	shared = [2]int{1, 2}
+	fmt.Println("read-only parameter, caller's array written by a call:", readAfterCall(shared), shared)
+	ra := [2]int{1, 2}
+	fmt.Println("range over a type parameter's value:", rangeWrites(ra), rangeReads(ra), ra)
+}

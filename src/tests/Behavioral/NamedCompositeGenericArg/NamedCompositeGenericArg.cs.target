@@ -14,7 +14,7 @@ partial struct Grid /*[2]nint*/;
 internal static T first<T>(/*[2]*/ array<T> a) {
     a = a.Clone();
 
-    return a[0];
+    return a[0].ΔCopy();
 }
 
 internal static slice<nint> keys<V>(map<nint, V> m) {
@@ -40,7 +40,7 @@ internal static slice<T> drain<T>(channel<T> c) {
     close(c);
     slice<T> @out = default;
     foreach (var v in c) {
-        @out = append(@out, v);
+        @out = append(@out, v.ΔCopy());
     }
     return @out;
 }

@@ -271,8 +271,8 @@ public static S DeleteFunc<S, E>(S s, Func<E, bool> del)
     }
     // Don't start copying elements until we find one to delete.
     for (nint j = i + 1; j < len(s); j++) {
-        var v = s[j]; if (!del(v)) {
-            s[i] = v;
+        var v = s[j].ΔCopy(); if (!del(v)) {
+            s[i] = v.ΔCopy();
             i++;
         }
     }
@@ -411,7 +411,7 @@ public static S Compact<S, E>(S s)
             var s2 = builtin.subslice<S, E>(s, k);
             for (nint k2 = 1; k2 < len(s2); k2++) {
                 if (!AreEqual(s2[k2], s2[k2 - 1])) {
-                    s[k] = s2[k2];
+                    s[k] = s2[k2].ΔCopy();
                     k++;
                 }
             }
@@ -438,7 +438,7 @@ public static S CompactFunc<S, E>(S s, Func<E, E, bool> eq)
             var s2 = builtin.subslice<S, E>(s, k);
             for (nint k2 = 1; k2 < len(s2); k2++) {
                 if (!eq(s2[k2], s2[k2 - 1])) {
-                    s[k] = s2[k2];
+                    s[k] = s2[k2].ΔCopy();
                     k++;
                 }
             }

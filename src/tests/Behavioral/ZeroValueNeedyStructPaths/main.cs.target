@@ -29,14 +29,14 @@ internal static T zeroNew<T>() {
 internal static T zeroCaptured<T>() {
     T z = builtin.GoZero<T>();
     var zʗ1 = z;
-    [GoFunc("zeroCaptured[...].func1")] T get() => zʗ1;
+    [GoFunc("zeroCaptured[...].func1")] T get() => zʗ1.ΔCopy();
     return get();
 }
 
 internal static T zeroAddressed<T>() {
     ref var z = ref heap<T>(out var Ꮡz);
     var p = Ꮡz;
-    return p.ValueSlot;
+    return p.ValueSlot.ΔCopy();
 }
 
 internal static void arm(@string name, Action f) {

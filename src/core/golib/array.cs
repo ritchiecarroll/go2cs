@@ -1137,6 +1137,34 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
 
 [EditorBrowsable(EditorBrowsableState.Never)] public static class ArrayExtensions
 {
+    /// <summary>
+    /// Go's value copy of a type parameter's value, inside a generic body: a copy of its own when the type argument
+    /// owns array storage, else the value itself.
+    /// </summary>
+    /// <remarks>
+    /// Go copies an array, or a struct holding one, at every value transfer. Concrete code takes that copy with the
+    /// value's own strongly-typed <c>Clone()</c>, but a generic body is compiled once for every type argument, so it
+    /// cannot name one: <c>return m[k].ΔCopy();</c> clones exactly the type arguments that own array storage
+    /// (<see cref="array{T}.ElementNeedsDeepCopy"/>). The test is a per-T constant, so an <c>int</c> or <c>string</c>
+    /// instantiation reads the value as it is. Named apart from <c>ΔClone</c>, so a struct whose generated
+    /// <c>ΔClone</c> is missing still fails to compile rather than binding here.
+    /// <para>
+    /// The first test is <see cref="RuntimeHelpers.IsReferenceOrContainsReferences{T}"/>, an intrinsic both the JIT and
+    /// Native AOT fold at compile time: a type argument holding no reference (an <c>int</c>, a struct of numbers) owns no
+    /// array storage, and the call compiles to the value itself. The static <c>ElementNeedsDeepCopy</c> that follows is
+    /// folded by tiered JIT but read at run time by AOT, so it is only reached by a value type that holds references
+    /// and is not a string (a reference type, and <see cref="@string"/>, fold away as well).
+    /// </para>
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T ΔCopy<T>(this T value)
+    {
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !typeof(T).IsValueType || typeof(T) == typeof(@string))
+            return value;
+
+        return golib.GoValueAssign.Copy(value);
+    }
+
     // Go's `a = b` on an EXISTING array location (a variable, a field, an element, *p) copies b's elements INTO a's own
     // storage, so a slice, an element pointer, a pin or a number taken from a beforehand still names a afterwards
     // (docs/phase4/DESIGN-array-reassign-in-place.md). The converter emits `a.Assign(b)` there, where it emitted the

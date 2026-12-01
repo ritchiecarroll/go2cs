@@ -301,7 +301,7 @@ alone; a short literal passes its declared length first, and the builtin zero-fi
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
     var mixed = array<any>([(nint)1, oneˢ]);
-    fmt.Println(keyed, empty, mixed);
+    fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
     fmt.Println(grid, len(grid[1]));
@@ -702,6 +702,45 @@ return h.arr                           // return              → return h.arr.C
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
 ```
+
+An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
+because no callee copies an interface on entry the way one with a value parameter does; so does a variadic or
+generic slot. An EXPLICIT conversion to an interface clones its operand inside the cast, as the implicit spelling
+does: `e := any(s)` emits `var e = (any)s.ΔClone();`.
+
+**The fmt print family takes its arguments as they are.** `fmt.Println(a)` emits `fmt.Println(a)`: Print, Println,
+Printf, Sprint*, Fprint*, Append* and Errorf keep no argument, so the clone is unobservable when nothing can write
+between the argument's read and fmt's read of it. Two conditions make that so (`fmtPrintCallKeepsNoArgument`,
+`arrayCloneOperations.go`): no argument of the call holds a call (other than a conversion, `len` or `cap`) or a
+receive, and no operand's type offers fmt a method to call (String, GoString, Format or Error on the type, its
+pointer, or anything fmt prints inside it, and no interface or type parameter there; the Fprint writer is not an
+operand). Every operand is tested because fmt formats in order: a method on a later operand can write an array an
+earlier one names. Otherwise every clone stays: `fmt.Println(ticks)` where an element's `String` writes `ticks`
+prints Go's copy, `fmt.Println(c, c.hits)` keeps `c.hits.Clone()` because `*Counter`'s `String` writes it, and
+`fmt.Println(g, f())` keeps `g.Clone()`. A deferred or spawned call always clones, since its arguments are read at the statement and formatted
+later. Guarded by `ArrayCopyAliasSites` (its `fmtArgs` and explicit-conversion rows, output-compared).
+
+**A generic body copies a type parameter's value where concrete code would.** A `T` instantiated with an array,
+or a struct holding one, is a C# struct over a shared backing, and the body is compiled once for every type
+argument, so it cannot name the strongly-typed `Clone()`. It writes `x.ΔCopy()` instead (golib
+`ArrayExtensions.ΔCopy`): the value itself unless `RuntimeHelpers.IsReferenceOrContainsReferences<T>()` holds and
+`T` is a value type other than `@string`, so an `int` or `string` instantiation folds to a plain read under the
+JIT and Native AOT alike. A type-parameter parameter takes its copy on entry, which replaces the caller's clone
+(`func id[T any](x T) T { return x }` emits `x = x.ΔCopy();` and the caller passes `s`, not `s.ΔClone()`). A
+generic struct holding `T` is stamped `[GoValueClone]`, and go2cs-gen copies its type-parameter fields through
+`GoValueAssign`. Copies nothing can observe are not written: a parameter only read, compared, ranged, or read
+through a field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return), as long
+as nothing between entry and its last read can write the caller's array, which the parameter still holds: a call
+that can run code, a goroutine or channel operation, or a store into anything but the body's own locals keeps the
+copy (`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first), while a call or a store
+that holds the last read itself does not; a local bound once and only read while nothing can write its source; a
+generic swap; and an owned local moved for the last time into another local, a return or an interface. A pointer
+method called on the value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
+where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
+the loop (`for _, x := range a` stays `range(a)`).
+Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
+`runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
+(output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY

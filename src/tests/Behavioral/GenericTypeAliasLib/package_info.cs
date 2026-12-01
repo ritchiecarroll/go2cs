@@ -72,7 +72,7 @@ public static partial class GenericTypeAliasLib_package
 
     // <TypeAccessibility>
     public partial interface Number<ΔT> {}
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

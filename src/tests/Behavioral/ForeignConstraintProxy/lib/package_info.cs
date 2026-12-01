@@ -72,8 +72,8 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial interface Lesser<T> {}
     public partial interface Ord_T<T> {}
-    public partial struct Ord2<T> {}
-    public partial struct Ord<T> {}
+    [GoValueClone("V")] public partial struct Ord2<T> {}
+    [GoValueClone("V")] public partial struct Ord<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

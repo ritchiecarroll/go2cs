@@ -9,7 +9,7 @@ partial struct Queue<T> {
 }
 
 public static void Enqueue<T>(this ref Queue<T> q, T item) {
-    q.items = append(q.items, item);
+    q.items = append(q.items, item.ΔCopy());
 }
 
 public static (T, bool) Dequeue<T>(this ref Queue<T> q) {
@@ -18,7 +18,7 @@ public static (T, bool) Dequeue<T>(this ref Queue<T> q) {
         return (zero, false);
     }
 
-    var item = q.items[0];
+    var item = q.items[0].ΔCopy();
     q.items = q.items[1..];
     return (item, true);
 }

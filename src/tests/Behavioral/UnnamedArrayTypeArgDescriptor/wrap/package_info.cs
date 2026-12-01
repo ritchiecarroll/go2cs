@@ -51,7 +51,7 @@ using static go.UnnamedArrayTypeArgDescriptor.wrap_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAYSsqiy")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAYSsqjS")]
 // </GoSourcePositionMaps>
 
 namespace go.UnnamedArrayTypeArgDescriptor;

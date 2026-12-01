@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericPointerInterfaceImpl.go", "GenericPointerInterfaceImpl.cs", "ABA0kqCilNiSoKKUABAmkJSQlqKoooKCAAIWoqqigoKmgoKYgpSClII=")]
+[assembly: GoPositionMap("GenericPointerInterfaceImpl.go", "GenericPointerInterfaceImpl.cs", "ABA0kqCilNiSoKKUABAmkJSQlqKoooKCAAIWwqqigoKmgoKYgpSClII=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface point<T> {}
-    internal partial struct curve<Point> {}
+    [GoValueClone("@base")] internal partial struct curve<Point> {}
     internal partial struct p224 {}
     internal partial struct p384 {}
     public partial interface Curve {}

@@ -183,6 +183,7 @@ public class TypeGenerator : ISourceGenerator
                                 hasEqualityOperators ? null : structDeclaration.GetEqualityFallbackMembers(context.Compilation),
                                 structDeclaration.GetInterfaceValueMembers(context.Compilation)),
                             ValueCloneFields = valueCloneFields,
+                            TypeParameterValueCloneFields = GetTypeParameterFields(valueCloneFields, semanticModel.GetDeclaredSymbol(structDeclaration) as INamedTypeSymbol),
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
                         };
@@ -944,6 +945,28 @@ public class TypeGenerator : ISourceGenerator
         string value = arguments[0].value;
 
         return !string.IsNullOrWhiteSpace(value) && value.Length > 2 ? value[1..^1].Trim() : string.Empty;
+    }
+
+    // The clone-listed fields of a GENERIC struct whose type is one of its type parameters (`V T` in Box[T]): such a field
+    // has no Clone() of its own to call, and is copied through golib's GoValueAssign, which clones exactly the type
+    // arguments that own array storage.
+    private static HashSet<string> GetTypeParameterFields(string[] valueCloneFields, INamedTypeSymbol? structSymbol)
+    {
+        HashSet<string> fields = [];
+
+        if (structSymbol is null || structSymbol.TypeParameters.Length == 0)
+            return fields;
+
+        foreach (string fieldName in valueCloneFields)
+        {
+            // The attribute carries the C# spelling (`@base` for Go's `base`); the symbol's name is the bare identifier.
+            string memberName = fieldName.StartsWith("@") ? fieldName.Substring(1) : fieldName;
+
+            if (structSymbol.GetMembers(memberName).OfType<IFieldSymbol>().FirstOrDefault() is { Type: ITypeParameterSymbol })
+                fields.Add(fieldName);
+        }
+
+        return fields;
     }
 
     private static string[] GetValueCloneFields(BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel)

@@ -55,4 +55,30 @@ public static class GoValueAssign
     /// makes the call a constrained call on the location itself, so nothing is boxed.
     /// </summary>
     public static void Into<T>(ref T dest, in T source) where T : IGoValueAssign<T> => dest = dest.AssignedFrom(source);
+
+    /// <summary>
+    /// Go's copy of a value known only as a type argument: the value itself, or its clone where
+    /// <typeparamref name="T"/> owns array storage (an array, a named array, a
+    /// <see cref="GoValueCloneAttribute"/> struct). A generic struct's type-parameter field takes it, and so
+    /// does a type assertion. The test is a per-T constant, so every other T pays nothing.
+    /// </summary>
+    public static T Copy<T>(in T value) =>
+        System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T).IsValueType &&
+        global::go.array<T>.ElementNeedsDeepCopy ? (T)((System.ICloneable)value!).Clone() : value;
+
+    /// <summary>
+    /// Go's <c>dest = source</c> for a location known only as a type argument (a generic struct's
+    /// type-parameter field): in place where <typeparamref name="T"/> can take it, as <see cref="Into{T}"/>
+    /// does, a copy of its own where it owns array storage otherwise, and a plain assignment for every other T.
+    /// </summary>
+    public static void CopyInto<T>(ref T dest, in T source)
+    {
+        if (!typeof(T).IsValueType || !global::go.array<T>.ElementNeedsDeepCopy)
+        {
+            dest = source;
+            return;
+        }
+
+        dest = global::go.array<T>.ElementAssignsInPlace ? ((IGoValueAssign<T>)dest!).AssignedFrom(source) : Copy(source);
+    }
 }

@@ -71,7 +71,7 @@ public static partial class boxlib_package
 
     // <TypeAccessibility>
     public partial interface Valuer {}
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Point {}
     // </TypeAccessibility>
 
