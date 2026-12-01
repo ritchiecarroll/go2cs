@@ -412,6 +412,17 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		return false
 	}
 
+	// `*new(T)` reads a value no other name can reach: the zero value new just allocated.
+	if star, isStar := expr.(*ast.StarExpr); isStar {
+		if call, isCall := ast.Unparen(star.X).(*ast.CallExpr); isCall {
+			if fun, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
+				if builtin, isBuiltin := v.info.Uses[fun].(*types.Builtin); isBuiltin && builtin.Name() == "new" {
+					return false
+				}
+			}
+		}
+	}
+
 	// The array load door answers a new array, copied from the memory (arrayPointerElementDoor.go).
 	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) {
 		return false
