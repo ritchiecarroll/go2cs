@@ -2708,6 +2708,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceBoundsRecover() => CheckTarget("SliceBoundsRecover");
 
     [TestMethod]
+    public void CheckSliceElementArrayAddress() => CheckTarget("SliceElementArrayAddress");
+
+    [TestMethod]
     public void CheckSliceElementFieldAddress() => CheckTarget("SliceElementFieldAddress");
 
     [TestMethod]

@@ -1,0 +1,223 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct counter {
+    internal nint n;
+}
+
+internal static void inc(this ref counter c) { c.n++; }
+
+partial struct row {
+    internal array<nint> cells = new(3);
+}
+
+partial struct mid {
+    internal counter counter;
+}
+
+partial struct outer {
+    internal array<mid> mids = new(2);
+}
+
+partial struct holder {
+    internal slice<row> rows;
+}
+
+partial struct slots {
+    internal array<counter> Δslots = new(3);
+}
+
+partial struct sh {
+    internal slice<slots> sl;
+}
+
+internal static readonly ж<slice<row>> Ꮡgt = new StaticBox<slice<row>>([new(), new(), new()]);
+internal static ref slice<row> gt => ref ((StaticBox<slice<row>>)Ꮡgt).ValueSlot;
+
+internal static void localSlice() {
+    var local = slice<row>([new(), new()]);
+    var p = Ꮡlocal[1].cells.at<nint>(2);
+    p.Value = 5;
+    fmt.Println("local slice", local[1].cells);
+}
+
+internal static void sliceParam(slice<row> rows) {
+    var p = Ꮡrows[1].cells.at<nint>(2);
+    p.Value = 6;
+}
+
+internal static void valueRecv(this holder h, nint i, nint j) {
+    var p = Ꮡh.rows[i].cells.at<nint>(j);
+    p.Value = 7;
+}
+
+internal static void ptrParam(ж<holder> t, nint i, nint j) {
+    var p = t.rows[i].cells.at<nint>(j);
+    p.Value = 8;
+}
+
+internal static void ptrLocal() {
+    var t = Ꮡ(new holder(rows: [new(), new()]));
+    var p = Ꮡt.rows[1].cells.at<nint>(0);
+    p.Value = 9;
+    fmt.Println("pointer local", t.rows[1].cells);
+}
+
+internal static void structLocalSliceField() {
+    sh x = default;
+    x.sl = new slice<slots>(2, () => new());
+    var p = Ꮡx.sl[1].Δslots.at<counter>(2);
+    p.n = 3;
+    fmt.Println("struct local slice field", x.sl[1].Δslots[2].n);
+}
+
+internal static void sliceOfArrays() {
+    var g = GoReflect.WithElemDims(new array<slots>[]{new slots[]{}.array(2, () => new()), new slots[]{}.array(2, () => new())}.slice(), 2);
+    var p = Ꮡg[1][1].Δslots.at<counter>(0);
+    p.n = 4;
+    fmt.Println("slice of arrays", g[1][1].Δslots[0].n);
+}
+
+internal static void nestedField() {
+    var s = slice<outer>([new(), new()]);
+    var p = Ꮡs[1].mids.at<mid>(1).Ꮡcounter;
+    p.n = 2;
+    s[1].mids[1].counter.inc();
+    var f = Ꮡs[0].mids.at<mid>(0).Ꮡcounter.inc;
+    f();
+    fmt.Println("nested field and pointer method", s[1].mids[1].counter.n, s[0].mids[0].counter.n);
+}
+
+internal static void packageSlice() {
+    var p = Ꮡ(gt, 1).at(row.Ꮡcells, 2);
+    p.Value = 11;
+    fmt.Println("package slice", gt[1].cells);
+}
+
+partial struct S {
+    internal nint n;
+}
+
+public static void Inc(this ref S s) { s.n++; }
+
+partial struct Arr /*[2]S*/;
+partial struct R {
+    internal Arr f;
+}
+
+internal static void k1NamedArrayField() {
+    ref var r = ref heap<R>(new R(f: new Arr(new S[]{new(n: 1), new(n: 1)}.array())), out var Ꮡr);
+    var p = Ꮡr.at(R.Ꮡf, 1);
+    p.n += 5;
+    fmt.Println("k1 field", r.f[1].n);
+
+    ref var q = ref heap<R>(new R(f: new Arr(new S[]{new(n: 1), new(n: 1)}.array())), out var Ꮡq);
+    var f = Ꮡq.at(R.Ꮡf, 1).Inc;
+    f();
+    fmt.Println("k1 method", q.f[1].n);
+}
+
+partial struct El {
+    internal Arr f;
+}
+partial struct Sl /*[]El*/;
+partial struct Sa /*[]Arr*/;
+partial struct E {
+    internal Arr e;
+}
+partial struct O {
+    /*embed*/ public ж<E> E;
+}
+
+internal static void k3UnderElement() {
+    var r = new Sl(new El[]{new(f: new Arr(new S[]{new(n: 1), new(n: 1)}.array())), new(f: new Arr(new S[]{new(n: 1), new(n: 1)}.array()))}.slice());
+    var p = Ꮡr[1].f.at<S>(1);
+    p.n += 5;
+    fmt.Println("k3 slice-field-array", r[1].f[1].n);
+
+    var s = new Sa(GoReflect.WithElemDims(new Arr[]{new S[]{new(n: 1), new(n: 1)}.array(), new S[]{new(n: 1), new(n: 1)}.array()}.slice(), 2));
+    var q = Ꮡ(s, 1).at<S>(1);
+    q.n += 5;
+    fmt.Println("k3 slice-array", s[1][1].n);
+
+    var o = new O(Ꮡ(new E(e: new Arr(new S[]{new(n: 1), new(n: 1)}.array()))));
+    var t = Ꮡo.e.at<S>(1);
+    t.n += 5;
+    fmt.Println("k3 embedptr-array", o.e[1].n);
+}
+
+partial struct Row /*[2]S*/;
+partial struct Grid /*[2]Row*/;
+
+[GoLazy] partial class lazyᴛgg { internal static readonly ж<Grid> Ꮡgg = new StaticBox<Grid>(new Grid(new Row[]{new S[]{new(n: 1), new(n: 1)}.array(), new S[]{new(n: 1), new(n: 1)}.array()}.array())); }
+internal static ref Grid gg => ref ((StaticBox<Grid>)Ꮡgg).ValueSlot;
+
+internal static void bump(this ref Grid r) {
+    var p = Ꮡ(r.Value[1].Value, 1);
+    p.n += 5;
+}
+
+internal static void k4ArrayOfArrays() {
+    var p = Ꮡgg[1].at<S>(1);
+    p.n += 5;
+    fmt.Println("k4 pkgvar", gg[1][1].n);
+
+    var x = new Grid(new Row[]{new S[]{new(n: 1), new(n: 1)}.array(), new S[]{new(n: 1), new(n: 1)}.array()}.array());
+    x.bump();
+    fmt.Println("k4 ptrrecv", x[1][1].n);
+}
+
+partial struct A1 /*[2]S*/;
+partial struct A2 /*[2]A1*/;
+partial struct A3 /*[2]A2*/;
+partial struct E3 {
+    internal A3 e;
+}
+partial struct R3 {
+    /*embed*/ public E3 E3;
+}
+
+internal static void k7UnderEmbed() {
+    ref var r = ref heap(new R3(), out var Ꮡr);
+    r.e[1][1][1].n = 1;
+    var p = Ꮡr.e[1][1].at<S>(1);
+    p.n += 5;
+    fmt.Println("k7 embed-array3", r.e[1][1][1].n);
+}
+
+internal static void nearMisses() {
+    var s = slice<outer>([new(), new()]);
+    var pm = Ꮡ(s, 1).Ꮡmids;
+    pm.Value[0].counter.n = 6;
+    ref var a = ref heap(new array<row>(2, () => new()), out var Ꮡa);
+    var pa = Ꮡa.at<row>(1).at(row.Ꮡcells, 1);
+    pa.Value = 7;
+    fmt.Println("near miss", s[1].mids[0].counter.n, a[1].cells);
+}
+
+internal static void main() {
+    localSlice();
+    var rows = slice<row>([new(), new()]);
+    sliceParam(rows);
+    fmt.Println("slice param", rows[1].cells);
+    ref var h = ref heap<holder>(new holder(rows: [new(), new()]), out var Ꮡh);
+    h.valueRecv(1, 1);
+    fmt.Println("value receiver", h.rows[1].cells);
+    ptrParam(Ꮡh, 0, 2);
+    fmt.Println("pointer param", h.rows[0].cells);
+    ptrLocal();
+    structLocalSliceField();
+    sliceOfArrays();
+    nestedField();
+    packageSlice();
+    k1NamedArrayField();
+    k3UnderElement();
+    k4ArrayOfArrays();
+    k7UnderEmbed();
+    nearMisses();
+}
+
+} // end main_package
