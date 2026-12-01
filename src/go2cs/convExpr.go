@@ -753,14 +753,24 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 
 	// A named UNTYPED FLOAT constant renders as golib's UntypedFloat, which converts implicitly to long as well as to
 	// double, and C# overload resolution prefers ConvertToType<T>(long) for it: `const h = 0.5` materialized as a
-	// float64 T read 0. Such a reference goes in folded, as the double it is.
-	namedUntypedFloat := false
+	// float64 T read 0. A named untyped INTEGER constant past int64 binds the same long overload with its bit pattern,
+	// which converts signed: `const ubig = 1<<63 + 1<<39 + 1` read negative at a float64 T. Such a reference goes in
+	// folded, as the double or the UL literal it is.
+	namedUntypedMisbinds := false
 
-	if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok && basic.Kind() == types.UntypedFloat {
-		namedUntypedFloat = true
+	if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok {
+		switch basic.Kind() {
+		case types.UntypedFloat:
+			namedUntypedMisbinds = true
+		case types.UntypedInt, types.UntypedRune:
+			if value.Kind() == constant.Int {
+				_, fitsInt64 := constant.Int64Val(value)
+				namedUntypedMisbinds = !fitsInt64
+			}
+		}
 	}
 
-	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedFloat)
+	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedMisbinds)
 
 	if text == "" || keepsForm {
 		return rendered

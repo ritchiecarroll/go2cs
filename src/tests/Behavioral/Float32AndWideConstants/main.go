@@ -43,6 +43,13 @@ func quarterConv[T ~float64 | ~float32]() T { return T(quarter) }
 
 func plusQuarter[T ~float64 | ~float32](x T) T { return x + quarter }
 
+// A named untyped integer constant past int64 as a type parameter, returned and an operand.
+const ubig = 1<<63 + 1<<39 + 1
+
+func ubigAs[T ~uint64 | ~float64]() T { return ubig }
+
+func plusUbig[T ~uint64 | ~float64](x T) T { return x + ubig }
+
 func main() {
 	fmt.Println("== float32 rounds a constant once")
 	var f float32 = tie
@@ -69,4 +76,7 @@ func main() {
 
 	fmt.Println("== a named untyped float constant as a type parameter")
 	fmt.Println(quarterAs[float64](), quarterAs[float32](), quarterConv[float64](), plusQuarter[float64](1))
+
+	fmt.Println("== a named untyped integer constant past int64 as a type parameter")
+	fmt.Println(ubigAs[uint64](), ubigAs[float64](), plusUbig[uint64](1), plusUbig[float64](1))
 }

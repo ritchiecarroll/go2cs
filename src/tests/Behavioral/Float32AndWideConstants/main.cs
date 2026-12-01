@@ -64,6 +64,16 @@ internal static T plusQuarter<T>(T x)
     where T : /* ~float64 | ~float32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return x + builtin.ConvertToType<T>(/* quarter */ 0.25D); }
 
+internal static UntypedInt ubig => /* 1<<63 + 1<<39 + 1 */ 9223372586610589697;
+
+internal static T ubigAs<T>()
+    where T : /* ~uint64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToType<T>(/* ubig */ 9223372586610589697UL); }
+
+internal static T plusUbig<T>(T x)
+    where T : /* ~uint64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return x + builtin.ConvertToType<T>(/* ubig */ 9223372586610589697UL); }
+
 internal static void main() {
     fmt.Println("== float32 rounds a constant once");
     float32 f = /* tie */ 1.0000001F;
@@ -88,6 +98,9 @@ internal static void main() {
 
     fmt.Println("== a named untyped float constant as a type parameter");
     fmt.Println(quarterAs<float64>(), quarterAs<float32>(), quarterConv<float64>(), plusQuarter<float64>(1D));
+
+    fmt.Println("== a named untyped integer constant past int64 as a type parameter");
+    fmt.Println(ubigAs<uint64>(), ubigAs<float64>(), plusUbig<uint64>(1), plusUbig<float64>(1D));
 }
 
 } // end main_package

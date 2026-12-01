@@ -530,13 +530,13 @@ A named untyped float constant renders as an `UntypedFloat` holding its double, 
 rounds the exact constant to float32 once, and the two differ where the double lands on a float32 tie the exact
 value does not sit on. `tie` below is `1 + 2^-24 + 2^-60`, whose double is the float32 tie `1 + 2^-24`; that rounds
 to even, 1, where Go's single rounding gives `1 + 2^-23`, printed `1.0000001`:
-<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.go:7-48 -->
+<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.go:7-55 -->
 ```go
 const tie = 1 + 1.0/(1<<24) + 1.0/(1<<60)
 …
 	var f float32 = tie
 ```
-<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.cs.target:69 -->
+<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.cs.target:79 -->
 ```csharp
     float32 f = /* tie */ 1.0000001F;
 ```

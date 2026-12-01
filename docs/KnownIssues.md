@@ -861,6 +861,46 @@ map element included. Any other target keeps C#'s `/=`, which takes .NET's opera
      `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
      `T Cplx` emits `xs[next()] /= b;`. -->
 
+## A float32 constant written with a shift can round differently from Go {#a-float32-constant-written-with-a-shift-can-round-differently-from-go}
+
+**Symptom.** A float32 constant expression of literals that includes a shift prints a slightly different value:
+`var s1 float32 = 0.1 * (1 << 3) * 0.3` prints `0.24000001` where Go prints `0.24`, and
+`float32(1 + 1.0/(1<<24) + 1.0/(1<<60))` prints `1` where Go prints `1.0000001`.
+
+**Cause.** Go evaluates a constant expression exactly and rounds the result to float32 once. go2cs folds literal
+constant arithmetic to that value where its operators are `+`, `-`, `*` and `/`
+([Constant Values](ConversionStrategies-Reference/constants.md)); an operand written as a shift leaves the
+expression as written, and C# computes it in float32, rounding at each step. The same expression without the shift
+(`0.1 * 8 * 0.3`) folds and prints `0.24`.
+
+**Workaround.** Write the shifted operand as its value (`8` for `1 << 3`).
+<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 5; COORD 20261201T093842Z and 150553Z). literalFloatConstFold.go's
+     isLiteralConstArithmetic admits + - * / only, identical at master and at nuget-1.26.11.1. Measured at the i9
+     deferred-consts tip with a built probe: C# 0.24000001 1 0.24 against Go 0.24 1.0000001 0.24. Pinned by
+     TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
+     `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
+
+## Two packages' same-named types, converted to one interface, do not build {#two-packages-same-named-types-converted-to-one-interface-do-not-build}
+
+**Symptom.** A package converts a value of one package's type and of another's, both with the same package name and
+type name (`a/util.Kind` and `b/util.Kind`), to one interface of its own, and the converted project fails to build
+with CS0102: the type already contains a definition for `util_KindᴠShower`.
+
+**Cause.** The C# adapter that lets a value type meet an interface is named from the type's package name, its type
+name and the interface name, so the two types get one adapter name.
+
+**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return util.Kind(k).Show() }`, and
+`return bKind(2)`. An import alias does not change the adapter's name, which comes from the package name.
+<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 6, row 9.2 of the 2026-11-21 naming audit: no collision analysis
+     for value adapters; COORD 20261201T093842Z and 150553Z). ImplementGenerator.cs's AdapterName composes
+     ForeignPackagePrefix(structType) (the package NAME) with the type and interface names, identical at master and at
+     nuget-1.26.11.1. Measured at the i9 deferred-consts tip with a built probe: CS0102 x2 on util_KindᴠShower in
+     main_package, from the two GoImplement records; the forwarding-type workaround built and printed Go's a:1 b:2 in the
+     same probe. The import-alias sentence is read from AdapterName, not measured. Pinned by TestKnownIssueSameNamedValueAdapterCollisionPinned
+     (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
+     this entry. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

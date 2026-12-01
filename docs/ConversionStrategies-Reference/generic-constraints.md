@@ -349,7 +349,10 @@ double: it renders as golib's `UntypedFloat`, which converts implicitly to `long
 overload resolution prefers `ConvertToType<T>(long)` for it, so `return quarter` with `quarter = 0.25` would read 0 at a
 float64 `T`. It is `builtin.ConvertToType<T>(/* quarter */ 0.25D)`, returned, converted (`T(quarter)`) or an
 operand alike. (A golib `UntypedFloat` overload cannot cure it: `long` and `UntypedFloat` convert implicitly to each
-other, so every `ConvertToType<T>` of an `int` would become ambiguous.) Where the set holds a float32 kind
+other, so every `ConvertToType<T>` of an `int` would become ambiguous.) A named untyped INTEGER constant past `int64`
+folds for the same reason: it binds the `long` overload with its bit pattern, which converts signed, so
+`return ubig` with `ubig = 1<<63 + 1<<39 + 1` would read negative at a float64 `T`; it is
+`builtin.ConvertToType<T>(/* ubig */ 9223372586610589697UL)`, as the literal already was. Where the set holds a float32 kind
 (`~float32`, `float32`) and the constant's float32 value, rounded once from the exact constant, differs from the
 float32 rounding of its double, the call carries both: `return tie` with `tie = 1 + 2^-24 + 2^-60` is
 `builtin.ConvertToType<T>(/* tie */ 1.0000000596046448D, 1.0000001F)`, because the double is the float32 tie
@@ -365,7 +368,10 @@ whichever kinds the set holds. Guarded by `NamedNumericOperatorConstraint`'s `sh
 `nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`; the past-64-bit and float32 cases by
 `Float32AndWideConstants` (`tieAs`, `onlyF32`, `bigAs` and `litAs` at `float32`, `float64` and a type defined over
 float32; `mixed` and `mixedU` at their integer kind and at `float32`; `quarterAs`, `quarterConv` and `plusQuarter`
-at `float64` and `float32`, values vs Go).
+at `float64` and `float32`; `ubigAs` and `plusUbig` at `uint64` and `float64`, values vs Go).
+<!-- 2026-12-01 (i9, P3's read of 1fa7fcb9df item 2, COORD 20261201T150553Z): at 1fa7fcb9df ubigAs[float64] and
+plusUbig[float64] read -9.223371487098962e+18 where Go prints 9.22337258661059e+18; the uint64 rows were right. -->
+
 <!-- 2026-12-01 (i9, P3's read of 2f58bed471 items 1 and 7, and a named-untyped-float defect found re-baselining).
 At 2f58bed471 (its converter and golib) the program read mixed[int64] and mixedU[uint64] one low, and quarterAs,
 quarterConv and plusQuarter 0 0 0 1 where Go prints 0.25 0.25 0.25 1.25; the last also at master, whose
