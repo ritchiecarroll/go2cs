@@ -239,7 +239,7 @@ The converter scans the build-selected in-package `_test.go` files for the ident
 the address of and folds them into the addressed-global set, so the production declaration carries
 the box:
 
-<!-- source: src/core/path/filepath/linux/path.cs:314-315 -->
+<!-- source: src/core/path/filepath/linux/path.cs:311-312 -->
 ```csharp
 internal static readonly ж<Func<@string, (fs.FileInfo, error)>> Ꮡlstat = new StaticBox<Func<@string, (fs.FileInfo, error)>>(os.Lstat);
 internal static ref Func<@string, (fs.FileInfo, error)> lstat => ref ((StaticBox<Func<@string, (fs.FileInfo, error)>>)Ꮡlstat).ValueSlot; // for testing
