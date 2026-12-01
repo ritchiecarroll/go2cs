@@ -1672,6 +1672,7 @@ public static partial class builtin
     /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
     /// <typeparam name="T1">The type parameter it holds.</typeparam>
     /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1>()
     {
         UnsizedZero<T1>.Check();
@@ -1683,6 +1684,7 @@ public static partial class builtin
     /// <typeparam name="T1">The first type parameter it holds.</typeparam>
     /// <typeparam name="T2">The second type parameter it holds.</typeparam>
     /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1, T2>()
     {
         UnsizedZero<T1>.Check();
@@ -1696,6 +1698,7 @@ public static partial class builtin
     /// <typeparam name="T2">The second type parameter it holds.</typeparam>
     /// <typeparam name="T3">The third type parameter it holds.</typeparam>
     /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static TZero GoZero<TZero, T1, T2, T3>()
     {
         UnsizedZero<T1>.Check();
@@ -3197,6 +3200,7 @@ public static partial class builtin
     /// <typeparam name="TZero">The struct type.</typeparam>
     /// <typeparam name="T1">The type parameter it holds.</typeparam>
     /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1>()
     {
         UnsizedZero<T1>.Check();
@@ -3208,6 +3212,7 @@ public static partial class builtin
     /// <typeparam name="T1">The first type parameter it holds.</typeparam>
     /// <typeparam name="T2">The second type parameter it holds.</typeparam>
     /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1, T2>()
     {
         UnsizedZero<T1>.Check();
@@ -3221,6 +3226,7 @@ public static partial class builtin
     /// <typeparam name="T2">The second type parameter it holds.</typeparam>
     /// <typeparam name="T3">The third type parameter it holds.</typeparam>
     /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static ж<TZero> @new<TZero, T1, T2, T3>()
     {
         UnsizedZero<T1>.Check();

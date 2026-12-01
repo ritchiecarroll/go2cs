@@ -126,7 +126,9 @@ public class NewZeroParityTests
     [TestMethod]
     public void AnUnsizedArrayIsLengthZeroInEitherShape()
     {
-        array<int> value = NewValue<array<int>>();
+        // new(T) of a bare array type argument refuses by name (below), so the unsized shape is read where golib
+        // builds it without the refusal: a map miss, a closed receive, a failed assertion.
+        array<int> value = GoZeroUnchecked<array<int>>();
 
         Assert.AreEqual((nint)0, value.Length, "the bare array<T> zero has length 0");
         Assert.IsTrue(value == default(array<int>), "and equals its default");
@@ -141,7 +143,9 @@ public class NewZeroParityTests
     {
         // Every read goes through the backing's empty fallback (array.cs Backing), so the default shape is Go's [0]T
         // in each use, not only in len and ==. P3's review of new<T>, NIT 2.
-        array<int> value = NewValue<array<int>>();
+        // new(T) of a bare array type argument refuses by name (below), so the unsized shape is read where golib
+        // builds it without the refusal: a map miss, a closed receive, a failed assertion.
+        array<int> value = GoZeroUnchecked<array<int>>();
 
         int ranged = 0;
 
