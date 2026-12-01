@@ -269,6 +269,7 @@ func main() {
 	deferPair()
 	deferBoxed()
 	deferBasic()
+	arrayCopies()
 }
 
 func deferPromoted() {
