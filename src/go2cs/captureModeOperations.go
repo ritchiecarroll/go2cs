@@ -1175,7 +1175,8 @@ func bodyPassesReceiverAsPointerArg(body *ast.BlockStmt, recvName string, info *
 		}
 
 		for _, arg := range callExpr.Args {
-			ident, ok := arg.(*ast.Ident)
+			// Parentheses are looked through: `any((p))` converts the receiver's pointer exactly as `any(p)`.
+			ident, ok := ast.Unparen(arg).(*ast.Ident)
 
 			if !ok || ident.Name != recvName {
 				continue

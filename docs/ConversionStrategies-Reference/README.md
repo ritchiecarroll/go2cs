@@ -105,6 +105,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An ELIDED inner literal of `any` elements boxes them as the typed literal does](empty-interface.md#an-elided-inner-literal-of-any-elements-boxes-them-as-the-typed-literal-does)
   - [Comparing two interfaces of one UNCOMPARABLE dynamic type panics, as Go does](empty-interface.md#comparing-two-interfaces-of-one-uncomparable-dynamic-type-panics-as-go-does)
   - [A parenthesized asserted type is rendered without its parentheses](empty-interface.md#a-parenthesized-asserted-type-is-rendered-without-its-parentheses)
+  - [A conversion of a pointer parameter or receiver boxes the pointer](empty-interface.md#a-conversion-of-a-pointer-parameter-or-receiver-boxes-the-pointer)
 - **[Multi-Assignment and Evaluation Order](multi-assignment.md)**
   - [A parallel `:=` of FUNCTION VALUES declares each target on its own](multi-assignment.md#a-parallel--of-function-values-declares-each-target-on-its-own)
   - [A multi-value RETURN reads its plain operands AFTER its calls](multi-assignment.md#a-multi-value-return-reads-its-plain-operands-after-its-calls)
