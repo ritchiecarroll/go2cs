@@ -736,7 +736,8 @@ the end of any loop around a read; a body holding a `goto` has none. In it, a ca
 channel operation, or a store into anything but the body's own locals keeps the copy
 (`func show[T ~[2]int](t T) int { writeShared(); return t[0] }` copies `t` first, and so does
 `return pick(x, mut())`, whose later argument runs before `pick` copies), while the call reading the last read in an
-argument that runs no code, with no later argument that does, and an assignment storing after it do not. The same window
+operand (its method receiver or an argument) that runs no code, with no later operand that does, ends the window:
+it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
 swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
 comma-ok map read, a type assertion or a type switch clause shares its source's array, so it is not owned and its

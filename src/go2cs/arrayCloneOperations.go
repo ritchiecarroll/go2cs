@@ -639,7 +639,7 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 		return nil
 	}
 
-	if _, isPtr := recv.Type().(*types.Pointer); isPtr {
+	if _, isPtr := types.Unalias(recv.Type()).(*types.Pointer); isPtr {
 		return nil
 	}
 
@@ -1101,6 +1101,11 @@ func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Iden
 			return false
 		}
 
+		// A node running past the window acts after it: a call around the exempt one, or the store taking its result.
+		if n.End() > window.end {
+			return true
+		}
+
 		observable = v.genericWindowNodeWrites(n, window, false)
 
 		return !observable
@@ -1115,7 +1120,7 @@ type readWindow struct {
 	end      token.Pos
 	extended bool          // a loop around a use carries the window past the last use's statement
 	stmt     ast.Node      // the statement holding the last use
-	exempt   *ast.CallExpr // the call reading the last use in an argument, when no argument from there on runs code
+	exempt   *ast.CallExpr // the call reading the last use in an operand, when no operand after it runs code
 }
 
 // genericReadWindow returns the read window of a value with the given uses: from its binding (the caller's entry, for
@@ -1207,6 +1212,8 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 		return window, true
 	}
 
+	// The call whose operand (its method receiver, or an argument) reads the last use, with no code-running operand
+	// after it, runs its body after the read: it copies at entry, and what follows it cannot reach the value again.
 	ast.Inspect(window.stmt, func(n ast.Node) bool {
 		call, isCall := n.(*ast.CallExpr)
 
@@ -1214,15 +1221,22 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 			return window.exempt == nil
 		}
 
-		for k, arg := range call.Args {
-			// The argument reads the value (`x`, `e.value`, `x[0]`) and runs no code of its own.
-			if arg.Pos() > window.lastUse || window.lastUse >= arg.End() || exprRunsCode(arg) {
+		operands := append([]ast.Expr{}, call.Args...)
+
+		if sel, isSel := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSel {
+			if selection := v.info.Selections[sel]; selection != nil && selection.Kind() == types.MethodVal {
+				operands = append([]ast.Expr{sel.X}, operands...)
+			}
+		}
+
+		for k, operand := range operands {
+			if operand.Pos() > window.lastUse || window.lastUse >= operand.End() || exprRunsCode(operand) {
 				continue
 			}
 
 			runsCode := false
 
-			for _, later := range call.Args[k+1:] {
+			for _, later := range operands[k+1:] {
 				if exprRunsCode(later) {
 					runsCode = true
 				}
@@ -1230,6 +1244,7 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 
 			if !runsCode {
 				window.exempt = call
+				window.end = call.End()
 			}
 		}
 
