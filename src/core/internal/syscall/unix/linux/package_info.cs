@@ -65,7 +65,7 @@ using System.ComponentModel;
 [assembly: GoPositionMap("internal/syscall/unix/fcntl_unix.go", "fcntl_unix.cs", "AAsi9IKCgpQ=")]
 [assembly: GoPositionMap("internal/syscall/unix/getrandom.go", "getrandom.cs", "AA0iAAwQkoKCgpSUgpSogoKUlA==")]
 [assembly: GoPositionMap("internal/syscall/unix/kernel_version_ge.go", "kernel_version_ge.cs", "AAcSopQ=")]
-[assembly: GoPositionMap("internal/syscall/unix/kernel_version_linux.go", "kernel_version_linux.cs", "AAkc4oKCpqiCgriCgoKUuA==")]
+[assembly: GoPositionMap("internal/syscall/unix/kernel_version_linux.go", "kernel_version_linux.cs", "AAkc4oKCppiCgriCgoKUuA==")]
 [assembly: GoPositionMap("internal/syscall/unix/net.go", "net.cs", "AAsguLi4uLi4uA==")]
 [assembly: GoPositionMap("internal/syscall/unix/nonblocking_unix.go", "nonblocking_unix.cs", "AAoWgoKClKaC")]
 [assembly: GoPositionMap("internal/syscall/unix/pidfd_linux.go", "pidfd_linux.cs", "AAkSgoKClKaCgoKU")]

@@ -25,8 +25,7 @@ partial struct netFD {
 }
 
 internal static @string name⁔(/*this*/ ref netFD fd) {
-    @string ls = default;
-    @string rs = default;
+    @string ls = default, rs = default;
     if (fd.laddr != nil) {
         ls = fd.laddr.String();
     }

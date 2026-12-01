@@ -113,8 +113,7 @@ internal static (float32 f, bool exact) quotToFloat32(ж<stack> stk, nat a, nat 
     // - the high-order 1 is omitted in "normal" representation;
     // - the low-order 1 will be used during rounding then discarded.
     nint exp = alen - blen;
-    nat a2 = default;
-    nat b2 = default;
+    nat a2 = default, b2 = default;
     a2 = a2.set(a);
     b2 = b2.set(b);
     {
@@ -215,8 +214,7 @@ internal static (float64 f, bool exact) quotToFloat64(ж<stack> stk, nat a, nat 
     // - the high-order 1 is omitted in "normal" representation;
     // - the low-order 1 will be used during rounding then discarded.
     nint exp = alen - blen;
-    nat a2 = default;
-    nat b2 = default;
+    nat a2 = default, b2 = default;
     a2 = a2.set(a);
     b2 = b2.set(b);
     {

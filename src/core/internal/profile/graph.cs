@@ -250,8 +250,7 @@ public static ж<Graph> NewGraph(ж<Profile> Ꮡprof, ж<Options> Ꮡo) {
     var seenNode = new map<ж<Node>, bool>();
     var seenEdge = new map<nodePair, bool>();
     foreach (var (_, sample) in range(prof.Sample)) {
-        int64 w = default;
-        int64 dw = default;
+        int64 w = default, dw = default;
         w = o.SampleValue((~sample).Value);
         if (o.SampleMeanDivisor != nil) {
             dw = o.SampleMeanDivisor((~sample).Value);
@@ -463,8 +462,7 @@ internal static @string String⁔(/*this*/ ref Graph g) {
 
     foreach (var (i, n) in range<ж<Node>>(g.Nodes)) {
         @string name = n.ᏑInfo.PrintableName();
-        slice<nint> @in = default;
-        slice<nint> @out = default;
+        slice<nint> @in = default, @out = default;
 
         foreach (var (_, from) in range<ж<Edge>>(n.In)) {
             @in = append(@in, nodeIndex[from.Src]);

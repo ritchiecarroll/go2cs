@@ -430,8 +430,7 @@ internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ ref chai
     var dstL = Ꮡ(c.link, len(c.link) - 1);
     (srcL.b, srcL.p, srcL.n) = (src, 0, len(src));
     (dstL.b, dstL.n) = (dst, 0);
-    bool lastFull = default; // for detecting progress
-    bool needProgress = default;
+    bool lastFull = default, needProgress = default; // for detecting progress
 
     // i is the index of the next Transformer to apply, for i in [low, high].
     // low is the lowest index for which c.link[low] may still produce bytes.

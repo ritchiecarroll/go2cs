@@ -106,7 +106,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("go/doc/exports.go", "exports.cs", "AAwgooKCgoKmppSCgoKCuIKCgpS0gpSCtoKUqsKCgpSmqJKCgqaokoKCgoKUgqaCgqaClK7ygpSCgoKClIKCgoK4ggAHEKaCgpSCpoKCgqaClIKosoKCAAQQsti0tILGgoLGtILGgoK0gsaCtMiCpqSC7oKCpoKCgvyCgoKCgpS2rLKUpJTspoKGooKClJSUlMqCgoKCpqaClILslKiygoKCgqY=", "", "", "295=NewIdent/1/1/1")]
 [assembly: GoPositionMap("go/doc/filter.go", "filter.cs", "AAwWooKCgoLKpoKClIKC2IK4lILGguqmgoKCgoKmpoKCgoKCpqaCgoKCgqaCgoKClIKCpqqigoKCgg==")]
 [assembly: GoPositionMap("go/doc/reader.go", "reader.cs", "ACNAopSktraCgoKCgoKClIK25oKClK7igtymgoKUgpSU7oK+0oKCgpSUAAYY0pSkpKSmxqSUADJygq7CgpSCptyCrvKCgpSCgoKUpqaCgoKUpoKClKaCgpSCpqgACAqCgoKCgoKClIKmguqklKaClIKUgriCuIKClIK4/ILcqMKClIK0pIKUqMKCgsqmgpSUgoKUmrKCgoLMkqjEgriUppSCppSC7sqCgoKCgoCmpIKmlIKCgoLugoLKqsKClIKCgri6gprCgoKCgoKUgoK4gpSokoLKgoKCAAwe0oKCgoKCgpSmgszUgoKCyoKUpoKCgoKCgoKCpoKClIKCgoIACRDG3IKUlILKAAsWAAkQgoK4xIKCgoKCgriCgoKUpoKCgpSmgoLKgoKCAAUSwoK4goKCgoKCgpSmgqaCpoKClJSosoLcgpSCpoKmqJKUlAAIEoKCAAQSwoKClO6UpqaClILcggAEEKKCgoKClIKokoKCpqaCgoKCgoKmlIKCgpSmpoKCgoIADBKmmKaCgpSmgoKClPyCtoKGqqKCgpSuwqYAGDIAFCoABhSynoKCgoKCuIKClA==", "852-858:1;879-881:1;909-911:1;990-995:1", "", "106=Text/1/1/1;357=Text/1/1/1,specNames/1/1/2;572=Pos/1/1/1,End/1/1/2;679=Pos/1/1/7;929=sortedValues/1/2/4,sortedValues/2/2/5,sortedFuncs/1/2/6,sortedFuncs/2/2/7")]
-[assembly: GoPositionMap("go/doc/synopsis.go", "synopsis.cs", "AAwgsqKigpSClIKUlK7CggAHEAAGGAAIAoKCgoKmgoKCgpSClII=")]
+[assembly: GoPositionMap("go/doc/synopsis.go", "synopsis.cs", "AAwgsoKigpSClIKUlK7CggAHEAAGGAAIAoKCgoKmgoKCgpSClII=")]
 // </GoSourcePositionMaps>
 
 namespace go.go;

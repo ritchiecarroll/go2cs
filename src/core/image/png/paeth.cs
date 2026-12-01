@@ -46,12 +46,7 @@ internal static uint8 paeth(uint8 a, uint8 b, uint8 c) {
 // filterPaeth applies the Paeth filter to the cdat slice.
 // cdat is the current row's data, pdat is the previous row's data.
 internal static void filterPaeth(slice<byte> cdat, slice<byte> pdat, nint bytesPerPixel) {
-    nint a = default;
-    nint b = default;
-    nint c = default;
-    nint pa = default;
-    nint pb = default;
-    nint pc = default;
+    nint a = default, b = default, c = default, pa = default, pb = default, pc = default;
     for (nint i = 0; i < bytesPerPixel; i++) {
         (a, c) = (0, 0);
         for (nint j = i; j < len(cdat); j += bytesPerPixel) {

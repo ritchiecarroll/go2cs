@@ -453,8 +453,7 @@ internal static nint unescapedLen(slice<byte> @in) {
 //
 // Also see escapePath in cgroup_linux_test.go.
 internal static (nint, error) unescapePath(slice<byte> @out, slice<byte> @in) {
-    nint outi = default;
-    nint ini = default;
+    nint outi = default, ini = default;
     while (ini < len(@in)) {
         if (outi >= len(@out)) {
             // given that caller already ensured out is long enough, this

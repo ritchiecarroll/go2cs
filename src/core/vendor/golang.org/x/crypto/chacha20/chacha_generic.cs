@@ -273,22 +273,10 @@ internal static void xorKeyStreamBlocksGeneric⁔(/*this*/ ref Cipher s, slice<b
     //     12:bbbbbbbb  13:nnnnnnnn  14:nnnnnnnn  15:nnnnnnnn
     //
     //            c=constant k=key b=blockcount n=nonce
-    uint32 c0 = j0;
-    uint32 c1 = j1;
-    uint32 c2 = j2;
-    uint32 c3 = j3;
-    uint32 c4 = s.key[0];
-    uint32 c5 = s.key[1];
-    uint32 c6 = s.key[2];
-    uint32 c7 = s.key[3];
-    uint32 c8 = s.key[4];
-    uint32 c9 = s.key[5];
-    uint32 c10 = s.key[6];
-    uint32 c11 = s.key[7];
-    uint32 _ᴛ1 = s.counter;
-    uint32 c13 = s.nonce[0];
-    uint32 c14 = s.nonce[1];
-    uint32 c15 = s.nonce[2];
+    uint32 c0 = j0, c1 = j1, c2 = j2, c3 = j3;
+    uint32 c4 = s.key[0], c5 = s.key[1], c6 = s.key[2], c7 = s.key[3];
+    uint32 c8 = s.key[4], c9 = s.key[5], c10 = s.key[6], c11 = s.key[7];
+    uint32 _ᴛ1 = s.counter, c13 = s.nonce[0], c14 = s.nonce[1], c15 = s.nonce[2];
 
     // Three quarters of the first round don't depend on the counter, so we can
     // calculate them here, and reuse them for multiple blocks in the loop, and

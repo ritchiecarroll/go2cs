@@ -307,8 +307,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
     f.Symbols = new slice<ж<Symbol>>(0);
     for (nint i = 0; i < (nint)nsyms; i++) {
         nint numaux = default;
-        bool ok = default;
-        bool needAuxFcn = default;
+        bool ok = default, needAuxFcn = default;
         var sym = @new<Symbol>();
         switch (f.TargetMachine) {
         case var ᴛ when ᴛ == U802TOCMAGIC: {

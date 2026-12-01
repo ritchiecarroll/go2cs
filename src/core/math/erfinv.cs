@@ -94,8 +94,7 @@ public static float64 Erfinv(float64 x) {
         var z2 = (((((((float64)b7 * r + (float64)b6) * r + (float64)b5) * r + (float64)b4) * r + (float64)b3) * r + (float64)b2) * r + (float64)b1) * r + (float64)b0;
         ans = (x * z1) / z2;
     } else {
-        float64 z1 = default;
-        float64 z2 = default;
+        float64 z1 = default, z2 = default;
         var r = Sqrt((float64)Ln2 - Log(1.0D - x));
         if (r <= 5.0D) {
             r -= 1.6D;

@@ -241,10 +241,7 @@ public static @string Name() {
 
     var data = new slice<byte>(0, 3 * 4 * 4);
 
-    uint32 eax = default;
-    uint32 ebx = default;
-    uint32 ecx = default;
-    uint32 edx = default;
+    uint32 eax = default, ebx = default, ecx = default, edx = default;
     (eax, ebx, ecx, edx) = cpuid(0x80000002U, 0);
     data = appendBytes(data, eax, ebx, ecx, edx);
     (eax, ebx, ecx, edx) = cpuid(0x80000003U, 0);

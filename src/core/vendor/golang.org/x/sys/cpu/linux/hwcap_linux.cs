@@ -51,8 +51,7 @@ internal static error readHWCAP() {
     }
     var bo = hostByteOrder();
     while (len(buf) >= 2 * (uintSize / 8)) {
-        nuint tag = default;
-        nuint val = default;
+        nuint tag = default, val = default;
         switch (uintSize) {
         case 32: {
             tag = (nuint)bo.Uint32(buf[0..]);

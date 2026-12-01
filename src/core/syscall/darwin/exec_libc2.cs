@@ -63,8 +63,7 @@ internal static (nint pid, Errno err1) forkAndExecInChild(ж<byte> argv0, slice<
     nint i = default;
     ref var pgrp = ref heap(new _C_int(), out var Ꮡpgrp);
     ж<Credential> cred = default;
-    uintptr ngroups = default;
-    uintptr groups = default;
+    uintptr ngroups = default, groups = default;
 
     var rlim = ᏑorigRlimitNofile.Load();
 

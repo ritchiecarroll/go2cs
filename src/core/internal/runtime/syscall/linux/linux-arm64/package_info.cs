@@ -55,7 +55,7 @@ using static go.@internal.runtime.syscall.linux_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/runtime/syscall/linux/syscall_linux.go", "syscall_linux.cs", "AA0gxIKC2oKCgpSUoqaCoqaCgqaUgqKmgoKmgoKClJSipoKCgpSUkqTU1NTEAAsYgqI=")]
+[assembly: GoPositionMap("internal/runtime/syscall/linux/syscall_linux.go", "syscall_linux.cs", "AA0gxIKC2oKCgpSUoqaCoqaCgqaUgqKmgoKmgoKClJSipoKCgpSUgqTU1NTEAAsYgqI=")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime.syscall;

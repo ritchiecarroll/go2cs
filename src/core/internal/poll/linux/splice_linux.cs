@@ -40,8 +40,7 @@ public static (int64 written, bool handled, error err) Splice(ж<FD> dst, ж<FD>
             (written, handled, err) = (0, false, err); goto ᒐdone;
         }
         defer(putPipe, p, ref ᒐ);
-        nint inPipe = default;
-        nint n = default;
+        nint inPipe = default, n = default;
         while (err == nil && remain > 0) {
             nint max = maxSpliceSize;
             if ((int64)max > remain) {

@@ -73,7 +73,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("image/gif/reader.go", "reader.cs", "ABUqgoIAIlaCgoKUpoKCgpQAKV6CgpSCgpSCpoKCgriCgoKCuIKCqqKClIKCgriCggACFgAIApSClKamgoKCgoKC3IKCgoKmqMSClKaUgoKUgqaCgoKUlILIgqaCyIKUpsqCgoKUgoKUgoKClIK4poKCgoKUkoKClKaCgoKUgpS06IKCprSUgoLcgoKClIKUgqaCgoKUgsqCgpSClIKCgoKClIKU5sKCgpSCgoKCpoKUlIKUlILcgoKClKaCgpSCpoKCkoKClAAMGoKClMqCgoK4goKC3IKmgoKCyoKCAAkGgoKUgoKCggARJIKU3IKCgpSClAAIEgAGELKCgoKCgoKCgoKCpqqigoKUACBGooKClAALGKqigoKU7oI=", "", "", "", "435:21")]
-[assembly: GoPositionMap("image/gif/writer.go", "writer.cs", "ABw2goKUACJEgqaCpoKCuIKCgriCgqqigoKmpqaClIKClKaCgpSmgoKUpoKClAAIBoKClIKCuIKClIKCgoKCgoKCgoKUuIKCgriCgoKCgoKCgpSCgoKCAAkIgoKUgoKUxoKUgpSCgpSClJSmgoKCgpYACgaygqaCgqaCgoKUgoKmgoKCgpSCgriCgoKCgpSUpoKUlIKUgoKCgoLcgoKUgoKClMqCpoK4goKUlIKCgoKCgoKmgoKCgriCABkowoKmgqa4gpSCgoKCgoK4gpSmgoKCgpSUgoLoxIKCpoKClIKUgqaCgoKCgoLKyoKClNyCgoKm", "", "", "241=Equal/2/2/1;500=Dx/1/1/5,Dy/1/1/6")]
+[assembly: GoPositionMap("image/gif/writer.go", "writer.cs", "ABw2goKUACJEgqaCpoKCuIKCgriCgqqigoKmpqaClIKClKaCgpSmgoKUpoKClAAIBoKClIKCuIKClIKCgoKCgoKCgoKUuIKCgriCgoKCgoKCgpSCgoKCAAkIgoKUgoKUpoKUgpSCgpSClJSmgoKCgpYACgaygqaCgqaCgoKUgoKmgoKCgpSCgriCgoKCgpSUpoKUlIKUgoKCgoLcgoKUgoKClMqCpoK4goKUlIKCgoKCgoKmgoKCgriCABkowoKmgqa4gpSCgoKCgoK4gpSmgoKCgpSUgoLoxIKCpoKClIKUgqaCgoKCgoLKyoKClNyCgoKm", "", "", "239=Equal/2/2/1;498=Dx/1/1/5,Dy/1/1/6")]
 // </GoSourcePositionMaps>
 
 namespace go.image;

@@ -17,8 +17,7 @@ internal static slice<ж<ast.Comment>> formatDocComment(slice<ж<ast.Comment>> l
     var directivesᴷ = new stackAppend<ж<ast.Comment>>(moves: true);
 
     // Extract comment text (removing comment markers).
-    @string kind = default;
-    @string text = default;
+    @string kind = default, text = default;
     slice<ж<ast.Comment>> directives = default;
     if (len(list) == 1 && strings.HasPrefix(list[0].Text, "/*")) {
         kind = "/*";

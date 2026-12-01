@@ -140,8 +140,7 @@ internal static (ж<Rat>, bool) SetString⁔(/*this*/ ж<Rat> Ꮡz, @string s) {
         // on the actual floating-point value.
 
         // determine binary or decimal exponent contribution of radix point
-        int64 exp2 = default;
-        int64 exp5 = default;
+        int64 exp2 = default, exp5 = default;
         if (fcount < 0) {
             // The mantissa has a radix point ddd.dddd; and
             // -fcount is the number of digits to the right
@@ -484,8 +483,7 @@ internal static (nint n, bool exact) FloatPrec⁔(/*this*/ ж<Rat> Ꮡx) {
         const nuint fp = 13;                             // f == 5^fp
         slice<nat> tab = default;                        // tab[i] == (5^fp)^(2^i) == 5^(fp·2^i)
         var f = new nat(new Word[]{1220703125}.slice()); // == 5^fp (must fit into a uint32 Word)
-        nat t = default;                                 // temporaries
-        nat r = default;
+        nat t = default, r = default;                    // temporaries
         for (;;) {
             (_, r) = t.div(stk, r, q, f); if (len(r) != 0) {
                 break; // f doesn't divide q evenly

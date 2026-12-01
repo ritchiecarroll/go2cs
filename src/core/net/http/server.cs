@@ -1496,8 +1496,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
     // This behavior has been present since CL 5268043 (2011), however,
     // so it doesn't seem to be causing problems.
     if (w.req.ContentLength != 0 && w.reqBody != nil && !w.closeAfterReply && !w.fullDuplex) {
-        bool discard = default;
-        bool tooBig = default;
+        bool discard = default, tooBig = default;
         w.reqBody.Ꮡmu.Lock();
         switch (ᐧ) {
         case {} when w.reqBody.closed: {

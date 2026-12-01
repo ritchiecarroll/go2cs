@@ -1036,8 +1036,7 @@ internal static void doubleCheckTypePointersOfType(ж<mspan> Ꮡs, ж<_type> Ꮡ
     var tp1 = Ꮡs.typePointersOf(addr, size);
     var failed = false;
     for (;;) {
-        uintptr addr0 = default;
-        uintptr addr1 = default;
+        uintptr addr0 = default, addr1 = default;
         (tp0, addr0) = tp0.next(addr + size);
         (tp1, addr1) = tp1.next(addr + size);
         if (addr0 != addr1) {
@@ -1056,8 +1055,7 @@ internal static void doubleCheckTypePointersOfType(ж<mspan> Ꮡs, ж<_type> Ꮡ
         dumpTypePointers(tp0Δ1);
         dumpTypePointers(tp1Δ1);
         for (;;) {
-            uintptr addr0 = default;
-            uintptr addr1 = default;
+            uintptr addr0 = default, addr1 = default;
             (tp0Δ1, addr0) = tp0Δ1.next(addr + size);
             (tp1Δ1, addr1) = tp1Δ1.next(addr + size);
             print((@string)"runtime: ", (hex)(uint64)addr0, (@string)" ", (hex)(uint64)addr1, (@string)"\n");

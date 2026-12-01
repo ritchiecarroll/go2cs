@@ -107,8 +107,7 @@ internal static float64 tan(float64 x) {
         sign = true;
     }
     uint64 j = default;
-    float64 y = default;
-    float64 z = default;
+    float64 y = default, z = default;
     if (x >= reduceThreshold) {
         (j, z) = trigReduce(x);
     } else {

@@ -499,8 +499,7 @@ internal static (gobType, error) newTypeObject(@string name, ref userTypeInfo ut
             return (new gobEncoderTypeжgobType(newGobEncoderType(name)), default);
         }
         ref var err = ref heap<error>(out var Ꮡerr);
-        gobType type0 = default;
-        gobType type1 = default;
+        gobType type0 = default, type1 = default;
         defer([GoFunc("newTypeObject.func1")] () => {
             if (Ꮡerr.ValueSlot != nil) {
                 delete(types, rt);

@@ -417,8 +417,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         return (default, new FormatErrorжerror(Ꮡ(new FormatError(0, "invalid ELF shstrndx", shstrndx))));
     }
 
-    nint wantPhentsize = default;
-    nint wantShentsize = default;
+    nint wantPhentsize = default, wantShentsize = default;
     switch (f.Class) {
     case var ᴛ when ᴛ == ELFCLASS32: {
         wantPhentsize = 8 * 4;
@@ -488,8 +487,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
     // header table entries is contained in the sh_size field of the section
     // header at index 0.
     if (shoff > 0 && shnum == 0) {
-        uint32 typ = default;
-        uint32 link = default;
+        uint32 typ = default, link = default;
         sr.Seek(shoff, io.SeekStart);
         switch (f.Class) {
         case var ᴛ when ᴛ == ELFCLASS32: {

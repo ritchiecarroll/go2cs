@@ -83,8 +83,7 @@ public static (nint n, uintptr errno) Pread(nint fd, slice<byte> p, int64 offset
     } else {
         p0 = @unsafe.Pointer.FromBox(Ꮡ_zero);
     }
-    uintptr r1 = default;
-    uintptr e = default;
+    uintptr r1 = default, e = default;
     var exprᴛ1 = goarch.GOARCH;
     switch (ᐧ) {
     case {} when exprᴛ1 == "386"u8: {

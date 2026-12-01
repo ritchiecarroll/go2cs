@@ -51,8 +51,7 @@ internal static (@string, error) elfBuildID(@string @file) {
         }}
 
         nint shnum = default;
-        int64 shoff = default;
-        int64 shentsize = default;
+        int64 shoff = default, shentsize = default;
         switch (buf[4]) {
         default: {
             return ("", errBadELF);
@@ -83,8 +82,7 @@ internal static (@string, error) elfBuildID(@string @file) {
             var typ = byteOrder.Uint32(buf[4..]); if (typ != 7) { // SHT_NOTE
                 continue;
             }
-            int64 off = default;
-            int64 size = default;
+            int64 off = default, size = default;
             if (shentsize == 40) {
                 // 32-bit section header
                 off = (int64)byteOrder.Uint32(buf[16..]);

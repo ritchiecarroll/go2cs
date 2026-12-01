@@ -77,8 +77,7 @@ internal static void Prune⁔(/*this*/ ref Profile p, ж<regexp.Regexp> dropRx, 
 // RemoveUninteresting prunes and elides profiles using built-in
 // tables of uninteresting function names.
 internal static error RemoveUninteresting⁔(/*this*/ ref Profile p) {
-    ж<regexp.Regexp> keep = default;
-    ж<regexp.Regexp> drop = default;
+    ж<regexp.Regexp> keep = default, drop = default;
     error err = default;
 
     if (p.DropFrames != ""u8) {

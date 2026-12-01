@@ -245,8 +245,7 @@ internal static float64 erf(float64 x) {
         return 1D;
     }
     var s = 1D / (x * x);
-    float64 R = default;
-    float64 S = default;
+    float64 R = default, S = default;
     if (x < 1D / 0.35D) { // |x| < 1 / 0.35  ~ 2.857143
         R = (float64)ra0 + s * ((float64)ra1 + s * ((float64)ra2 + s * ((float64)ra3 + s * ((float64)ra4 + s * ((float64)ra5 + s * ((float64)ra6 + s * (float64)ra7))))));
         S = 1D + s * ((float64)sa1 + s * ((float64)sa2 + s * ((float64)sa3 + s * ((float64)sa4 + s * ((float64)sa5 + s * ((float64)sa6 + s * ((float64)sa7 + s * (float64)sa8)))))));
@@ -325,8 +324,7 @@ internal static float64 erfc(float64 x) {
     }
     if (x < 28D) { // |x| < 28
         var s = 1D / (x * x);
-        float64 R = default;
-        float64 S = default;
+        float64 R = default, S = default;
         if (x < 1D / 0.35D) { // |x| < 1 / 0.35 ~ 2.857143
             R = (float64)ra0 + s * ((float64)ra1 + s * ((float64)ra2 + s * ((float64)ra3 + s * ((float64)ra4 + s * ((float64)ra5 + s * ((float64)ra6 + s * (float64)ra7))))));
             S = 1D + s * ((float64)sa1 + s * ((float64)sa2 + s * ((float64)sa3 + s * ((float64)sa4 + s * ((float64)sa5 + s * ((float64)sa6 + s * ((float64)sa7 + s * (float64)sa8)))))));

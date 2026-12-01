@@ -171,8 +171,7 @@ public static float64 FMA(float64 x, float64 y, float64 z) {
     (zm1, zm2) = shrcompress(zm1, zm2, (nuint)(pe - ze));
 
     // Compute resulting significands, normalizing if necessary.
-    uint64 m = default;
-    uint64 c = default;
+    uint64 m = default, c = default;
     if (ps == zs) {
         // Adding (pm1:pm2) + (zm1:zm2)
         (pm2, c) = bits.Add64(pm2, zm2, 0);

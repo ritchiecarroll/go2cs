@@ -280,8 +280,7 @@ public static (ж<BuildInfo> bi, error err) ParseBuildInfo(@string data) {
                     (bi, err) = (default, fmt.Errorf("build line missing '='"u8)); goto ᒐdone;
                 }
 
-                @string key = default;
-                @string rawValue = default;
+                @string key = default, rawValue = default;
                 switch (kv[0]) {
                 case (byte)'=': {
                     (bi, err) = (default, fmt.Errorf("build line with missing key"u8)); goto ᒐdone;

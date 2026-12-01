@@ -563,8 +563,7 @@ internal static (Conn, error) DialContext⁔(/*this*/ ж<Dialer> Ꮡd, context.C
             address: address
         ));
 
-        addrList primaries = default;
-        addrList fallbacks = default;
+        addrList primaries = default, fallbacks = default;
         if (d.dualStack() && network == "tcp"u8) {
             (primaries, fallbacks) = addrs.partition(isIPv4);
         } else {
@@ -582,8 +581,7 @@ internal static partial (context.Context, context.CancelFunc) dialCtx⁔(/*this*
         throw panic("nil context");
     }
     var deadline = d.deadline(ctx, time.Now());
-    context.CancelFunc cancel1 = default;
-    context.CancelFunc cancel2 = default;
+    context.CancelFunc cancel1 = default, cancel2 = default;
     if (!deadline.IsZero()) {
         testHookStepTime();
         var (dΔ1, ok) = ctx.Deadline(); if (!ok || deadline.Before(dΔ1)) {
@@ -641,8 +639,7 @@ internal static (ж<TCPConn>, error) DialTCP⁔(/*this*/ ж<Dialer> Ꮡd, contex
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        ж<TCPAddr> laddrTCP = default;
-        ж<TCPAddr> raddrTCP = default;
+        ж<TCPAddr> laddrTCP = default, raddrTCP = default;
         if (laddr.IsValid()) {
             laddrTCP = TCPAddrFromAddrPort(laddr);
         }
@@ -671,8 +668,7 @@ internal static (ж<UDPConn>, error) DialUDP⁔(/*this*/ ж<Dialer> Ꮡd, contex
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        ж<UDPAddr> laddrUDP = default;
-        ж<UDPAddr> raddrUDP = default;
+        ж<UDPAddr> laddrUDP = default, raddrUDP = default;
         if (laddr.IsValid()) {
             laddrUDP = UDPAddrFromAddrPort(laddr);
         }
@@ -701,8 +697,7 @@ internal static (ж<IPConn>, error) DialIP⁔(/*this*/ ж<Dialer> Ꮡd, context.
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        ж<IPAddr> laddrIP = default;
-        ж<IPAddr> raddrIP = default;
+        ж<IPAddr> laddrIP = default, raddrIP = default;
         if (laddr.IsValid()) {
             laddrIP = ipAddrFromAddr(laddr);
         }
@@ -783,8 +778,7 @@ internal static partial (Conn, error) dialParallel⁔(/*this*/ ж<sysDialer> Ꮡ
             }}
         }
 
-        dialParallel_dialResult primary = default;
-        dialParallel_dialResult fallback = default;
+        dialParallel_dialResult primary = default, fallback = default;
 
         // Start the main racer.
         var (primaryCtx, primaryCancel) = context.WithCancel(ctx);

@@ -72,8 +72,7 @@ internal static (ж<Header>, error) next⁔(/*this*/ ж<Reader> Ꮡtr) {
     ref var tr = ref Ꮡtr.DerefOrNull();
 
     map<@string, @string> paxHdrs = default;
-    @string gnuLongName = default;
-    @string gnuLongLink = default;
+    @string gnuLongName = default, gnuLongLink = default;
 
     // Externally, Next iterates through the tar archive as if it is a series of
     // files. Internally, the tar format often uses fake "files" to add meta

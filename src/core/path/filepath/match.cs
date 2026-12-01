@@ -167,8 +167,7 @@ internal static (@string rest, bool ok, error err) matchChunk(@string chunk, @st
                     chunk = chunk[1..];
                     break;
                 }
-                rune loΔ1 = default;
-                rune hiΔ1 = default;
+                rune loΔ1 = default, hiΔ1 = default;
                 (loΔ1, chunk, err) = getEsc(chunk); if (err != nil) {
                     return ("", false, err);
                 }

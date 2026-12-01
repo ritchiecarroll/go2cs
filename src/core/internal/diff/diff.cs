@@ -214,9 +214,7 @@ internal static slice<pair> tgs(slice<@string> x, slice<@string> y) {
     //	xi[i] = increasing indexes of unique strings in x.
     //	yi[i] = increasing indexes of unique strings in y.
     //	inv[i] = index j such that x[xi[i]] = y[yi[j]].
-    slice<nint> xi = default;
-    slice<nint> yi = default;
-    slice<nint> inv = default;
+    slice<nint> xi = default, yi = default, inv = default;
     foreach (var (i, s) in range(y)) {
         if (m[s] == -1 + -4) {
             m[s] = len(yi);

@@ -284,8 +284,7 @@ public static @string JoinHostPort(@string host, @string port) {
 // error is nil.
 internal static (addrList, error) internetAddrList⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string net, @string addr) {
     error err = default;
-    @string host = default;
-    @string port = default;
+    @string host = default, port = default;
     ref var portnum = ref heap(new nint(), out var Ꮡportnum);
     var netᴛ1 = net;
     switch (ᐧ) {

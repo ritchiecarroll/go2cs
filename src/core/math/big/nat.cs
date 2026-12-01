@@ -737,8 +737,7 @@ internal static nat expNN⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nat
         nint w = (nint)_W - (nint)shift;
         // zz and r are used to avoid allocating in mul and div as
         // otherwise the arguments would alias.
-        nat zz = default;
-        nat r = default;
+        nat zz = default, r = default;
         for (nint j = 0; j < w; j++) {
             zz = zz.sqr(Ꮡstk, z);
             (zz, z) = (z, zz);
@@ -1114,8 +1113,7 @@ internal static nat sqrt⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x) {
         // https://members.loria.fr/PZimmermann/mca/pub226.html
         // If x is one less than a perfect square, the sequence oscillates between the correct z and z+1;
         // otherwise it converges to the correct z and stays there.
-        nat z1 = default;
-        nat z2 = default;
+        nat z1 = default, z2 = default;
         z1 = z;
         z1 = z1.setUint64(1);
         z1 = z1.lsh(z1, (nuint)(x.bitLen() + 1) / 2); // must be ≥ √x

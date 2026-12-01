@@ -261,8 +261,7 @@ internal static slice<ж<graphNode>> dependencyGraph(map<Object, ж<declInfo>> o
         }
     }
 
-    slice<ж<graphNode>> G = default; // separate non-functions and functions
-    slice<ж<graphNode>> funcG = default;
+    slice<ж<graphNode>> G = default, funcG = default; // separate non-functions and functions
     foreach (var (_, n) in M) {
         var (_, ok) = n.obj._<ж<Func>>(ᐧ); if (ok) {
             funcG = append(funcGᴷ, funcG, n);

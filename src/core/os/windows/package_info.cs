@@ -114,7 +114,7 @@ using static go.os_package;
 [assembly: GoPositionMap("os/file_windows.go", "file_windows.cs", "ACVGsoLcggAcMLKClIKCgoKUlIIACBKCxrS0tOwACRK4gqiSqJKCgpQAAhDSgpSmAAcQkoKUgoKClIKmgqaigpSClIKCgpS4gq7yppSCgqrCgoKUkoKClNqigoLKgoKUgoK4goKClIKCgoKC3KaCgoKUrLKCgoKmppiCgoKUgoKCgoKUlJSUvKKCgpSCgpSCgpSu1KaCgpSmuLiClIKClIKCAAcQlIKmgoKUgqaCgoKmrLKCgpSmgoKClKYAARQACgKUpoKUpLiClJSCgpSUgoKCgpSClJSCgoKUlJQACUyCgoKU", "", "", "", "249:21")]
 [assembly: GoPositionMap("os/getwd.go", "getwd.cs", "ABg0AAsCyoKqooKCgoKUgoIABxCCyoLKgoKCuIKCgoKCgtyClJSC3IKCgpSCgqaCgoLKgpSUgoKCgsqCgoKClIKmuIKClA==")]
 [assembly: GoPositionMap("os/path.go", "path.cs", "AA0mAAgEgoKClAAHEIKClIKUgsqCgoLKgqaCgpSUAAIQ0qiSgpSClA==")]
-[assembly: GoPositionMap("os/path_windows.go", "path_windows.cs", "ABAmpKiSgsqCgqaCprimgpSmgpSCgriClIKCpqaCgoKClIKCgpSClAACGAAJAoKUqJKClJSUAA4eggAHEIKUlIKmpqaSgpSmpoKUgrimgoLKgoKCgoKClIKCppSUgg==")]
+[assembly: GoPositionMap("os/path_windows.go", "path_windows.cs", "ABAmpKiSgsqCgqaCprimgpSmgpSCgriClIKCpqaCgoKClIKCgpSClAACGAAJAoKUqJKClJSUAA4eggAHEIKUlIKmpqaCgpSmpoKUgrimgoLKgoKCgoKClIKCppSUgg==")]
 [assembly: GoPositionMap("os/pidfd_other.go", "pidfd_other.cs", "AAoWgqaCpoKmgqaC")]
 [assembly: GoPositionMap("os/proc.go", "proc.cs", "ABEkgpSUprrAmqCaoJqg3MKCAAIQ0rgABxCUpg==")]
 [assembly: GoPositionMap("os/rawconn.go", "rawconn.cs", "ABQkgoKUgoLmgoKUgoLmgoKUgoKmgg==")]

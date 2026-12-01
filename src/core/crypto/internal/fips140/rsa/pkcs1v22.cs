@@ -487,9 +487,7 @@ public static (slice<byte>, error) DecryptOAEP(hash.Hash hashΔ1, hash.Hash mgfH
     //   lookingForIndex: 1 iff we are still looking for the 0x01
     //   index: the offset of the first 0x01 byte
     //   invalid: 1 iff we saw a non-zero byte before the 0x01.
-    nint lookingForIndex = default;
-    nint index = default;
-    nint invalid = default;
+    nint lookingForIndex = default, index = default, invalid = default;
     lookingForIndex = 1;
     var rest = db.slice(hashΔ1.Size());
 

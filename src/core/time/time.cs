@@ -290,8 +290,7 @@ internal static bool Before⁔(/*this*/ Time t, Time u) {
 // Compare compares the time instant t with u. If t is before u, it returns -1;
 // if t is after u, it returns +1; if they're the same, it returns 0.
 internal static nint Compare⁔(/*this*/ Time t, Time u) {
-    int64 tc = default;
-    int64 uc = default;
+    int64 tc = default, uc = default;
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
         (tc, uc) = (t.ext, u.ext);
     } else {

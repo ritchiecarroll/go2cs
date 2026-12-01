@@ -48,8 +48,7 @@ internal static (byte b, error err) readHexByte(slice<byte> v) {
     if (len(v) < 2) {
         return (0, io.ErrUnexpectedEOF);
     }
-    byte hb = default;
-    byte lb = default;
+    byte hb = default, lb = default;
     (hb, err) = fromHex(v[0]); if (err != nil) {
         return (0, err);
     }

@@ -79,8 +79,7 @@ internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inn
         }
 
         // determine key/value types
-        Type key = default;
-        Type val = default;
+        Type key = default, val = default;
         if (x.mode != invalid) {
             var (k, v, cause, ok) = rangeKeyVal(Ꮡcheck, x.typ, [GoFunc("(*Checker).rangeStmt.func1")] (goVersion vΔ1) => Ꮡcheck.Value.allowVersion(vΔ1));
             switch (ᐧ) {

@@ -125,9 +125,8 @@ internal static bool /*isFuncInst*/ indexExpr⁔(/*this*/ ж<Checker> Ꮡcheck, 
         var mode = variable;                        // non-maps result mode
         // TODO(gri) factor out closure and use it for non-typeparam cases as well
         if (underIs(x.typ, [GoFunc("(*Checker).indexExpr.func1")] (Type u) => {
-            var l = (int64)(-1); // valid if >= 0
-            Type k = default;    // k is only set for maps
-            Type eΔ1 = default;
+            var l = (int64)(-1);             // valid if >= 0
+            Type k = default, eΔ1 = default; // k is only set for maps
             switch (u.type()) {
             case ж<Basic> t: {
                 if (isString(new BasicжType(t))) {

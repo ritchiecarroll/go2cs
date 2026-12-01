@@ -758,10 +758,7 @@ internal static (Word u0, Word u1, Word v0, Word v1, bool even) lehmerSimulate(r
     bool even = default;
 
     // initialize the digits
-    Word a1 = default;
-    Word a2 = default;
-    Word u2 = default;
-    Word v2 = default;
+    Word a1 = default, a2 = default, u2 = default, v2 = default;
 
     nint m = len(B.abs); // m >= 2
     nint n = len(A.abs); // n >= m >= 2
@@ -868,10 +865,7 @@ internal static ж<Int> lehmerGCD⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int
     ref var y = ref Ꮡy.DerefOrNull();
     ref var a = ref Ꮡa.DerefOrNull();
 
-    ж<Int> A = default;
-    ж<Int> B = default;
-    ж<Int> Ua = default;
-    ж<Int> Ub = default;
+    ж<Int> A = default, B = default, Ua = default, Ub = default;
 
     A = @new<Int>().Abs(Ꮡa);
     B = @new<Int>().Abs(b);
@@ -929,10 +923,7 @@ internal static ж<Int> lehmerGCD⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int
             Word aWord = A.abs[0];
             Word bWord = B.abs[0];
             if (extended) {
-                Word ua = default;
-                Word ub = default;
-                Word va = default;
-                Word vb = default;
+                Word ua = default, ub = default, va = default, vb = default;
                 (ua, ub) = (1, 0);
                 (va, vb) = (0, 1);
                 var even = true;

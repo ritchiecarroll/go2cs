@@ -147,8 +147,7 @@ internal static error processDHT⁔(/*this*/ ref decoder d, nint n) {
 
         // Derive the look-up table.
         clear(h.lut[..]);
-        uint32 x = default;
-        uint32 code = default;
+        uint32 x = default, code = default;
         for (var i = (uint32)0; i < lutSize; i++) {
             code <<= 1;
             for (var j = (int32)0; j < nCodes[i]; j++) {
@@ -168,8 +167,7 @@ internal static error processDHT⁔(/*this*/ ref decoder d, nint n) {
         }
 
         // Derive minCodes, maxCodes, and valsIndices.
-        int32 c = default;
-        int32 index = default;
+        int32 c = default, index = default;
         foreach (var (i, nΔ1) in range(nCodes.ΔRangeSnapshot())) {
             if (nΔ1 == 0) {
                 h.minCodes[i] = -1;

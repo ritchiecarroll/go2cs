@@ -63,8 +63,7 @@ internal static bool ProbablyPrime⁔(/*this*/ ж<Int> Ꮡx, nint n) {
         UntypedInt primesA = /* 3 * 5 * 7 * 11 * 13 * 17 * 19 * 23 * 37 */ 4127218095;
         UntypedInt primesB = /* 29 * 31 * 41 * 43 * 47 * 53 */ 3948078067;
 
-        uint32 rA = default;
-        uint32 rB = default;
+        uint32 rA = default, rB = default;
         switch (_W) {
         case var ᴛ when ᴛ == 32: {
             rA = (uint32)x.abs.modW(primesA);
@@ -109,9 +108,7 @@ internal static bool probablyPrimeMillerRabin⁔(/*this*/ nat n, ж<stack> stk, 
     var nm3 = ((nat)default).sub(nm1, natTwo);
     var randΔ1 = rand.New(rand.NewSource((int64)n[0]));
 
-    nat x = default;
-    nat y = default;
-    nat quotient = default;
+    nat x = default, y = default, quotient = default;
     nint nm3Len = nm3.bitLen();
 
 NextRandom:

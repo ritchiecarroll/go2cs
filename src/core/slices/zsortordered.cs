@@ -458,8 +458,7 @@ internal static void symMergeOrdered<E>(slice<E> data, nint a, nint m, nint b)
 
     nint mid = (nint)((nuint)(a + b) >> 1);
     nint n = mid + m;
-    nint start = default;
-    nint r = default;
+    nint start = default, r = default;
     if (m > mid) {
         start = n - b;
         r = mid;

@@ -179,9 +179,7 @@ internal static float64 log1p(float64 x) {
         f = u - 1.0D; // Sqrt(2)/2 < u < Sqrt(2)
     }
     var hfsq = 0.5D * f * f;
-    float64 s = default;
-    float64 R = default;
-    float64 z = default;
+    float64 s = default, R = default, z = default;
     if (iu == 0) { // |f| < 2**-20
         if (f == 0D) {
             if (k == 0) {

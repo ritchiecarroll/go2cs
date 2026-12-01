@@ -823,8 +823,7 @@ internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> �
                 (retres, reterr) = (default, uerr(err)); goto ᒐdone;
             }
 
-            bool shouldRedirect = default;
-            bool includeBodyOnHop = default;
+            bool shouldRedirect = default, includeBodyOnHop = default;
             (redirectMethod, shouldRedirect, includeBodyOnHop) = redirectBehavior(req.Method, ref (resp).DerefOrNull(), reqs[0]);
             if (!shouldRedirect) {
                 (retres, reterr) = (resp, default); goto ᒐdone;

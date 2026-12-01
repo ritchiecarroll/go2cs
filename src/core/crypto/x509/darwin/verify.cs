@@ -1267,9 +1267,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
     nint n = len(chain) - 1;
 
     var pg = newPolicyGraph();
-    nint inhibitAnyPolicy = default;
-    nint explicitPolicy = default;
-    nint policyMapping = default;
+    nint inhibitAnyPolicy = default, explicitPolicy = default, policyMapping = default;
     if (!opts.inhibitAnyPolicy) {
         inhibitAnyPolicy = n + 1;
     }

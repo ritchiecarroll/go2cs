@@ -290,10 +290,8 @@ private static readonly @string m320M1110ˢᵇ = ",M3.2.0,M11.1.0"u8;
 internal static (@string name, nint offset, int64 start, int64 end, bool isDST, bool ok) tzset(@string s, int64 lastTxSec, int64 sec) {
     bool ok = default;
 
-    @string stdName = default;
-    @string dstName = default;
-    nint stdOffset = default;
-    nint dstOffset = default;
+    @string stdName = default, dstName = default;
+    nint stdOffset = default, dstOffset = default;
 
     (stdName, s, ok) = tzsetName(s);
     if (ok) {
@@ -336,8 +334,7 @@ internal static (@string name, nint offset, int64 start, int64 end, bool isDST, 
     }
     s = s[1..];
 
-    rule startRule = default;
-    rule endRule = default;
+    rule startRule = default, endRule = default;
     (startRule, s, ok) = tzsetRule(s);
     if (!ok || len(s) == 0 || s[0] != ',') {
         return ("", 0, 0, 0, false, false);

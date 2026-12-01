@@ -294,8 +294,7 @@ private static readonly @string utf8ˢᵇ = "utf-8"u8;
 internal static @string String⁔(/*this*/ ref Address a) {
     // Format address local@domain
     nint at = strings.LastIndex(a.ΔAddress, "@");
-    @string local = default;
-    @string domain = default;
+    @string local = default, domain = default;
     if (at < 0) {
         // This is a malformed address ("@" is required in addr-spec);
         // treat the whole address as local-part.

@@ -145,8 +145,7 @@ retry:
 // pop removes and returns a span from buffer b, or nil if b is empty.
 // pop is safe to call concurrently with other pop and push operations.
 internal static ж<mspan> pop⁔(/*this*/ ж<spanSet> Ꮡb) {
-    uint32 head = default;
-    uint32 tail = default;
+    uint32 head = default, tail = default;
     uint32 backoff = default;
     // TODO: tweak backoff parameters on other architectures.
     if (GOARCH == "arm64"u8) {

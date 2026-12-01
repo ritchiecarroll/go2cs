@@ -42,8 +42,7 @@ internal static (bool matched, error err2) matchZoneKey(registry.Key zones, @str
         }
         defer(() => k.Close(), ref ᒐ);
 
-        @string std = default;
-        @string dlt = default;
+        @string std = default, dlt = default;
         // Try MUI_Std and MUI_Dlt first, fallback to Std and Dlt if *any* error occurs
         (std, err) = k.GetMUIStringValue(muiStdˢ);
         if (err == nil) {

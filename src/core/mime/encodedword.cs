@@ -84,9 +84,7 @@ internal static void bEncode⁔(/*this*/ WordEncoder e, ж<strings.Builder> buf,
         return;
     }
 
-    nint currentLen = default;
-    nint last = default;
-    nint runeLen = default;
+    nint currentLen = default, last = default, runeLen = default;
     for (nint i = 0; i < len(s); i += runeLen) {
         // Multi-byte characters must not be split across encoded-words.
         // See RFC 2047, section 5.3.
@@ -115,8 +113,7 @@ internal static void qEncode⁔(/*this*/ WordEncoder e, ж<strings.Builder> buf,
         return;
     }
 
-    nint currentLen = default;
-    nint runeLen = default;
+    nint currentLen = default, runeLen = default;
     for (nint i = 0; i < len(s); i += runeLen) {
         var b = s[i];
         // Multi-byte characters must not be split across encoded-words.
@@ -424,8 +421,7 @@ internal static (slice<byte>, error) qDecode(@string s) {
 
 // readHexByte returns the byte from its quoted-printable representation.
 internal static (byte, error) readHexByte(byte a, byte b) {
-    byte hb = default;
-    byte lb = default;
+    byte hb = default, lb = default;
     error err = default;
     (hb, err) = fromHex(a); if (err != nil) {
         return (0, err);

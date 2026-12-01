@@ -251,8 +251,7 @@ internal static error EmitPercent⁔(/*this*/ ref Formatter fm, io.Writer w, sli
     }
 
     slices.Sort<slice<@string>, @string>(pkgs);
-    uint64 totalStmts = default;
-    uint64 coveredStmts = default;
+    uint64 totalStmts = default, coveredStmts = default;
     foreach (var (_, importpath) in range(pkgs)) {
         var p = fm.pm[importpath];
         if (p == nil) {
@@ -342,8 +341,7 @@ internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) {
             @string ffile = ""u8;
             var flit = false;
             uint32 fline = default;
-            uint64 cstmts = default;
-            uint64 tstmts = default;
+            uint64 cstmts = default, tstmts = default;
             var pʗ1 = p;
             [GoFunc("(*Formatter).EmitFuncs.func2")] void captureFuncStart(extcu u) {
                 fname = pʗ1.funcs[u.fnfid].fname;

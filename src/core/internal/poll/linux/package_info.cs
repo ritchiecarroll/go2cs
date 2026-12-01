@@ -89,7 +89,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("internal/poll/sockopt_linux.go", "sockopt_linux.cs", "AAkU4oKUgg==")]
 [assembly: GoPositionMap("internal/poll/sockopt_unix.go", "sockopt_unix.cs", "AAoY4oKUgg==")]
 [assembly: GoPositionMap("internal/poll/sockoptip.go", "sockoptip.cs", "AAoY4oKUgtjigpSC")]
-[assembly: GoPositionMap("internal/poll/splice_linux.go", "splice_linux.cs", "ABpCAAoCgoKUgpKCgoKUAAsYgoKUlIKCgoKmgpQABhoADgKAgqSCgIKkyoKClIKUgoIACCYAEQKAgqSCgIKkgsqCgriCgoKUgpSCgrjewoIAEiKUpoKCpoKkqJKCgpSmxoKCgpSokoKCAAcQlKiSgg==", "197-199:1")]
+[assembly: GoPositionMap("internal/poll/splice_linux.go", "splice_linux.cs", "ABpCAAoCgoKUgoKCgoKUAAsYgoKUlIKCgoKmgpQABhoADgKAgqSCgIKkyoKClIKUgoIACCYAEQKAgqSCgIKkgsqCgriCgoKUgpSCgrjewoIAEiKUpoKCpoKkqJKCgpSmxoKCgpSokoKCAAcQlKiSgg==", "197-199:1")]
 [assembly: GoPositionMap("internal/poll/writev.go", "writev.cs", "AAwg8oKUgoKmgoLKgpSmgoKCgoKClIKCgpSCgqaClIKUlIKCgpSCgoKCgoKUgoKmlIKCpg==")]
 // </GoSourcePositionMaps>
 

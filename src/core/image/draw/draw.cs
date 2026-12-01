@@ -498,11 +498,8 @@ internal static void drawCopyOver(ж<image.RGBA> Ꮡdst, image.Rectangle r, ж<i
     nint dy = r.Dy();
     nint d0 = dst.PixOffset(r.Min.X, r.Min.Y);
     nint s0 = src.PixOffset(sp.X, sp.Y);
-    nint ddelta = default;
-    nint sdelta = default;
-    nint i0 = default;
-    nint i1 = default;
-    nint idelta = default;
+    nint ddelta = default, sdelta = default;
+    nint i0 = default, i1 = default, idelta = default;
     if (r.Min.Y < sp.Y || r.Min.Y == sp.Y && r.Min.X <= sp.X) {
         ddelta = dst.Stride;
         sdelta = src.Stride;
@@ -1077,8 +1074,7 @@ internal static void drawPaletted(Image dst, image.Rectangle r, image.Image src,
     // quantErrorCurr and quantErrorNext are the Floyd-Steinberg quantization
     // errors that have been propagated to the pixels in the current and next
     // rows. The +2 simplifies calculation near the edges.
-    slice<array<int32>> quantErrorCurr = default;
-    slice<array<int32>> quantErrorNext = default;
+    slice<array<int32>> quantErrorCurr = default, quantErrorNext = default;
     if (floydSteinberg) {
         quantErrorCurr = GoReflect.WithElemDims(new slice<array<int32>>(r.Dx() + 2, () => new(4)), 4);
         quantErrorNext = GoReflect.WithElemDims(new slice<array<int32>>(r.Dx() + 2, () => new(4)), 4);

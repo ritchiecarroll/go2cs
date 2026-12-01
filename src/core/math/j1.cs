@@ -428,8 +428,7 @@ internal static readonly ж<array<float64>> Ꮡq1S2 = new StaticBox<array<float6
 internal static ref array<float64> q1S2 => ref ((StaticBox<array<float64>>)Ꮡq1S2).ValueSlot;
 
 internal static float64 qone(float64 x) {
-    ж<array<float64>> p = default;
-    ж<array<float64>> q = default;
+    ж<array<float64>> p = default, q = default;
     if (x >= 8D) {
         p = Ꮡq1R8;
         q = Ꮡq1S8;

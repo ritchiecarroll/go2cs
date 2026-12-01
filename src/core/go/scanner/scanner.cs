@@ -294,8 +294,7 @@ internal static void updateLineInfo⁔(/*this*/ ref Scanner s, nint next, nint o
     // 30 bits allows for some additional space before wrapping an int32.
     // Keep this consistent with cmd/compile/internal/syntax.PosMax.
     const nint maxLineCol = /* 1 << 30 */ 1073741824;
-    nint line = default;
-    nint col = default;
+    nint line = default, col = default;
     var (i2, n2, ok2) = trailingDigits(text.slice(0, i - 1));
     if (ok2) {
         //line filename:line:col
@@ -646,8 +645,7 @@ internal static bool scanEscape⁔(/*this*/ ref Scanner s, rune quote) {
     nint offs = s.offset;
 
     nint n = default;
-    uint32 @base = default;
-    uint32 max = default;
+    uint32 @base = default, max = default;
     switch (s.ch) {
     case var ᴛ when ᴛ == 'a' || ᴛ == 'b' || ᴛ == 'f' || ᴛ == 'n' || ᴛ == 'r' || ᴛ == 't' || ᴛ == 'v' || ᴛ == '\\' || ᴛ == quote: {
         s.next();

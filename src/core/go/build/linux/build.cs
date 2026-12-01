@@ -962,8 +962,7 @@ Found:
     }
 
     slice<@string> Sfiles = default; // files with ".S"(capital S)/.sx(capital s equivalent for case insensitive filesystems)
-    @string firstFile = default;
-    @string firstCommentFile = default;
+    @string firstFile = default, firstCommentFile = default;
     var embedPos = new map<@string, slice<token.Position>>();
     var testEmbedPos = new map<@string, slice<token.Position>>();
     var xTestEmbedPos = new map<@string, slice<token.Position>>();
@@ -1102,8 +1101,7 @@ Found:
         }
 
         ж<slice<@string>> fileList = default;
-        map<@string, slice<token.Position>> importMap = default;
-        map<@string, slice<token.Position>> embedMap = default;
+        map<@string, slice<token.Position>> importMap = default, embedMap = default;
         ж<slice<Directive>> directives = default;
         switch (ᐧ) {
         case {} when isCgo: {

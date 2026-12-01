@@ -48,8 +48,7 @@ internal static void panicmakeslicecap() {
 internal static @unsafe.Pointer makeslicecopy(ж<_type> Ꮡet, nint tolen, nint fromlen, @unsafe.Pointer from) {
     ref var et = ref Ꮡet.DerefOrNull();
 
-    uintptr tomem = default;
-    uintptr copymem = default;
+    uintptr tomem = default, copymem = default;
     if ((uintptr)tolen > (uintptr)fromlen) {
         bool overflow = default;
         (tomem, overflow) = Δmath.MulUintptr(et.Size_, (uintptr)tolen);
@@ -222,9 +221,7 @@ internal static Δslice growslice(@unsafe.Pointer oldPtr, nint newLen, nint oldC
     nint newcap = nextslicecap(newLen, oldCap);
 
     bool overflow = default;
-    uintptr lenmem = default;
-    uintptr newlenmem = default;
-    uintptr capmem = default;
+    uintptr lenmem = default, newlenmem = default, capmem = default;
     // Specialize for common values of et.Size.
     // For 1 we don't need any division/multiplication.
     // For goarch.PtrSize, compiler will optimize division/multiplication into a shift by a constant.

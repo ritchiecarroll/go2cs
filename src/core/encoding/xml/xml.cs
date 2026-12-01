@@ -718,8 +718,7 @@ internal static (Token, error) rawToken⁔(/*this*/ ref Decoder d) {
             }
             // Look for terminator.
             d.buf.Reset();
-            byte b0 = default;
-            byte b1 = default;
+            byte b0 = default, b1 = default;
             for (;;) {
                 (b, ok) = d.mustgetc(); if (!ok) {
                     return (default, d.err);
@@ -811,8 +810,7 @@ HandleB:
                 d.buf.Truncate(d.buf.Len() - 1);
 
                 // Look for terminator.
-                byte b0 = default;
-                byte b1 = default;
+                byte b0 = default, b1 = default;
                 for (;;) {
                     (b, ok) = d.mustgetc(); if (!ok) {
                         return (default, d.err);
@@ -1061,8 +1059,7 @@ private static readonly @string invalidUtf8ˢᵇ = "invalid UTF-8"u8;
 // If cdata == true, we are in a <![CDATA[ section and need to find ]]>.
 // On failure return nil and leave the error in d.err.
 internal static slice<byte> text⁔(/*this*/ ref Decoder d, nint quote, bool cdata) {
-    byte b0 = default;
-    byte b1 = default;
+    byte b0 = default, b1 = default;
     nint trunc = default;
     d.buf.Reset();
 Input:

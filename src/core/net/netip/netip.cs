@@ -156,8 +156,7 @@ internal static @string Error⁔(/*this*/ parseAddrError err) {
 }
 
 internal static error parseIPv4Fields(@string @in, nint off, nint end, slice<uint8> fields) {
-    nint val = default;
-    nint pos = default;
+    nint val = default, pos = default;
     nint digLen = default; // number of digits in current octet
     @string s = @in.slice(off, end);
     for (nint i = 0; i < len(s); i++) {

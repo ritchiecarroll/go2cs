@@ -3452,8 +3452,7 @@ internal static bool Next⁔(/*this*/ ж<Rows> Ꮡrs) {
         return false;
     }
 
-    bool doClose = default;
-    bool ok = default;
+    bool doClose = default, ok = default;
     withLock(Ꮡrs.Ꮡclosemu.RLocker(), [GoFunc("(*Rows).Next.func1")] () => {
         (doClose, ok) = Ꮡrs.nextLocked();
     });

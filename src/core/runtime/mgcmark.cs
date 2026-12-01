@@ -79,8 +79,7 @@ internal static (slice<ж<g>>, nint) allGsSnapshotSortedForGC() {
     var allgsSorted = new slice<ж<g>>(len(allgs));
 
     // Indices cutting off runnable and blocked Gs.
-    nint currIndex = 0;
-    nint blockedIndex = len(allgsSorted) - 1;
+    nint currIndex = 0, blockedIndex = len(allgsSorted) - 1;
     foreach (var (_, gp) in range(allgs)) {
         // not sure if we need atomic load because we are stopping the world,
         // but do it just to be safe for now

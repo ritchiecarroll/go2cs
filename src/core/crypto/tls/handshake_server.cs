@@ -924,10 +924,8 @@ internal static error establishKeys⁔(/*this*/ ref serverHandshakeState hs) {
 
     var (clientMAC, serverMAC, clientKey, serverKey, clientIV, serverIV) = keysFromMasterSecret(c.vers, ref (hs.suite).DerefOrNull(), hs.masterSecret, hs.clientHello.random, hs.hello.random, hs.suite.macLen, hs.suite.keyLen, hs.suite.ivLen);
 
-    any clientCipher = default;
-    any serverCipher = default;
-    hash.Hash clientHash = default;
-    hash.Hash serverHash = default;
+    any clientCipher = default, serverCipher = default;
+    hash.Hash clientHash = default, serverHash = default;
 
     if (hs.suite.aead == nil) {
         clientCipher = hs.suite.cipher(clientKey, clientIV, true /* for reading */);

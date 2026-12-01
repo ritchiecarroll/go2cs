@@ -3018,8 +3018,7 @@ internal static ast.Stmt parseSwitchStmt⁔(/*this*/ ж<parser> Ꮡp) {
 
         ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.SWITCH), out var Ꮡpos);
 
-        ast.Stmt s1 = default;
-        ast.Stmt s2 = default;
+        ast.Stmt s1 = default, s2 = default;
         if (p.tok != token.LBRACE) {
             nint prevLev = p.exprLev;
             p.exprLev = -1;
@@ -3182,9 +3181,7 @@ internal static ast.Stmt parseForStmt⁔(/*this*/ ж<parser> Ꮡp) {
 
         ref var pos = ref heap<token.Pos>(Ꮡp.expect(token.FOR), out var Ꮡpos);
 
-        ast.Stmt s1 = default;
-        ast.Stmt s2 = default;
-        ast.Stmt s3 = default;
+        ast.Stmt s1 = default, s2 = default, s3 = default;
         bool isRange = default;
         if (p.tok != token.LBRACE) {
             nint prevLev = p.exprLev;
@@ -3222,8 +3219,7 @@ internal static ast.Stmt parseForStmt⁔(/*this*/ ж<parser> Ꮡp) {
         if (isRange) {
             var @as = s2._<ж<ast.AssignStmt>>();
             // check lhs
-            ast.Expr key = default;
-            ast.Expr value = default;
+            ast.Expr key = default, value = default;
             switch (len(@as.Lhs)) {
             case 0: {
                 // nothing to do

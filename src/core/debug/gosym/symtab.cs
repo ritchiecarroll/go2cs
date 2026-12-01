@@ -490,8 +490,7 @@ public static (ж<Table>, error) NewTable(slice<byte> symtab, ж<LineTable> Ꮡp
             }
 
             // Count parameter and local (auto) syms
-            nint np = default;
-            nint na = default;
+            nint np = default, na = default;
             nint end = default;
 countloop:
             for (end = i + 1; end < len(t.Syms); end++) {

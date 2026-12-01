@@ -970,9 +970,7 @@ internal static (float32, Accuracy) Float32⁔(/*this*/ ж<Float> Ꮡx) {
         // e <= emax
 
         // Determine sign, biased exponent, and mantissa.
-        uint32 sign = default;
-        uint32 bexp = default;
-        uint32 mant = default;
+        uint32 sign = default, bexp = default, mant = default;
         if (x.neg) {
             sign = (uint32)1 << (int)(fbits - 1);
         }
@@ -1093,9 +1091,7 @@ internal static (float64, Accuracy) Float64⁔(/*this*/ ж<Float> Ꮡx) {
         // e <= emax
 
         // Determine sign, biased exponent, and mantissa.
-        uint64 sign = default;
-        uint64 bexp = default;
-        uint64 mant = default;
+        uint64 sign = default, bexp = default, mant = default;
         if (x.neg) {
             sign = (uint64)1 << (int)(fbits - 1);
         }
@@ -1520,8 +1516,7 @@ internal static nint ucmp⁔(/*this*/ ж<Float> Ꮡx, ж<Float> Ꮡy) {
     nint i = len(x.mant);
     nint j = len(y.mant);
     while (i > 0 || j > 0) {
-        Word xm = default;
-        Word ym = default;
+        Word xm = default, ym = default;
         if (i > 0) {
             i--;
             xm = x.mant[i];

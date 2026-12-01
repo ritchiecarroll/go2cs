@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/runtime/cgroup/cgroup.go", "cgroup.cs", "ADFwlIKClJSCgqamgoKCpoKUppSCgpSUgoKmgoKmrgAVJKaUgoLcgoKCgqYABxCCgqaClIKCpoKUgpSUpqaUyqbKlLiokoKClKaClIKmpgAIDgAoSpSCgu6CgoKmpoKCgpS4goKUgpSUpoKClIKmgoKClIKUgoKClLiCgpSClJSCpoKCpqaCxoLGguyCgpSCgriClJQACRTKgoKUgoKClIKUuKaCgoKUgpQABRCCAAIeAAwCkoK4lIKCgoKC7oKmgoKCgqaCpoKUgpSm")]
+[assembly: GoPositionMap("internal/runtime/cgroup/cgroup.go", "cgroup.cs", "ADFwlIKClJSCgqamgoKCpoKUppSCgpSUgoKmgoKmrgAVJKaUgoLcgoKCgqYABxCCgqaClIKCpoKUgpSUpqaUyqbKlLiokoKClKaClIKmpgAIDgAoSpSCgu6CgoKmpoKCgpS4goKUgpSUpoKClIKmgoKClIKUgoKClLiCgpSClJSCpoKCpqaCxoLGguyCgpSCgriClJQACRTKgoKUgoKClIKUuKaCgoKUgpQABRCCAAIeAAwCgoK4lIKCgoKC7oKmgoKCgqaCpoKUgpSm")]
 [assembly: GoPositionMap("internal/runtime/cgroup/cgroup_linux.go", "cgroup_linux.cs", "AB0+gpSCtLQACAiCgoIAAxDClIKUgoKmlIKCgrimgoKCuKbKpIKCgrimyqSCzKKUgoKmlKaCgqa2pILKAAESAAgCgoKUgqaCqAABJAARAoKClIKmggACFgAIAoLKgoKmggACFgAIAoKCgoKCyoKCgqaCAAIaAAoCgpSCgoKCgqaCgoKUlA==")]
 [assembly: GoPositionMap("internal/runtime/cgroup/line_reader.go", "line_reader.cs", "AA4eggAcWAALAgAIKgAUEoKUgpSClIKU3LimgoKUlNymgqamuMqUlJTcAAQaAAgClKY=")]
 [assembly: GoPositionMap("internal/runtime/cgroup/runtime.go", "runtime.cs", "AAkc")]

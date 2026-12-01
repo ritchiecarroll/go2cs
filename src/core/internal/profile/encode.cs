@@ -256,8 +256,7 @@ internal static error postDecode⁔(/*this*/ ж<Profile> Ꮡp) {
         foreach (var (_, vᴛ1) in range(s.labelX)) {
             var l = vᴛ1;
 
-            @string key = default;
-            @string value = default;
+            @string key = default, value = default;
             (key, err) = getString(p.stringTable, ref l.keyX, err);
             if (l.strX != 0) {
                 (value, err) = getString(p.stringTable, ref l.strX, err);

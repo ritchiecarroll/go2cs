@@ -74,7 +74,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/cpu_arm64.go", "cpu_arm64.cs", "AA4cggAePoKktMbMooKmgpSmlJS0graUtpS0graUtpS2lLaUtpS2lLaUyJS2lLaUtpS2lMiUtIK2lLSCtpSUtpTIgpTIgg==")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/cpu_gc_arm64.go", "cpu_gc_arm64.cs", "AAgSgoKC")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/cpu_linux_arm64.go", "cpu_linux_arm64.cs", "AChi0oKCgoKClJSCpoIADRyClJS4goKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCpoKmgg==")]
-[assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/hwcap_linux.go", "hwcap_linux.cs", "ABc0lIKCkoKUtLamgsqUgoKSlIKCtIKCpJS0tg==")]
+[assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/hwcap_linux.go", "hwcap_linux.cs", "ABc0lIKCkoKUtLamgsqUgoKClIKCtIKCpJS0tg==")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/parse.go", "parse.cs", "AAkcAAsEgoKCuIKCgoKCpoKClIKUgpSC", "23-34:1")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/proc_cpuinfo_linux.go", "proc_cpuinfo_linux.cs", "ABkgooKClKSCgoKUgoKCgpSCgpSUgoKmlIKCpg==", "", "", "", "34:21")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/runtime_auxv.go", "runtime_auxv.cs", "AAsWgoKU")]

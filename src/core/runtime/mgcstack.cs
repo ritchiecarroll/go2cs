@@ -324,8 +324,7 @@ internal static (ж<stackObject> root, ж<stackObjectBuf> restBuf, nint restIdx)
     if (n == 0) {
         return (default, Ꮡx, idx);
     }
-    ж<stackObject> left = default;
-    ж<stackObject> right = default;
+    ж<stackObject> left = default, right = default;
     (left, Ꮡx, idx) = binarySearchTree(Ꮡx, idx, n / 2); x = ref Ꮡx.DerefOrNull();
     root = Ꮡx.at(stackObjectBuf.Ꮡobj, idx);
     idx++;

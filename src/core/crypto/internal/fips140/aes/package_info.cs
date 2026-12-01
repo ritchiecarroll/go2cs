@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/internal/fips140/aes/aes.go", "aes.cs", "AC1mksqCrMSuwsaUpqKUtLSkppSUgoKUgpSClKaUgoKUgpSClKyy")]
-[assembly: GoPositionMap("crypto/internal/fips140/aes/aes_generic.go", "aes_generic.cs", "AClUkoKUgoKCgqaCgoKmgrKCgoKCgoK4goKClIKCgpSCgoKCqJKClIKCgoKmgoKCpoKygoKCgoKCuIKCgpSCgoKUgoKCgqiSroCYwpaSgoKUgoKCgoKU3IKCgoKCgpQ=")]
+[assembly: GoPositionMap("crypto/internal/fips140/aes/aes_generic.go", "aes_generic.cs", "AClUkoKUgoKCgqaCgoKmgoKCgoKCgoK4goKClIKCgpSCgoKCqJKClIKCgoKmgoKCpoKCgoKCgoKCuIKCgpSCgoKUgoKCgqiSroCYwpaSgoKUgoKCgoKU3IKCgoKCgpQ=")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/aes_noasm.go", "aes_noasm.cs", "AAwagoKmgqaCpg==")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/cast.go", "cast.cs", "AA0cgoK4uLi4goKUgoKClIKClA==", "15-46:1")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/cbc.go", "cbc.cs", "ABIo0qaUooKUgpSClIKClKaCgpSmooKUgqaCgrgABxTSppSigpSClIKUgoKUpoKClKbYgoKmgpSClIKmpoKC")]

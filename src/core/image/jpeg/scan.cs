@@ -212,8 +212,7 @@ internal static error processSOS⁔(/*this*/ ref decoder d, nint n) {
     array<int32> dc = new(4); /* maxComponents */
     // bx and by are the location of the current block, in units of 8x8
     // blocks: the third block in the first row has (bx, by) = (2, 0).
-    nint bx = default;
-    nint by = default;
+    nint bx = default, by = default;
     nint blockCount = default;
     for (nint my = 0; my < myy; my++) {
         for (nint mx = 0; mx < mxx; mx++) {

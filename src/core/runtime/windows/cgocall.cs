@@ -455,8 +455,7 @@ internal static void cgocallbackg1(@unsafe.Pointer fn, @unsafe.Pointer frame, ui
         ref var restore = ref heap<bool>(true, out var Ꮡrestore);
         defer(ᴛ1 => unwindm(ref ᴛ1.DerefOrNull()), Ꮡrestore, ref ᒐ);
 
-        bool ditStateM = default;
-        bool ditStateG = default;
+        bool ditStateM = default, ditStateG = default;
         if (debug.dataindependenttiming == 1 && (~(~gp).m).isextra) {
             // We only need to enable DIT for threads that were created by C, as it
             // should already by enabled on threads that were created by Go.
@@ -851,8 +850,7 @@ private static readonly @string unsafePointerˢᵇ = "unsafe pointer"u8;
 // cgoFormatErr is called by cgoCheckArg and cgoCheckUnknownPointer
 // to format panic error messages.
 internal static errorString cgoFormatErr(cgoErrorMsg error, abi.Kind kind) {
-    @string msg = default;
-    @string kindname = default;
+    @string msg = default, kindname = default;
     @string cgoFunction = unknownˢ;
     nint offset = default;
     array<byte> buf = new(20);
