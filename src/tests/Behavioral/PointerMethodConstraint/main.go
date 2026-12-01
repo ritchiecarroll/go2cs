@@ -114,4 +114,5 @@ func main() {
 	r := Ref{}
 	fmt.Println(SetOrSkip[Ref](none, "q"), SetOrSkip[Ref](&r, "qq"), r)
 	shapes()
+	helpers()
 }

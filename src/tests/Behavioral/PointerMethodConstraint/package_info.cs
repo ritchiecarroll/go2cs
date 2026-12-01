@@ -52,7 +52,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIEtKCguyClLKmoJaygoKCqLKSgoKCgoKCqNKClIKmsoKUgoKmgoKCgoKCgpKS", "73-73:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqAAIAoLWsoKCgqKCopKC7IIACQS6goKCzoCApIKikpKCgoKCgoKC", "43-43:1;95-98:1", "", "", "117:21")]
 // </GoSourcePositionMaps>
 
@@ -74,6 +75,7 @@ public static partial class main_package
     public partial interface FromStrings_PT<T> {}
     public partial interface ResetPtr<T> {}
     public partial interface Resetter {}
+    public partial interface SetGetter<T> {}
     public partial interface Setter<T> {}
     public partial struct Box<T, PTΔSetter> {}
     public partial struct Count {}
@@ -82,6 +84,8 @@ public static partial class main_package
     public partial struct Named {}
     public partial struct Num {}
     public partial struct Ref {}
+    public partial struct Signal {}
+    public partial struct Tally {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,6 +112,7 @@ public static partial class main_package
     public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public interface ResetPtrΔshape<TΔself, T> : ResetterΔshape<TΔself> {  }
     public interface ResetterΔshape<T> { static abstract void Reset(T self); }
+    public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public readonly struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
     public readonly struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
@@ -122,6 +127,9 @@ public static partial class main_package
     public readonly struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
     public readonly struct ResetPtrΔshapeOf<TΔself, T> : ResetPtrΔshape<TΔself, T> where TΔself : ResetPtr<T> { public static void Reset(TΔself self) => self.Reset(); }
     public readonly struct ResetterΔshapeOf<T> : ResetterΔshape<T> where T : Resetter { public static void Reset(T self) => self.Reset(); }
+    public readonly struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>
 }
