@@ -335,6 +335,21 @@ func genericInstances() {
 	fmt.Println("generic instance in a field:", p, q)
 }
 
+// A for-clause variable that is an array is a new variable on every iteration (Go 1.22): each closure keeps its
+// own, and a write in the body reaches only that iteration's copy and the next one's start.
+func forClauseArrays() {
+	var fs []func() [2]int
+	for a := [2]int{0, 0}; a[0] < 3; a[0]++ {
+		fs = append(fs, func() [2]int { return a })
+		a[1] = a[0] * 10
+	}
+	fmt.Print("for clause, closures:")
+	for _, f := range fs {
+		fmt.Print(" ", f())
+	}
+	fmt.Println()
+}
+
 func main() {
 	assertions()
 	methodValues()
@@ -344,4 +359,5 @@ func main() {
 	goArgs()
 	fmtArgs()
 	genericInstances()
+	forClauseArrays()
 }
