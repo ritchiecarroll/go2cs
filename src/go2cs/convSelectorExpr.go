@@ -2839,7 +2839,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// emits `Ꮡctrl.of(controller.Ꮡtotal)` / `Ꮡtrace.of(…ᏑstackTab).at<T>(i)`. Naively prefixing
 		// `Ꮡ` to `ctrl.total` / `trace.stackTab[i]` would instead bind to the box variable `Ꮡctrl` /
 		// `Ꮡtrace` (whose value type has no such member) → CS1061.
-		switch selectorExpr.X.(type) {
+		// Parentheses around the base do not change the storage it names (see unparenAddressChain).
+		switch v.unparenAddressChain(selectorExpr.X).(type) {
 		case *ast.SelectorExpr, *ast.IndexExpr:
 			fieldAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", fieldAddr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
