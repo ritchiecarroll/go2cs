@@ -97,6 +97,11 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
+			if refusesPointerUnderComparableMethods(typeParam, typeArg) {
+				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it (a value type argument converts)", subject)
+				continue
+			}
+
 			if refusesUnionPlusMethods(typeParam, typeArg) {
 				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
 				continue
@@ -229,25 +234,54 @@ func refusesPointerCorePlusMethods(typeParam *types.TypeParam, typeArg types.Typ
 
 	iface, ok := named.Underlying().(*types.Interface)
 
-	if !ok || iface.NumMethods() == 0 {
+	return ok && iface.NumMethods() > 0 && embedsPointerToTypeParam(iface, 0)
+}
+
+// embedsPointerToTypeParam reports whether iface's type set holds a pointer to a type parameter: an embedded `*T`, a
+// union term `*T`, or either reached through an embedded constraint (`interface{ core[T]; M() }` with
+// `core[T] = interface{ *T }`).
+func embedsPointerToTypeParam(iface *types.Interface, depth int) bool {
+	if depth > 8 {
 		return false
 	}
 
 	for i := range iface.NumEmbeddeds() {
-		if isPointerToTypeParam(iface.EmbeddedType(i)) {
+		embedded := iface.EmbeddedType(i)
+
+		if isPointerToTypeParam(embedded) {
 			return true
 		}
 
-		if union, ok := iface.EmbeddedType(i).(*types.Union); ok {
+		if union, ok := embedded.(*types.Union); ok {
 			for j := range union.Len() {
 				if isPointerToTypeParam(union.Term(j).Type()) {
 					return true
 				}
 			}
+
+			continue
+		}
+
+		if nested, ok := embedded.Underlying().(*types.Interface); ok && embedsPointerToTypeParam(nested, depth+1) {
+			return true
 		}
 	}
 
 	return false
+}
+
+// refusesPointerUnderComparableMethods reports a pointer type argument against a constraint that holds comparable
+// beside methods (`interface{ comparable; Key() string }`). A value type argument converts (the constraint is
+// written as its method set); a pointer one would have to satisfy that interface through a GoImplement record or a
+// constraint proxy, and neither is minted for this constraint, so the box fails the C# clause. Refused by name.
+func refusesPointerUnderComparableMethods(typeParam *types.TypeParam, typeArg types.Type) bool {
+	if _, ok := types.Unalias(typeArg).(*types.Pointer); !ok {
+		return false
+	}
+
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && isMethodSetBeyondComparable(iface)
 }
 
 // isPointerToTypeParam reports whether t is *T for a type parameter T.
