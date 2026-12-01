@@ -3908,7 +3908,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5618 (`INLINED PANIC SITES`), :5626 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5636 (`INLINED PANIC SITES`), :5644 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -4339,7 +4339,7 @@ Go names the frames of package initialization by role, not by the C# member that
 |---|---|---|
 | a package-level var initializer | the package class's static constructor (`.cctor`) | `pkg.init` |
 | a func literal inside one | a lambda in that static constructor | `pkg.init.func1`, `pkg.init.func2`, … |
-| the package's `init` functions | `[GoInit]` methods `init`, `initΔ1`, `initΔ2`, … | `pkg.init.0`, `pkg.init.1`, `pkg.init.2`, … |
+| the package's `init` functions | methods `init`, `initΔ1`, `initΔ2`, …: `[GoInit]` in the standard library, plain methods its `ᴛᴛinit` calls outside it | `pkg.init.0`, `pkg.init.1`, `pkg.init.2`, … |
 | a func literal inside an `init` function | a lambda in that method | `pkg.init.2.func1` |
 <!-- Frame names first measured with Go 1.24.13; re-measured with go1.26.10 on linux/amd64 at the 2026-10-25 docs review
      (main.init, main.init.func1, main.init.0, main.init.1, main.init.2.func1), unchanged. -->
@@ -4350,7 +4350,9 @@ runs its initializer from that holder's static constructor instead, and the guar
 
 Go numbers `init` functions in the order its compiler sees them — files in filename order, then
 declaration order — and the converter's `Δ` counter follows that same order (measured on a three-file
-probe), so `initΔK` → `init.K` is exact. Only a module-initializer method is renamed: a Go method or
+probe), so `initΔK` → `init.K` is exact. Only package initialization is renamed: a module-initializer
+method, or, outside the standard library, a static parameterless method of a package class that declares
+`ᴛᴛinit` (Go reserves `init` at package scope, so nothing else there is spelled that way). A Go method or
 helper spelled `init` keeps its name, and the converter's import hooks (`initᴛᴛimport…`) never match.
 
 **Limit, stated rather than guarded.** A literal in a var initializer has no recorded counter (it is
@@ -4359,8 +4361,9 @@ constructor, plus one. That is exact when a package's var initializers sit in on
 files, the order Roslyn merges them into the one static constructor and Go's package-wide counter may
 differ.
 
-**Guards.** `InitFrameNameTests` (GolibTests) pins each shape against hand-written stand-ins, with a
-plain method named `init` as the control; the `InitFrameNames` behavioral project compares a three-file
+**Guards.** `InitFrameNameTests` (GolibTests) pins each shape against hand-written stand-ins, the
+plain init functions of a package class with `ᴛᴛinit` included, with a plain method named `init` on a
+class without one as the control; the `InitFrameNames` behavioral project compares a three-file
 program's frame names with `go run`.
 
 ## `codegen-liveness` — a frame holds what Go has already dropped
