@@ -65,6 +65,10 @@ internal static void main() {
     useNamed(ᴛ7, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ8));
     var (ᴛ9, ᴛ10, ᴛ11) = labeled();
     useMany(ᴛ9, builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ10), builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ11));
+    var (ᴛ12, ᴛ13) = two();
+    func([GoFunc("main.func1")] (nint n, Stop s) => {
+        fmt.Println("literal", n, s == nil);
+    })(ᴛ12, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ13));
 
     var (aᴛ1, bᴛ1) = pair();
     Action<error> a = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(aᴛ1);
