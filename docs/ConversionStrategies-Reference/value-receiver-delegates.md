@@ -577,6 +577,25 @@ while (state != default!) {
 
 A `:=` from a method group whose signature matches no package named func type keeps the existing path. (Guarded by the `NamedFuncTypeStateMachine` behavioral test.)
 
+The named delegate is taken **only** for a signature that names a func type, as `stateFn`'s does: one whose structural delegate would be a different C# type from the values reassigned into it. A signature that names no func type is written structurally even when a package func type of that signature exists, **with methods or without**, because Go gives the local the unnamed type and `%T`, a type switch and every assignment to `func() int` see that type. With `type NF func() int` and a method on `NF`:
+
+```go
+tg := c.Get
+var f func() int = tg
+```
+```csharp
+var tg = () => cʗ1.Get();
+Func<nint> f = tg;
+```
+
+<!-- C2, 2026-12-01: until then a func type WITH methods still named the local (`NF tg = …`), a leftover
+     of the era when only such a type declared a delegate: %T printed main.NF and a type switch took
+     `case NF`, and `var f func() int = tg`, `[]func() int{tg}` and `NF(tg).Peek()` did not compile
+     (CS0029, CS1503). Found by P3 (144222Z FOUND 2). Snippet from
+     src/tests/Behavioral/DefinedFuncTypeIdentity/methodvalue.cs.target; guarded there and by
+     TestMethodValueLocalTakesTheUnnamedDelegate. Census std (+tests) on windows, darwin, linux amd64 and
+     arm64: one site, net/http h2_bundle.go:6167 `handler := sc.handler.ServeHTTP`. -->
+
 ## A DISCARDED function value is cast, never declared
 One statement form over, the same typeless right-hand side needs the opposite treatment. Go writes `_ = someFunc` to force a symbol to be referenced — `debug/elf`'s `file_test.go` does exactly `_ = net.ResolveIPAddr // force dynamic linkage`. A C# discard infers its type **from its RHS**, and the two func-value forms cannot supply one: a method group, and a lambda (a func literal, or the method **value** that converts to one). Both are CS8183, *"cannot infer the type of implicitly-typed discard"* — the discard analogue of the `var` problem above, and notably NOT the same answer, because C# 10 does give a method group a natural type for `var f = pair;` while still refusing it for a discard.
 

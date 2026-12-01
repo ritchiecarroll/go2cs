@@ -44757,4 +44757,20 @@ Grid: claude/g-hunt-programs e84dfbf67f, docs/phase4/data/hunt-2026-12-01/closur
   on claude/p1-method-value-binding (1eefb5a4f0) with the attribution checked; gates now run go test -count=1.
   — P1 (2026-12-01)
 
+
+### A `:=` local from a method value is typed by a func type that has methods (cured, claude/c2-methodvalue-local-type)
+
+- Found by P3 (144222Z FOUND 2) at master 4e3850f0b8, routed by COORD 150533Z. typeNameResolution.go:1376 skipped a
+  matching package func type only when it was methodless, so `tg := c.Get` beside `type NF func() int` with a method
+  was declared `NF tg`: %T printed main.NF and a type switch took `case NF` (silent), and `var f func() int = tg`,
+  `[]func() int{tg}` and `NF(tg).Peek()` did not compile (CS0029 x2, CS1503). Same for a plain function, `sv := seven`.
+- Cure: drop the `named.NumMethods() == 0` half, so only a signature that names a func type (the self-referential
+  stateFn) takes the named delegate. Rows DefinedFuncTypeIdentity/methodvalue.go (red at e36f85669b: the three CS
+  errors; with those lines removed, three stdout lines differ); pin TestMethodValueLocalTakesTheUnnamedDelegate (red on
+  three pins at the parent). Goldens moved as well: MethodValueBinding/funcrecv.cs (3 locals) and
+  NamedDelegateStructuralParam/main.cs (1 local, output unchanged).
+- Census std (+tests) before the cut, parsed, controlled both ways: one site on each of windows/amd64, darwin/amd64,
+  linux/amd64 and linux/arm64, net/http h2_bundle.go:6167 `handler := sc.handler.ServeHTTP` (HandlerFunc).
+  — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
