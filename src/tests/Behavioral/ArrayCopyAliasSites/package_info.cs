@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<A, F>(Pointer = true)]
 [assembly: GoImplement<A, F>]
+[assembly: GoImplement<AE, F>]
 [assembly: GoImplement<B, F>]
 [assembly: GoImplement<NA, F>(Pointer = true)]
 [assembly: GoImplement<NA, F>]
@@ -52,12 +53,16 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(A))]
+[assembly: GoFieldAccess(typeof(AE))]
 [assembly: GoFieldAccess(typeof(Counter))]
 [assembly: GoFieldAccess(typeof(H))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 289, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 328, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 330, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 332, 9, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 351, 5, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -67,7 +72,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKipIKCgoKygpSCggAHEKKCyoKC7oKC/oKCpoSCgoKWgpaCgoKWAA4cgoKCgoKClIKCgoKClIKCgqqCgqKSpIKClKaCgoKCgoKCgoI=", "241-244:1;343-343:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:21,273:21,275:27")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0aoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKi7KCApLCkoKSgpKKCgpKSkoKSkpKCgoKClKKkgoKCgrKClIKCAAcQooLKgoLugoL+goKmhIKCgpaCloKCgpYADhyCgoKCgoKUgoKCgoKUgoKCqoKCopKkgoKUpoKCgoKCgoKCgoI=", "272-275:1;374-374:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "273:21,275:21,277:27,321:21,323:27,325:27,328:25,330:25,332:25")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,6 +92,7 @@ public static partial class main_package
     public partial interface F {}
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A2 {}
+    [GoValueClone("A")] public partial struct AE {}
     [GoValueClone("A")] public partial struct B {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     [GoValueClone("C", "D")] public partial struct CellPair {}

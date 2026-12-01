@@ -15,7 +15,7 @@ internal static (T, bool) assertAs<T, V>(V v) {
     v = v.ΔCopy();
 
     var (t, ok) = ((any)(v).OrTypedNilOf())._<T>(ᐧ);
-    return (t, ok);
+    return (t.ΔCopy(), ok);
 }
 
 internal partial interface main_type /*dyn*/ {
