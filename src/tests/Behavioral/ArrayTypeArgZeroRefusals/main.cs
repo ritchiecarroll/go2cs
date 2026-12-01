@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using maps = maps_package;
 using strings = strings_package;
 
 partial class main_package {
@@ -195,34 +196,40 @@ internal static void main() {
         var (v, ok) = cʗ1.Get((@string)"a");
         return fmt.Sprint(v, ok);
     });
+
+    var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    var m1ʗ1 = m1;
+    @try("maps.Equal miss", [GoFunc("main.func11")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])})));
+    var m1ʗ2 = m1;
+    @try("maps.Equal hit", [GoFunc("main.func12")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ2, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])})));
     var tʗ5 = t;
-    @try("var zero", [GoFunc("main.func11")] () => fmt.Sprint(tʗ5.Zero()));
+    @try("var zero", [GoFunc("main.func13")] () => fmt.Sprint(tʗ5.Zero()));
     var tʗ6 = t;
-    @try("map miss", [GoFunc("main.func12")] () => {
+    @try("map miss", [GoFunc("main.func14")] () => {
         var (v, ok) = tʗ6.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ7 = t;
-    @try("cell map miss", [GoFunc("main.func13")] () => {
+    @try("cell map miss", [GoFunc("main.func15")] () => {
         var (v, ok) = tʗ7.GetCell((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ8 = t;
-    @try("named result", [GoFunc("main.func14")] () => fmt.Sprint(tʗ8.Named()));
+    @try("named result", [GoFunc("main.func16")] () => fmt.Sprint(tʗ8.Named()));
     var tʗ9 = t;
-    @try("new", [GoFunc("main.func15")] () => fmt.Sprint(tʗ9.New().Value));
+    @try("new", [GoFunc("main.func17")] () => fmt.Sprint(tʗ9.New().Value));
     var tʗ10 = t;
-    @try("address-taken zero", [GoFunc("main.func16")] () => fmt.Sprint(tʗ10.AddrZero()));
+    @try("address-taken zero", [GoFunc("main.func18")] () => fmt.Sprint(tʗ10.AddrZero()));
     var tʗ11 = t;
-    @try("deferred named result", [GoFunc("main.func17")] () => fmt.Sprint(tʗ11.DeferNamed()));
-    @try("struct zero", [GoFunc("main.func18")] () => fmt.Sprint(zeroCell<array<nint>>()));
+    @try("deferred named result", [GoFunc("main.func19")] () => fmt.Sprint(tʗ11.DeferNamed()));
+    @try("struct zero", [GoFunc("main.func20")] () => fmt.Sprint(zeroCell<array<nint>>()));
     var stʗ2 = st;
-    @try("empty stack pop", [GoFunc("main.func19")] () => {
+    @try("empty stack pop", [GoFunc("main.func21")] () => {
         var (v, ok) = stʗ2.Pop();
         return fmt.Sprint(v, ok);
     });
     var cʗ2 = c;
-    @try("cache miss", [GoFunc("main.func20")] () => {
+    @try("cache miss", [GoFunc("main.func22")] () => {
         var (v, ok) = cʗ2.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });

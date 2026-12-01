@@ -859,12 +859,15 @@ and nowhere else:
 - In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, `new(T)`, a map miss
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. A
-  comma-ok map read whose value a miss never shows (`_, ok := m[k]`, or `if v, ok := m[k]; ok { ... }` that does not
-  read `v` in an `else`) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
+  comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
+  `ok && ...`, that does not read `v` in an `else`; `if v, ok := m[k]; !ok || ... { ... }` that does not read `v` in
+  its body, as `maps.Equal` and `maps.EqualFunc` do) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
   builds no zero at all. Any other zero panics where it is declared, even when Go never shows it: a stack's
   `var zero T` returned only when the stack is empty panics on a non-empty `Pop` too, and named results that a map hit
   overwrites (`func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }`) panic on the hit. Refusing
-  only where the zero is read would put a test on every length read of every array, sized ones included.
+  only where the zero is read would put a test on every length read of every array, sized ones included. In the
+  standard library, `iter.Pull` and `iter.Pull2` with an array element type panic when called: their state holds a
+  zero of the element, and the closing `next()` returns it.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that

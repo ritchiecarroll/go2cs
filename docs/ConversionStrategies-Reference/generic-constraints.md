@@ -1603,8 +1603,9 @@ read `p`, and a `T` whose zero would be tested; any other shape keeps `@new<T>()
 
 The map read passes `builtin.GoZero` as its miss factory, called only on a miss, because the map's own
 miss zero must not panic: golib's map, channel and type-assertion zeros read an internal unchecked form.
-A comma-ok read whose value a miss never shows keeps the plain read: a blank value, as in `Has`, and `if v, ok := m[k]; ok { … }` with no
-`else` that reads `v`.
+A comma-ok read whose value a miss never shows keeps the plain read: a blank value, as in `Has`; `if v, ok := m[k]; ok { … }`
+or `ok && …` with no `else` that reads `v`; and `if v, ok := m[k]; !ok || … { … }` whose body does not read `v`, the
+form `maps.Equal` and `maps.EqualFunc` use (every later operand of such a chain runs only on a hit).
 
 **A concrete instantiation is warned.** Outside generic code (`var c Cell[[2]int]`) no type parameter is
 left to test when the program runs, so the converter reports warning `GO2CS2019` at each instantiation

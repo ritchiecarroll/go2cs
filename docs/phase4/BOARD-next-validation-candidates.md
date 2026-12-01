@@ -44392,6 +44392,11 @@ with an index error that named nothing.
 - **For the .6 array design:** the declaration panic refuses programs go2cs 1.26.11.1 ran, where the length-0 zero was
   never shown: a non-empty `Stack[[2]int].Pop` (`var zero T` returned only when the stack is empty) and a
   `Cache[string, [2]int].Get` hit (named results `v V, ok bool` that `v, ok = c.m[k]` overwrites).
+- **`!ok || x` is an unread miss** (COORD 162252Z, option b): `maps.Equal` and `maps.EqualFunc` read
+  `if v2, ok := m2[k]; !ok || v1 != v2`, which shows v2 only on a hit; the miss factory refused there for an array
+  value where Go returns false. The guard now also exempts a `!ok || …` chain whose body does not read the value and an
+  `ok && …` chain whose else does not; maps.cs regenerated. `iter.Pull`/`Pull2` over an array element stay refused
+  (their state struct holds V and the closing `next()` shows its zero) and are disclosed.
 - **A generic function's named result** (`func f[T any]() (r T)`, item 2) now takes the array-dims companion like
   `var r T`; it refused before. Guard: `GenericArrayTypeArgZero` (`named`, `pick`), Output red at the seat's previous
   tip.

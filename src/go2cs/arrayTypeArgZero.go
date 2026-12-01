@@ -34,8 +34,8 @@ import (
 // test each held parameter the same way. A NAMED array type argument converts to a wrapper that knows its own length
 // and is not short. A map read cannot use the indexer's own miss zero, which must not panic, so a read whose value a
 // miss shows passes builtin.GoZero as its miss factory; a read whose value is not seen builds nothing visible and is
-// left alone: a blank value (`_, ok := m[k]`) and an ok-guarded one (`if v, ok := m[k]; ok { ... }` with v unread in
-// the else branch).
+// left alone: a blank value (`_, ok := m[k]`), an ok-guarded one (`if v, ok := m[k]; ok { ... }` or `ok && x`, with v
+// unread in the else branch) and a `!ok || x` guard with v unread in the body (maps.Equal).
 //
 // A CONCRETE instantiation (`var c Cell[[2]int]`, outside any generic) has no type parameter to test at run time and
 // is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019).
@@ -264,15 +264,29 @@ func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
 
 			value, valueOk := init.Lhs[0].(*ast.Ident)
 			okIdent, okOk := init.Lhs[1].(*ast.Ident)
-			cond, condOk := ast.Unparen(n.Cond).(*ast.Ident)
 
-			if !valueOk || !okOk || !condOk || v.info.Uses[cond] == nil || v.info.Uses[cond] != v.info.Defs[okIdent] {
+			if !valueOk || !okOk || v.info.Defs[okIdent] == nil {
 				break
+			}
+
+			// The branch a miss reaches, where the value must not be read. `ok` or `ok && x` reaches the then-branch only
+			// on a hit, so a miss reaches the else; `!ok` or `!ok || x` reaches the else only on a hit, so a miss reaches
+			// the then-branch. Every later operand of such a chain runs only on a hit, so it may read the value (maps.Equal:
+			// `if v2, ok := m2[k]; !ok || v1 != v2 { return false }`).
+			var missBranch ast.Node
+
+			switch {
+			case isOkIdent(v.info, chainHead(n.Cond, token.LAND), okIdent):
+				missBranch = n.Else
+			case isNotOkIdent(v.info, chainHead(n.Cond, token.LOR), okIdent):
+				missBranch = n.Body
+			default:
+				return true
 			}
 
 			valueObj := v.info.Defs[value]
 
-			if valueObj == nil || n.Else == nil || !nodeUsesObject(v.info, n.Else, valueObj) {
+			if valueObj == nil || missBranch == nil || !nodeUsesObject(v.info, missBranch, valueObj) {
 				v.unsizedZeroExempt[indexExpr] = true
 			}
 		}
@@ -361,6 +375,32 @@ func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 }
 
 // nodeUsesObject reports whether node reads obj anywhere.
+// chainHead returns the leftmost operand of a chain of op (`a && b && c` is `(a && b) && c`, whose head is a), which
+// Go evaluates first; every other operand runs only when the head did not decide the chain.
+func chainHead(expr ast.Expr, op token.Token) ast.Expr {
+	for {
+		binary, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+
+		if !ok || binary.Op != op {
+			return ast.Unparen(expr)
+		}
+
+		expr = binary.X
+	}
+}
+
+// isOkIdent reports whether expr names the variable okIdent defines.
+func isOkIdent(info *types.Info, expr ast.Expr, okIdent *ast.Ident) bool {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	return ok && info.Uses[ident] != nil && info.Uses[ident] == info.Defs[okIdent]
+}
+
+// isNotOkIdent reports whether expr is `!ok` for the variable okIdent defines.
+func isNotOkIdent(info *types.Info, expr ast.Expr, okIdent *ast.Ident) bool {
+	unary, ok := ast.Unparen(expr).(*ast.UnaryExpr)
+	return ok && unary.Op == token.NOT && isOkIdent(info, unary.X, okIdent)
+}
+
 func nodeUsesObject(info *types.Info, node ast.Node, obj types.Object) bool {
 	found := false
 
