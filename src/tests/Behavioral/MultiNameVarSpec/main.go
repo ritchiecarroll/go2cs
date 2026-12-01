@@ -19,6 +19,9 @@ var counted, boxed int = 3, 4
 
 var addr = &boxed
 
+// A string literal may hold the text of a trailing comment.
+var sep, term = "x; // y", "end"
+
 func next() int {
 	i++
 	return i
@@ -35,9 +38,11 @@ func main() {
 	inc()
 	var _, kept = next(), 7
 	var p, q, r *int = nil, &k, nil
+	var lit, after = "p; // q", "z"
 
 	fmt.Println(c, python, java)
 	fmt.Println(i, j, first, last, mixed, other, counted, *addr)
 	fmt.Println(x, y, k, l, m, n, s, t, u, w, captured, plain, kept)
 	fmt.Println(p == nil, *q, r == nil)
+	fmt.Println(sep, term, lit, after)
 }
