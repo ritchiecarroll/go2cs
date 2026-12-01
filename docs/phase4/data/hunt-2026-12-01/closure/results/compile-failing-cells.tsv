@@ -1,0 +1,651 @@
+id	kind	type	captor	op	where	code	message
+2231	define	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2247	define	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2263	define	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2271	define	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2279	define	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2303	define	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+2327	define	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2343	define	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2377	define	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2395	define	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2401	define	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2419	define	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2431	define	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2443	define	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2449	define	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2455	define	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+2473	define	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+2491	define	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2503	define	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1721	define	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1757	define	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1769	define	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1805	define	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1829	define	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+1853	define	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+1865	define	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+1877	define	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+1913	define	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+1949	define	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+1973	define	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2175	define	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2199	define	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+2207	define	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10120	for	array	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10121	for	array	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10122	for	array	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10126	for	array	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10127	for	array	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10128	for	array	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10133	for	array	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10134	for	array	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9693	for	basic	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10151	for	array	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10152	for	array	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9694	for	basic	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9698	for	basic	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10196	for	array	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10208	for	structarr	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10209	for	structarr	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10210	for	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10232	for	structarr	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10233	for	structarr	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10234	for	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10240	for	structarr	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10241	for	structarr	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10242	for	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10264	for	structarr	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10265	for	structarr	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10266	for	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10279	for	structarr	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10280	for	structarr	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10281	for	structarr	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10282	for	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10295	for	structarr	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10296	for	structarr	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10297	for	structarr	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10298	for	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9710	for	basic	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10303	for	structarr	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10304	for	structarr	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10305	for	structarr	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10306	for	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10312	for	structarr	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10313	for	structarr	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10314	for	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10336	for	structarr	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10337	for	structarr	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10338	for	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10362	for	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10378	for	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10397	for	structarr	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10411	for	arrstruct	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10412	for	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10429	for	arrstruct	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10430	for	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10435	for	arrstruct	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10436	for	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10453	for	arrstruct	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10454	for	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10464	for	arrstruct	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10465	for	arrstruct	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10466	for	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10476	for	arrstruct	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10477	for	arrstruct	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10478	for	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10482	for	arrstruct	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10483	for	arrstruct	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10484	for	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10489	for	arrstruct	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10490	for	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10507	for	arrstruct	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10508	for	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10526	for	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10538	for	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10563	for	slice	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10578	for	slice	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10583	for	slice	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10598	for	slice	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10606	for	slice	defer	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10607	for	slice	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10608	for	slice	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10616	for	slice	defer	pmeth	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10617	for	slice	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10618	for	slice	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10621	for	slice	defer	pmeth	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10622	for	slice	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10623	for	slice	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10628	for	slice	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10643	for	slice	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10680	for	slice	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9753	for	struct	closure	addrfield2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10690	for	map	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9754	for	struct	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10705	for	map	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9755	for	struct	closure	methval1	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10710	for	map	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9756	for	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10725	for	map	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10733	for	map	defer	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10734	for	map	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10735	for	map	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10743	for	map	defer	pmeth	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10744	for	map	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10745	for	map	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10748	for	map	defer	pmeth	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10749	for	map	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10750	for	map	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10755	for	map	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10770	for	map	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+10807	for	map	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10832	for	func	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10836	for	func	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10838	for	func	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10892	for	chan	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10898	for	chan	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10901	for	chan	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9658	for	basic	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10948	for	iface	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10952	for	iface	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10954	for	iface	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9789	for	struct	closure	addrfield2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9790	for	struct	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9791	for	struct	closure	methval1	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9792	for	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11063	for	pointer	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11081	for	pointer	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11090	for	pointer	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9801	for	struct	closure	addrfield2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9802	for	struct	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9803	for	struct	closure	methval1	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9804	for	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11225	for	generic	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11229	for	generic	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11231	for	generic	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9662	for	basic	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9837	for	struct	go	addrfield2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9838	for	struct	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9839	for	struct	go	methval1	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9840	for	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9859	for	struct	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9860	for	struct	defer	addrfield	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9861	for	struct	defer	addrfield2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9862	for	struct	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9863	for	struct	defer	methval1	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9864	for	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9883	for	struct	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9884	for	struct	defer	addrfield	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9885	for	struct	defer	addrfield2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9886	for	struct	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9887	for	struct	defer	methval1	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9888	for	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9895	for	struct	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9896	for	struct	defer	addrfield	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9897	for	struct	defer	addrfield2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9898	for	struct	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9899	for	struct	defer	methval1	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9900	for	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9909	for	struct	nested	addrfield2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9910	for	struct	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9911	for	struct	nested	methval1	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9912	for	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9674	for	basic	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9646	for	basic	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9945	for	struct	nestret	addrfield2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9946	for	struct	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9947	for	struct	nestret	methval1	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9948	for	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9984	for	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9681	for	basic	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10008	for	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9682	for	basic	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10036	for	struct	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10055	for	array	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10056	for	array	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10073	for	array	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10074	for	array	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10079	for	array	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10080	for	array	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10097	for	array	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9689	for	basic	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10098	for	array	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10108	for	array	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+10109	for	array	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9690	for	basic	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+10110	for	array	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13424	ifinit	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13448	ifinit	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13456	ifinit	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13480	ifinit	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13496	ifinit	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13512	ifinit	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13520	ifinit	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13528	ifinit	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13552	ifinit	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+13576	ifinit	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13592	ifinit	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13626	ifinit	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13644	ifinit	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13650	ifinit	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13668	ifinit	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13680	ifinit	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13692	ifinit	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13698	ifinit	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13704	ifinit	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13722	ifinit	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+13740	ifinit	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13752	ifinit	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12970	ifinit	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13006	ifinit	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13018	ifinit	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13054	ifinit	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13078	ifinit	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13102	ifinit	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13114	ifinit	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13126	ifinit	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+13162	ifinit	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+13198	ifinit	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+13222	ifinit	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+568	local	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+592	local	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+600	local	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+624	local	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+640	local	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+656	local	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+664	local	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+672	local	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+696	local	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+720	local	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+736	local	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+770	local	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+788	local	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+794	local	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+812	local	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+824	local	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+836	local	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+842	local	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+848	local	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+866	local	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+884	local	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+896	local	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+114	local	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+150	local	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+162	local	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+198	local	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+222	local	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+246	local	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+258	local	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+270	local	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+306	local	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+342	local	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+366	local	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+3970	param	structarr	dm	pmethidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+4554	param	pointer	closure	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4563	param	pointer	closure	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4572	param	pointer	closure	addr	B	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4581	param	pointer	closure	addr	C	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4590	param	pointer	closure	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4599	param	pointer	closure	addr	L2	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4608	param	pointer	closure	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4617	param	pointer	go	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4626	param	pointer	go	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4635	param	pointer	defer	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4644	param	pointer	defer	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4653	param	pointer	defer	addr	C	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4662	param	pointer	defer	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4671	param	pointer	nested	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4680	param	pointer	nested	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4689	param	pointer	nested	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4698	param	pointer	nestret	addr	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+4707	param	pointer	nestret	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4716	param	pointer	nestret	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4725	param	pointer	rangefunc	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4734	param	pointer	rangefunc	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4743	param	pointer	rangefunc	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4754	param	pointer	mv	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4763	param	pointer	mv	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+4774	param	pointer	dm	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+8513	range	array	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8514	range	array	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8515	range	array	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8519	range	array	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8520	range	array	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8521	range	array	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8526	range	array	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8527	range	array	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8086	range	basic	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8544	range	array	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8545	range	array	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8087	range	basic	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8091	range	basic	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8589	range	array	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8601	range	structarr	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8602	range	structarr	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8603	range	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8625	range	structarr	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8626	range	structarr	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8627	range	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8633	range	structarr	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8634	range	structarr	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8635	range	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8657	range	structarr	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8658	range	structarr	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8659	range	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8672	range	structarr	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8673	range	structarr	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8674	range	structarr	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8675	range	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8688	range	structarr	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8689	range	structarr	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8690	range	structarr	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8691	range	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8103	range	basic	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8696	range	structarr	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8697	range	structarr	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8698	range	structarr	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8699	range	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8705	range	structarr	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8706	range	structarr	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8707	range	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8729	range	structarr	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8730	range	structarr	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8731	range	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8755	range	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8771	range	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8790	range	structarr	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8804	range	arrstruct	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8805	range	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8822	range	arrstruct	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8823	range	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8828	range	arrstruct	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8829	range	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8846	range	arrstruct	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8847	range	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8857	range	arrstruct	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8858	range	arrstruct	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8859	range	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8869	range	arrstruct	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8870	range	arrstruct	defer	addrelem	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8871	range	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8875	range	arrstruct	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8876	range	arrstruct	defer	addrelem	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8877	range	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8882	range	arrstruct	nested	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8883	range	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8900	range	arrstruct	nestret	addrelem	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8901	range	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8919	range	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8931	range	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8956	range	slice	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8971	range	slice	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8976	range	slice	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8991	range	slice	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8999	range	slice	defer	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9000	range	slice	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9001	range	slice	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9009	range	slice	defer	pmeth	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9010	range	slice	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9011	range	slice	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9014	range	slice	defer	pmeth	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9015	range	slice	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9016	range	slice	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9021	range	slice	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9036	range	slice	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9073	range	slice	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9083	range	map	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8146	range	struct	closure	addrfield2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8147	range	struct	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9098	range	map	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9103	range	map	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8148	range	struct	closure	methval1	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8149	range	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9118	range	map	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9126	range	map	defer	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9127	range	map	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9128	range	map	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9136	range	map	defer	pmeth	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9137	range	map	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9138	range	map	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9141	range	map	defer	pmeth	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9142	range	map	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9143	range	map	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9148	range	map	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+9163	range	map	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+9200	range	map	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9225	range	func	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9229	range	func	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9231	range	func	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9285	range	chan	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9291	range	chan	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9294	range	chan	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8051	range	basic	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9341	range	iface	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9345	range	iface	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9347	range	iface	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8182	range	struct	closure	addrfield2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8183	range	struct	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8184	range	struct	closure	methval1	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8185	range	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9456	range	pointer	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9474	range	pointer	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9483	range	pointer	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8194	range	struct	closure	addrfield2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8195	range	struct	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8196	range	struct	closure	methval1	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8197	range	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9618	range	generic	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9622	range	generic	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+9624	range	generic	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8055	range	basic	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8230	range	struct	go	addrfield2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8231	range	struct	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8232	range	struct	go	methval1	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8233	range	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8252	range	struct	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8253	range	struct	defer	addrfield	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8254	range	struct	defer	addrfield2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8255	range	struct	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8256	range	struct	defer	methval1	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8257	range	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8276	range	struct	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8277	range	struct	defer	addrfield	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8278	range	struct	defer	addrfield2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8279	range	struct	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8280	range	struct	defer	methval1	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8281	range	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8288	range	struct	defer	addr	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8289	range	struct	defer	addrfield	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8290	range	struct	defer	addrfield2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8291	range	struct	defer	methval	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8292	range	struct	defer	methval1	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8293	range	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8302	range	struct	nested	addrfield2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8303	range	struct	nested	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8304	range	struct	nested	methval1	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8305	range	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8067	range	basic	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8039	range	basic	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8338	range	struct	nestret	addrfield2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8339	range	struct	nestret	methval	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8340	range	struct	nestret	methval1	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8341	range	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+8377	range	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8074	range	basic	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8401	range	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8075	range	basic	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8429	range	struct	dm	pmeth	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8448	range	array	closure	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8449	range	array	closure	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8466	range	array	closure	addrelem	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8467	range	array	closure	methval	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8472	range	array	closure	addrelem	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8473	range	array	closure	methval	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8490	range	array	go	addrelem	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8082	range	basic	defer	addr	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8491	range	array	go	methval	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8501	range	array	defer	addr	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+8502	range	array	defer	addrelem	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8083	range	basic	defer	methval	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+8503	range	array	defer	methval	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+7184	recv	structarr	dm	pmethidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+7338	recv	arrstruct	dm	pmethidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+7768	recv	pointer	closure	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7777	recv	pointer	closure	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7786	recv	pointer	closure	addr	B	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7795	recv	pointer	closure	addr	C	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7804	recv	pointer	closure	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7813	recv	pointer	closure	addr	L2	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7822	recv	pointer	closure	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7831	recv	pointer	go	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7840	recv	pointer	go	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7849	recv	pointer	defer	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7858	recv	pointer	defer	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7867	recv	pointer	defer	addr	C	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7876	recv	pointer	defer	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7885	recv	pointer	nested	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7894	recv	pointer	nested	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7903	recv	pointer	nested	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7912	recv	pointer	nestret	addr	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+7921	recv	pointer	nestret	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7930	recv	pointer	nestret	addr	E	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7939	recv	pointer	rangefunc	addr	W	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7948	recv	pointer	rangefunc	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7957	recv	pointer	rangefunc	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7968	recv	pointer	mv	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7977	recv	pointer	mv	addr	L	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+7988	recv	pointer	dm	addr	A	CS0029	Cannot implicitly convert type 'go.ж<go.main_package.S>' to 'go.main_package.S'
+5389	result	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5413	result	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5421	result	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5445	result	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5461	result	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5477	result	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5485	result	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5493	result	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5517	result	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+5541	result	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5557	result	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5577	result	structarr	dm	pmethidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5591	result	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5609	result	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5615	result	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5633	result	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5645	result	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5657	result	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5663	result	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5669	result	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5687	result	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+5705	result	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5717	result	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5731	result	arrstruct	dm	pmethidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+4935	result	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+4971	result	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+4983	result	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5019	result	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5043	result	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5067	result	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5079	result	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5091	result	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+5127	result	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+5163	result	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+5187	result	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16638	select	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16662	select	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16670	select	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16694	select	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16710	select	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16726	select	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16734	select	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16742	select	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16766	select	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+16790	select	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16806	select	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16840	select	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16858	select	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16864	select	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16882	select	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16894	select	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16906	select	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16912	select	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16918	select	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16936	select	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+16954	select	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16966	select	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16184	select	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16220	select	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16232	select	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16268	select	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16292	select	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16316	select	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16328	select	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16340	select	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+16376	select	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+16412	select	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+16436	select	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15031	switchinit	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15055	switchinit	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15063	switchinit	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15087	switchinit	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15103	switchinit	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15119	switchinit	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15127	switchinit	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15135	switchinit	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15159	switchinit	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+15183	switchinit	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15199	switchinit	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15233	switchinit	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15251	switchinit	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15257	switchinit	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15275	switchinit	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15287	switchinit	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15299	switchinit	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15305	switchinit	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15311	switchinit	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+15329	switchinit	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+15347	switchinit	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+15359	switchinit	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14577	switchinit	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14613	switchinit	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14625	switchinit	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14661	switchinit	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14685	switchinit	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+14709	switchinit	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+14721	switchinit	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+14733	switchinit	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+14769	switchinit	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+14805	switchinit	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+14829	switchinit	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11817	typeswitch	structarr	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11841	typeswitch	structarr	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11849	typeswitch	structarr	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11873	typeswitch	structarr	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11889	typeswitch	structarr	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11905	typeswitch	structarr	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11913	typeswitch	structarr	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11921	typeswitch	structarr	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11945	typeswitch	structarr	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+11969	typeswitch	structarr	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11985	typeswitch	structarr	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12019	typeswitch	arrstruct	closure	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12037	typeswitch	arrstruct	closure	methvalidx	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12043	typeswitch	arrstruct	closure	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12061	typeswitch	arrstruct	go	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12073	typeswitch	arrstruct	defer	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+12085	typeswitch	arrstruct	defer	methvalidx	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+12091	typeswitch	arrstruct	defer	methvalidx	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+12097	typeswitch	arrstruct	nested	methvalidx	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+12115	typeswitch	arrstruct	nestret	methvalidx	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+12133	typeswitch	arrstruct	rangefunc	methvalidx	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+12145	typeswitch	arrstruct	rangefunc	methvalidx	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11363	typeswitch	struct	closure	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11399	typeswitch	struct	closure	methval2	C	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11411	typeswitch	struct	closure	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11447	typeswitch	struct	go	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11471	typeswitch	struct	defer	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11495	typeswitch	struct	defer	methval2	C	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11507	typeswitch	struct	defer	methval2	L	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11519	typeswitch	struct	nested	methval2	W	CS0103	The name 'Ꮡvʗ2' does not exist in the current context
+11555	typeswitch	struct	nestret	methval2	W	CS1662	Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+11591	typeswitch	struct	rangefunc	methval2	W	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
+11615	typeswitch	struct	rangefunc	methval2	L	CS0103	The name 'Ꮡvʗ1' does not exist in the current context
