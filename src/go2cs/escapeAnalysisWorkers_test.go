@@ -155,7 +155,8 @@ func TestEscapeAnalysisWorkersConvertTheSameEveryTime(t *testing.T) {
 }
 
 // TestEscapeAnalysisWorkersUnderRaceDetector builds the converter with -race where the toolchain can (cgo and a C
-// compiler, as on a Linux runner) and converts the 12-file fixture with it; any race report fails.
+// compiler, as on a Linux runner) and converts the 12-file fixture with it; any race report fails. It skips
+// elsewhere, except on a hosted linux runner, where a missing toolchain fails it.
 func TestEscapeAnalysisWorkersUnderRaceDetector(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -173,14 +174,26 @@ func TestEscapeAnalysisWorkersUnderRaceDetector(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 
+	// A hosted linux runner has cgo and gcc, and its go-test leg runs without -v, so a skip there would read as a
+	// pass on the one leg that runs this test (P3's NIT on F1). There a missing toolchain fails instead.
+	skip := func(reason string) {
+		t.Helper()
+
+		if os.Getenv("GITHUB_ACTIONS") != "" && runtime.GOOS == "linux" {
+			t.Fatalf("%s, on a hosted linux runner, where this test must run", reason)
+		}
+
+		t.Skip(reason)
+	}
+
 	if goEnv("CGO_ENABLED") != "1" {
-		t.Skip("the race detector needs cgo, which is off here")
+		skip("the race detector needs cgo, which is off here")
 	}
 
 	if cc := strings.Fields(goEnv("CC")); len(cc) == 0 {
-		t.Skip("the race detector needs a C compiler; go env CC is empty")
+		skip("the race detector needs a C compiler; go env CC is empty")
 	} else if _, err := exec.LookPath(cc[0]); err != nil {
-		t.Skipf("the race detector needs a C compiler; %s is not on PATH", cc[0])
+		skip(fmt.Sprintf("the race detector needs a C compiler; %s is not on PATH", cc[0]))
 	}
 
 	root := t.TempDir()
