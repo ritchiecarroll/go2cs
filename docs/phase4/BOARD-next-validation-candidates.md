@@ -44276,4 +44276,36 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-12-01 — P1 (Tour visual-parity item 2, COORD 180334Z): a var spec with several names declares a run of same-head names once
+
+Seat `claude/p1-tour-multiname-spec`. Go's `var x, y int` converted to one C# declaration per name
+(`nint x = default;` then `nint y = default;`), so a Tour-style program read longer than its Go. The converter now
+merges each run of consecutive names whose declarations share a head (attributes, modifiers and type) into one
+declaration, every initializer staying with its name and in Go's order: `internal static bool c, python, java;`,
+`nint x = default, y = default;`, `ж<nint> p = default, q = Ꮡk, r = default;`. A different head starts a new
+declaration (`var mixed, other = 1, "one"` keeps two lines), and a heap-boxed name (`ref var`, a package
+`StaticBox` pair) or a multi-line one (a lifted struct, a func literal with a body) stands alone. A comment after
+the spec ends the merged line. A post-pass over the spec's own output does the merge, and declines when the
+output ahead of the spec changed. Appearance only: no emitted behavior moves.
+
+- Row: MultiNameVarSpec (new, registered, output-compared): the target comparison is red at master (29 golden
+  lines differ), the output matches Go at master and at the seat (`false false false` / `4 2 a z 1 one 3 4` / ...).
+- Behavioral (CNR): 26 projects and 2 performance projects move, every hunk a same-head merge, plus position-map
+  and GoBoundedGoroutine line re-encodes in their info files. Predicted at most 35 declaration lines saved: MISSED,
+  68 measured (behavioral) and 3 (performance); the bound came from an older, smaller corpus.
+- Footprint, two-seeded, master 4e3850f0b8 against the converter commit, five targets. Predicted at least 213
+  lines saved per target (the upper bound was withdrawn before measuring, after the behavioral miss): HELD,
+  302 windows, 261 linux, 251 darwin, 257 linux/arm64, 247 darwin/arm64. Every .cs hunk parses as same-head
+  declarations merged in order (187 to 193 hunks per target, 0 of another kind); info files move only position-map
+  re-encodes and two GoBoundedGoroutine line numbers. Unpredicted kind: on each target two unchanged lines re-align
+  their trailing comment beside a merged neighbour (go/types/index.cs, time/format.cs), as gofmt aligns them in
+  the Go source. Two .cs.auto siblings move in the emission and are not overlaid.
+- Regen: 258 files overlaid; a seeded reconvert of the committed tree with the seat's converter matches it on all
+  five targets, apart from the two .cs.auto siblings and the three host-dependent files reported in the method-value
+  seat's sixth addendum (master emits them too). The comment census falls on every key it moves (baseline updated);
+  net/netip's test info position-map copy follows its production record.
+- Not regenerated: committed converted `_test.cs` files keep one declaration per name until their next `-tests`
+  reconvert, as with items 3 and 4.
+  — P1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
