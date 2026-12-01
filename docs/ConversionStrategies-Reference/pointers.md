@@ -3972,6 +3972,74 @@ the first four over pages the kernel owns and then ccgo's own union spelling ove
 member stored, read, compound-assigned and incremented, a pointer-sized member, a second union, the
 address as a number, an atomic operation on it and a kept address.)
 
+## The address of an array element under a slice element, a pointer or a box is that box's element
+An array element's address roots on the nearest place in its chain that has a box of its own: a slice element
+(`Ꮡ(s, i)`), a field reached through a pointer, a heap-boxed local, or an addressed package variable. The chain's
+value fields and array elements below that place become `.of(T.Ꮡf)` and `.at<E>(i)` steps, so the pointer aliases
+the element and a write through it reads back through the root.
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:38 -->
+```go
+	p := &local[1].cells[2]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:50 -->
+```csharp
+    var p = Ꮡ(local, 1).at(row.Ꮡcells, 2);
+```
+
+Through a pointer parameter the slice field is read from the pointee, and the same form follows:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:54 -->
+```go
+	p := &t.rows[i].cells[j]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:68 -->
+```csharp
+    var p = Ꮡ(t.rows, i).at(row.Ꮡcells, j);
+```
+
+An array of arrays in an addressed package variable chains one `.at` per index on the variable's box:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:161 -->
+```go
+	p := &gg[1][1]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:183 -->
+```csharp
+    var p = Ꮡgg.at<Row>(1).at<S>(1);
+```
+
+A NAMED array field keeps the explicit `.of(field).at<E>(i)` steps, because the fused `at(field, i)` infers its
+element type from the field and a named array gives it none:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:117 -->
+```go
+	p := &r.f[1]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:132 -->
+```csharp
+    var p = Ꮡr.of(R.Ꮡf).at<S>(1);
+```
+
+A field behind an element's EMBEDDED POINTER, under an array that has no box, lives in the pointee, so a box of a
+copy of the element reaches it:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:192 -->
+```go
+		p := &r[1].e
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:221 -->
+```csharp
+        var p = Ꮡ(r[1]).of(Elp.Ꮡe);
+```
+
+(Guarded by the `SliceElementArrayAddress` behavioral test, output-compared against `go run`.)
+<!-- 2026-12-01, H (COORD 171241Z and 203717Z): P3's FOUND of 163403Z (`&slice[i].arr[j]`) and G's address-chain roots
+K3, K1, K4 and K7 (claude/g-hunt-programs 449e954fc5). Before the cure the chain fell to the naive prefix: `Ꮡlocal[1].cells.at<nint>(2)`
+(CS0103), `t.rows[i].cells.at<nint>(j)` (CS1061), `Ꮡr.at(R.Ꮡf, 1)` (CS0411), `Ꮡgg[1].at<S>(1)` (CS0021) (RED 51662e18f7,
+RED2 df5aec7e5c, RED3 ab4f4ed65e). arrayOperandRoutesThroughBox (convUnaryExpr.go) is the walk. G's grid at the cure: K1 464,
+K4 58, K7 10 and K3 236 of 261 cells match Go; no other cell moves. -->
+
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around
 the operand of every `&`, and around each base on the operand's selector and index path, where the file
