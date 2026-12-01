@@ -94,4 +94,5 @@ func main() {
 	SA{}.elemRecv()
 	goParam(S{n: 1})
 	goLocal()
+	unionRows()
 }
