@@ -57,9 +57,7 @@ internal static (V v, bool found) find⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh,
         (v, found) = h.m[k, ꟷ];
         return (v, found);
     }
-    foreach (var (_, vᴛ1) in range(h.s)) {
-        var e = vᴛ1.ΔClone();
-
+    foreach (var (_, e) in range(h.s)) {
         if (AreEqual(e.key, k)) {
             return (e.value.ΔCopy(), true);
         }
@@ -82,9 +80,7 @@ internal static void eachPair⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh, Func<K, 
             }
         }
     } else {
-        foreach (var (_, vᴛ1) in range(h.s)) {
-            var e = vᴛ1.ΔClone();
-
+        foreach (var (_, e) in range(h.s)) {
             if (!f(e.key, e.value)) {
                 return;
             }
