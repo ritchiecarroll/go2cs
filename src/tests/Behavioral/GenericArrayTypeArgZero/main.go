@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"unsafe"
 )
 
@@ -85,4 +86,10 @@ func main() {
 	fmt.Println("blank result of an array type:", za, na)
 	zs, err := blankStruct()
 	fmt.Println("blank result of a struct holding an array:", zs, err)
+
+	// maps.Equal reads its comma-ok value only on a hit (`!ok || v1 != v2`), so a key missing from the second map
+	// builds no zero and Equal answers as Go does.
+	m1 := map[string][2]int{"a": {1, 2}}
+	fmt.Println("maps.Equal miss:", maps.Equal(m1, map[string][2]int{"b": {1, 2}}))
+	fmt.Println("maps.Equal hit:", maps.Equal(m1, map[string][2]int{"a": {1, 2}}))
 }

@@ -867,7 +867,7 @@ and nowhere else:
   overwrites (`func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }`) panic on the hit. Refusing
   only where the zero is read would put a test on every length read of every array, sized ones included. In the
   standard library, `iter.Pull` and `iter.Pull2` with an array element type panic when called: their state holds a
-  zero of the element, and the closing `next()` returns it.
+  zero of the element, and the closing `next()` returns it. `ArrayTypeArgZeroRefusals` pins both.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that

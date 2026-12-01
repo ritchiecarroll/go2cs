@@ -1538,7 +1538,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:27-88 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:28-89 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();
@@ -1582,7 +1582,7 @@ sizes it.
 In an unexported generic FUNCTION the companion sizes these zeros instead, and nothing is tested: `var z T`,
 `new(T)`, a map read of `T`, and a result named in the signature (a blank `_` included), which Go declares at its zero before the body runs
 whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`:
-<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:33-39 -->
+<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:34-40 -->
 ```csharp
 internal static T /*r*/ named<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
@@ -1645,13 +1645,14 @@ result, blank named result, `new(T)`, address-taken `var` zero, named result a d
 each panic by name, and so do a non-empty stack's pop and a cache hit, whose zeros Go never shows (pinned as a limit);
 a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
 a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of `make([]T, n)` and of
-`[2]T` is pinned at 0 as a limit; exit and stdout compared against an expected output); the converter unit test
+`[2]T` is pinned at 0 as a limit, and so are `iter.Pull` and `iter.Pull2` over an array element, which refuse;
+`maps.Equal` over array values runs; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
 two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
 zero golib's map reads); `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
 assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
-holding one; output-compared against `go run`).
+holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 
 ---
 

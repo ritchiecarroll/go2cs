@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using iter = iter_package;
 using maps = maps_package;
 using strings = strings_package;
 
@@ -213,50 +214,83 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     });
 
+    var seq = [GoFunc("main.func11")] (Func<array<nint>, bool> yield) => {
+        yield(array<nint>([1, 2]));
+    };
+    var seq2 = [GoFunc("main.func12")] (Func<@string, array<nint>, bool> yield) => {
+        yield("a", array<nint>([1, 2]));
+    };
+    var seqʗ1 = seq;
+    @try("iter.Pull", [GoFunc("main.func13")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var (next, stop) = iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<array<nint>>, Action<Func<array<nint>, bool>>>(seqʗ1));
+            var stopʗ1 = stop;
+            defer(stopʗ1, ref ᒐ);
+            var (v, ok) = next();
+            return fmt.Sprint(v, ok);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
+        finally { ᒐ.Run(); }
+    });
+    var seq2ʗ1 = seq2;
+    @try("iter.Pull2", [GoFunc("main.func14")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var (next, stop) = iter.Pull2(builtin.NilSafeDelegateConversion<iter.Seq2<@string, array<nint>>, Action<Func<@string, array<nint>, bool>>>(seq2ʗ1));
+            var stopʗ2 = stop;
+            defer(stopʗ2, ref ᒐ);
+            var (_, v, ok) = next();
+            return fmt.Sprint(v, ok);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
+        finally { ᒐ.Run(); }
+    });
+
     var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
     var m1ʗ1 = m1;
-    @try("maps.Equal miss", [GoFunc("main.func11")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])})));
+    @try("maps.Equal miss", [GoFunc("main.func15")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])})));
     var m1ʗ2 = m1;
-    @try("maps.Equal hit", [GoFunc("main.func12")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ2, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])})));
+    @try("maps.Equal hit", [GoFunc("main.func16")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ2, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])})));
     var tʗ5 = t;
-    @try("var zero", [GoFunc("main.func13")] () => fmt.Sprint(tʗ5.Zero()));
+    @try("var zero", [GoFunc("main.func17")] () => fmt.Sprint(tʗ5.Zero()));
     var tʗ6 = t;
-    @try("map miss", [GoFunc("main.func14")] () => {
+    @try("map miss", [GoFunc("main.func18")] () => {
         var (v, ok) = tʗ6.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ7 = t;
-    @try("cell map miss", [GoFunc("main.func15")] () => {
+    @try("cell map miss", [GoFunc("main.func19")] () => {
         var (v, ok) = tʗ7.GetCell((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ8 = t;
-    @try("named result", [GoFunc("main.func16")] () => fmt.Sprint(tʗ8.Named()));
+    @try("named result", [GoFunc("main.func20")] () => fmt.Sprint(tʗ8.Named()));
     var tʗ9 = t;
-    @try("blank named result", [GoFunc("main.func17")] () => {
+    @try("blank named result", [GoFunc("main.func21")] () => {
         var (ᴛ1, ᴛ2) = tʗ9.Blank();
         return fmt.Sprint(ᴛ1, ᴛ2);
     });
     var tʗ10 = t;
-    @try("new", [GoFunc("main.func18")] () => fmt.Sprint(tʗ10.New().Value));
+    @try("new", [GoFunc("main.func22")] () => fmt.Sprint(tʗ10.New().Value));
     var tʗ11 = t;
-    @try("address-taken zero", [GoFunc("main.func19")] () => fmt.Sprint(tʗ11.AddrZero()));
+    @try("address-taken zero", [GoFunc("main.func23")] () => fmt.Sprint(tʗ11.AddrZero()));
     var tʗ12 = t;
-    @try("deferred named result", [GoFunc("main.func20")] () => fmt.Sprint(tʗ12.DeferNamed()));
-    @try("struct zero", [GoFunc("main.func21")] () => fmt.Sprint(zeroCell<array<nint>>()));
+    @try("deferred named result", [GoFunc("main.func24")] () => fmt.Sprint(tʗ12.DeferNamed()));
+    @try("struct zero", [GoFunc("main.func25")] () => fmt.Sprint(zeroCell<array<nint>>()));
     var stʗ2 = st;
-    @try("empty stack pop", [GoFunc("main.func22")] () => {
+    @try("empty stack pop", [GoFunc("main.func26")] () => {
         var (v, ok) = stʗ2.Pop();
         return fmt.Sprint(v, ok);
     });
     var cʗ2 = c;
-    @try("cache miss", [GoFunc("main.func23")] () => {
+    @try("cache miss", [GoFunc("main.func27")] () => {
         var (v, ok) = cʗ2.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
 
-    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func24")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
-    @try("[2]T element length (Go: 2)", [GoFunc("main.func25")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
+    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func28")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
+    @try("[2]T element length (Go: 2)", [GoFunc("main.func29")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }
