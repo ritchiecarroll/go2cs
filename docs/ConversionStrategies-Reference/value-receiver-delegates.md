@@ -436,7 +436,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:401-403 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:402-404 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -456,7 +456,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:525-528 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:526-529 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();
@@ -466,8 +466,15 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 
 A method value in a switch tag copies its receiver once, ahead of the switch, as Go evaluates the tag before the
 cases: `var cʗ1 = c; switch (store(() => cʗ1.Get())) {`. One in a case label copies it when that label is tried,
-inside the label's own condition: `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`. In a tuple, the
-snapshot names the method value's receiver alone: `fn, p := g.Get, &g` takes the address of `g` itself.
+inside the label's own condition: `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`. A call to its right
+that writes the receiver still runs first there, as its own pattern ahead of the copy's: `case {} when ((b.Inc()) is
+var evalᴛ1 && b is var bʗ1 && use3(0, () => bʗ1.Get(), evalᴛ1) is 101):`, and the right operand of `&&` and a loop
+condition take the same order. A type switch guard is evaluated once, ahead of the switch, also when an arm with more
+than one type re-binds it. In a tuple, the snapshot names the method value's receiver alone: `fn, p := g.Get, &g`
+takes the address of `g` itself.
+
+A value method through a pointer (`e.Get`, where `e` is a `*C`) copies the pointee, `var recvʗ1 = ~e;`, and that copy
+is read after the statement's calls like any other: `use3(0, e.Get, e.Inc())` binds the incremented value.
 
 A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
 box-ref local) no longer splits the receiver off as a method group; it passes the receiver as an argument, which
@@ -484,7 +491,9 @@ functions (**CS0103**) or its promoted-interface rows (**CS1061**), and the left
 seat's first cut. At its second cut the copied-receiver rows bound the value before the call to their left wrote it,
 and the value-promoted argument rows read the receiver late. At its third, the rows with a call to the right bound
 the old value, the switch rows read the receiver late, and two tuple rows named a box nothing declares; at the
-merge with C2's switch-tag seat, the interface and pointer twins bound the old receiver.)
+merge with C2's switch-tag seat, the interface and pointer twins bound the old receiver. At its fourth, the
+condition rows and a value method through a pointer bound the old receiver, and at the merge with C2's type switch
+fold a type switch guard ran twice for an arm that re-binds it.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its

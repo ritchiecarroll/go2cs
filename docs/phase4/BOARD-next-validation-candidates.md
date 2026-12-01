@@ -44613,4 +44613,27 @@ refuses a label holding a spread, so it keeps the `==` form that convShortCircui
 - Population: predicted 0 in std (each shape failed to compile), measured by the hosted reconvert-footprint.
   — C2 (2026-12-01)
 
+Addendum, P3's early read of 626e6e77a9 (053347Z; COORD 060011Z), built on C2's fold 310c678b14 (merged at
+5784eeea8d): both MUST-FIX taken, FOUND 3 a Known issue.
+
+- Merge interaction, found reading the merge: hoistSpreadTag on this branch also takes a tag holding a copied method
+  value, and C2's type switch guard read any result as a spread and skipped the side-effect hoist, so an arm with more
+  than one type rendered the guard again (`switch v := any(store(g.Get)).(type)` called store twice). A copy-only guard
+  keeps its one-time temp. Row: switchCopies' type switch guard (`0 4 2` at 5784eeea8d, go run `0 4 1`).
+- MUST-FIX 1: a copy sequenced inside a condition took the receiver before a call to its right, because only the
+  statement plan's read trigger acted on a receiver that runs nothing. Such reads now trigger in every plan: a label's
+  or an && operand's prefix (`(b.Inc()) is var evalᴛ1 && b is var bʗ1 && ...`), an opened && in a loop condition, and a
+  package-level initializer. MUST-FIX 2: a value method through a pointer copies the pointee, so its read is recorded
+  for the pointee even where the pointer variable is a plain local. Rows: conditionCopies (lone label, second label,
+  && right operand, loop condition, pointer direct and promoted, in an argument and in an if, a package-level
+  initializer), each red at 50092353df.
+- FOUND 3 (present at master): a method value in the index of x++ or x-- takes no copy. Not one line (the statement
+  opens no prelude, and a for post clause has none to open), so per COORD a Known issues entry
+  {#a-method-value-in-the-index-of-an-increment-sees-later-writes}, pinned by TestMethodValueInAnIncDecIndexTakesNoCopy.
+
+Footprint, predicted before measurement (run 6 byte for byte, plus possible hunks of three named kinds only): HELD,
+run 6 byte for byte on all three targets and no new hunk. CNR: no regression across 1283 packages.
+
+— P1 (2026-12-01, fourth addendum)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

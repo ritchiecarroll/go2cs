@@ -833,6 +833,25 @@ second shape, `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
      + f(g2())` run g, h (Go h, g). Rare; no cure asked. Pinned by TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed
      (an emission pin: a behavioral row would differ from go run by design). -->
 
+## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
+
+**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
+statement changes that receiver. The saved func value reads the later value in the converted program and the value at
+the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
+returns 9 in the converted program and the earlier value under Go.
+
+**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
+([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
+An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
+itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
+
+**Workaround.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
+<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
+     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
+     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
+     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
+     made to fail once by inverting its copy check. -->
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
