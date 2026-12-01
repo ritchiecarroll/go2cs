@@ -2047,7 +2047,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// its value alias (CS1503). See pointerOperandContexts for the conversion arm's twin.
 	if constructType == "new " && len(callExpr.Args) == 1 {
 		if tv, ok := v.info.Types[callExpr.Fun]; ok && tv.IsType() && isNamedPointerType(tv.Type) {
-			if _, isIdent := callExpr.Args[0].(*ast.Ident); isIdent && v.derefdPointerParamOperand(callExpr.Args[0]) != nil {
+			if v.derefdPointerParamOperand(callExpr.Args[0]) != nil {
 				callExprContext.argTypeIsPtr[0] = true
 			}
 		}
@@ -4486,11 +4486,13 @@ func (v *Visitor) pointerOperandContexts(arg ast.Expr, contexts []ExprContext) [
 }
 
 // derefdPointerParamOperand returns the identifier of a conversion operand that is a plain `*T` pointer
-// parameter declared with a deref'd value alias, looking through parentheses, and nil for anything else.
+// parameter declared with a deref'd value alias, or the current method's pointer receiver when its box is in
+// scope (a direct-ж method, `this ж<T> Ꮡp`), looking through parentheses, and nil for anything else.
+// bodyPassesReceiverAsPointerArg makes a method whose receiver is such an operand direct-ж.
 func (v *Visitor) derefdPointerParamOperand(arg ast.Expr) *ast.Ident {
 	ident, ok := ast.Unparen(arg).(*ast.Ident)
 
-	if !ok || !v.isDerefdPointerParamIdent(ident) {
+	if !ok || !v.isDerefdPointerParamIdent(ident) && !v.exprIsCurrentDirectBoxReceiver(ident) {
 		return nil
 	}
 

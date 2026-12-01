@@ -540,6 +540,31 @@ two nil sources, output-compared vs `go run`, and by `TestFuncTypeAssertForms`.)
 <!-- 2026-11-28, P2: at master 4a56f17a3a a Debug linux build of go2cs.slnx read 183 IL2026 and 183 IL2111, all
 from func-type assertions in 15 behavioral projects; AtomicValueTypedNilFunc alone read 3 and 3. -->
 
+## A conversion of a pointer parameter or receiver boxes the pointer
+
+Go's `any(p)`, `interface{}(p)` and a named pointer type `PP(p)` convert the POINTER. A pointer parameter or pointer
+receiver renders by its bare name as the deref'd value alias (`ref var p = ref Ꮡp.DerefOrNull();`), so each of
+these conversions takes the box `Ꮡp` instead, parenthesised or not; a method whose receiver is converted this way
+takes its receiver as the box (`this ж<P> Ꮡp`). The empty interface literal boxes exactly as `any(x)` does, a
+typed-nil-preserving pointer box and an untyped constant at its default type, where it used to box a copy of the
+struct (`(any)(~p)`) and an untyped `7` as an `Int32`:
+
+<!-- source: src/tests/Behavioral/InterfaceConversionOperands/main.cs.target:52-61 -->
+```csharp
+public static any Self(this ж<P> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return (any)(Ꮡp.OrTypedNil());
+}
+
+public static any SelfParen(this ж<P> Ꮡp) { return (any)(Ꮡp.OrTypedNil()); }
+public static any AnyParen(this ж<P> Ꮡp) { return (any)Ꮡp.OrTypedNil(); }
+```
+
+Guarded by `InterfaceConversionOperands` (parameters, receivers, the parenthesised forms, a named pointer type, a
+nil pointer kept typed, a later write seen through the interface, and the untyped constants).
+
 ---
 
 [← Nil and Zero Values](nil-and-zero-values.md) · [Index](README.md) · [Multi-Assignment and Evaluation Order →](multi-assignment.md)

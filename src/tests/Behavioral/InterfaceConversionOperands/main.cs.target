@@ -40,6 +40,33 @@ internal static slice<any> store<T>(ж<T> v) { return [v.OrTypedNil(), (any)v.Or
 
 public static @string String(this P p) { return fmt.Sprint("p", p.n); }
 
+public static @string Ask(this ж<P> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    var (s, ok) = ((any)Ꮡp.OrTypedNil())._<fmt.Stringer>(ᐧ); if (ok) {
+        return s.String();
+    }
+    return "none";
+}
+
+public static any Self(this ж<P> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return (any)(Ꮡp.OrTypedNil());
+}
+
+public static any SelfParen(this ж<P> Ꮡp) { return (any)(Ꮡp.OrTypedNil()); }
+public static any AnyParen(this ж<P> Ꮡp) { return (any)Ꮡp.OrTypedNil(); }
+
+internal static PP toNamedParen(ж<P> Ꮡv) {
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    v.n++;
+    return new PP(Ꮡv);
+}
+
 internal static void main() {
     var p = Ꮡ(new P(3));
     var (q, ok) = toAny(p)._<ж<P>>(ᐧ);
@@ -64,6 +91,12 @@ internal static void main() {
     var b = (any)(r.OrTypedNil());
     r.n = 6;
     fmt.Println(b._<ж<P>>().n);
+
+    var rc = Ꮡ(new P(1));
+    fmt.Println(rc.Ask(), rc.Self()._<ж<P>>() == rc, rc.SelfParen()._<ж<P>>() == rc, rc.AnyParen()._<ж<P>>() == rc);
+    fmt.Println(rc.n);
+    fmt.Println((ж<P>)(toNamedParen(rc)) == rc);
+    fmt.Println(rc.n);
 
     var x = (any)((nint)7);
     var (_, isInt) = x._<nint>(ᐧ);
