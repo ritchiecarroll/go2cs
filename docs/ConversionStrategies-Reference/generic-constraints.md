@@ -153,6 +153,75 @@ GOROOT/src/go/types/predicates.go:566 `func clone[P *T, T any](p P) P {` in Go 1
 `PointerCoreConstraints` — clone/read/write/round-trip through `[P *T]` and the swapped-order
 `[T any, P *T]`, flat-copy independence verified, values vs Go.)
 
+## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
+
+Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
+constrained to `*T` plus methods. Both spellings are common, the inline one and a named constraint:
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/main.go:33-42 -->
+```go
+type Setter[T any] interface {
+	*T
+	Set(string)
+}
+
+func New[T any, PT Setter[T]](s string) T {
+	var v T
+	PT(&v).Set(s)
+	return v
+}
+```
+
+The `*T` term is a single non-tilde term, so `PT`'s only type argument is `*T` itself, exactly as for
+[`[P *T]`](#a-single-term-pointer-constraint-p-t-erases-the-parameter-to-жt): `PT` is erased and renders as `ж<T>`.
+The methods are what `[P *T]` does not have. C# checks a constraint nominally and `ж<T>` implements no interface of
+the user's, so the methods cannot be reached through a `where` clause on the erased parameter. The converter puts a
+shape witness in `PT`'s place instead: a type parameter `PTΔSetter : struct, SetterΔshape<ж<T>, T>`, whose static
+methods take the receiver as their first argument. `PT(&v)` converts a `*T` to `PT`, which is the identity once `PT`
+is `ж<T>`, so it emits as the operand alone:
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/main.cs.target:45-52 -->
+```csharp
+public static T New<T, PTΔSetter>(@string s)
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */
+    where PTΔSetter : struct, SetterΔshape<ж<T>, T>
+{
+    ref var v = ref heap<T>(out var Ꮡv);
+    PTΔSetter.Set(Ꮡv, s);
+    return v;
+}
+```
+
+A call site passes the witness for the pointer the constraint names. One witness per pointer type serves every
+instantiation, because the constraint's own `*T` term is the argument, so its type arguments follow from the pointer
+(`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
+emitted in `package_info.cs`:
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:111,122 -->
+```csharp
+    public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+…
+    public readonly struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+```
+
+The inline spelling lifts its constraint to a named interface, `<function>_<parameter>` (`FromStrings_PT`, recorded
+by `[assembly: GoInlineConstraintLift]`), and takes a witness over it in the same way. The same lowering serves a
+value-receiver method beside a pointer one (`*T`'s method set holds both), two or more methods, a constraint that
+embeds another such constraint, a generic type `Box[T any, PT Setter[T]]` (its witness parameter is a type
+parameter of the struct), a generic function passed as a value (`apply(New[Ref], "abc")`), a `PT` parameter tested
+against `nil`, and a deferred call through `PT`, whose witness call is wrapped in a lambda.
+
+Three uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
+taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, and a pointer type argument that is
+not to a non-generic named type of the package (`New[Pair[int]]`, whose pointer is `*Pair[int]`). A deferred call
+through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
+`ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
+
+Guarded by the `PointerMethodConstraint` behavioral test (both spellings and every shape above, values against Go),
+and by `TestPointerMethodCoreRecognizesTheIdiom` and
+`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` in `pointerMethodConstraint_test.go`, which pins
+the three refusals by their reasons.
+
 ## An integer named-numeric wrapper implements the integer operator interfaces
 
 A `[GoType num:]` wrapper (`type stringID uint64`) declares the *common* numeric operator

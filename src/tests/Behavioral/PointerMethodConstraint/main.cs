@@ -30,7 +30,7 @@ public static slice<T> FromStrings<T, PTΔFromStrings_PT>(slice<@string> @in)
 {
     var @out = new slice<T>(len(@in));
     foreach (var (i, s) in range(@in)) {
-        var p = ((ж<T>)Ꮡ(@out, i));
+        var p = Ꮡ(@out, i);
         PTΔFromStrings_PT.Set(p, s);
     }
     return @out;
@@ -47,7 +47,7 @@ public static T New<T, PTΔSetter>(@string s)
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
     ref var v = ref heap<T>(out var Ꮡv);
-    PTΔSetter.Set(((ж<T>)Ꮡv), s);
+    PTΔSetter.Set(Ꮡv, s);
     return v;
 }
 
@@ -73,7 +73,7 @@ public static nint Sum<T, PTΔAdder>(params ꓸꓸꓸnint nsʗp)
     var ns = nsʗp.sslice();
 
     ref var v = ref heap<T>(out var Ꮡv);
-    var p = ((ж<T>)Ꮡv);
+    var p = Ꮡv;
     foreach (var (_, n) in range(ns)) {
         PTΔAdder.Add(p, n);
     }
@@ -99,7 +99,7 @@ public static T Cleared<T, PTΔResetPtr>(T vʗp)
 {
     ref var v = ref heap(vʗp, out var Ꮡv);
 
-    PTΔResetPtr.Reset(((ж<T>)Ꮡv));
+    PTΔResetPtr.Reset(Ꮡv);
     return v;
 }
 
@@ -115,7 +115,7 @@ public static void Put<T, PTΔSetter>(this ref Box<T, PTΔSetter> b, @string s)
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
     ref var v = ref heap<T>(out var Ꮡv);
-    PTΔSetter.Set(((ж<T>)Ꮡv), s);
+    PTΔSetter.Set(Ꮡv, s);
     b.items = append(b.items, v);
 }
 

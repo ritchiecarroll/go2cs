@@ -886,6 +886,24 @@ answer false where Go answers true, so go2cs refuses those rather than convert t
      `AreEqual(v, 1)`, `v*2 + 1` emits bare literals. Go: isOne(complex(1, 0)) true. i9's generic complex division is
      at c909114742. -->
 
+## Three uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
+
+The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
+`type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
+are called through a shape witness (see
+[the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+That is the master branch; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
+On master, three uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
+
+- a method value taken through `PT`: `f := p.Set`;
+- a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`;
+- a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
+  or `F[other.T]`.
+
+**Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
+pointer rather than `PT`, inside a function that names the type; or instantiate over a non-generic named type of the
+package that declares the method itself.
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

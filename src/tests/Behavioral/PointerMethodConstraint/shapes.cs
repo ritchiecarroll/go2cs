@@ -10,7 +10,7 @@ public static ж<T> Make<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    var p = ((ж<T>)@new<T>());
+    var p = @new<T>();
     PTΔSetter.Set(p, s);
     return p;
 }
@@ -32,10 +32,10 @@ public static (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
 {
     ref var v = ref heap(vʗp, out var Ꮡv);
 
-    var p = ((ж<T>)Ꮡv);
+    var p = Ꮡv;
     var before = p.ValueSlot;
     ref var w = ref heap<T>(out var Ꮡw);
-    PTΔSetter.Set(((ж<T>)Ꮡw), s);
+    PTΔSetter.Set(Ꮡw, s);
     p.ValueSlot = w;
     var q = (ж<T>)(p);
     return (before, q.ValueSlot);
@@ -46,7 +46,7 @@ public static T Later<T, PTΔSetter>(@string s)
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
     ref var v = ref heap<T>(out var Ꮡv);
-    var p = ((ж<T>)Ꮡv);
+    var p = Ꮡv;
     var pʗ1 = p;
     [GoFunc("Later[...].func1")] void g() {
         PTΔSetter.Set(pʗ1, s + s);
@@ -60,8 +60,8 @@ public static T Boxed<T, PTΔSetter>(@string s)
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
     ref var v = ref heap<T>(out var Ꮡv);
-    PTΔSetter.Set(((ж<T>)Ꮡv), s);
-    any a = (((ж<T>)Ꮡv)).OrTypedNilOf();
+    PTΔSetter.Set(Ꮡv, s);
+    any a = (Ꮡv).OrTypedNilOf();
     return a._<ж<T>>().ValueSlot;
 }
 
@@ -78,7 +78,7 @@ public static slice<T> Many<T, PTΔSetter>(slice<@string> ss)
     var ps = new slice<ж<T>>(len(ss));
     var m = new map<nint, ж<T>>{};
     foreach (var i in range(len(ss))) {
-        ps[i] = ((ж<T>)Ꮡ(@out, i));
+        ps[i] = Ꮡ(@out, i);
         m[i] = ps[i];
     }
     foreach (var (i, s) in range(ss)) {
@@ -114,7 +114,7 @@ public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
     {
         ref var v = ref Ꮡv.ValueSlot;
 
-        defer(ᴛ1 => PTΔSetter.Set(((ж<T>)Ꮡv), ᴛ1), s, ref ᒐ);
+        defer(ᴛ1 => PTΔSetter.Set(Ꮡv, ᴛ1), s, ref ᒐ);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -132,7 +132,7 @@ public static partial T InGoroutine<T, PTΔSetter>(@string s)
         GoFrame ᒐ = default;
         try {
             defer(Ꮡwg.Done, ref ᒐ);
-            PTΔSetter.Set(((ж<T>)Ꮡv), s);
+            PTΔSetter.Set(Ꮡv, s);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
@@ -161,7 +161,7 @@ public static @string Describe<T, PTΔDescribe_PT>(@string s)
     where PTΔDescribe_PT : struct, Describe_PTΔshape<ж<T>, T>
 {
     ref var v = ref heap<T>(out var Ꮡv);
-    var p = ((ж<T>)Ꮡv);
+    var p = Ꮡv;
     PTΔDescribe_PT.Set(p, s);
     return PTΔDescribe_PT.String(p);
 }
