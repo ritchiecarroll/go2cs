@@ -986,7 +986,7 @@ func (v *Visitor) brokenByteArrayConst(spec *ast.ValueSpec, value ast.Expr, fold
 	for i, leaf := range leaves {
 		// own-line comments above this operand
 		for next < len(comments) && comments[next].Pos() < leaf.Pos() {
-			fmt.Fprintf(builder, "%s%s%s", v.newline, indent, comments[next].Text)
+			fmt.Fprintf(builder, "%s%s%s", v.newline, indent, carriedComment(comments[next].Text))
 			next++
 		}
 
@@ -1013,13 +1013,13 @@ func (v *Visitor) brokenByteArrayConst(spec *ast.ValueSpec, value ast.Expr, fold
 		line := v.goLine(leaf.End())
 
 		for next < len(comments) && v.goLine(comments[next].Pos()) == line {
-			fmt.Fprintf(builder, " %s", v.markTrailingComment(comments[next].Slash, comments[next].Text))
+			fmt.Fprintf(builder, " %s", v.markTrailingComment(comments[next].Slash, carriedComment(comments[next].Text)))
 			next++
 		}
 	}
 
 	for ; next < len(comments); next++ {
-		fmt.Fprintf(builder, "%s%s%s", v.newline, indent, comments[next].Text)
+		fmt.Fprintf(builder, "%s%s%s", v.newline, indent, carriedComment(comments[next].Text))
 	}
 
 	builder.WriteString(v.newline)

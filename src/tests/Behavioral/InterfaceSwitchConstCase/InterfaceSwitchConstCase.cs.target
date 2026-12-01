@@ -401,10 +401,10 @@ public static UntypedInt Big => /* 1 << 40 */ 1099511627776;
 
 internal static @string wide(any v) {
     switch (v) {
-    case unchecked((nint)0x80000000L): {
+    case var ᴛ when AreEqual(ᴛ, unchecked((nint)0x80000000L)): {
         return "2^31";
     }
-    case var ᴛ when AreEqual(ᴛ, (nint)(unchecked((nint)(1099511627777L)))): {
+    case var ᴛ when AreEqual(ᴛ, unchecked((nint)(1099511627777L))): {
         return "Big+1";
     }
     case var ᴛ when AreEqual(ᴛ, unchecked((nint)(-8589934592L))): {

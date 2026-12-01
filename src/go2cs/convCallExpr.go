@@ -5282,7 +5282,9 @@ func constExprIsStringLiteralConcat(expr ast.Expr) bool {
 // (anyBoxedStringLitContext and its siblings), which wholeExprIsCastOfType does not recognize —
 // its operand is not parenthesized — so without this test the box would be double-cast. The test is
 // sound for the wider `(@string)"a" + "b"` shape too: `@string`'s own `operator+` already yields an
-// `@string`.
+// `@string`. A rendering that IS that cast whole, under the `unchecked(…)` a constant beyond 32 bits
+// carries (`unchecked((nint)(1099511627777L))`, a named constant folded), is left alone too
+// (wholeExprIsCastOfType peels it), or the label would read `(nint)(unchecked((nint)(…)))`.
 // A HOISTED string literal (Tier C) is likewise already the right box: an `@string` field needs no
 // cast, and a PRE-BOXED `object` field IS the @string box — re-casting it would unbox and re-box a
 // fresh one on every evaluation, defeating the hoist at exactly the `any`-slot sites it targets.
@@ -5293,7 +5295,7 @@ func (v *Visitor) applyUntypedConstBoxCast(value ast.Expr, rendered string) stri
 
 	castType := v.untypedConstBoxCast(value)
 
-	if castType == "" || strings.HasPrefix(rendered, "("+castType+")") {
+	if castType == "" || strings.HasPrefix(rendered, "("+castType+")") || wholeExprIsCastOfType(rendered, castType) {
 		return rendered
 	}
 

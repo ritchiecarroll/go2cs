@@ -319,6 +319,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				allConst = false
 				break
 			}
+
+			// An int or uint label beyond the 32-bit range is no C# constant (labelBeyondCSharpConstant). Force the
+			// if-else form.
+			if labelBeyondCSharpConstant(tv) {
+				allConst = false
+				break
+			}
 		}
 
 		// Check if any case clause has a fallthrough statement
@@ -1407,6 +1414,31 @@ func (v *Visitor) containsUntypedExpr(expr ast.Expr) bool {
 	return false
 }
 
+// labelBeyondCSharpConstant reports whether a constant label of Go type int or uint holds a value no C# nint or nuint
+// CONSTANT holds: C# keeps one only inside the 32-bit range (nativeIntCastBeyond32Bit), so the label renders as an
+// `unchecked((nint)…L)` conversion, which is neither a case label nor a constant pattern (CS0150). Such a label takes
+// the `==` form, and under an interface tag AreEqual, which compares it as Go does.
+func labelBeyondCSharpConstant(tv types.TypeAndValue) bool {
+	if tv.Value == nil || tv.Type == nil {
+		return false
+	}
+
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok {
+		return false
+	}
+
+	switch basic.Kind() {
+	case types.Int:
+		return nativeIntCastBeyond32Bit("nint", tv.Value)
+	case types.Uint:
+		return nativeIntCastBeyond32Bit("nuint", tv.Value)
+	}
+
+	return false
+}
+
 func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseClause, inferExprTarget bool) bool {
 	usePattenMatch := true
 
@@ -1471,6 +1503,12 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 					if underlying.Kind() == types.Uintptr {
 						usePattenMatch = false
 					}
+				}
+
+				// An int or uint label beyond the 32-bit range is no constant pattern (labelBeyondCSharpConstant):
+				// `case 0x80000000:` under an `any` tag emitted `case unchecked((nint)0x80000000L):` (CS0150).
+				if labelBeyondCSharpConstant(tv) {
+					usePattenMatch = false
 				}
 			}
 
