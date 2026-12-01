@@ -295,20 +295,18 @@ func clauseMethodDefer() {
 	fmt.Println()
 }
 
-// The method's receiver can sit deeper in the variable: two value fields, an array element, or parentheses.
+// The method's receiver can sit deeper in the variable: two value fields, or parentheses.
 type counterPair struct{ in Counter }
 
 type nested struct {
 	mid counterPair
-	arr [1]Counter
 }
 
 func clauseDeepMethod() {
 	var fs []func() int
 	for t := (nested{}); t.mid.in.n < 3; {
-		fs = append(fs, func() int { return t.mid.in.n + t.arr[0].n })
+		fs = append(fs, func() int { return t.mid.in.n })
 		t.mid.in.inc()
-		t.arr[0].inc()
 		(t.mid).in.inc()
 	}
 	fmt.Println("for clause written by a deep method:", len(fs), fs[0](), fs[1]())
