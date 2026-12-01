@@ -97,7 +97,7 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
-			if refusesPointerUnderComparableMethods(typeParam, typeArg) {
+			if refusesPointerUnderComparableMethods(typeParam, typeArg) && v.constraintClauseKept(object, i) {
 				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it (a value type argument converts)", subject)
 				continue
 			}
@@ -282,6 +282,24 @@ func refusesPointerUnderComparableMethods(typeParam *types.TypeParam, typeArg ty
 	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
 	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && isMethodSetBeyondComparable(iface)
+}
+
+// constraintClauseKept reports whether the C# declaration of object's index'th type parameter keeps its method-set
+// clause: always for a generic type, and for a generic function only where its body needs it, the predicate the
+// declaration arm asks (methodSetConstraintNeeded). A dropped clause asks nothing of a pointer type argument, so
+// `nameOf[E interface{ comparable; error }](e E)` that only formats e converts at *myErr.
+func (v *Visitor) constraintClauseKept(object types.Object, index int) bool {
+	fn, isFunc := object.(*types.Func)
+
+	if !isFunc {
+		return true
+	}
+
+	if signature, ok := fn.Origin().Type().(*types.Signature); !ok || signature.Recv() != nil {
+		return true
+	}
+
+	return v.methodSetConstraintNeeded(fn.Origin(), index)
 }
 
 // isPointerToTypeParam reports whether t is *T for a type parameter T.

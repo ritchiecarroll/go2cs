@@ -91,6 +91,10 @@ func keyedPtrSite() *impl { return firstKey(&impl{}) } // REFUSED comparable-ptr
 
 func keyedValSite() val { return firstKey(val{}) } // ALLOWED
 
+func keyCount[K keyedParser](ks ...K) int { return len(ks) }
+
+func keyCountPtrSite() int { return keyCount(&impl{}) } // ALLOWED
+
 func many[O parser](p O, all []O) O { p.Parse("m"); return p }
 
 func manySite() *impl { return many(&impl{}, nil) } // ALLOWED

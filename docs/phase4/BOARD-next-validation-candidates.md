@@ -44285,11 +44285,15 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 - **A pointer under `comparable` beside methods.** `interface{ comparable; Parse(string) bool }` with `&impl{}` emitted the
   bare call under `where K : keyedParser`, which `ж<impl>` cannot satisfy, with no GoImplement record and no proxy. It is
   now refused; a value type argument still converts (the fixture's ALLOWED line).
+  The refusal fires only where the C# declaration keeps the clause (`methodSetConstraintNeeded`): a generic function whose
+  body calls none of the methods drops it, and `nameOf[*myErr](nil)` under `interface{ comparable; error }` converts as
+  before. The first cut refused that site, and CNR read TypeParamTypedNil NOT MEASURED.
 - **Limit, stated.** GO2CS2005 is a call-site refusal: a package that declares such a generic and never instantiates it
   converts with the warning alone. The DiagnosticCodes row says so; GoFeatureSupport carries a "not supported yet" row for
   the pointer-method idiom with a workaround.
 
-Guard: `TestNonSelfProxyRefusals` (the two new REFUSED lines red at the seat's base, the ALLOWED value line green at both).
+Guard: `TestNonSelfProxyRefusals` (the two new REFUSED lines red at the seat's base, the ALLOWED value line green at both;
+the ALLOWED `keyCount(&impl{})` line, whose clause is dropped, red at dd97ac854b) and CNR's TypeParamTypedNil.
 
 — P6 (2026-12-01)
 
