@@ -81,6 +81,8 @@ func lgw() (int, int) { lnote("g"); lrs[0] = 5; return 1, 2 }
 
 func lidx() int { lnote("idx"); return 0 }
 
+func lst() int { lnote("st"); return 0 }
+
 func lstr(a, b int) string { lnote("str"); return fmt.Sprint(a + b) }
 
 func lwrap(a, b int) any { lnote("wrap"); return a + b }
@@ -217,6 +219,14 @@ func printLeftCalls() {
 	lifs := []any{0, 0, 0, 5}
 	cn, cnok := lifs[lidx()+lf(lg())].(int)
 	lflush(fmt.Sprintf("comma-ok assertion %d %v", cn, cnok))
+	// An assignment's left side runs its calls first, as a single-value assignment's does.
+	lsa := []int{0, 0}
+	loks := []bool{false, false}
+	lsa[lst()], cok = lcm[lf(lg())]
+	lflush(fmt.Sprintf("comma-ok left-side call %v %v", lsa, cok))
+	lchs[3] <- 9
+	lsa[lst()], loks[lst()] = <-lchs[lidx()+lf(lg())]
+	lflush(fmt.Sprintf("comma-ok left-side calls %v %v", lsa, loks))
 	// A spread in a switch tag: the tag is evaluated once, ahead of the cases, with the spread just before it.
 	switch lf(lg()) {
 	case 3:

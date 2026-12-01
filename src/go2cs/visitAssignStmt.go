@@ -637,8 +637,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		defer endOperandOrder()
 	} else if operands := commaOkOperands(lhsLen, rhsExprs); len(v.spreadSources(operands)) > 0 {
 		// A comma-ok form whose operand holds a multi-value spread (`v, ok := m[idx()+f(g())]`) orders the calls of
-		// its operands as a single-value read does: what Go runs before the spread moves ahead of it.
-		endOperandOrder := v.beginOperandOrder(nil, false, operands...)
+		// its operands as a single-value read does: what Go runs before the spread moves ahead of it. An assignment's
+		// left side is ordered with them, as the arm above orders it (`arr[li()], ok = m[f(g())]` runs li first).
+		var stores []ast.Expr
+
+		if assignStmt.Tok != token.DEFINE {
+			stores = lhsExprs
+		}
+
+		endOperandOrder := v.beginOperandOrder(stores, false, operands...)
 		defer endOperandOrder()
 	}
 
@@ -2772,8 +2779,8 @@ func isTwoWordStringHeader(t types.Type) bool {
 	return isBasic && (length.Kind() == types.Int || length.Kind() == types.Uint)
 }
 
-// commaOkOperands returns the operands of a comma-ok right side, of an assignment or a var declaration (`v, ok := m[k]`, `<-ch`, `x.(T)`), or nil: the
-// operands are ordered, never the comma-ok expression, which renders as one two-value form.
+// commaOkOperands returns the operands of an assignment's comma-ok right side (`v, ok := m[k]`, `<-ch`, `x.(T)`), or
+// nil: the operands are ordered, never the comma-ok expression, which renders as one two-value form.
 func commaOkOperands(lhsLen int, rhsExprs []ast.Expr) []ast.Expr {
 	if lhsLen != 2 || len(rhsExprs) != 1 {
 		return nil

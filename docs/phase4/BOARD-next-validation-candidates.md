@@ -44464,6 +44464,10 @@ hold a spread; the two-value expression still renders once.
   Known issues ({#a-spread-call-runs-before-a-call-to-its-left}) and pinned as it is in the same test.
 - Found beside them, a separate defect, NOT cured: `var y, ok = m[f(g())]` fails CS7036 at master with no call to its
   left (the var declaration's comma-ok path has no sink for the spread). Routed to COORD.
+- P3 early read 062907Z, SHOULD-FIX, cured on top: the new arm passed no stores, so a call on an assignment's left side
+  ran after the operand's spills (`arr[li()], ok = m[f(g())]` ran g, li, f; Go li, g, f). The arm now passes the left
+  side as the single-value arm does. Two rows (red at 3da9567e3f: g,st,f and idx,g,st,st,f) and one pin.
+  — C2 (2026-12-01)
 
 ## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 2): a multi-value spread in a switch tag did not compile — CURED on claude/c2-switch-tag-spread
 

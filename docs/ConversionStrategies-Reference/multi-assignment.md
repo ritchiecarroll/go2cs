@@ -323,11 +323,11 @@ With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted
 
 Go runs a statement's calls in lexical order, so a call written to the left of a spread runs before the spread's argument call. The spread's results are evaluated ahead of the expression that holds them, so whatever Go runs before the spread moves ahead of it too, in order, as the operand order's own hoists (`evalᴛN`):
 
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:103 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:105 -->
 ```go
 x := lh() == lf(lg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:181-183 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:186-188 -->
 ```csharp
 var evalᴛ1 = lh();
 var (ᴛ9, ᴛ10) = lg();

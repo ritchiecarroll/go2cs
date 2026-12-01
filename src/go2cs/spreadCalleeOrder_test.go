@@ -637,6 +637,7 @@ import "fmt"
 func g() (int, int)  { return 1, 2 }
 func f(a, b int) int { return a + b }
 func idx() int       { return 0 }
+func li() int        { return 0 }
 
 func main() {
 	m := map[int]int{3: 7}
@@ -647,6 +648,8 @@ func main() {
 	r, rok := <-chs[idx()+f(g())]
 	ifs := []any{0, 0, 0, 5}
 	n, nok := ifs[idx()+f(g())].(int)
+	arr := []int{0}
+	arr[li()], ok = m[f(g())]
 	chs[3] <- 9
 	select {
 	case s := <-chs[idx()+f(g())]:
@@ -670,8 +673,10 @@ func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
 		"var evalᴛ2 = idx();\nvar (ᴛ3, ᴛ4) = g();\n(v, ok) = m[evalᴛ2 + f(ᴛ3, ᴛ4), ꟷ];",
 		"var evalᴛ3 = idx();\nvar (ᴛ5, ᴛ6) = g();\nvar (r, rok) = ᐸꟷ(chs[evalᴛ3 + f(ᴛ5, ᴛ6)], ꟷ);",
 		"var evalᴛ4 = idx();\nvar (ᴛ7, ᴛ8) = g();\nvar (n, nok) = ifs[evalᴛ4 + f(ᴛ7, ᴛ8)]._<nint>(ᐧ);",
+		// An assignment's left side runs its calls first.
+		"var evalᴛ5 = li();\nvar (ᴛ9, ᴛ10) = g();\n(arr[evalᴛ5], ok) = m[f(ᴛ9, ᴛ10), ꟷ];",
 		// The named limit, pinned: the select receive case's operand keeps C#'s order.
-		"var (ᴛ9, ᴛ10) = g();\nvar selᴛ1 = chs[idx() + f(ᴛ9, ᴛ10)];",
+		"var (ᴛ11, ᴛ12) = g();\nvar selᴛ1 = chs[idx() + f(ᴛ11, ᴛ12)];",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
