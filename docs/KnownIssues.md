@@ -837,13 +837,15 @@ named one, so once the local is put in an interface it reports the wrong type: `
 `main.stateFn` where Go prints `func(*main.lexer) main.stateFn`, and `switch any(st).(type)` takes the `case stateFn`
 arm where Go takes `case func(*lexer) stateFn`. Nothing reports it.
 
-**Cause.** C# has no structural delegate for such a signature: a delegate type for `func(*lexer) stateFn` would
-have to name itself to return its own kind, so go2cs declares the local with the named delegate, which lets the local
-take the values reassigned into it (`st = st(l)`). Any other signature gets the unnamed type, as Go gives it
+**Cause.** go2cs declares such a `:=` local with the named delegate so that a reassignment from a call through it
+(`st = st(l)`, which yields `stateFn`) needs no conversion. C# can write the unnamed type: an explicitly typed local
+is declared `Func<ж<lexer>, stateFn>` and each reassignment is converted, and that program reports Go's type. Any
+other `:=` signature gets the unnamed type, as Go gives it
 ([Value-Receiver Delegates](ConversionStrategies-Reference/value-receiver-delegates.md)).
 
-**Workaround.** None measured. Calls through the local and reassignments into it behave as in Go; only the local's
-dynamic type differs, so the symptom needs the local itself in an interface.
+**Workaround.** Declare the local with its type written out: `var st func(*lexer) stateFn = lexStart`, or
+`var pp func(*lexer) pong = pingStart`. Calls through the local and reassignments into it behave as in Go either
+way; only the `:=` local's dynamic type differs, so the symptom needs the local itself in an interface.
 <!-- C2, 2026-12-01. Found by P3 (163608Z NIT on claude/c2-methodvalue-local-type; probe c2mv2/pb), ruled a Known issue
      entry on this branch by COORD 171322Z. Measured by C2 on a throwaway probe (deleted): go run printed
      `func(*main.lexer) main.stateFn` / unnamed arm and `func(*main.lexer) main.pong` / unnamed arm; the converted
@@ -851,7 +853,16 @@ dynamic type differs, so the symptom needs the local itself in an interface.
      `stateFn st = lexStart;` and `ping pp = pingStart;`, the same before and after the method-value cure.
      Pins: TestMethodlessFuncTypeNameNeverTypesALocal (methodlessFuncTypeLocal_test.go, `stateFn state = `) and, on
      claude/c2-methodvalue-local-type, TestMethodValueLocalTakesTheUnnamedDelegate (`stateFn state = ` and
-     `ping pp = pingStart;`). A cure would need a structural form for a self-referential signature. -->
+     `ping pp = pingStart;`).
+     Workaround measured by C2 2026-12-01 (COORD 185318Z, after P3's 185456Z NIT), throwaway probes deleted: with the
+     explicit type, go run and the linux-built C# both print `func(*main.lexer) main.stateFn` / unnamed arm / 3, and
+     `func(*main.lexer) main.pong` / unnamed arm / 4. Emission: `Func<ж<lexer>, stateFn> st = lexStart;` and
+     `st = builtin.NilSafeDelegateConversion<Func<ж<lexer>, stateFn>, stateFn>(st(l));`, the same from the
+     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 does
+     not reproduce: three converters convert it with exit 0. That probe's file and stderr were not kept, so its
+     exit 1 is unexplained; the likeliest source is the probe, not measured.
+     The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
+     conversion the typed form now carries, so a cure looks reachable; not measured. -->
 
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
