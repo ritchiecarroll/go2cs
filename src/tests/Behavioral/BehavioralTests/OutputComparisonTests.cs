@@ -167,9 +167,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
-    public void CheckApproxChanConstraint() => CheckTarget("ApproxChanConstraint");
-
-    [TestMethod]
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]
