@@ -23,8 +23,8 @@ public class NestedUnhashableKeyTests
 {
     private static array<object> HoldingASlice() => new object[] { (slice<nint>)new nint[] { 1 } };
 
-    // A struct of nine compared fields, as go2cs-gen writes one: field-wise ==, and a hash that binds
-    // go.golib.HashCode.Combine's params form (the typed overloads stop at eight).
+    // A struct of nine compared fields, as go2cs-gen writes one: field-wise ==, and a hash of nested typed
+    // go.golib.HashCode.Combine calls, eight members at most per call, so each field keeps its static type.
     private readonly struct Wide(object x) : System.IEquatable<Wide>
     {
         private readonly nint A = 1, B = 2, C = 3, D = 4, E = 5, F = 6, G = 7, H = 8;
@@ -35,7 +35,17 @@ public class NestedUnhashableKeyTests
 
         public override bool Equals(object? obj) => obj is Wide other && Equals(other);
 
-        public override int GetHashCode() => go.golib.HashCode.Combine(A, B, C, D, E, F, G, H, X);
+        public override int GetHashCode() => go.golib.HashCode.Combine(go.golib.HashCode.Combine(A, B, C, D, E, F, G, H), go.golib.HashCode.Combine(X));
+    }
+
+    // A C# consumer's (or a hand-owned file's) hash of nine values through the params form: a slice FIELD is not an
+    // interface part, and a struct holding one is not comparable in Go, so no Go map hashes it; the hash must answer.
+    [TestMethod]
+    public void TheParamsFormHashesASliceValueAsItself()
+    {
+        slice<nint> s = new nint[] { 1 };
+        object[] values = [(nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, s];
+        Assert.AreEqual(go.golib.HashCode.Combine(values), go.golib.HashCode.Combine(values), "answers, and stably");
     }
 
     [TestMethod]

@@ -13,6 +13,11 @@ partial struct pair {
     public holder H;
 }
 
+partial struct wide {
+    public nint A, B, C, D, E, F, G, H;
+    public any X;
+}
+
 internal partial interface try_type /*dyn*/ {
     void RuntimeError();
 }
@@ -60,33 +65,37 @@ internal static void main() {
         var m = new map<holder, nint>{};
         m[new holder(slice<nint>([]))] = 1;
     });
-    @try("lookup: map[[1]any] with an entry, key holding a func", [GoFunc("main.func7")] () => {
+    @try("map[wide] key: its interface field holds a slice", [GoFunc("main.func7")] () => {
+        var m = new map<wide, nint>{[new(A: 1)] = 1};
+        m[new wide(X: slice<nint>([1]))] = 2;
+    });
+    @try("lookup: map[[1]any] with an entry, key holding a func", [GoFunc("main.func8")] () => {
         var m = new map<array<any>, nint>{[array<any>([(nint)1])] = 1};
-        _ = m[new any[]{[GoFunc("main.func7.1")] () => {
+        _ = m[new any[]{[GoFunc("main.func8.1")] () => {
         }}.array()];
     });
-    @try("compare [1]any holding slices", [GoFunc("main.func8")] () => {
+    @try("compare [1]any holding slices", [GoFunc("main.func9")] () => {
         var (a, b) = (array<any>([slice<nint>([1])]), array<any>([slice<nint>([1])]));
         fmt.Println(a == b);
     });
-    @try("compare [2]any, second element a map", [GoFunc("main.func9")] () => {
+    @try("compare [2]any, second element a map", [GoFunc("main.func10")] () => {
         var (a, b) = (array<any>([(nint)1, new map<nint, nint>{}]), array<any>([(nint)1, new map<nint, nint>{}]));
         fmt.Println(a == b);
     });
 
-    @try("map[[2]any] hashable parts", [GoFunc("main.func10")] () => {
+    @try("map[[2]any] hashable parts", [GoFunc("main.func11")] () => {
         var m = new map<array<any>, nint>{};
         m[array<any>([(nint)1, (@string)"x"])] = 1;
         m[array<any>([(nint)1, (@string)"x"])] = 2;
         fmt.Println(len(m), m[array<any>([(nint)1, (@string)"x"])]);
     });
-    @try("map[any] struct with a hashable interface field", [GoFunc("main.func11")] () => {
+    @try("map[any] struct with a hashable interface field", [GoFunc("main.func12")] () => {
         var m = new map<any, nint>{};
         m[new holder((nint)42)] = 1;
         m[new pair(1, new holder((@string)"x"))] = 2;
         fmt.Println(len(m), m[new holder((nint)42)]);
     });
-    @try("compare [2]any comparable", [GoFunc("main.func12")] () => {
+    @try("compare [2]any comparable", [GoFunc("main.func13")] () => {
         fmt.Println(array<any>([(nint)1, (@string)"x"]) == array<any>([(nint)1, (@string)"x"]), array<any>([slice<nint>(default)]) == array<any>([(nint)1]));
     });
 }

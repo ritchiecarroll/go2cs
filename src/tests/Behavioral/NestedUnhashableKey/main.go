@@ -15,6 +15,12 @@ type pair struct {
 	H holder
 }
 
+// Nine compared fields: a key past the eight one typed hash call takes.
+type wide struct {
+	A, B, C, D, E, F, G, H int
+	X                      any
+}
+
 func try(what string, f func()) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -51,6 +57,10 @@ func main() {
 	try("map[holder] key: its interface field holds a slice", func() {
 		m := map[holder]int{}
 		m[holder{[]int{}}] = 1
+	})
+	try("map[wide] key: its interface field holds a slice", func() {
+		m := map[wide]int{{A: 1}: 1}
+		m[wide{X: []int{1}}] = 2
 	})
 	try("lookup: map[[1]any] with an entry, key holding a func", func() {
 		m := map[[1]any]int{{1}: 1}
