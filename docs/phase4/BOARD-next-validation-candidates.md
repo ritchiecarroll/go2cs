@@ -44401,6 +44401,74 @@ lf(lmk(2).pair())`: Go runs lpr's calls first, C# lpp's. No KnownIssues entry; r
 
 — C2 (2026-11-30)
 
+## 2026-11-30 — C2 (P3's pre-existing find, COORD 214251Z item 3): a go / defer spread read its receiver or func value when the thunk ran — CURED on claude/c2-defer-spread-receiver
+
+`defer gt.m(g()); gt = T{9}` ran m on T{9}; `defer arr[i].m(g()); i++` read arr[1]; `defer arr[idx()].m(g())` ran idx
+at unwind; a package-level func variable, an element and a field func value were read at unwind too; `go tgo.gom(tg())`
+read tgo on the new goroutine. Two causes in visitDeferStmt.go / visitGoStmt.go: the receiver snapshot split the call
+on `(ᴛ1, …)`, which a spread never renders (it renders `(ᴛ1.Item1, ᴛ1.Item2)`), and the capture hoist copies locals
+only. Now thunkCallArgs gives the split the spread's list, and spreadLateOperand snapshots a package-level receiver or
+a non-local func value as `ᴛ0`.
+
+- SpreadCalleeOrder/spreadthunk.go rows: at 8943ac9895 C# printed m9, m2, pm9, gf2, fn1, h2 and idx at unwind, gom9
+  for go (Go m1, m1, pm1, gf1, fn0, h1, idx first, gom1); equal to go run after. Near misses (local receiver, local
+  func variable) equal both ways.
+- TestSpreadThunkSnapshotsItsReceiverAndFuncValue: 6 of 7 pins red at 8943ac9895 (the 7th is the local near miss).
+- CNR: exactly SpreadCalleeOrder main.cs, package_info.cs and the new spreadthunk.cs, as predicted (230603Z).
+- Census at go1.26.11, positive-controlled on a 9-site probe (7 fire, 2 locals do not): 0 production spread go/defer
+  in std on windows, linux, darwin; 4 in tests, none of this shape.
+
+— C2 (2026-11-30)
+
+## 2026-12-01 — C2 (P3's FOUND on 8943ac9895, COORD 232749Z): a spread nested in a go / defer ARGUMENT did not compile — CURED on claude/c2-defer-spread-receiver
+
+`defer func(b bool){…}(h() == f(g()))`, `defer use(h() == f(g()), k())` and `go func(b bool){…}(h() == f(g()) &&
+p())` passed `f(g())` whole: CS7036 x3 in the SpreadCalleeOrder rows, at master as at the seat. Cause: visitDeferStmt /
+visitGoStmt restored v.hoistedDecls before rendering the call, so a call nested under a binary had no sink; a map
+literal argument worked through its key/value context. Now v.hoistedDecls holds the statement's prelude while the call
+renders. Rows equal to go run after; TestSpreadInADeferArgumentSpillsAtTheStatement 4 of 4 pins red before. Census,
+positive-controlled 4/4 on a probe: 0 such spreads in std (production and tests, three targets); 3 behavioral sites,
+pre-existing in SpreadCalleeOrder and already compiling, unchanged in CNR. Cosmetic, not fixed: in the go row the callee
+literal's capture copy lands between the hoist and the tuple, with a blank line.
+
+— C2 (2026-12-01)
+
+## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 1): a read trigger beside a spread kept C#'s order — CURED on claude/c2-read-spread
+
+`x := s[idx()] + f(g())` ran g, idx, f (Go idx, g, f) at master 4e3850f0b8 and on the spread-left seat: a statement the
+read trigger orders kept C#'s order whenever a multi-value call was among its hoists. dropHeldSpreads (operandOrder.go)
+drops a spread from the hoists when its holder is hoisted too; rendering the holder's hoist spills the spread just
+ahead of it. Other tuple hoists keep C#'s order.
+
+- SpreadCalleeOrder/spreadleft.go rows, an element the spread's call writes: at 5ef3f513a1 C# printed g,idx,f and
+  g,idx,k,f with a wrong value (13; Go 18); equal to go run after. TestSpreadJoinsTheReadTriggersHoists 2/2 red at
+  5ef3f513a1; the left-calls test's named-limit pin re-pinned to the cured form.
+- CNR: exactly PlainSendOperandOrder (.cs, package_info.cs) and SpreadCalleeOrder (main.cs, package_info.cs,
+  spreadleft.cs), as predicted (010837Z, measured beforehand by converting both projects with both converters).
+  PlainSendOperandOrder's two sends take the ordered form: the read trigger fired there and bailed on the tuple.
+- Census, upper bound, positive-controlled 3/3: std production 1-2 sites per target (lazytemplate.go:32,
+  os/stat_<goos>.go:16), converted with both converters: identical.
+
+Known issues keeps only the later-spread shape. — C2 (2026-12-01)
+
+## 2026-12-01 — C2 (P3 021312Z/045501Z, COORD 024934Z/050933Z): a spread in a comma-ok form's operand ran before a call to its left — CURED on claude/c2-read-spread; select receive case NAMED
+
+`v, ok := m[idx()+f(g())]`, `r, ok := <-chs[idx()+f(g())]` and `n, ok := ifs[idx()+f(g())].(int)` (and the `=` form)
+ran g, idx, f at 769bb7ecd3 and at master (Go idx, g, f): the assignment skipped the operand order whenever its sides
+differed in length. commaOkOperands (visitAssignStmt.go) now runs it over the comma-ok expression's operands when they
+hold a spread; the two-value expression still renders once.
+
+- SpreadCalleeOrder/spreadleft.go: four comma-ok rows, each printed g,idx,f at 769bb7ecd3 against Go's idx,g,f; equal
+  to go run after. TestSpreadInACommaOkFormOrdersItsOperand: 4/4 cure pins red without the fix.
+- Found beside them, NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`) keeps g before idx; named in
+  Known issues ({#a-spread-call-runs-before-a-call-to-its-left}) and pinned as it is in the same test.
+- Found beside them, a separate defect, NOT cured: `var y, ok = m[f(g())]` fails CS7036 at master with no call to its
+  left (the var declaration's comma-ok path has no sink for the spread). Routed to COORD.
+- P3 early read 062907Z, SHOULD-FIX, cured on top: the new arm passed no stores, so a call on an assignment's left side
+  ran after the operand's spills (`arr[li()], ok = m[f(g())]` ran g, li, f; Go li, g, f). The arm now passes the left
+  side as the single-value arm does. Two rows (red at 3da9567e3f: g,st,f and idx,g,st,st,f) and one pin.
+  — C2 (2026-12-01)
+
 ## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 2): a multi-value spread in a switch tag did not compile — CURED on claude/c2-switch-tag-spread
 
 `switch f(g())` and `switch h() == f(g())` emitted `switch (f(g()))` (CS7036) at master 4e3850f0b8 and on the spread-left

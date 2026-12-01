@@ -1046,6 +1046,8 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		return func() {}
 	}
 
+	hoists = v.dropHeldSpreads(hoists)
+
 	for _, hoist := range hoists {
 		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
 			return func() {}
@@ -1061,6 +1063,33 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 			delete(v.operandTemps, hoist)
 		}
 	}
+}
+
+// dropHeldSpreads removes from hoists each multi-value call spread into a call that is itself among the hoists
+// (`g()` of `f(g())`): rendering the holder's hoist spills the spread's results into the same prelude, just ahead of
+// it, which is where Go runs it. A read trigger beside a spread, `s[idx()] + f(g())`, then hoists idx, g, f in order.
+func (v *Visitor) dropHeldSpreads(hoists []ast.Expr) []ast.Expr {
+	held := map[ast.Expr]bool{}
+
+	for _, hoist := range hoists {
+		if call, isCall := ast.Unparen(hoist).(*ast.CallExpr); isCall && v.multiValueSpreadArity(call) >= 2 {
+			held[ast.Unparen(call.Args[0])] = true
+		}
+	}
+
+	if len(held) == 0 {
+		return hoists
+	}
+
+	kept := hoists[:0:0]
+
+	for _, hoist := range hoists {
+		if !held[ast.Unparen(hoist)] {
+			kept = append(kept, hoist)
+		}
+	}
+
+	return kept
 }
 
 // hoistOperand writes `var evalᴛN = <hoist>;` to sink and makes every later rendering of hoist read the temp
