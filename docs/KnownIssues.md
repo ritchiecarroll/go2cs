@@ -797,6 +797,37 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## A `var` declaration of two names from one value does not order its operand {#a-var-comma-ok-declaration-opens-no-operand-order}
+
+**Symptom.** A `var` statement declares two names from one two-value expression, such as a map index, a type
+assertion or a channel receive with its `ok`. Two things go wrong in the operand:
+- A call whose several results pass straight into another call does not compile: `var y, ok = m[f(g())]`, with a `g`
+  that returns two values, fails with CS7036.
+- A method value is not copied when the statement runs, so calling it later sees later writes to its receiver:
+  after `var f1, ok1 = any(c.Get).(func() int)` and `c.Inc()`, `f1()` returns the incremented value in the converted
+  program and the old one under Go. Nothing reports it.
+
+**Cause.** go2cs moves a statement's calls and copies ahead of it where Go's order needs them
+([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-call-runs-before-the-plain-operands-of-its-statement)).
+For a `var` declaration it does this only when the names and values pair one to one, so a two-name, one-value
+declaration keeps its operand as it is. The same statement written with `:=` is ordered.
+
+**Workaround.** Write the declaration with `:=`: `y, ok := m[f(g())]` and `f1, ok1 := any(c.Get).(func() int)`
+convert as Go runs them. A package-level `var` has no such form; give its operand a variable of its own first.
+<!-- C2, 2026-12-01. Found by C2 while curing the comma-ok spread (060810Z; the `:=` and `=` forms were cured that day
+     by commaOkOperands, visitAssignStmt.go) and by P1 (round 8, `var w, has = m[idx()+add(two())]`); the silent
+     method-value symptom is P3's (082849Z / 082854Z). Root: visitValueSpec.go opens the operand order only when
+     len(Values) == len(Names). Ruled a Known issue with pins, no cure (COORD 065133Z, 084234Z). Opening the prelude for
+     a single value alone does not change the emission (tried on this branch and reverted): the spread spill and the
+     receiver copy are made elsewhere, so a cure is more than that one condition.
+     Pins: TestVarCommaOkDeclarationLeavesASpreadUnspilled and TestVarCommaOkDeclarationLeavesAMethodValueUncopied
+     (spreadCalleeOrder_test.go), each against the `:=` control in the same fixture; both made to fail once by writing
+     the fixture's two `var` lines as `:=`. Emission pinned as it is: `var (y, ok) = m[f(g()), ꟷ];` and
+     `var (f1, ok1) = ((any)() => c.Get())._ᶠ<Func<nint>>(ᐧ);` (the `:=` form copies, `var cʗ1 = c;`).
+     Census std (+tests) at go1.26.11, parsed, on windows/amd64, darwin/amd64, linux/amd64 and linux/arm64: 2
+     function-local two-name, one-value `var` declarations on each, 0 with a spread and 0 with a method value in the
+     operand (predicate controlled both ways on the fixture: 1 and 1 with `var`, 0 with `:=`). -->
+
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
