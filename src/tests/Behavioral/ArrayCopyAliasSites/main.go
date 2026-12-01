@@ -187,6 +187,22 @@ func interfaceConversions() {
 	a.Arr[0] = 22
 	fmt.Println("any element:", xa[0])
 
+	// An explicit conversion copies as the implicit one does.
+	xe := any(a)
+	af2 := F(a)
+	a.Arr[0] = 23
+	fmt.Println("explicit any:", xe, af2.First())
+
+	na := NA{1, 2}
+	nf := F(na)
+	ne := any(na)
+	na[0] = 7
+	fmt.Println("explicit named array:", nf.First(), ne.(NA)[0])
+
+	takeAny(any(a))
+	a.Arr[0] = 24
+	fmt.Println("explicit any argument:", keptAny)
+
 	p := Plain{1}
 	var pf F = p
 	p.x = 2
@@ -231,6 +247,38 @@ func goArgs() {
 	fmt.Println("go arg:", <-done)
 }
 
+// A Tick's String method writes ticks, so fmt runs code that can write the array it formats.
+type Tick [1]int
+
+var ticks [2]Tick
+
+func (t Tick) String() string {
+	ticks[1][0]++
+	return fmt.Sprint("t", t[0])
+}
+
+var bumped [2]int
+
+func bump() int {
+	bumped[0] = 7
+	return 1
+}
+
+func fmtArgs() {
+	// fmt keeps no argument and nothing writes between: the array goes to fmt as it is.
+	a := [2]int{1, 2}
+	fmt.Println("fmt exempt:", a)
+	s := A{[2]int{1, 2}}
+	fmt.Printf("fmt exempt %v %d\n", s, len(a))
+
+	// Refused: a String method fmt calls can write the array, so the argument is a copy.
+	ticks = [2]Tick{{1}, {5}}
+	fmt.Println("fmt refused method:", ticks)
+
+	// Refused: another argument holds a call.
+	fmt.Println("fmt refused call:", bumped, bump())
+}
+
 func main() {
 	assertions()
 	methodValues()
@@ -238,4 +286,5 @@ func main() {
 	variadicArgs()
 	deferArgs()
 	goArgs()
+	fmtArgs()
 }
