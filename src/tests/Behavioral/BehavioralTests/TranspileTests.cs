@@ -2248,6 +2248,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]
+    public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
