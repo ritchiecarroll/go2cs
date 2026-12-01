@@ -249,6 +249,115 @@ internal static void readOnly() {
     fmt.Println("read only:", fs[0](), fs[1]());
 }
 
+internal static void inLiteral() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    func([GoFunc("inLiteral.func1")] () => {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
+
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteral.func1.1")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
+        }
+    })();
+    fmt.Println("in a literal:", fs[0](), fs[1]());
+}
+
+internal static partial void inGoroutine() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    goǃ([GoFunc("inGoroutine.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+                ref var t = ref heap(new T(), out var Ꮡt);
+                Ꮡt.Value = vᴛ1;
+
+                Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inGoroutine.func1.1")] () => Ꮡt.Value.n);
+                Ꮡt.Value.n += 10;
+            }
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    });
+    Ꮡwg.Wait();
+    fmt.Println("in a goroutine:", fs[0](), fs[1]());
+}
+
+internal static void inLiteralClosureWrites() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    func([GoFunc("inLiteralClosureWrites.func1")] () => {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
+
+            [GoFunc("inLiteralClosureWrites.func1.1")] void add() {
+                Ꮡt.Value.n += 10;
+            }
+            add();
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteralClosureWrites.func1.2")] () => Ꮡt.Value.n);
+        }
+    })();
+    fmt.Println("in a literal, another closure writes:", fs[0](), fs[1]());
+}
+
+internal static void inLiteralDeferred() {
+    func([GoFunc("inLiteralDeferred.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+                ref var t = ref heap(new T(), out var Ꮡt);
+                Ꮡt.Value = vᴛ1;
+
+                defer([GoFunc("inLiteralDeferred.func1.1")] () => {
+                    fmt.Print(Ꮡt.Value.n, " ");
+                }, ref ᒐ);
+                Ꮡt.Value.n += 10;
+            }
+            fmt.Print("in a literal, deferred closures: ");
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    fmt.Println();
+}
+
+internal static void inLiteralControls() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    ref var gs = ref heap<slice<Func<nint>>>(out var Ꮡgs);
+    ref var h = ref heap<Func<nint>>(out var Ꮡh);
+    func([GoFunc("inLiteralControls.func1")] () => {
+        for ((nint i, var tᴛ1) = (0, (new T(1))); i < 2; i++) {
+            ref var t = ref heap<T>(out var Ꮡt);
+            t = tᴛ1;
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteralControls.func1.1")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
+            tᴛ1 = t;
+        }
+        for (var tᴛ2 = (new T(0)); tᴛ2.n < 30; tᴛ2.n++) {
+            ref var t = ref heap<T>(out var Ꮡt);
+            t = tᴛ2;
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteralControls.func1.2")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
+            tᴛ2 = t;
+        }
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            t = vᴛ1;
+
+            t.n += 10;
+            var tʗ1 = t;
+            Ꮡgs.ValueSlot = append(Ꮡgs.ValueSlot, [GoFunc("inLiteralControls.func1.3")] () => tʗ1.n);
+        }
+        ref var x = ref heap<T>(new T(1), out var Ꮡx);
+        Ꮡh.ValueSlot = [GoFunc("inLiteralControls.func1.4")] () => Ꮡx.Value.n;
+        Ꮡx.Value.n = 5;
+    })();
+    fmt.Println("in a literal, controls:", fs[0](), fs[1](), fs[2](), fs[3](), fs[4](), gs[0](), gs[1](), h());
+}
+
 internal static void main() {
     structWrite();
     sliceAppend();
@@ -268,6 +377,11 @@ internal static void main() {
     clauseSlice();
     writeBefore();
     readOnly();
+    inLiteral();
+    inGoroutine();
+    inLiteralClosureWrites();
+    inLiteralDeferred();
+    inLiteralControls();
 }
 
 } // end main_package
