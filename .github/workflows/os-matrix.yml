@@ -1462,6 +1462,8 @@ jobs:
           # and no stack, and nothing was kept to read it by. A child inherits these settings, so a .NET process that dies
           # writes a small dump (type 1) under artifacts/dumps, uploaded with the logs. Windows only: linux many-thread dumps
           # stay suppressed. The instrument is proven first: a child that fails fast must leave a dump, or the step stops.
+          # A DUMP HOLDS PROCESS MEMORY AND IS UPLOADED: no secret and no job token may be mapped into this step, its job's env
+          # or the workflow's env (repoguard TestCrashDumpStepsHoldNoSecret). P3's read, 2026-12-01.
           if ($IsWindows) {
               $dumps = Join-Path $art 'dumps'
               New-Item -ItemType Directory -Force -Path $dumps | Out-Null
@@ -2336,6 +2338,8 @@ jobs:
           # and no stack, and nothing was kept to read it by. A child inherits these settings, so a .NET process that dies
           # writes a small dump (type 1) under artifacts/dumps, uploaded with the logs. Windows only: linux many-thread dumps
           # stay suppressed. The instrument is proven first: a child that fails fast must leave a dump, or the step stops.
+          # A DUMP HOLDS PROCESS MEMORY AND IS UPLOADED: no secret and no job token may be mapped into this step, its job's env
+          # or the workflow's env (repoguard TestCrashDumpStepsHoldNoSecret). P3's read, 2026-12-01.
           if ($IsWindows) {
               $dumps = Join-Path $art 'dumps'
               New-Item -ItemType Directory -Force -Path $dumps | Out-Null
