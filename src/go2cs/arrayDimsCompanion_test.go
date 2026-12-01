@@ -57,11 +57,17 @@ func use() {
 func loadArrayDimsFixture(t *testing.T) (*Visitor, *packages.Package) {
 	t.Helper()
 
+	return loadArrayDimsFixtureSource(t, arrayDimsCompanionFixture)
+}
+
+func loadArrayDimsFixtureSource(t *testing.T, source string) (*Visitor, *packages.Package) {
+	t.Helper()
+
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod":  "module example/dims\n\ngo 1.23\n",
-		"dims.go": arrayDimsCompanionFixture,
+		"dims.go": source,
 	})
 
 	production := loadProductionForDir(t, dir)
@@ -130,6 +136,67 @@ func TestArrayDimsCompanionSelectsOnlyCarryingGenerics(t *testing.T) {
 
 	if _, declared := owned["ᴀ5"]; declared {
 		t.Errorf("ᴀ5 belongs to the refused exported call and must not be declared")
+	}
+}
+
+// Package main is never imported, so an exported generic there has no outside caller to fix its C#
+// arity: it carries the companion as an unexported one does, and nothing is refused. A read of a map
+// whose element type is the type parameter is a zero sink (a miss answers the zero); a store is not.
+const arrayDimsMainFixture = `package main
+
+func Exported[T any]() T { var x T; return x }
+
+func mapRead[K comparable, V any](m map[K]V, k K) V { return m[k] }
+
+func mapCommaOk[K comparable, V any](m map[K]V, k K) (V, bool) { v, ok := m[k]; return v, ok }
+
+func mapStore[K comparable, V any](m map[K]V, k K, v V) { m[k] = v }
+
+func main() {
+	_ = Exported[[5]byte]()
+	m := map[int][3]int{}
+	_ = mapRead(m, 1)
+	_, _ = mapCommaOk(m, 1)
+	mapStore(m, 1, [3]int{})
+}
+`
+
+func TestArrayDimsPackageMainExportedAndMapReads(t *testing.T) {
+	visitor, production := loadArrayDimsFixtureSource(t, arrayDimsMainFixture)
+
+	want := map[string][]int{
+		"Exported":   {0},
+		"mapRead":    {1},
+		"mapCommaOk": {1},
+		"mapStore":   nil,
+	}
+
+	for name, indices := range want {
+		fn, _ := production.Types.Scope().Lookup(name).(*types.Func)
+
+		if fn == nil {
+			t.Fatalf("fixture has no function %s", name)
+		}
+
+		if got := visitor.arrayDimsCompanionParams(fn); !slices.Equal(got, indices) {
+			t.Errorf("%s: companion indices = %v, want %v", name, got, indices)
+		}
+	}
+
+	for _, file := range production.Syntax {
+		ast.Inspect(file, func(node ast.Node) bool {
+			if callExpr, isCall := node.(*ast.CallExpr); isCall {
+				if funIdent := getCallFunIdent(callExpr.Fun); funIdent != nil {
+					if instance, ok := production.TypesInfo.Instances[funIdent]; ok {
+						if refusal := visitor.arrayDimsRefusal(funIdent, instance.TypeArgs); refusal != "" {
+							t.Errorf("%s refused in package main: %q", funIdent.Name, refusal)
+						}
+					}
+				}
+			}
+
+			return true
+		})
 	}
 }
 

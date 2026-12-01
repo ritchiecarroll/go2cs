@@ -843,6 +843,49 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
+or type is constrained by an interface that lists both a method and a non-pointer type term, such as
+`interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
+type that has the method (`type Mode string` with `func (m Mode) String() string`).
+
+**Cause.** go2cs turns such a constraint into a generic C# interface that takes the type argument as a parameter. The
+record that says `Mode` implements it, and the implementation go2cs-gen generates from that record, are written
+without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
+method, converts and runs as in Go.
+
+**Workaround.** Keep the type term in the constraint and pass the method as a function value:
+`func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
+(`fmt.Stringer`) where the body does not need the type term.
+
+<!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
+     ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
+     read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
+     none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
+
+## A constant meeting a complex type parameter is not converted {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
+
+**Symptom.** In a generic function whose type parameter admits a complex type (`[T ~complex64 | ~complex128]`, or a
+constraint built from one), comparing a value with a constant (`v == 1`, `v != 0`, or a `switch v` with a constant
+case), or declaring a variable of the parameter with a constant (`var o T = 1`), stops the conversion with error
+`GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`), and a
+constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
+
+**Cause.** Go types an untyped constant that meets `T` as `T`. go2cs turns that into a call that builds the value for
+the instantiation, and it has that call for integer and floating-point sets only. For a complex set the constant
+would stay a plain number: arithmetic finds no operator, and a comparison, or a variable holding the number, would
+answer false where Go answers true, so go2cs refuses those rather than convert them wrong.
+
+**Workaround.** Pass the constant in as a `T` from a call site whose type is concrete
+(`isOne(v, complex(1, 0))`), or write the function for the concrete complex type.
+
+<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B: a Known issues line unless the type-set walk
+     closes it; it does not, because golib has no complex counterpart of ConvertToType<T> and a defined complex type has
+     no generated numeric wrapper to reach). Probe (scratch, Cplx interface{ ~complex64 | ~complex128 }): `v == 1` emits
+     `AreEqual(v, 1)`, `v*2 + 1` emits bare literals. Go: isOne(complex(1, 0)) true. i9's generic complex division is
+     at c909114742. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

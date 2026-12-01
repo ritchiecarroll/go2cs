@@ -53,6 +53,15 @@ const (
 	golibProjectReference = "core/golib/golib.csproj"
 	genProjectReference   = "gen/go2cs-gen/go2cs-gen.csproj"
 
+	// consumerAnalyzersProjectReference is go.lib's consumer analyzer (GO2CS0022,
+	// docs/phase4/DESIGN-internal-package-marking.md): golib.csproj packs its DLL under
+	// buildTransitive/, and the release pack is a --no-build pack of this solution, so the
+	// solution must build it in the solution's own configuration. A project reached only through
+	// golib's ProjectReference is not in the solution configuration, so MSBuild drops the parent's
+	// Configuration for it and it builds Debug while the pack reads Release. Listed at the root
+	// beside go2cs-gen, unconditionally, like go2cs-gen: both live under gen/, outside the corpus.
+	consumerAnalyzersProjectReference = "gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj"
+
 	// cpuProfilerProjectReference is the opt-in CPU sampler companion (section 11.3 of
 	// docs/phase4/DESIGN-managed-profiling.md): hand-owned infrastructure beside golib, not a Go
 	// package, so it is listed at the solution root like golib and never collected by the walk.
@@ -315,11 +324,12 @@ func buildSolutionXML(coreProjects []string) string {
 	writeLine(1, "</Configurations>")
 
 	// Infrastructure projects sit at the solution ROOT with no folder: golib (the shared
-	// runtime) and go2cs-gen (the source generator / analyzer) are not Go packages, and the
-	// folder tree is reserved exclusively for Go import paths — so a folder name can never
+	// runtime), go2cs-gen (the source generator / analyzer) and go.lib's consumer analyzer are not
+	// Go packages, and the folder tree is reserved exclusively for Go import paths — so a folder name can never
 	// collide with a current or future stdlib package (`generators`, `core`, …). golib arrives
 	// inside coreProjects (the caller appends it); it is emitted here and skipped in the
 	// package grouping below.
+	writeProject(1, consumerAnalyzersProjectReference)
 	writeProject(1, genProjectReference)
 	writeProject(1, golibProjectReference)
 

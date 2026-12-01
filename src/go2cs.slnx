@@ -271,6 +271,7 @@
   </Folder>
   <Folder Name="/gen/">
     <Project Path="gen/go2cs-arrays-gen/go2cs-arrays-gen.csproj" />
+    <Project Path="gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj" />
     <Project Path="gen/go2cs-gen/go2cs-gen.csproj" />
   </Folder>
   <Folder Name="/go2cs/">
@@ -348,6 +349,7 @@
     <Project Path="tests/Behavioral/AppendNilSliceElement/AppendNilSliceElement.csproj" />
     <Project Path="tests/Behavioral/AppendOfMake/AppendOfMake.csproj" />
     <Project Path="tests/Behavioral/AppendUntypedConst/AppendUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/ApproxStringDefinedType/ApproxStringDefinedType.csproj" />
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
@@ -452,6 +454,7 @@
     <Project Path="tests/Behavioral/CollisionRenamedGlobalReceiver/CollisionRenamedGlobalReceiver.csproj" />
     <Project Path="tests/Behavioral/CollisionRenamedGlobalReceiver/lib/CollisionRenamedGlobalReceiver.lib.csproj" />
     <Project Path="tests/Behavioral/CollisionRenamedLocalBox/CollisionRenamedLocalBox.csproj" />
+    <Project Path="tests/Behavioral/ComparableMethodConstraintKey/ComparableMethodConstraintKey.csproj" />
     <Project Path="tests/Behavioral/ComplexConstContext/ComplexConstContext.csproj" />
     <Project Path="tests/Behavioral/ComplexFormat/ComplexFormat.csproj" />
     <Project Path="tests/Behavioral/ComplexImaginaryShadow/ComplexImaginaryShadow.csproj" />
@@ -588,6 +591,7 @@
     <Project Path="tests/Behavioral/ExportedAliasUnexportedTarget/aliaslib/ExportedAliasUnexportedTarget.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ExportedFuncOfUnexportedFuncType/ExportedFuncOfUnexportedFuncType.csproj" />
     <Project Path="tests/Behavioral/ExportedFuncOfUnexportedFuncType/lib/ExportedFuncOfUnexportedFuncType.lib.csproj" />
+    <Project Path="tests/Behavioral/ExportedGenericArrayZero/ExportedGenericArrayZero.csproj" />
     <Project Path="tests/Behavioral/ExprSwitch/ExprSwitch.csproj" />
     <Project Path="tests/Behavioral/FieldAccessReinterpret/FieldAccessReinterpret.csproj" />
     <Project Path="tests/Behavioral/FieldAddressProperties/FieldAddressProperties.csproj" />
@@ -1024,6 +1028,7 @@
     <Project Path="tests/Behavioral/NegativeShiftCount/NegativeShiftCount.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/NestedAliasUser.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/inner/NestedAliasUser.inner.csproj" />
+    <Project Path="tests/Behavioral/NestedConstraint/NestedConstraint.csproj" />
     <Project Path="tests/Behavioral/NestedEmbeddingPromotion/NestedEmbeddingPromotion.csproj" />
     <Project Path="tests/Behavioral/NestedFieldElementAddr/NestedFieldElementAddr.csproj" />
     <Project Path="tests/Behavioral/NestedFieldPointerAssign/NestedFieldPointerAssign.csproj" />
@@ -1417,6 +1422,7 @@
     <Project Path="tests/Behavioral/TypeAssertionSource/mid/TypeAssertionSource.mid.csproj" />
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
+    <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCoreAssign/TypeParamCoreAssign.csproj" />
     <Project Path="tests/Behavioral/TypeParamTypedNil/TypeParamTypedNil.csproj" />
     <Project Path="tests/Behavioral/TypedNilFuncBoundaries/TypedNilFuncBoundaries.csproj" />
@@ -1426,6 +1432,8 @@
     <Project Path="tests/Behavioral/TypeInference/TypeInference.csproj" />
     <Project Path="tests/Behavioral/TypeParamFloatConversion/TypeParamFloatConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamFuncArgNoBox/TypeParamFuncArgNoBox.csproj" />
+    <Project Path="tests/Behavioral/TypeParamMethodExpression/TypeParamMethodExpression.csproj" />
+    <Project Path="tests/Behavioral/TypeParamNumericConversion/TypeParamNumericConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
     <Project Path="tests/Behavioral/TypeSwitch/TypeSwitch.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchBindingAddress/TypeSwitchBindingAddress.csproj" />

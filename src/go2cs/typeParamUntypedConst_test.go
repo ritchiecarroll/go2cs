@@ -243,10 +243,10 @@ func main() {
 		"return v / builtin.ConvertToType<T>(18446744073709551616D);",
 		"return v < builtin.ConvertToType<T>(1180591620717411303424D);",
 		"return v + builtin.ConvertToType<T>(3);",
-		// A complex set and a ~string set have no ConvertToType overload, so their constants stay as they were
-		// (the ~string shape is an OPEN BOARD row, 2026-11-28).
+		// A complex set has no ConvertToType overload, so its constant stays as it was. A ~string set's constant
+		// takes golib's StringToType<T>, and its variable is a T, not an `any` (the ~string row, BOARD 2026-11-28).
 		"return v * 2;",
-		`any s = (@string)"a"u8;`,
+		`T s = builtin.StringToType<T>("a"u8);`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("expected %q in the emission:\n%s", want, mainCs)

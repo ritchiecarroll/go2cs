@@ -168,6 +168,33 @@ non-matching control, label-order precedence both directions, a multi-type claus
 labels, interface-tag-to-interface-label dispatch, and write-through aliasing, output-compared
 vs Go.)
 
+**A type-parameter case label takes the `when`-guard form and matches by the type argument.**<!-- 2026-12-01 --> In
+`switch x.(type) { case T: … }` Go matches the dynamic type against T's type ARGUMENT: by identity for a concrete
+argument, and by method set for an interface argument, as the comma-ok assertion `x.(T)` does. A C# type pattern
+`case T v:` tests nominal assignability only, so `Is[error](&ptrErr{})` would miss the pointer-sourced
+implementation the adapter carries. The label therefore emits the guard form the interface labels use, through
+golib's `_<T>`, which answers a concrete argument by type test and an interface argument through the adapter
+registry and the duck-typing shells exactly as above:
+
+<!-- source: src/tests/Behavioral/TypeParamCaseLabel/main.cs.target:26-33 -->
+```csharp
+public static bool Is<T>(any x) {
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<T>(out var _): {
+        return true;
+    }}
+
+    return false;
+}
+```
+
+With a binding the label is `case {} Δv when Δv._<T>(out var v):`, and `v` binds at T as Go binds it. In a
+multi-type clause (`case T, string:`) the label binds a discard and the body re-binds `v` to the tag, as any
+multi-type clause does. `case nil` and `default` are unchanged, and `{}` never matches null, so `Is[any](nil)` is
+false, as in Go. Guarded by the `TypeParamCaseLabel` behavioral test (interface arguments by method set from value,
+pointer and anonymous-interface implementers; concrete arguments by identity, a named type included; a bound label
+beside `int`, `nil` and `default` cases; a multi-type clause; and the comma-ok form, output-compared vs Go).
+
 ---
 
 [← Expression Switch Statements](expression-switch.md) · [Index](README.md) · [Struct Types →](struct-types.md)
