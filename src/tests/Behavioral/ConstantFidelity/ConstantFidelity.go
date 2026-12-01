@@ -137,10 +137,38 @@ func constantDeclarations() {
 	fmt.Printf("%v %T %v %T %v\n", pi, pi, lit, lit, div(complex(2, 4), complex(1, 1)))
 }
 
+// S6, positions: a float constant expression that names an untyped constant is Go's exact value rounded once in
+// every position, not only on a `:=`.
+type holder struct{ x float64 }
+
+func take(f float64) float64 { return f }
+
+func ret() float64 { return a1 + b2 }
+
+func constantPositions() {
+	fmt.Println("== S6 positions")
+	var h = a1 + b2
+	var h2 float64 = a1 + b2
+	var h3 float64
+	h3 = a1 + b2
+	var i interface{} = a1 + b2
+	s := holder{x: a1 + b2}
+	sl := []float64{a1 + b2}
+	m := map[string]float64{"k": a1 + b2}
+	fmt.Println(h, h == 0.3, h2, h3, i, s.x, sl[0], m["k"], take(a1+b2), ret())
+	var f32 float32 = a1 + b2
+	fmt.Println(a1+b2, math.Ln2/math.Ln10, f32)
+	// near misses: a constant declaration and an operand beside a variable were already exact
+	const sum = a1 + b2
+	v := 2.0
+	fmt.Println(sum, v*(a1+b2))
+}
+
 func main() {
 	untypedComplexBoxing()
 	complexDivision()
 	exactFloatConstants()
 	negatedComplexConstants()
 	constantDeclarations()
+	constantPositions()
 }

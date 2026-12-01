@@ -1661,7 +1661,11 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 	// REP emitted as UntypedInt, converts .5 TO UntypedInt and truncates it to zero before the
 	// surrounding float64 slot can observe the result. Folding the exact Go constant once at
 	// the target width also avoids the double-rounding hazard documented by the shared helper.
-	if v.containsUntypedNamedIntegerConstRef(binaryExpr) {
+	// The same holds for an expression naming only untyped FLOAT constants, in every position:
+	// UntypedFloat's operators step in float64, so `fmt.Println(a1 + b2)` with a1 = 0.1 and
+	// b2 = 0.2 printed 0.30000000000000004 and `math.Ln2 / math.Ln10` missed Go's value by an
+	// ULP, where Go rounds the exact constant once.
+	if v.containsUntypedNamedConstRef(binaryExpr) {
 		if tv, ok := v.info.Types[binaryExpr]; ok {
 			if targetCSType := v.concreteNumericCSType(tv.Type); targetCSType != "" {
 				if lit := v.foldedNamedFloatConstLiteral(binaryExpr, targetCSType); lit != "" {

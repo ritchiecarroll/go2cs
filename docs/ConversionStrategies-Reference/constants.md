@@ -510,11 +510,13 @@ to an integer and truncating it to zero before the result reaches the float loca
 folds the exact Go constant expression once at the destination's resolved `float32` or `float64` width.
 An explicitly typed destination is visible on the expression itself; for a new `:=` local, go/types keeps
 the RHS untyped and records the default type on the declared identifier, so the declaration edge supplies
-that width. A `:=` of a float expression naming only untyped FLOAT constants folds the same way
-(`g := a1 + b2` with `a1 = 0.1`, `b2 = 0.2` is `0.3`, where `UntypedFloat`'s operators round each step and
-give `0.30000000000000004`). Both paths reuse the same named-constant fold and leave bare references,
-non-float constants, and expressions without a wrapper-emitted named constant unchanged. Guarded by
-`UntypedConstDefine` and `ConstantFidelity` (`g == 0.3`);
+that width. A float expression naming only untyped FLOAT constants folds the same way, in every position: a
+`var`, an assignment, an argument, a `return`, a composite literal's element, an interface slot and a `:=`
+(`a1 + b2` with `a1 = 0.1`, `b2 = 0.2` is `0.3`, where `UntypedFloat`'s operators round each step and give
+`0.30000000000000004`; `math.Ln2 / math.Ln10` is Go's `0.3010299956639812`, not `0.30102999566398114`). Both
+paths reuse the same named-constant fold and leave bare references, non-float constants, and expressions without
+a wrapper-emitted named constant unchanged. Guarded by `UntypedConstDefine` and `ConstantFidelity` (`g == 0.3`
+and one row per position);
 `hash/maphash`'s 100,000-sample SMHasher avalanche bounds are the corpus witness.
 
 ## `complex()` over a NAMED untyped constant pins the element width
@@ -530,7 +532,7 @@ over := complex(maxFloat32*2, maxFloat32*2)     // complex128, 6.805646932770577
 ```
 <!-- source: src/tests/Behavioral/ComplexConstContext/main.cs:52 -->
 ```csharp
-var over = complex((float64)(maxFloat32 * 2D), (float64)(maxFloat32 * 2D));
+complex128 over = complex((float64)(maxFloat32 * 2D), (float64)(maxFloat32 * 2D));
 ```
 
 Without the casts `over` is `(+Inf+Infi)` — and `encoding/gob`'s `TestOverflow` then found nothing

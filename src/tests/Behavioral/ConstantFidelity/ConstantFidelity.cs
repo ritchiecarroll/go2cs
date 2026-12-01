@@ -127,12 +127,42 @@ internal static void constantDeclarations() {
     fmt.Printf("%v %T %v %T %v\n"u8, pi, pi, lit, lit, div(complex(2D, 4D), complex(1D, 1D)));
 }
 
+partial struct holder {
+    internal float64 x;
+}
+
+internal static float64 take(float64 f) { return f; }
+
+internal static float64 ret() { return /* a1 + b2 */ 0.3D; }
+
+internal static void constantPositions() {
+    fmt.Println("== S6 positions");
+    float64 h = /* a1 + b2 */ 0.3D;
+    float64 h2 = /* a1 + b2 */ 0.3D;
+    float64 h3 = default;
+    h3 = /* a1 + b2 */ 0.3D;
+    any i = (float64)(/* a1 + b2 */ 0.3D);
+    var s = new holder(x: /* a1 + b2 */ 0.3D);
+    var sl = slice<float64>([/* a1 + b2 */ 0.3D]);
+    var m = new map<@string, float64>{["k"] = /* a1 + b2 */ 0.3D};
+    var evalᴛ1 = h == 0.3D;
+    var evalᴛ2 = take(/* a1 + b2 */ 0.3D);
+    var evalᴛ3 = ret();
+    fmt.Println(h, evalᴛ1, h2, h3, i, s.x, sl[0], m["k"], evalᴛ2, evalᴛ3);
+    float32 f32 = /* a1 + b2 */ 0.3F;
+    fmt.Println((float64)(/* a1 + b2 */ 0.3D), (float64)(/* math.Ln2 / math.Ln10 */ 0.3010299956639812D), f32);
+    const float64 sum = /* a1 + b2 */ 0.3;
+    var v = 2.0D;
+    fmt.Println((float64)(sum), v * /* (a1 + b2) */ 0.3D);
+}
+
 internal static void main() {
     untypedComplexBoxing();
     complexDivision();
     exactFloatConstants();
     negatedComplexConstants();
     constantDeclarations();
+    constantPositions();
 }
 
 } // end main_package

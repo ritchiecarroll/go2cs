@@ -62,7 +62,7 @@ internal static void main() {
     ch.ᐸꟷ((float64)below1e23);
     fmt.Println(ᐸꟷ(ch));
 
-    fmt.Println(take(small), (nint)(small * 2), (float64)((float64)small / 4D));
+    fmt.Println(take(small), (nint)(small * 2), (float64)(/* float64(small) / 4 */ 250D));
 
     foreach (var (_, u) in range(slice<uint64>([0, 999, 1000, 1001, (uint64)1 << 62, (uint64)1 << 63, 18446744073709551615UL]))) {
         fmt.Println(u, u < small, u <= small, u > small, u >= small, u == small, u != small);
