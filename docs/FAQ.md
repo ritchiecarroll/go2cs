@@ -181,8 +181,18 @@ Converting uses a Go toolchain, which the go2cs dotnet tool downloads on first u
 
 ## Do I need Go installed to build or run converted code?
 
-No. Go is needed only to convert; building and running the converted C# need .NET alone. The
-[dotnet tool guide](DotnetTool.md#the-go-it-converts-with) names the two conversion steps that need more.
+No. Building and running the converted C# need .NET alone. Converting needs Go, and you don't install that either:
+when no Go of the release it converts with is set up, the [go2cs dotnet tool](DotnetTool.md) downloads that release
+the first time it needs it, verifies it, and keeps it in its own cache, apart from any Go already on your machine. A
+machine with no network access installs it from a copied file with
+[`go2cs toolchain install -from`](DotnetTool.md#go2cs-toolchain). The
+[dotnet tool guide](DotnetTool.md#the-go-it-converts-with) says which Go it uses first, and names the two conversion
+steps that need more.
+<!-- Owner wording via COORD 2026-12-01 01:41Z. Order read at the tree: GO2CS_GOROOT, a set GOROOT, a matching go
+     on PATH, then the cached copy, downloaded if absent (DotnetTool.md "The Go it converts with",
+     src/go2cs/toolchainProvision.go); `toolchain install -from` takes a release archive or module zip checked
+     against the same hashes. -->
+
 
 ## What license covers the code go2cs generates?
 
