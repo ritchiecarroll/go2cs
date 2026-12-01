@@ -368,6 +368,21 @@ internal static void main() {
     foreach (var (_, v) in range(slice<any>([unchecked((nint)(2147483648L)), (int64)(2147483648L), (uint32)((uint32)1 << 31), unchecked((nint)(1099511627777L)), (int64)(1099511627777L), unchecked((nint)(-8589934592L)), (nint)1]))) {
         fmt.Printf("  %T %v -> %s\n"u8, v, v, wide(v));
     }
+
+    fmt.Println("plain");
+    foreach (var (_, n) in range(slice<nint>([0x7fffffff, unchecked((nint)0x80000000L), -unchecked((nint)0x80000000L), -unchecked((nint)0x80000001L), unchecked((nint)(1099511627776L)), 7]))) {
+        fmt.Println(" ", n, plain(n));
+    }
+    foreach (var (_, u) in range(slice<nuint>([0xffffffffU, unchecked((nuint)0x100000000UL), 1, (nuint)1 << 33, 2]))) {
+        fmt.Println(" ", u, unsigned(u));
+    }
+
+    foreach (var (_, n) in range(slice<nint>([0x7fffffff, unchecked((nint)0x80000000L), unchecked((nint)0x100000001L), 3]))) {
+        fmt.Println(" ", n, edge(n));
+    }
+    foreach (var (_, u) in range(slice<nuint>([0xffffffffU, unchecked((nuint)0x100000000UL), 3]))) {
+        fmt.Println(" ", u, edgeU(u));
+    }
 }
 
 internal static UntypedInt big => 3;
@@ -412,6 +427,71 @@ internal static @string wide(any v) {
     }}
 
     return "other";
+}
+
+internal static nint bigInt => /* 1 << 40 */ unchecked((nint)1099511627776);
+
+internal static @string plain(nint n) {
+    switch (n) {
+    case 0x7fffffff: {
+        return "max32";
+    }
+    case var ᴛ when ᴛ == unchecked((nint)0x80000000L): {
+        return "over";
+    }
+    case var ᴛ when ᴛ == -unchecked((nint)0x80000000L): {
+        return "min32";
+    }
+    case var ᴛ when ᴛ == -unchecked((nint)0x80000001L): {
+        return "under";
+    }
+    case var ᴛ when ᴛ == bigInt: {
+        return "big";
+    }}
+
+    return "none";
+}
+
+internal static @string unsigned(nuint u) {
+    switch (u) {
+    case 0xffffffffU: {
+        return "max32";
+    }
+    case var ᴛ when ᴛ == unchecked((nuint)0x100000000UL): {
+        return "over";
+    }
+    case var ᴛ when ᴛ == 1 || ᴛ == ((nuint)1 << 33): {
+        return "list";
+    }}
+
+    return "none";
+}
+
+internal static @string edge(nint n) {
+    switch (n) {
+    case 0x7fffffff: {
+        return "max32";
+    }
+    case var ᴛ when ᴛ == unchecked((nint)0x80000000L): {
+        return "over";
+    }
+    case var ᴛ when ᴛ == unchecked((nint)0x100000001L): {
+        return "over32";
+    }}
+
+    return "none";
+}
+
+internal static @string edgeU(nuint u) {
+    switch (u) {
+    case 0xffffffffU: {
+        return "max32";
+    }
+    case var ᴛ when ᴛ == unchecked((nuint)0x100000000UL): {
+        return "over";
+    }}
+
+    return "none";
 }
 
 } // end main_package

@@ -310,6 +310,24 @@ func main() {
 	for _, v := range []any{1 << 31, int64(1 << 31), uint32(1 << 31), Big + 1, int64(Big + 1), -1 << 33, 1} {
 		fmt.Printf("  %T %v -> %s\n", v, v, wide(v))
 	}
+
+	// P3's fold read (090833Z): a PLAIN int and uint switch, all constant, with labels beyond 32 bits.
+	fmt.Println("plain")
+	for _, n := range []int{0x7fffffff, 0x80000000, -0x80000000, -0x80000001, 1 << 40, 7} {
+		fmt.Println(" ", n, plain(n))
+	}
+	for _, u := range []uint{0xffffffff, 0x100000000, 1, 1 << 33, 2} {
+		fmt.Println(" ", u, unsigned(u))
+	}
+
+	// Every label a plain literal: the switch stays a C# constant switch, so only the all-constant path's screen
+	// can take a label beyond 32 bits out of it.
+	for _, n := range []int{0x7fffffff, 0x80000000, 0x100000001, 3} {
+		fmt.Println(" ", n, edge(n))
+	}
+	for _, u := range []uint{0xffffffff, 0x100000000, 3} {
+		fmt.Println(" ", u, edgeU(u))
+	}
 }
 
 const big = 3       // untyped integer constant
@@ -345,4 +363,56 @@ func wide(v any) string {
 		return "-2^33"
 	}
 	return "other" // a line comment holding a raw line separator: it ends no line in Go (NIT 2)
+}
+
+const bigInt int = 1 << 40 // typed constant beyond 32 bits
+
+func plain(n int) string {
+	switch n {
+	case 0x7fffffff:
+		return "max32"
+	case 0x80000000:
+		return "over"
+	case -0x80000000:
+		return "min32"
+	case -0x80000001:
+		return "under"
+	case bigInt:
+		return "big"
+	}
+	return "none"
+}
+
+func unsigned(u uint) string {
+	switch u {
+	case 0xffffffff:
+		return "max32"
+	case 0x100000000:
+		return "over"
+	case 1, 1 << 33:
+		return "list"
+	}
+	return "none"
+}
+
+func edge(n int) string {
+	switch n {
+	case 0x7fffffff:
+		return "max32"
+	case 0x80000000:
+		return "over"
+	case 0x100000001:
+		return "over32"
+	}
+	return "none"
+}
+
+func edgeU(u uint) string {
+	switch u {
+	case 0xffffffff:
+		return "max32"
+	case 0x100000000:
+		return "over"
+	}
+	return "none"
 }
