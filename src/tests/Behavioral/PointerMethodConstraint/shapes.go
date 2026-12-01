@@ -35,21 +35,21 @@ func Swap[T any, PT Setter[T]](v T, s string) (T, T) {
 	return before, *q
 }
 
-// d. A method value and a closure over p.
+// d. A closure over p. A method value through PT (`f := p.Set`) is refused by name, GO2CS2013: the witness has no
+// delegate form yet (pointerMethodConstraint_test.go pins it).
 func Later[T any, PT Setter[T]](s string) T {
 	var v T
 	p := PT(&v)
-	f := p.Set
-	g := func() { f(s + s) }
+	g := func() { p.Set(s + s) }
 	g()
 	return v
 }
 
-// e. PT to an interface, to any, and asserted back.
+// e. PT to any, and asserted back. PT to a non-empty interface is refused by name, GO2CS2013: the witness has no
+// adapter for it yet (pointerMethodConstraint_test.go pins it).
 func Boxed[T any, PT Setter[T]](s string) T {
 	var v T
-	var i interface{ Set(string) } = PT(&v)
-	i.Set(s)
+	PT(&v).Set(s)
 	var a any = PT(&v)
 	return *a.(*T)
 }
@@ -117,14 +117,11 @@ func Describe[T any, PT interface {
 	return p.String()
 }
 
-// j. T that is not a struct, T a generic type instance, and both type arguments written.
+// j. T that is not a struct, and both type arguments written. A pointer to a generic type (`New[Pair[int]]`) is refused
+// by name, GO2CS2013: its witness would be generic (pointerMethodConstraint_test.go pins it).
 type Num int
 
 func (n *Num) Set(s string) { x, _ := strconv.Atoi(s); *n = Num(x) }
-
-type Pair[K any] struct{ A, B K }
-
-func (p *Pair[K]) Set(s string) { p.A, p.B = p.B, p.A; _ = s }
 
 func shapes() {
 	fmt.Println(*Make[Ref]("abcd"), *Make[Label]("m"))
@@ -137,5 +134,5 @@ func shapes() {
 	fmt.Println(*h.Load("g"))
 	fmt.Println(Deferred[Label]("d"), InGoroutine[Ref]("goes"))
 	fmt.Println(Describe[Named]("i"))
-	fmt.Println(New[Num]("42"), New[Pair[int]]("x"), New[Ref, *Ref]("both"))
+	fmt.Println(New[Num]("42"), New[Ref, *Ref]("both"))
 }
