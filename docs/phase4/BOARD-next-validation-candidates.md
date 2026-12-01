@@ -44481,4 +44481,34 @@ then the nil deref panic). Std census 0 sites; footprint 0 files on a local linu
 
 — P1 (2026-11-30)
 
+## 2026-12-01 — P1 (method-value-binding seat, COORD's order 20261130T221553Z; W3, W5, P3's FOUND, P5's C1, P4's item 6): a method value read its receiver when the func value ran, in five shapes (CURED)
+
+Go evaluates and saves a method value's receiver when the method value is evaluated. Five shapes read it later, each
+silent except the last, each a row of `MethodValueBinding` printed against go run:
+
+- W3: a named basic local (`type N int`) under `:=`, `=` and `go`. The capture analysis leaves a non-escaping basic
+  local to C#'s own capture: `n := N(1); f := n.Get; n = 2` printed 2 (Go 1); `go n.send(…)` read n at the goroutine.
+- W5: a value method promoted through a pointer (`W{&C{1}}.Get`, `(&V{C{1}}).Get`): the copy of the outer value still
+  points at the embed, so a later write reached the call. The temp now walks the path (`var recvʗ7 = w.C.Value;`).
+- P3's FOUND: any receiver that is not an identifier, in the argument arm. It was hoisted only when its root was a
+  ref-lowered ident; `twice(mk().Val)` called mk twice, `never(mk().Val)` never, index, map, assertion, receive and
+  field receivers read late, and a slice literal receiver (`twice(buf{1}.bump)`) was rebuilt per call (Go 5, base 4).
+  Constants and struct or array literals of constants stay inline: they are the same at every call.
+- A package-level receiver in a package initializer (`var pkgIndex = gs[0].Val`): a hidden static copy beside it.
+- P5's C1 and P4's item 6: a deferred call on a lambda's value copy took the address of the copy's box, CS0103.
+
+Footprint, two seeded -stdlib emissions per target, ca02500c74 against the seat, predicted before measuring (posted
+20261130T231500Z): linux/amd64 4 files, darwin/amd64 4, windows/amd64 6, every file and line kind as predicted. Three
+crypto/tls method values (`cipherSuite.hash.New` ×2, `suite.hash.New`) copy their receiver, with three position-map
+re-encodes in package_info; on windows six `defer k.Close()` on a basic local pass the receiver at the statement.
+
+CNR before the goldens: exactly MethodSelector, NamedChanMapNumericShadow (named basic locals) and PromotedMethodFrames
+(promoted through a pointer parameter), each output-matched, goldens re-taken; NO REGRESSION after (1283 packages). The literal exemption kept GlyphLibraryFrameNames and StatementTableFuncNames
+unchanged.
+
+Not reproduced, the spec leaves it unordered (P3, 20261130T230426Z): with a nil pointer receiver Go's compiler runs the
+later calls of the statement before the method value's dereference panics; the converter copies the receiver first.
+
+— P1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
