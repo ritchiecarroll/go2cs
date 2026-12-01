@@ -279,6 +279,24 @@ No new folder. Every program is one `main.go`.
 | method-value/p1mv8-pl.go | 0, 6 | the same, and master | a method value that outlives a `var` comma-ok declaration, local and package level, beside the `:=` form and a `var` pair | wrong, same at master: `var f1, ok1 = any(g.Get).(func() int)` binds late (Go 0, C# 1 by reading) |
 | method-value/p1mv8-pm.go | 0, 11 | the same, master and C2 b50aaadec5 | a `var` comma-ok declaration whose operand holds a spread, beside the `:=` form and a single-value `var` | wrong at all three: `var w, has = m[idx()+add(two())]` does not spill the spread (compile error by reading) |
 
+### Seventh batch, added 2026-12-01 (programs written from 08:30Z to 09:10Z)
+
+One new folder, `package-alias/`. Two entries are several packages each: copy the folder as it is, add the
+`go.mod` of the Command section at its root and run it in place. `package-alias/i9dc-e/` has one `main.go`
+(`go run .`); `package-init/p5pv2-tv/` has four programs (`go run ./m1` to `./m4`).
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| constants/i9dc-a.go | 0, 9 | i9 `claude/i9-deferred-consts` 2f58bed471, post 20261201T085841Z, and master | an untyped float constant that is a float32 tie (1 + 2^-24 + 2^-60) in about twenty float32 slots, in expressions (`tie + 0`, `-tie`, `tie * 3`), as a local constant, an integer and a past-64-bit constant in float32 slots, and as a type parameter | bare references read right (wrong at master); `-tie` and `var f float32 = wide` read wrong (item 4); `tie + 0` reads wrong here and right at the union with i9 540dd19264; the `~int64 \| ~float32` line is item 1 |
+| constants/i9dc-b.go | 0, 2 | the same, and master | float32 constant expressions built from literals only (`0.1 * 0.1` and the like) | matched: folded, byte for byte master's |
+| constants/i9dc-c.go | 0, 2 | the same, master and i9 540dd19264 | a named untyped float constant beside a literal in a float32 initializer and argument (`tenth * 0.3`, `tenth + 0.6`, `tenth / 0.6`) | wrong by reading at this base and at master (`tenth * 0.3F`); folded and right at 540dd19264 |
+| constants/i9dc-d.go | 0, 7 | the same, and master | an integer constant beyond 2^53 as a type parameter over `~int64 \| ~float32` and `~uint64 \| ~float32` (literal, named, in `+` and `==`); a shift inside a float32 constant expression | wrong, new with the seat: the int64 and uint64 instances lose the low bit (item 1; master reads right). The shift rows are wrong at master too (item 5) |
+| package-alias/i9dc-e/ | 0, 10 | the same | two packages both named `util`, imported by different files of one package: `lib` (forwarders over variadic, map, func, anonymous struct, interface, array and channel parameters, interface conversions, embedding, aliases) and `lib2` (an alias of the other package's type declared in a sibling file, explicit import aliases, struct conversions, one file importing both) | `lib` records read right, except that both `util.Kind` types get one value adapter name (item 6); `lib2`'s `Mix1` and `Mix2` forwarders name the wrong package (item 2) |
+| package-init/p5pv2-tv/ | 0, 1 each | P5 `claude/p5-package-var-init` cf316708ae, post 20261201T083827Z | four programs over libraries with a constant read from a later file, package variables with and without initializers, and a main package variable initialized from them | matched: every package with an initializer joins the chain |
+| variadic-spread/p4vs2-pd.go | 0, 5 | P4 `claude/p4-variadic-spread-shares` 1bc14cc31c3, post 20261201T090144Z | `cap` of a variadic pack in twelve callee forms (plain, parenthesized, with len, in a call, generic, a method, a closure, a loop bound, an if, range over cap, `...string`, `...any`) beside a len-only callee | matched: every cap reader binds the heap prologue, the len-only callee keeps the view |
+| switch-literals/rsl2-pd.go | 0, 5 | R `claude/r-switch-literals` 72698b23d2, post 20261201T090830Z, and 85753342e6 | case labels beyond 32 bits in a plain `int` and `uint` switch, a named type, fallthrough, an init statement, under an `any` tag, and an `int64` tag | matched at the tip; before the fold the plain `int` and `uint` labels were constant patterns (a compile error by reading). No row of the seat holds the plain form (item 1) |
+| switch-literals/rsl2-pe.go | 0, 2 | the same, and master | labels whose value is inside 32 bits but whose operand literal is not (`-0x80000000`, `0x100000000 - 0x100000000 + 9`) | matched, same form at master |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
