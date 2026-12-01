@@ -22,6 +22,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 
 	"golang.org/x/mod/modfile"
 )
@@ -856,18 +857,25 @@ func pathReplaceExact(subject string, search string, replace string) (string, bo
 // goRootPathReplaceWarned pins the GOROOT-rewrite no-match warning to ONCE per run — a conversion
 // resolves dozens of imports and every stdlib one would otherwise repeat the same advice. Follows
 // go2csRootWarned's shape (package-level, test-pinnable: a test saves it, resets it, restores it).
-var goRootPathReplaceWarned bool
+// goRootPathReplaceWarnedMu guards it: the per-file escape-analysis workers can reach the warning at once.
+var (
+	goRootPathReplaceWarned   bool
+	goRootPathReplaceWarnedMu sync.Mutex
+)
 
 // warnGoRootPathReplace reports a stdlib source directory that could NOT be rewritten to its
 // $(go2csPath)core form. Called only where the directory is KNOWN to live under GOROOT/src, so a
 // no-match is never the normal case — unlike the import-path and GOPATH call sites, where a
 // non-match is routine and silence is correct.
 func warnGoRootPathReplace(sourceDir string, goRootSrc string) {
-	if goRootPathReplaceWarned {
+	goRootPathReplaceWarnedMu.Lock()
+	warned := goRootPathReplaceWarned
+	goRootPathReplaceWarned = true
+	goRootPathReplaceWarnedMu.Unlock()
+
+	if warned {
 		return
 	}
-
-	goRootPathReplaceWarned = true
 
 	// %s, not %q: on Windows %q escapes every separator in the paths it is asking the reader to compare.
 	showWarning("Standard-library source \"%s\" could not be rewritten relative to \"%s\".\n"+
