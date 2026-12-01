@@ -800,22 +800,20 @@ on the division; the converted program panics first, so `bump` never runs.
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
-returns two values, calls a function to the left of it, and also reads an element, a field or a pointer that a call
-in the statement can change. The converted program runs `g` before the call to its left. For example,
-`x := s[idx()] + f(g())` runs `idx`, `g`, `f` under Go and `g`, `idx`, `f` in the converted program. A second shape
-has the same result: the first spread sits in the left operand of an `&&` or `||` whose right operand calls, and a
-later spread follows it, as in `return h() == f(g()) && ok(), f(g2())`, which runs `g` before `h`.
+returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
+with a later spread after it. The converted program runs the first spread before a call written to its left:
+`return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
+program. A select receive case whose channel operand holds a spread with a call to its left runs the spread first
+too: `case s := <-chs[idx()+f(g())]:` runs `g` before `idx`.
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
-When the statement also reads an operand that one of its calls can write, the converter already orders that statement
-for the read, and a statement ordered that way with a spread among its calls keeps C#'s left-to-right order. In the
-second shape, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later
-spread on its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
+Here, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later spread on
+its own, which must not run unless the left operand lets it, so the statement keeps C#'s order. A select receive case
+evaluates its channel operands in the select's own prelude, which the operand order does not reach.
 
-**Workaround.** Make the earlier call its own statement first: `i := idx()` and then `x := s[i] + f(g())`; for the
-second shape, `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
+**Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
@@ -831,7 +829,16 @@ second shape, `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
      after an opened && / || whose right operand calls returns the plan closed (spreadOrderPlan), so the first spread
      still runs ahead of the call to its left: `return h() == f(g()) && c(), f(g2())` and `b2i(h() == f(g()) && c())
      + f(g2())` run g, h (Go h, g). Rare; no cure asked. Pinned by TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed
-     (an emission pin: a behavioral row would differ from go run by design). -->
+     (an emission pin: a behavioral row would differ from go run by design).
+     CURED 2026-12-01 (C2, claude/c2-read-spread; COORD 9e79cfec66 pull-in 1): the read-plus-spread shape
+     (`x := s[idx()] + f(g())`), the entry's original Symptom. The spread now joins the read trigger's hoists
+     (dropHeldSpreads): idx, g, f. Rows in SpreadCalleeOrder/spreadleft.go (one printed 13 where Go prints 18);
+     TestSpreadJoinsTheReadTriggersHoists. Only the later-spread shape remains.
+     CORRECTED 2026-12-01 (P3 021312Z and 045501Z, COORD 024934Z): it was not the only one. The comma-ok forms
+     (`v, ok := m[idx()+f(g())]`, `<-chs[...]`, `ifs[...].(int)`, and with `=`) kept C#'s order, g, idx, f; CURED the
+     same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
+     Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
+     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case. -->
 
 ## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
 

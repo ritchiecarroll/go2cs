@@ -126,10 +126,15 @@ left operand of the first, or anywhere in the second, still runs whenever the un
 plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
 an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
-temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Two limits are named: a statement
-whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
-multi-value call among its hoists always has; so does a statement where a later spread follows an opened `&&` or `||`
-whose right operand calls (`return h() == f(g()) && ok(), f(g2())`), since its plan would move that right operand alone
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. A statement whose read trigger moves a
+call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the spread's own hoist is dropped when its
+holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
+g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. A comma-ok form whose operands hold
+a spread (`v, ok := m[idx()+f(g())]`, a receive, an assertion, with `:=` or `=`) orders those operands the same way
+(`commaOkOperands`), with an assignment's left side among its stores; the two-value expression itself renders once. Two limits are named: a statement
+where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
+f(g2())`) keeps C#'s order, since its plan would move that right operand alone; a select receive case whose channel
+operand holds a spread with a call to its left (`case s := <-chs[idx()+f(g())]:`) keeps C#'s order too
 ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). A spread in a switch tag has no prelude
 sink live while the tag renders, and the tag renders in more than one place, so the whole tag is evaluated once into a
 temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`). A type switch's
@@ -152,12 +157,29 @@ form, which sequences the spread inside the condition (`convShortCircuitOperand`
      P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
      fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
      receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand
-     or a map literal still ran ahead of the calls to its left. All three cured on the seat, each with a row. -->
+     or a map literal still ran ahead of the calls to its left. All three cured on the seat, each with a row.
+     Comma-ok, 2026-12-01 (C2; P3 021312Z and 045501Z, COORD 024934Z/050933Z): `v, ok := m[idx()+f(g())]`, the receive
+     and the assertion (and the `=` form) ran g, idx, f at 769bb7ecd3 (Go idx, g, f); cured by commaOkOperands, four
+     SpreadCalleeOrder rows and TestSpreadInACommaOkFormOrdersItsOperand. The select receive case was found beside them
+     and is pinned as it is in the same test. -->
 
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver
 call goes into the statement's prelude with the operand hoists (`beginSpreadCalleeOrder`), so it runs at the
-statement, ahead of `g()`, as Go runs it, and not when the thunk runs.
+statement, ahead of `g()`, as Go runs it, and not when the thunk runs. A receiver or func value that is not a call
+is evaluated at the statement as well: one the thunk would read when it runs (a package-level variable, an element, a
+field, a dereference) becomes the thunk's `ᴛ0` argument, `defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ)`
+(`spreadLateOperand`, `thunkCallArgs`, visitDeferStmt.go; the same in visitGoStmt.go). A local variable is copied by
+the capture hoist already and keeps its form. A spread nested inside an argument (`defer use(h() == f(g()), k())`)
+spills into the same prelude while the call renders, so the eager argument reads its tuple temps.
+<!-- Item 3, 2026-11-30 (C2; P3's pre-existing find on 368e8ef81b, COORD 214251Z): the receiver snapshot split the
+     rendered call on `(ᴛ1, …)`, which a spread never renders, and the capture hoist copies locals only, so
+     `defer gt.m(g()); gt = T{9}` ran m on T{9}, `defer arr[idx()].m(g())` ran idx at unwind, and `go tgo.gom(tg())`
+     read tgo on the new goroutine. Census at go1.26.11: 0 production spread go/defer in std at all; 4 in tests, none
+     of this shape. Guards: SpreadCalleeOrder's spreadthunk.go rows and TestSpreadThunkSnapshotsItsReceiverAndFuncValue.
+     Nested argument, 2026-12-01 (P3's FOUND on 8943ac9895, COORD 232749Z): the call rendered after visitDeferStmt had
+     restored v.hoistedDecls, so a spread under a binary had no sink and passed whole (CS7036 x3 in the rows); a map
+     literal argument worked through its key/value context. 0 such spreads in std; TestSpreadInADeferArgumentSpillsAtTheStatement. -->
 <!-- S4, 2026-11-30 (C2, COORD's GO NOW 20261130T074538Z): master 4e3850f0b8 printed g before pick and g before mk,
      and for `defer pickNote()(g())` it ran pickNote at unwind (`defer(ᴛ1 => pickNote()(ᴛ1.Item1, ᴛ1.Item2), g(), ref
      ᒐ)`); `go sendTo(ch)(g())` ran sendTo on the new goroutine. A deferred call with plain arguments was already
