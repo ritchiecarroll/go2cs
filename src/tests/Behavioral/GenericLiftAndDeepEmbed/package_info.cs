@@ -68,12 +68,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("entry")] internal partial struct Count_entry {}
+    [GoLocalName("entry")] internal partial struct Count_entry<K, V> {}
     internal partial struct entries_R0<K, V> {}
     public partial interface Getter<T> {}
     public partial struct Box<T> {}
     public partial struct Entry<Key, Value> {}
-    public partial struct Items_R0 {}
+    public partial struct Items_R0<A, B> {}
     public partial struct Mid<E> {}
     public partial struct Named {}
     public partial struct OM<K, V> {}

@@ -69,33 +69,33 @@ partial struct OM<K, V> {
     internal Func<K, K, bool> less;
 }
 
-internal partial struct Count_entry /*dyn*/ {
+internal partial struct Count_entry<K, V> /*dyn*/ {
     internal K k;
     internal V v;
 }
 
 public static nint Count<K, V>(this ref OM<K, V> o) {
-    slice<Count_entry> es = default;
+    slice<Count_entry<K, V>> es = default;
 
     foreach (var (k, v) in o.m) {
-        es = append(es, new Count_entry(k, v));
+        es = append(es, new Count_entry<K, V>(k, v));
     }
 
     return len(es);
 }
 
-public partial struct Items_R0 /*dyn*/ {
+public partial struct Items_R0<A, B> /*dyn*/ {
     public A Key;
     public B Val;
 }
 
-public static slice<Items_R0> Items<A, B>(this ж<OM<A, B>> Ꮡo) {
+public static slice<Items_R0<A, B>> Items<A, B>(this ж<OM<A, B>> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
-    var @out = new slice<Items_R0>(0, len(o.m));
+    var @out = new slice<Items_R0<A, B>>(0, len(o.m));
 
     foreach (var (k, v) in o.m) {
-        @out = append(@out, new Items_R0(k, v));
+        @out = append(@out, new Items_R0<A, B>(k, v));
     }
 
     var outʗ1 = @out;

@@ -710,8 +710,14 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   `entries_R0<K, V>` for `struct{ K K; V V }` in `func entries[K comparable, V any]`, and every
   occurrence names it with those arguments: the result type, `make([]struct{ K K; V V }, 0, len(m))`
   (`new slice<entries_R0<K, V>>`) and the composite literal that fills it (`new entries_R0<K, V>(k, v)`).
-  A caller names its instantiation (`entries_R0<@string, nint>`). (Guarded by the `GenericLiftAndDeepEmbed`
-  behavioral test.)<!-- 2026-12-01, P3 hunt FOUND A: the reuse of a deduped lift took the bare name, so
+  A caller names its instantiation (`entries_R0<@string, nint>`). A METHOD of a generic type lifts over its
+  RECEIVER's parameters, as the receiver spells them, which the converted method declares as its own: in
+  `func (o *OM[A, B]) Items() []struct{ Key A; Val B }` the lift is `public partial struct Items_R0<A, B>` and the
+  method `Items<A, B>(this ж<OM<A, B>> Ꮡo)`, and a local `type entry struct{ k K; v V }` in `func (o *OM[K, V])
+  Count()` is `internal partial struct Count_entry<K, V>`. (Guarded by the `GenericLiftAndDeepEmbed`
+  behavioral test.)<!-- 2026-12-01, P3's early read of 805157db10 (FOUND at master): the lift read the
+  enclosing FuncDecl's own type-parameter list, which a method does not have, so both lifts bound nothing
+  (CS0246 on `K` at main.cs(73,14) on the RED4 commit). P3 hunt FOUND A: the reuse of a deduped lift took the bare name, so
   every occurrence after the first was CS0305. A local ALIAS of such a struct (`type pair = struct{ K K; V V }`
   in a generic function) is still emitted as a `global using`, which cannot bind a method's type parameters:
   it does not build, a Known-issues candidate. -->
