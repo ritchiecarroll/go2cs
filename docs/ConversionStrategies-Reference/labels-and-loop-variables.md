@@ -344,6 +344,24 @@ closure, in the same iteration, keeps the snapshot, which then reads the written
     }
 ```
 
+The loop may itself sit inside a func literal: a goroutine body, a `t.Run` body, a handler. The literal that declares
+the variable does not capture it, since each call of the literal has its own variable, so inside it the rule reads as
+in a function body: only the closures nested in the loop body capture the variable, and a write at the literal's own
+level is ordered by position.
+
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:254-262 -->
+```csharp
+    func([GoFunc("inLiteral.func1")] () => {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
+
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteral.func1.1")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
+        }
+    })();
+```
+
 A literal in a for clause (the condition or the post statement) is left out: the clause sees one box hoisted over the
 whole loop, so such a variable keeps its snapshot. In a file before Go 1.22 the loop has one variable, which is
 shared whenever a closure captures it ([below](#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)).
@@ -351,13 +369,19 @@ shared whenever a closure captures it ([below](#a-loop-in-a-file-before-go-122-h
 Guarded by: the `RangeVarWriteAfterCapture` behavioral test (struct, slice, map, pointer and interface range
 variables written after capture, a pointer method after capture, an address stored and written through, deferred
 closures, a goroutine, another closure that writes, a channel range, range over func, an int index, two for-clause
-shapes, and the write-before and read-only near misses; output compared with Go). The `ForLoopPerIterationVars` golden
+shapes, and the write-before and read-only near misses; and the same loops inside a func literal: a range in a
+literal and in a goroutine body, another closure that writes, deferred closures, two for-clause loops over a struct,
+a write before capture and a variable that is not a loop variable; output compared with Go). The
+`ForLoopPerIterationVars` golden
 carries the boxed form for a clause variable whose address is taken (`p := &i`).
 <!-- 2026-12-01 (P4 seat 1, P3 FOUND A on fba31b18a07, COORD 005832Z). Red at 127546da300: 14 of 17 lines wrong.
      Census of the shape over std production files, go1.22+: one site, runtime/proc.go allocm's
      `for freem := sched.freem; freem != nil; {` captured by systemstack and then advanced; systemstack runs the
      literal at once, so only the emission moves: freem takes the box carrier and the literal reads
-     `Ꮡfreem.ValueSlot` (runtime/<goos>/proc.cs on all four targets; linux and windows runtime builds clean). -->
+     `Ꮡfreem.ValueSlot` (runtime/<goos>/proc.cs on all four targets; linux and windows runtime builds clean).
+     2026-12-01 (P3 CHANGES on 46c578bed2f, COORD 055959Z): a loop inside a func literal kept the snapshot, since the
+     walk counted the declaring literal as a capture; at 46c578bed2f the five literal rows read 1 2 for 11 12,
+     2 1 for 12 11, and 1 11 / 0 11 22 for the clause loops. -->
 
 ## A loop in a file before Go 1.22 has one variable per loop
 

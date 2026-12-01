@@ -44344,4 +44344,28 @@ only; runtime builds clean for linux and windows. Regen committed.
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3's CHANGES on seat 1 46c578bed2f, COORD 055959Z): a loop inside a func literal kept the snapshot (CURED on the seat)
+
+**Was.** The entry above holds in a function body and missed in a func literal's body. The capture walk recorded every
+literal on its stack as referencing the variable and every write inside one as an anytime write. A loop written
+inside a func literal has that literal on the stack, so `perIteration` was false, writtenInIteration was never set,
+and the snapshot stayed. Silent, in ordinary Go: a goroutine body, a `t.Run` body, a handler. At 46c578bed2f the
+five new RangeVarWriteAfterCapture rows read `1 2` for Go's `11 12` (range in a literal, in a goroutine, another
+closure writes), `2 1` for `12 11` (deferred closures), and `1 11` and `0 11 22` for `11 21` and `10 21 32` (two
+three-clause loops).
+
+**Fix.** A literal that declares the variable does not capture it (ownsVar): it is never a referencing literal, and a
+write at its own level is ordered by position, as in a function body. The rule then reached a three-clause loop's
+clause inside a literal for the first time, where convIdent read the clause idents through the lambda's box
+(`var Ꮡtᴛ1.Value` in the init, CS1026); clause idents now always name the plain carrier (forClauseIdents).
+
+**Footprint.** CNR: only RangeVarWriteAfterCapture (its new functions, 114 lines added, none removed). Std,
+two-seeded `-stdlib` on windows/amd64, linux/amd64 and darwin/amd64: one file and its map per target, the same hunk,
+crypto/internal/cryptotest/blockmode.cs. That move is not a loop variable: `src` and `dst` are declared by a
+`t.Run` literal and written only before a closure captures them, so they now take the snapshot a function body gives
+in place of a box. The census's one loop site (runtime allocm) did not move again, so no loop variable inside a
+literal in std production code meets the shape. Regen committed; the package builds for linux.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
