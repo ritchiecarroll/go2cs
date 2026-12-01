@@ -12,14 +12,14 @@ internal static void show(this NF f, @string label) { fmt.Println(label, f()); }
 
 internal static void nfParam(NF v) {
     var recvʗ1 = v;
-    NF peek = () => recvʗ1.Peek();
+    var peek = () => recvʗ1.Peek();
     v = [GoFunc("nfParam.func1")] int64 () => 2;
     fmt.Println("func param", peek(), v());
 }
 
 internal static void nfRecv(this NF v) {
     var recvʗ1 = v;
-    NF peek = () => recvʗ1.Peek();
+    var peek = () => recvʗ1.Peek();
     v = [GoFunc("NF.nfRecv.func1")] int64 () => 2;
     fmt.Println("func receiver", peek(), v());
 }
@@ -29,7 +29,7 @@ internal static NF /*v*/ nfResult() {
 
     v = [GoFunc("nfResult.func1")] int64 () => 1;
     var recvʗ1 = v;
-    NF peek = () => recvʗ1.Peek();
+    var peek = () => recvʗ1.Peek();
     v = [GoFunc("nfResult.func2")] int64 () => 2;
     fmt.Println("func result", peek(), v());
     return v;

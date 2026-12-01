@@ -37,10 +37,10 @@ internal static void main() {
     var sc = Ꮡ(new screen(prefix: "#"));
     
     var scʗ1 = sc;
-    Handler handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
-    fmt.Println(invoke(builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(handler), 6, "f"));
-    handler = makeHandler("T:");
-    fmt.Println(invoke(builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(handler), 7, "g"));
+    var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
+    fmt.Println(invoke(handler, 6, "f"));
+    handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
+    fmt.Println(invoke(handler, 7, "g"));
 }
 
 partial struct screen {

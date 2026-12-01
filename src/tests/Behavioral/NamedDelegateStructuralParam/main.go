@@ -42,10 +42,10 @@ func main() {
 	var h2 Handler = func(n int, s string) string { return fmt.Sprintf("%s/%d", s, n) }
 	fmt.Println(invoke(h2, 5, "e"))
 
-	// The h2_bundle shape: a `:=` local declared from a METHOD VALUE takes the
-	// matching package named delegate in C# (go/types keeps it structural), gets
-	// reassigned from a named-delegate-returning func, and is passed to the
-	// structural parameter — the re-wrap must fire for it too.
+	// The h2_bundle shape: a `:=` local declared from a METHOD VALUE keeps the
+	// structural type Go gives it (Handler's method does not name it), gets
+	// reassigned from a named-delegate-returning func, which must convert, and
+	// is passed to the structural parameter as it is.
 	sc := &screen{prefix: "#"}
 	handler := sc.render
 	fmt.Println(invoke(handler, 6, "f"))

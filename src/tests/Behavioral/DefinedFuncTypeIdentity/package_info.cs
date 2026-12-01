@@ -42,6 +42,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(lexer))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -50,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpNqWsoIACgyCuJSCgpaCgoKCgoKUgoKClJS0uIKCgoKCgoKCgoKCgoKCoqKCgoKCloKCkoKCgoKWloKCgg==", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpNqWsoIACgyCuJSCgpaCgoKCgoKUgoKClJS0uIKCgoKCgoKCgoKCgoKCoqKCgoKCloKCkoKCgoKWloKCgpQ=", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
+[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAgS2JSUAAcQlKCAoqCApIKCooKUtLSCgpSCgoKWgoKClA==", "", "32=main.counter.Get")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,7 +71,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct counter {}
     internal partial struct holder {}
+    internal partial struct lexer {}
     internal partial struct node {}
     internal partial struct stringer {}
     // </TypeAccessibility>

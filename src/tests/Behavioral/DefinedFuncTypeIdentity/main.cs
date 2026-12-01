@@ -137,6 +137,8 @@ internal static void main() {
     fmt.Println("alias", al("") == nil);
     G g = [GoFunc("main.func7")] (nint x) => x + 1;
     fmt.Println("method type", g.Twice(1));
+
+    methodValueLocals();
 }
 
 } // end main_package
