@@ -1283,6 +1283,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A numeric type parameter converted to a NAMED numeric type, `time.Duration(v)` or `Celsius(v)`: a C# cast out of
+		// a type parameter is CS0030, so it takes golib's ConvertNumeric, which reads the source by its kind and reaches
+		// the named type through the IGoNumericWrapper go2cs-gen gives it. A complex target has no such wrapper.
+		if targetNamed, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
+			if targetBasic, ok := targetNamed.Underlying().(*types.Basic); ok && targetBasic.Info()&(types.IsInteger|types.IsFloat) != 0 {
+				if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
+					return fmt.Sprintf("builtin.ConvertNumeric<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+				}
+			}
+		}
+
 		// The MIRROR: a conversion FROM an integer-constrained type parameter TO a basic integer
 		// — `uint64(n)` in rand.N[Int] (CS0030). Drop through golib's ConvertToUInt64 (sign-/
 		// zero-extension through the instantiated type — Go's exact widening), then a plain

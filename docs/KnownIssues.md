@@ -864,6 +864,25 @@ method, converts and runs as in Go.
      read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
      none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
 
+## A constant meeting a complex type parameter is not converted {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
+
+**Symptom.** In a generic function whose type parameter admits a complex type (`[T ~complex64 | ~complex128]`, or a
+constraint built from one), a comparison with a constant answers false in the converted program where Go answers
+true (`v == 1`), and arithmetic with a constant (`v*2 + 1`) does not compile.
+
+**Cause.** Go types an untyped constant that meets `T` as `T`. go2cs turns that into a call that builds the value for
+the instantiation, and it has that call for integer and floating-point sets only; for a complex set the constant
+stays a plain number, so `==` compares a `T` with an `int` and arithmetic finds no operator.
+
+**Workaround.** Pass the constant in as a `T` from a call site whose type is concrete
+(`isOne(v, complex(1, 0))`), or write the function for the concrete complex type.
+
+<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B: a Known issues line unless the type-set walk
+     closes it; it does not, because golib has no complex counterpart of ConvertToType<T> and a defined complex type has
+     no generated numeric wrapper to reach). Probe (scratch, Cplx interface{ ~complex64 | ~complex128 }): `v == 1` emits
+     `AreEqual(v, 1)`, `v*2 + 1` emits bare literals. Go: isOne(complex(1, 0)) true. i9's generic complex division is
+     at c909114742. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
