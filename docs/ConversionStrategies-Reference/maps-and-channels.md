@@ -749,6 +749,69 @@ by construction — exactly one case can ever be ready — so the uniform-random
 the output. Inline send operands print `3:recv-chan 1:send-chan 2:send-val` where Go prints
 `1:send-chan 2:send-val 3:recv-chan`.)
 
+## A receive into a map element binds a temp and stores it in the clause body
+
+A receive case may assign to any addressable target or to a map index expression. The guard binds the received value
+with an `out` argument, and a C# indexer cannot take one, so a map-element target receives into a temp and the
+clause body stores it as its first statement:
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:22-25 -->
+```go
+select {
+case m["k"] = <-ch:
+	fmt.Println("map element:", m["k"])
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:21-27 -->
+```csharp
+var chᴛ1 = ch;
+switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): {
+    m["k"] = mᴛ1;
+    fmt.Println("map element:", m["k"]);
+    break;
+}}
+```
+
+Go evaluates the target's operands only for the chosen case, after the receive, and that is where the store runs: a
+key that is a call is evaluated once, for the case that fires, and never for a case that does not:
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:44-48 -->
+```go
+select {
+case m[key("chosen")] = <-ready:
+case m[key("not chosen")] = <-idle:
+}
+fmt.Println("chosen:", m["chosen"])
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:51-62 -->
+```csharp
+var readyᴛ1 = ready;
+var idleᴛ1 = idle;
+switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
+case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
+    m[key("chosen")] = mᴛ4;
+    break;
+}
+case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
+    m[key("not chosen")] = mᴛ5;
+    break;
+}}
+fmt.Println("chosen:", m["chosen"]);
+```
+
+The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, and a closed channel stores the zero
+value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
+and keeps the direct `out` binding.
+
+Guarded by: `SelectRecvMapElement` (with and without ok, a closed channel, a key that is a call, beside a field, a
+slice element and a pointer target), output-compared with Go.
+<!-- 2026-12-01 (P4, COORD 223055Z seat 3): at master 4e3850f0b8 the guard wrote `out m["k"]` and the row failed
+     CS0206 x6. visitSelectStmt.go selectCommBinding takes the map arm; GOROOT/src (outside cmd/ and testdata,
+     tests included) has no select receive into an index target. -->
+
 ## Known exposure: marker-shaped USER identifiers can collide with synthetic names
 
 The converter's synthetic-name markers — `ᴛ` (TempVarMarker, U+1D1B: `selᴛ1`, `tupleᴛ2`,
