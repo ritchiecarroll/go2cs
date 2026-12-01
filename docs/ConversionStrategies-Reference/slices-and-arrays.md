@@ -301,7 +301,7 @@ alone; a short literal passes its declared length first, and the builtin zero-fi
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
     var mixed = array<any>([(nint)1, oneˢ]);
-    fmt.Println(keyed, empty, mixed.Clone());
+    fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
     fmt.Println(grid, len(grid[1]));
@@ -717,6 +717,22 @@ pointer, or anything fmt prints inside it, and no interface or type parameter th
 `fmt.Println(ticks)` where an element's `String` writes `ticks` prints Go's copy, and `fmt.Println(g, f())` keeps
 `g.Clone()`. A deferred or spawned call always clones, since its arguments are read at the statement and formatted
 later. Guarded by `ArrayCopyAliasSites` (its `fmtArgs` and explicit-conversion rows, output-compared).
+
+**A generic body copies a type parameter's value where concrete code would.** A `T` instantiated with an array,
+or a struct holding one, is a C# struct over a shared backing, and the body is compiled once for every type
+argument, so it cannot name the strongly-typed `Clone()`. It writes `x.ΔCopy()` instead (golib
+`ArrayExtensions.ΔCopy`): the value itself unless `RuntimeHelpers.IsReferenceOrContainsReferences<T>()` holds and
+`T` is a value type other than `@string`, so an `int` or `string` instantiation folds to a plain read under the
+JIT and Native AOT alike. A type-parameter parameter takes its copy on entry, which replaces the caller's clone
+(`func id[T any](x T) T { return x }` emits `x = x.ΔCopy();` and the caller passes `s`, not `s.ΔClone()`). A
+generic struct holding `T` is stamped `[GoValueClone]`, and go2cs-gen copies its type-parameter fields through
+`GoValueAssign`. Copies nothing can observe are not written: a parameter only read, compared, or read through a
+field takes no entry copy (`func (b Box[T]) Get() T { return b.v }` copies once, at the return); a local bound
+once and only read while nothing can write its source; a generic swap; and an owned local moved for the last
+time into another local, a return or an interface. A pointer method called on the value keeps the entry copy.
+Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
+`runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
+(output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY

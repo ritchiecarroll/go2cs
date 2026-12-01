@@ -2330,7 +2330,7 @@ too, so `%T` reports `int8`, not `int32`. Here `a` is an `int8` holding 100, so 
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:69 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -5631,7 +5631,7 @@ func (c *Circle) Area() float64 {
 …
 	fmt.Printf("shapes: %.2f\n", totalArea(shapes))
 ```
-<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:18-107 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:18-109 -->
 ```csharp
 partial struct Circle {
     public float64 R;
@@ -5920,7 +5920,7 @@ func halveN[Int ~int32 | ~int64](n Int) Int {
 	return Int(uint64(n) / 2)
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:259-266 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:263-270 -->
 ```csharp
 internal static Int halveN<Int>(Int n)
     where Int : /* ~int32 | ~int64 */ IAdditionOperators<Int, Int, Int>, ISubtractionOperators<Int, Int, Int>, IMultiplyOperators<Int, Int, Int>, IDivisionOperators<Int, Int, Int>, IIncrementOperators<Int>, IDecrementOperators<Int>, IUnaryNegationOperators<Int, Int>, IModulusOperators<Int, Int, Int>, IBitwiseOperators<Int, Int, Int>, IShiftOperators<Int, int, Int>, IEqualityOperators<Int, Int, bool>, IComparisonOperators<Int, Int, bool>, new()
@@ -6208,7 +6208,7 @@ partial struct Pair<K, V> {
 // type SP[V any] = StrPair[V]
 // type IntMap[V any] = map[int]V
 
-internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val, Val: p.Key); }
+internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val.ΔCopy(), Val: p.Key.ΔCopy()); }
 ```
 
 `Pair<K, V>` is Go's generic struct as a C# generic struct ([Generics](#generics)). `swap` takes and returns
@@ -7425,7 +7425,7 @@ for v := range countdown(5) {
 }
 fmt.Println(sum)
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:172-185 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:176-189 -->
 ```csharp
 nint sum = 0;
 // for v := range countdown(5)
@@ -7581,7 +7581,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() {
     slice<nint> @out = default;
@@ -10700,7 +10700,7 @@ func main() {
 …
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeNameCompanion/main.cs.target:26-36 -->
+<!-- source: src/tests/Behavioral/GenericTypeNameCompanion/main.cs.target:28-38 -->
 ```csharp
 internal static void main() {
     nameOf<eface, efaceᴅ>("eface");

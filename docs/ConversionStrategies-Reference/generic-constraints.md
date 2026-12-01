@@ -110,7 +110,7 @@ internal static ж<T> clone<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 ```
@@ -403,12 +403,14 @@ A **pointer** instantiation (`walkList(v, n.Names)` with `N=*Ident`) cannot: the
 does not implement the interface — its generated pointer adapter does. The call site (the last line
 below) projects the slice element-wise through the adapter, instantiating `N` as the interface itself:
 
-<!-- source: src/core/go/ast/walk.cs:18-56 -->
+<!-- source: src/core/go/ast/walk.cs:18-58 -->
 ```csharp
 internal static void walkList<N>(Visitor v, slice<N> list)
     where N : Node
 {
-    foreach (var (_, node) in range(list)) {
+    foreach (var (_, vᴛ1) in range(list)) {
+        var node = vᴛ1.ΔCopy();
+
         Walk(v, node);
     }
 }
@@ -1180,7 +1182,7 @@ The cast above repairs the invariant positions; it leaves the callee itself inst
 
 When every argument that reaches a type parameter is an untyped constant at a position whose type IS that parameter (a variadic element included), and at least one of those constants would infer a different C# type, the call emits the instantiation go/types resolved (`calleeTypeParamFixedByUntypedConst`). The argument text does not change:
 
-<!-- source: src/tests/Behavioral/UntypedConstTypeArg/main.cs.target:22-31 -->
+<!-- source: src/tests/Behavioral/UntypedConstTypeArg/main.cs.target:35-44 -->
 ```csharp
 fmt.Println(show<nint>(3));
 fmt.Println(show(2.5D));

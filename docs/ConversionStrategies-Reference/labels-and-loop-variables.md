@@ -303,7 +303,7 @@ for range atyp.Len {
 	offset += etyp.Size()
 }
 ```
-<!-- source: src/core/unique/clone.cs:146-150, 158, 161 -->
+<!-- source: src/core/unique/clone.cs:147-151, 159, 162 -->
 ```csharp
 foreach (var _ᴛ1 in range<uintptr>((~atyp).Len)) {
     var exprᴛ1 = etyp.Kind();
@@ -536,7 +536,7 @@ func closuresInBody() int {
 	return total
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:208-232 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:209-233 -->
 ```csharp
 internal static nint closuresInBody() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
@@ -719,7 +719,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2971-2996 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2977-3002 -->
 ```csharp
 internal static @string g() {
     @string retᴛ1 = default;
@@ -1055,7 +1055,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() {
     slice<nint> @out = default;

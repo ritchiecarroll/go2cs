@@ -96,7 +96,7 @@ small, even := func(v int) bool { return v < n }, func(v int) bool { return v%2 
 d, t := double, triple
 ```
 
-<!-- source: src/tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.cs:25-26, 29-30 -->
+<!-- source: src/tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.cs:30-31, 34-35 -->
 ```csharp
 var small = [GoFunc("main.func1")] (nint v) => v < n;
 var even = [GoFunc("main.func2")] (nint v) => v % 2 == 0;
