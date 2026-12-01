@@ -174,6 +174,7 @@ internal static void main() {
     new SA().elemRecv();
     goParam(new S(n: 1));
     goLocal();
+    unionRows();
 }
 
 } // end main_package

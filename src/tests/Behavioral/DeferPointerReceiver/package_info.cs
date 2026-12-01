@@ -41,6 +41,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Deep))]
+[assembly: GoFieldAccess(typeof(Mid))]
+
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
 [assembly: GoBoundedGoroutine("main.cs", 147, 5, 0)]
@@ -54,7 +59,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgW2NjYwoCSgqKk0oKC1qKSgJKipKKCgJKipMKAkqKkwoCSoqTSgtbCgJKipICApKKCgoKmgpKCgoKmgICkgoKCgoKCgoKCgg==", "24-24:1;37-37:1;43-43:1;48-48:1;53-53:1;63-63:1", "", "", "", "32:45,33:13,61:45,62:13,74:51,75:13,88:46,89:13,102:49,103:13,129:51,130:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgW2NjYwoCSgqKk0oKC1qKSgJKipKKCgJKipMKAkqKkwoCSoqTSgtbCgJKipICApKKCgoKmgpKCgoKmgICkgoKCgoKCgoKCgoI=", "24-24:1;37-37:1;43-43:1;48-48:1;53-53:1;63-63:1", "", "", "", "32:45,33:13,61:45,62:13,74:51,75:13,88:46,89:13,102:49,103:13,129:51,130:13")]
+[assembly: GoPositionMap("union.go", "union.cs", "AAgWAAkMoqSAksSk0oCSgtaiooCSxKSCgoI=", "20-20:1;26-26:1;33-33:1", "", "", "", "25:55,26:17,42:50,43:13,58:53,59:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,7 +77,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Count {}
+    public partial struct Deep {}
     public partial struct Inner {}
+    public partial struct List {}
+    public partial struct Mid {}
     public partial struct S {}
     [GoValueClone("arr")] public partial struct SA {}
     // </TypeAccessibility>
