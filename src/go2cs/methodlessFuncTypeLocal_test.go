@@ -141,7 +141,8 @@ func main() {
 // A named func type WITH a method is no different: Go still types a `:=` local from a matching method
 // value or function with the UNNAMED signature. Naming it made %T and a type switch see NF and left
 // `var f func() int = tg`, `[]func() int{tg}` and `NF(tg).Peek()` uncompilable (CS0029, CS1503).
-// Control: a self-referential func type with a method keeps its named delegate.
+// The same holds for a signature that names another func type (`type Middleware func(handler) handler`). Controls: a
+// self-referential func type with a method, and two func types that lead back to each other, keep their named delegate.
 func TestMethodValueLocalTakesTheUnnamedDelegate(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -180,7 +181,24 @@ func lexText(l *lexer) stateFn {
 	return lexText
 }
 
+type handler func(int) string
+
+type Middleware func(handler) handler
+
+func (m Middleware) Name() string { return "middleware" }
+
+func loud(h handler) handler { return h }
+
+type ping func(*lexer) pong
+
+type pong func(*lexer) ping
+
+func pingStart(l *lexer) pong { return nil }
+
 func main() {
+	mw := loud
+	pp := pingStart
+	_, _ = mw, pp
 	c := counter{4}
 	tg := c.Get
 	var f func() int = tg
@@ -239,5 +257,15 @@ func main() {
 
 	if !strings.Contains(output, "stateFn state = ") {
 		t.Errorf("expected the state-machine local declared with its named delegate (`stateFn state = …`):\n%s", output)
+	}
+
+	// A signature that names another func type, not itself, is written structurally too; one that leads back to
+	// itself through another func type keeps the named delegate.
+	if !strings.Contains(output, "var mw = loud;") {
+		t.Errorf("expected the Middleware-shaped local typed structurally (`var mw = loud;`):\n%s", output)
+	}
+
+	if !strings.Contains(output, "ping pp = pingStart;") {
+		t.Errorf("expected the mutually recursive local declared with its named delegate (`ping pp = pingStart;`):\n%s", output)
 	}
 }

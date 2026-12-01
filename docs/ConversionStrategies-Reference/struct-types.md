@@ -1464,8 +1464,8 @@ invoke(NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h), 1, "
 
 A value whose **Go type** is a named func type (with or without methods) renders named and takes the
 wrap. A `:=` local **declared from a method group** takes it only when the declaration typed it with a
-named delegate, which happens only for a signature that names a func type (the self-referential
-`stateFn`; see the bare-function-value `:=` rule). The h2_bundle shape, `handler :=
+named delegate, which happens only for a signature that leads back to the type itself (the
+self-referential `stateFn`; see the bare-function-value `:=` rule). The h2_bundle shape, `handler :=
 sc.handler.ServeHTTP` beside `HandlerFunc`, keeps the structural type Go gives it, so it reaches the
 structural parameter bare, and the reassignment from a `HandlerFunc`-returning call takes the wrap
 instead:

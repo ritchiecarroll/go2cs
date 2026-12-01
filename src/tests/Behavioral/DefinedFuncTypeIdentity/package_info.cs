@@ -55,7 +55,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpNqWsoIACgyCuJSCgpaCgoKCgoKUgoKClJS0uIKCgoKCgoKCgoKCgoKCoqKCgoKCloKCkoKCgoKWloKCgpQ=", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
-[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAgS2JSUAAcQlKCAoqCApIKCooKUtLSCgpSCgoKWgoKClA==", "", "32=main.counter.Get")]
+[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAgS2JSUAAcQlKCAoqCAAAYQlIKm3qCAoqCApIKCooKUtLSCgpSCgoKWgoKClJSCgpS0tIKCloKCgoKCgqY=", "39-39:1", "54=main.counter.Get")]
 // </GoSourcePositionMaps>
 
 namespace go;

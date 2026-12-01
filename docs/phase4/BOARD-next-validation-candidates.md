@@ -44773,4 +44773,14 @@ Grid: claude/g-hunt-programs e84dfbf67f, docs/phase4/data/hunt-2026-12-01/closur
   linux/amd64 and linux/arm64, net/http h2_bundle.go:6167 `handler := sc.handler.ServeHTTP` (HandlerFunc).
   — C2 (2026-12-01)
 
+### The method-value local fold: a signature naming another func type (Middleware) is structural too
+
+- P3 154944Z SHOULD-FIX on claude/c2-methodvalue-local-type: the predicate kept the named delegate for a signature
+  that named ANY func type, so `mw := loud` beside `type Middleware func(innerHandler) innerHandler` was still
+  `Middleware mw` (CS0029 at methodvalue.cs 117 and 118 at a8c6c68079). signatureReachesNamedFuncType now asks
+  whether the signature leads back to the candidate, directly (stateFn) or through another func type (ping/pong,
+  the new control, which keeps `ping pp`). Pin TestMethodValueLocalTakesTheUnnamedDelegate red at a8c6c68079 on its
+  Middleware line only. Census std (+tests), windows/amd64, darwin/amd64, linux/amd64, linux/arm64: 0 sites.
+  — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

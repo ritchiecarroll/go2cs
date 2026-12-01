@@ -40,6 +40,36 @@ internal static stateFn lexEnd(ж<lexer> Ꮡl) {
     return default;
 }
 
+public delegate @string innerHandler(nint _);
+
+public delegate innerHandler Middleware(innerHandler _);
+
+public static @string Name(this Middleware m) { return "middleware"; }
+
+internal static innerHandler loud(innerHandler h) {
+    return [GoFunc("loud.func1")] (nint n) => h(n) + "!"u8;
+}
+
+internal static @string echo(nint n) { return fmt.Sprint(n); }
+
+internal delegate pong ping(ж<lexer> _);
+
+internal delegate ping pong(ж<lexer> _);
+
+internal static pong pingStart(ж<lexer> Ꮡl) {
+    ref var l = ref Ꮡl.DerefOrNull();
+
+    l.steps += 100;
+    return pongEnd;
+}
+
+internal static ping pongEnd(ж<lexer> Ꮡl) {
+    ref var l = ref Ꮡl.DerefOrNull();
+
+    l.steps += 1000;
+    return default;
+}
+
 internal static void methodValueLocals() {
     var c = new counter(4);
     
@@ -71,6 +101,33 @@ internal static void methodValueLocals() {
         st = st(l);
     }
     fmt.Println("state machine", l.steps);
+
+    var mw = loud;
+    fmt.Printf("middleware local: %%T=%T\n"u8, (mw).OrTypedNilFunc());
+    switch (((any)(mw).OrTypedNilFunc()).type()) {
+    case {} ᴛ0 when ᴛ0._ᶠ<Middleware>(out var _): {
+        fmt.Println("middleware local switch: Middleware");
+        break;
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<innerHandler, innerHandler>>(out var _): {
+        fmt.Println("middleware local switch: unnamed");
+        break;
+    }}
+
+    Func<innerHandler, innerHandler> wrap = mw;
+    var wraps = slice<Func<innerHandler, innerHandler>>([mw]);
+    fmt.Println("middleware local uses", mw(new innerHandler(echo))(1), wrap(new innerHandler(echo))(2), wraps[0](new innerHandler(echo))(3), builtin.NilSafeDelegateConversion<Middleware, Func<innerHandler, innerHandler>>(mw).Name());
+
+    ping pp = pingStart;
+    var nx = pp(l);
+    while (nx != nil) {
+        pp = nx(l);
+        nx = default;
+        if (pp != nil) {
+            nx = pp(l);
+        }
+    }
+    fmt.Println("ping pong", l.steps);
 }
 
 } // end main_package
