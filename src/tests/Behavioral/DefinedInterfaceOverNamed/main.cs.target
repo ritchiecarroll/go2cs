@@ -2,6 +2,11 @@ global using breakoutError = go.error;
 global using escapeError = go.error;
 global using aliasError = go.error;
 global using source = go.io_package.Reader;
+global using Solid = go.main_package.Shape;
+global using Brick = go.main_package.Shape;
+global using Block = go.main_package.Shape;
+global using ShapeAlias = go.main_package.Shape;
+global using OverAlias = go.main_package.Shape;
 
 namespace go;
 
@@ -11,6 +16,27 @@ using Δio = io_package;
 using strings = strings_package;
 
 partial class main_package {
+
+partial interface Shape {
+    nint Area();
+}
+
+partial struct Sq {
+    internal nint side;
+}
+
+public static nint Area(this ref Sq s) { return s.side * s.side; }
+
+internal static @string kind(any v) {
+    switch (v.type()) {
+    case {} ᴛ0 when ᴛ0._<Block>(out var _): {
+        return "block";
+    }
+    default: {
+        return "other";
+    }}
+
+}
 
 partial interface codedError :
     error
@@ -58,6 +84,12 @@ internal static void main() {
 
     Δio.Reader plain = r;
     fmt.Println(plain != nil);
+
+    Block bl = new SqжShape(Ꮡ(new Sq(3)));
+    Shape sh = bl;
+    Solid so = new SqжShape(Ꮡ(new Sq(2)));
+    OverAlias oa = new SqжShape(Ꮡ(new Sq(4)));
+    fmt.Println(bl.Area(), sh.Area(), so.Area(), oa.Area(), kind(bl), kind((nint)3));
 
     codedError ce = new codeErr(7);
     error asErr = ce;

@@ -1441,7 +1441,7 @@ func interfaceEmbedsType(iface *types.Interface, target types.Type, depth int) b
 
 // interfaceAliasTarget follows the chain of DEFINED types over a named interface that visitTypeSpec emits as `global
 // using` aliases (interfaceAliasRHS), and answers the type C# finally names: `type breakoutError error` is `error`,
-// and `type A B` with `type B io.Reader` is `io.Reader`. Any other type is answered as it is. The RHS is read from the
+// and `type A B` with `type B io.Reader` is `io.Reader`, through any Go alias on the way. Any other type is answered as it is. The RHS is read from the
 // declaring package's syntax, as the declaration and its descriptor carrier read it; a package loaded without syntax
 // stops the chain where it is, which keeps the conversion it had.
 func interfaceAliasTarget(t types.Type) types.Type {
@@ -1468,7 +1468,9 @@ func interfaceAliasTarget(t types.Type) types.Type {
 			return t
 		}
 
-		t = target
+		// A Go alias in the chain (`type OverAlias ShapeAlias` with `type ShapeAlias = Shape`) is read through, so the
+		// chain ends at the interface the alias names and not at the alias (a second record for one C# type).
+		t = types.Unalias(target)
 	}
 
 	return t

@@ -5,7 +5,6 @@ using errors = errors_package;
 using fmt = fmt_package;
 using Δnet = net_package;
 using crypto;
-using time = time_package;
 
 partial class main_package {
 

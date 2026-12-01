@@ -27,8 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Block", "go.main_package.Brick")]
-[assembly: GoTypeAlias("Brick", "go.main_package.Solid")]
+[assembly: GoTypeAlias("Block", "go.main_package.Shape")]
+[assembly: GoTypeAlias("Brick", "go.main_package.Shape")]
 [assembly: GoTypeAlias("OverAlias", "go.main_package.Shape")]
 [assembly: GoTypeAlias("ShapeAlias", "go.main_package.Shape")]
 [assembly: GoTypeAlias("Solid", "go.main_package.Shape")]
@@ -41,18 +41,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Block, Shape>]
-[assembly: GoImplement<Sq, Block>(Pointer = true)]
-[assembly: GoImplement<Sq, Brick>(Pointer = true)]
-[assembly: GoImplement<Sq, OverAlias>(Pointer = true)]
 [assembly: GoImplement<Sq, Shape>(Pointer = true)]
-[assembly: GoImplement<Sq, Solid>(Pointer = true)]
-[assembly: GoImplement<breakoutError, error>]
 [assembly: GoImplement<codeErr, codedError>]
-[assembly: GoImplement<error, breakoutError>]
-[assembly: GoImplement<escapeError, error>]
-[assembly: GoImplement<source, io_package.Reader>]
-[assembly: GoImplement<strings_package.Reader, source>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
