@@ -2889,7 +2889,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
 					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
-					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface) The fmt
+					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). The fmt
 					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
 					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtArgTakesNoClone(callExpr.Args[j]) {
 						if callExprContext.cloneArrayArg == nil {
