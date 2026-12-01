@@ -477,13 +477,89 @@ defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸ
 }))(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 ```
 
+Go evaluates the receiver of a method call and a callee that is itself a call at the statement, together with the
+arguments. A receiver that is not a plain name (an index, a map read, a call) and a callee call therefore take the
+`ᴛ0` slot: the statement evaluates them as the first eager argument, and the thunk calls through its own `ᴛ0`. A
+later write to the element or map entry is not seen, and `mk("defer")` or `getf("defer spread")` runs at the `defer`,
+not when the deferred call runs:
+
+```go
+defer h.as[0].add(xs...)
+h.as[0] = acc{"as2"}
+defer h.m["k"].add(xs...)
+h.m["k"] = acc{"m2"}
+defer h.ps[0].addp(xs...)
+h.ps[0] = &acc{name: "ps2"}
+defer mk("defer").add(xs...)
+defer getf("defer spread")("defer callee call spread:", ss...)
+defer getf("defer")("defer callee call:", "a", "b", "c")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:166-177 -->
+```csharp
+var hʗ1 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
+h.@as[0] = new acc("as2");
+var hʗ2 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ2.m["k"], xs, ref ᒐ);
+h.m["k"] = new acc("m2");
+var hʗ3 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.addp(ᴛ1.ꓸꓸꓸ), hʗ3.ps[0], xs, ref ᒐ);
+h.ps[0] = Ꮡ(new acc(name: "ps2"));
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), mk("defer"), xs, ref ᒐ);
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getf("defer spread"), (@string)"defer callee call spread:", ss, ref ᒐ);
+defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), getf("defer"), (@string)"defer callee call:", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+```
+
+The last line shows the callee rule needs no spread: any callee that is a call takes the slot. `go` takes the same
+form, so the spawned goroutine reports the element and map entry as they were at the statement, and `mk("go")` and
+`getw("go spread")` print before the line that follows the `go`:
+
+```go
+go as[0].report(c, xs...)
+as[0] = acc{"as2"}
+…
+go mk("go").report(c, xs...)
+fmt.Println("after go call receiver")
+…
+go getw("go spread")(c, ss...)
+fmt.Println("after go callee call")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-191 -->
+```csharp
+var asʗ1 = @as;
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
+@as[0] = new acc("as2");
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:200-201 -->
+```csharp
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
+fmt.Println("after go call receiver");
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:204-205 -->
+```csharp
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
+fmt.Println("after go callee call");
+```
+
 Guarded by: `GoDeferSpread` (go and defer; a plain, a generic and a func literal callee, a value and a pointer method,
 a func value and `fmt.Println`; a nil, an empty and a literal slice; the element write and the reassignment after the
-statement), output-compared with Go.
+statement; an index, map and call receiver and a callee call, each written or observed after the statement),
+output-compared with Go.
 <!-- 2026-12-01 (P4, COORD 223055Z seat 2): at master 4e3850f0b8 the statement passed `xs.ꓸꓸꓸ` as the eager argument and
      every such site failed CS9244 (GoDeferSpread: x12, plus CS1503 x1 on the go func literal). The form is set in
      convExprList (the spread suffix goes on the thunk parameter) and visitDeferStmt/visitGoStmt (an Ellipsis call
      takes the parameter form). Corpus footprint at the time: see the BOARD entry of the same date. -->
+<!-- 2026-12-01 (P4, P3 024330Z on 41fe2e2b78, COORD 024951Z): at 41fe2e2b78 an index, map or call receiver of a spread
+     call was read when the thunk ran (the receiver split looked for the arguments without the `.ꓸꓸꓸ` suffix, missed,
+     and left the receiver in the body), and a callee that is a call ran inside the thunk at every arity. Built on C2's
+     thunkCallArgs (claude/c2-defer-spread-receiver 9b3f558d84): it now appends the suffix to the last argument of an
+     Ellipsis call, and calleeIsCall sends a call callee to the same ᴛ0 slot as spreadCallee, multi-value spreads left
+     to C2's arm. Red at the base emission: GoDeferSpread built and printed 15 of its 32 lines out of place or
+     wrong. -->
 
 ## A ZERO-ARG deferred/spawned call of a NAMED variadic callee keeps the lambda — the group carries `params`
 

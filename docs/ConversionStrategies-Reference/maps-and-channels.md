@@ -755,7 +755,7 @@ A receive case may assign to any addressable target or to a map index expression
 with an `out` argument, and a C# indexer cannot take one, so a map-element target receives into a temp and the
 clause body stores it as its first statement:
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:22-25 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:29-32 -->
 ```go
 select {
 case m["k"] = <-ch:
@@ -763,7 +763,7 @@ case m["k"] = <-ch:
 }
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:21-27 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:32-38 -->
 ```csharp
 var chᴛ1 = ch;
 switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
@@ -777,7 +777,7 @@ case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): {
 Go evaluates the target's operands only for the chosen case, after the receive, and that is where the store runs: a
 key that is a call is evaluated once, for the case that fires, and never for a case that does not:
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:44-48 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:51-55 -->
 ```go
 select {
 case m[key("chosen")] = <-ready:
@@ -786,7 +786,7 @@ case m[key("not chosen")] = <-idle:
 fmt.Println("chosen:", m["chosen"])
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:51-62 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:62-73 -->
 ```csharp
 var readyᴛ1 = ready;
 var idleᴛ1 = idle;
@@ -806,11 +806,69 @@ The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, a
 value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
 and keeps the direct `out` binding.
 
+The store is the map's assignment, never the read form. A map whose element is an array reads through an indexer that
+takes a zero-value factory (so a missing key yields a fresh array), and that indexer has no setter; the store uses the
+plain indexer, as any `m[k] = v` does. A map reached through a type parameter constrained to a map type stores the same
+way:
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:80-86 -->
+```go
+arrs := map[int][2]int{}
+ac := make(chan [2]int, 1)
+ac <- [2]int{8, 9}
+select {
+case arrs[1] = <-ac:
+}
+fmt.Println("map of arrays:", arrs[1], len(arrs))
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:108-117 -->
+```csharp
+var arrs = new map<nint, array<nint>>{};
+var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
+ac.ᐸꟷ(array<nint>([8, 9]));
+var acᴛ1 = ac;
+switch (select(ᐸꟷ(acᴛ1, ꓸꓸꓸ))) {
+case 0 when acᴛ1.ꟷᐳ(out var arrsᴛ1): {
+    arrs[1] = arrsᴛ1;
+    break;
+}}
+fmt.Println("map of arrays:", arrs[1, () => new array<nint>(2)], len(arrs));
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.go:19-23 -->
+```go
+func recvInto[K comparable, V any, MM ~map[K]V](m MM, k K, c chan V) {
+	select {
+	case m[k] = <-c:
+	}
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:17-26 -->
+```csharp
+internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
+    where MM : /* ~map[K]V */ IMap<K, V>, ISupportMake<MM>, new()
+{
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out var mᴛ1): {
+        m[k] = mᴛ1;
+        break;
+    }}
+}
+```
+
 Guarded by: `SelectRecvMapElement` (with and without ok, a closed channel, a key that is a call, beside a field, a
-slice element and a pointer target), output-compared with Go.
+slice element and a pointer target, a map of arrays and a type parameter constrained to a map), output-compared with
+Go.
 <!-- 2026-12-01 (P4, COORD 223055Z seat 3): at master 4e3850f0b8 the guard wrote `out m["k"]` and the row failed
      CS0206 x6. visitSelectStmt.go selectCommBinding takes the map arm; GOROOT/src (outside cmd/ and testdata,
      tests included) has no select receive into an index target. -->
+<!-- 2026-12-01 (P4, P3 024330Z on 41fe2e2b78, COORD 024951Z): at 41fe2e2b78 the store rendered the target through the
+     read path, so a map of arrays stored as `arrs[1, () => …] = …` (no setter), and the `Underlying().(*types.Map)`
+     test missed the type-parameter map and left `out m[k]`; the row failed CS0200 x2 and CS0206 x2. selectCommBinding
+     renders the store with isAssignmentTarget set and admits a type-parameter map through typeParamMapCore. -->
 
 ## Known exposure: marker-shaped USER identifiers can collide with synthetic names
 

@@ -44459,4 +44459,30 @@ multi-value spread, arity 2 or more, which an Ellipsis call never has) and P1's 
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3's CHANGES on 41fe2e2b78, COORD 024951Z): a spread call's receiver and a callee that is a call ran when the thunk ran; a select store into a map of arrays or a type-parameter map did not compile (CURED, claude/p4-go-defer-variadic)
+
+Built on C2's claude/c2-defer-spread-receiver 9b3f558d84 (merged into this branch) rather than a second split.
+
+1. **An index, map or call receiver of a spread call was read when the thunk ran (MUST-FIX).**
+   `defer h.as[0].add(xs...)` then `h.as[0] = acc{"as2"}` printed `as2`, and `go mk("go").report(c, xs...)` called `mk`
+   inside the goroutine. The receiver split looked for the call's arguments without the `.ꓸꓸꓸ` suffix, missed, and left
+   the receiver in the body. C2's thunkCallArgs now appends the suffix to the last argument of an Ellipsis call, so the
+   receiver takes the `ᴛ0` eager slot: `defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ)`.
+2. **A callee that is itself a call ran inside the thunk (SHOULD-FIX).** `defer getf("x")("...", ss...)` and
+   `defer getf("x")("...", "a", "b", "c")` called `getf` when the deferred call ran. calleeIsCall sends such a callee to
+   the same `ᴛ0` slot as C2's spreadCallee, multi-value spreads left to C2's arm:
+   `defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getf("defer spread"), (@string)"...", ss, ref ᒐ)`.
+3. **A select store into a map of arrays used the read indexer (SHOULD-FIX).** `case arrs[1] = <-ac:` stored as
+   `arrs[1, () => …] = …`, which has no setter. The store now renders as an assignment target: `arrs[1] = arrsᴛ1;`.
+4. **A map reached through a type parameter kept `out m[k]` (NIT).** The map test read `Underlying().(*types.Map)`,
+   which a type parameter does not have; typeParamMapCore admits it.
+
+Red at the base emission (268acdb9f0, the merge): GoDeferSpread built and printed 15 of its 32 lines out of place or
+wrong; SelectRecvMapElement failed CS0200 x2 and CS0206 x2. Both rows are output-compared with Go and registered.
+Census, GOROOT/src outside cmd/ and testdata, tests included: of 5,164 go/defer statements none is a spread call and
+none has a callee that is a call with arguments, and no select receives into an index target, so the fold's predicates
+have no corpus instance. This is a census, not an emission diff; no reconvert was run for the fold.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
