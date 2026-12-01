@@ -35,6 +35,26 @@ variable declared with a two-argument `//go:linkname`.
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
 workarounds.
 
+## Taking the address of a type switch variable in a default or multi-type case writes a copy {#taking-the-address-of-a-type-switch-variable-in-a-default-or-multi-type-case-writes-a-copy}
+
+**Symptom.** In a type switch (`switch v := x.(type)`), a write through `&v` made in the `default` case, in a case that
+lists more than one type (`case int, bool:`), or in a `case nil:` is lost: `p := &v; *p = 7` leaves `v` unchanged, so
+the converted program prints the old value where Go prints the new one. A case that lists one type is not affected.
+
+**Cause.** In those cases Go's `v` has the switch operand's interface type, and go2cs binds it as a plain local
+(`var v = x;`). Taking its address boxes a copy of that local, so the write goes to the copy. The binding of a
+one-type case is boxed in place when its address is taken.
+
+**Workaround.** Declare a variable of the interface type in the case and take its address instead
+(`w := v; p := &w`, then read `w`), or write to `v` directly.
+
+<!-- 2026-12-01 (R, r-typeswitch-nil-arm seat; P3's FOUND in inbox/R/20261201T114134Z-P3.md, COORD 12:34:47Z: cure if small,
+     else Known issues and a pin). Not small: escape analysis analyzes a type-switch binding only at a type that is not
+     inherently heap-allocated, and its comment names the no-entry state of an interface-typed binding as load-bearing for
+     the capture analysis (src/go2cs/escapeAnalysisOperations.go, the TypeSwitchStmt arm). Measured (go1.26.11; converter at
+     10d25b7aac, dotnet run): default `*p = 7`, multi-type `*p = "set"`, typed `*p = 8`: Go `7 set 8`, converted `1.5 true 8`.
+     Pin: TestTypeSwitchRebindAddressEmissionPinned. Census: see the commit that adds this entry. -->
+
 ## On Apple silicon, the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
      to the corpus universe, and D7 (the pack flip: push-nuget's osx-arm64 map, pack-flavour-guard's osx-arm64 pair,
