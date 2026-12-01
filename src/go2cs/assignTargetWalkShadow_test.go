@@ -104,11 +104,11 @@ func main() {
 		"(Ꮡ(rΔ1, 1)).n++;",                     // the control: ++ through an address-of
 		"(ᐸꟷ(chΔ1)).n = 2;",                    // a receive in the chain
 		"slice<ж<rec>>([pΔ1])[0].n = 3;",       // a composite literal in the chain
-		"(sΔ1)[iΔ1] = 1;",                      // a parenthesized root
+		"sΔ1[iΔ1] = 1;",                        // a parenthesized root (the parser drops the parentheses)
 		"(paΔ1.Value)[iΔ1] = 2;",               // a parenthesized dereference
 		"(rpΔ1.Value).n = 4;",                  // a parenthesized dereference with a field
-		"(rvΔ1).n = 5;",                        // a parenthesized value root with a field
-		"ꟷᐳ(out (sΔ1)[iΔ1 + 2])",               // a select receive into a parenthesized root
+		"rvΔ1.n = 5;",                          // a parenthesized value root with a field (likewise)
+		"ꟷᐳ(out sΔ1[iΔ1 + 2])",                 // a select receive into a parenthesized root (likewise)
 		"(paΔ1.Value)[iΔ1 + 1] = vᴛ3;",         // a range into a parenthesized root
 		"(Ꮡ(rΔ1, nΔ1)).n = nΔ1;",               // near-miss: the field n stays, the local n takes the rename
 		"([Ꮡ(new rec(n: nΔ1))])[0].n = 1;",     // near-miss: the struct-literal key n stays a key
@@ -122,7 +122,7 @@ func main() {
 	for _, unwanted := range []string{
 		"(out s[2])", "(out s[i])", "(out sΔ1[i])", "sΔ1[i] = vᴛ1;", " s[..4][3] = vᴛ2;",
 		"(Ꮡ(r, 0))", "(Ꮡ(r[..4], 3))", "(ᐸꟷ(ch)).n = 2;", "([p])[0].n = 3;",
-		"(s)[iΔ1] = 1;", "(pa.Value)[iΔ1] = 2;", "(rp.Value).n = 4;", "(rv).n = 5;", "(out (s)[",
+		" s[iΔ1] = 1;", "(pa.Value)[iΔ1] = 2;", "(rp.Value).n = 4;", " rv.n = 5;", "(out s[iΔ1 + 2])",
 		"(pa.Value)[iΔ1 + 1]", "nΔ1:", ".nΔ1", "gΔ1",
 	} {
 		if strings.Contains(body, unwanted) {

@@ -44276,8 +44276,6 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
-<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
-
 ## 2026-12-01 — P6 (G's address-chain hunt roots K2 and K6, COORD 20261201T203736Z): a pointer method on a parenthesized operand, and a promoted pointer method on a generic instance (CURED on claude/p6-pointer-method-operands)
 
 - **K2, `(r).get()` (CS1929, 300 cells).** A pointer method takes its operand's address with no `&` written, and the
@@ -44302,3 +44300,5 @@ Guards: `ParenPointerMethodOperand` (CS1929 at master), `PromotedMethodGenericEl
 `TestSelectorAndIndexBaseParenthesesAreRemovedAtParse` (7 of 10 cases red at master).
 
 — P6 (2026-12-01)
+
+<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
