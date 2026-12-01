@@ -114,6 +114,7 @@ internal static bool lpv = evalᴛ7ʗ == lf(tupleᴛ5ʗ.Item1, tupleᴛ5ʗ.Item2
 internal static nint evalᴛ8ʗ = lh();
 internal static (nint, nint) tupleᴛ6ʗ = lg();
 internal static nint lpv2 = lk(evalᴛ8ʗ, lf(tupleᴛ6ʗ.Item1, tupleᴛ6ʗ.Item2));
+
 internal static (nint, nint) tupleᴛ7ʗ = lmk(2).pair();
 internal static nint lpp = lf(tupleᴛ7ʗ.Item1, tupleᴛ7ʗ.Item2);
 internal static nint lpr;
@@ -128,6 +129,34 @@ internal static nint lret() {
     var evalᴛ1 = lh();
     var (ᴛ3, ᴛ4) = lg();
     return evalᴛ1 + lf(ᴛ3, ᴛ4);
+}
+
+internal static slice<nint> lrs = [10, 20];
+
+internal static (nint, nint) lgw() {
+    lnote("g");
+    lrs[0] = 5;
+    return (1, 2);
+}
+
+internal static nint lidx() {
+    lnote("idx");
+    return 0;
+}
+
+internal static nint lst() {
+    lnote("st");
+    return 0;
+}
+
+internal static @string lstr(nint a, nint b) {
+    lnote("str");
+    return fmt.Sprint(a + b);
+}
+
+internal static any lwrap(nint a, nint b) {
+    lnote("wrap");
+    return a + b;
 }
 
 internal static bool lretAnd(bool p) {
@@ -295,6 +324,117 @@ internal static void printLeftCalls() {
     var (ᴛ63, ᴛ64) = lmk(5).pair();
     _ = evalᴛ29 + lf(ᴛ63, ᴛ64);
     lflush("inside the spread");
+    var evalᴛ30 = lidx();
+    var (ᴛ65, ᴛ66) = lgw();
+    var evalᴛ31 = lf(ᴛ65, ᴛ66);
+    nint rx = lrs[evalᴛ30] + evalᴛ31;
+    lflush(fmt.Sprintf("read beside a spread %d"u8, rx));
+    lrs[0] = 10;
+    var evalᴛ32 = lidx();
+    var evalᴛ33 = lk(lrs[evalᴛ32], 0);
+    var (ᴛ67, ᴛ68) = lgw();
+    var evalᴛ34 = lf(ᴛ67, ᴛ68);
+    nint ry = evalᴛ33 + lrs[0] + evalᴛ34;
+    lflush(fmt.Sprintf("read beside a spread, later read %d"u8, ry));
+    var lcm = new map<nint, nint>{[3] = 7};
+    var evalᴛ35 = lidx();
+    var (ᴛ69, ᴛ70) = lg();
+    var (cv, cok) = lcm[evalᴛ35 + lf(ᴛ69, ᴛ70), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map read %d %v"u8, cv, cok));
+    var evalᴛ36 = lidx();
+    var (ᴛ71, ᴛ72) = lg();
+    (cv, cok) = lcm[evalᴛ36 + lf(ᴛ71, ᴛ72), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map assignment %d %v"u8, cv, cok));
+    var lchs = slice<channel<nint>>([default, default, default, new channel<nint>(1)]);
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ37 = lidx();
+    var (ᴛ73, ᴛ74) = lg();
+    var (cr, crok) = ᐸꟷ(lchs[evalᴛ37 + lf(ᴛ73, ᴛ74)], ꟷ);
+    lflush(fmt.Sprintf("comma-ok receive %d %v"u8, cr, crok));
+    var lifs = slice<any>([(nint)0, (nint)0, (nint)0, (nint)5]);
+    var evalᴛ38 = lidx();
+    var (ᴛ75, ᴛ76) = lg();
+    var (cn, cnok) = lifs[evalᴛ38 + lf(ᴛ75, ᴛ76)]._<nint>(ᐧ);
+    lflush(fmt.Sprintf("comma-ok assertion %d %v"u8, cn, cnok));
+    var lsa = slice<nint>([0, 0]);
+    var loks = slice<bool>([false, false]);
+    var evalᴛ39 = lst();
+    var (ᴛ77, ᴛ78) = lg();
+    (lsa[evalᴛ39], cok) = lcm[lf(ᴛ77, ᴛ78), ꟷ];
+    lflush(fmt.Sprintf("comma-ok left-side call %v %v"u8, lsa, cok));
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ40 = lst();
+    var evalᴛ41 = lst();
+    var evalᴛ42 = lidx();
+    var (ᴛ79, ᴛ80) = lg();
+    (lsa[evalᴛ40], loks[evalᴛ41]) = ᐸꟷ(lchs[evalᴛ42 + lf(ᴛ79, ᴛ80)], ꟷ);
+    lflush(fmt.Sprintf("comma-ok left-side calls %v %v"u8, lsa, loks));
+    var (ᴛ81, ᴛ82) = lg();
+    var evalᴛ43 = lf(ᴛ81, ᴛ82);
+    switch (evalᴛ43) {
+    case 3: {
+        lnote("three");
+        break;
+    }}
+
+    lflush("switch tag");
+    var evalᴛ44 = lh();
+    var (ᴛ83, ᴛ84) = lg();
+    var evalᴛ45 = evalᴛ44 == lf(ᴛ83, ᴛ84);
+    switch (evalᴛ45) {
+    case var ᴛ when ᴛ == true: {
+        lnote("equal");
+        break;
+    }}
+
+    lflush("switch tag with a left call");
+    var (ᴛ85, ᴛ86) = lg();
+    var evalᴛ46 = lstr(ᴛ85, ᴛ86);
+    var exprᴛ3 = evalᴛ46;
+    var matchᴛ1 = false;
+    if (exprᴛ3 == "3"u8) {
+        lnote("three");
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && exprᴛ3 == "4"u8) { matchᴛ1 = true;
+        lnote("four");
+    }
+
+    lflush("string switch tag with fallthrough");
+    var (ᴛ87, ᴛ88) = lg();
+    var evalᴛ47 = lwrap(ᴛ87, ᴛ88);
+    switch (evalᴛ47.type()) {
+    case nint lv: {
+        lnote(fmt.Sprint("int ", lv));
+        break;
+    }
+    case @string _:
+    case bool _: {
+        var lv = evalᴛ47;
+        lnote(fmt.Sprint("other ", lv));
+        break;
+    }}
+    lflush("type switch guard");
+    var (ᴛ89, ᴛ90) = lg();
+    var evalᴛ48 = lwrap(ᴛ89, ᴛ90);
+    switch (evalᴛ48.type()) {
+    case nint: {
+        lnote("int");
+        break;
+    }}
+
+    lflush("bare type switch");
+    switch (ᐧ) {
+    case {} when (lg() is var (ᴛ91, ᴛ92) && lf(ᴛ91, ᴛ92) == 4): {
+        lnote("four");
+        break;
+    }
+    case {} when ((lh()) is var evalᴛ49 && lg() is var (ᴛ93, ᴛ94) && evalᴛ49 + lf(ᴛ93, ᴛ94) == 6): {
+        lnote("six");
+        break;
+    }}
+
+    lflush("tagless pattern label");
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -303,9 +443,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ30 = lh();
-            var (ᴛ65, ᴛ66) = lg();
-            defer(lk, evalᴛ30, lf(ᴛ65, ᴛ66), ref ᒐ);
+            var evalᴛ50 = lh();
+            var (ᴛ95, ᴛ96) = lg();
+            defer(lk, evalᴛ50, lf(ᴛ95, ᴛ96), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

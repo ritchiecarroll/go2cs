@@ -66,12 +66,26 @@ func lcnt(xs []any) int { lnote(fmt.Sprint("cnt ", xs[0])); return len(xs) }
 
 var lpv = lh() == lf(lg())
 var lpv2 = lk(lh(), lf(lg()))
+
 // Near miss: a call inside the spread itself (its receiver) runs as part of it and is not moved.
 var lpp = lf(lmk(2).pair())
 var lpr = llater + lh() + lf(lg())
 var llater = 1
 
 func lret() int { return lh() + lf(lg()) }
+
+// lrs is read by statements that also call lgw, which writes it: the read trigger orders those statements.
+var lrs = []int{10, 20}
+
+func lgw() (int, int) { lnote("g"); lrs[0] = 5; return 1, 2 }
+
+func lidx() int { lnote("idx"); return 0 }
+
+func lst() int { lnote("st"); return 0 }
+
+func lstr(a, b int) string { lnote("str"); return fmt.Sprint(a + b) }
+
+func lwrap(a, b int) any { lnote("wrap"); return a + b }
 
 func lretAnd(p bool) bool { return lh() == lf(lg()) && p }
 
@@ -186,6 +200,72 @@ func printLeftCalls() {
 	lflush("right of the spread")
 	_ = lh() + lf(lmk(5).pair())
 	lflush("inside the spread")
+	// A read the operand order orders, beside a spread: the spread joins the read trigger's hoists in Go's order.
+	rx := lrs[lidx()] + lf(lgw())
+	lflush(fmt.Sprintf("read beside a spread %d", rx))
+	lrs[0] = 10
+	ry := lk(lrs[lidx()], 0) + lrs[0] + lf(lgw())
+	lflush(fmt.Sprintf("read beside a spread, later read %d", ry))
+	// A comma-ok form orders the calls of its operand as a single-value read does.
+	lcm := map[int]int{3: 7}
+	cv, cok := lcm[lidx()+lf(lg())]
+	lflush(fmt.Sprintf("comma-ok map read %d %v", cv, cok))
+	cv, cok = lcm[lidx()+lf(lg())]
+	lflush(fmt.Sprintf("comma-ok map assignment %d %v", cv, cok))
+	lchs := []chan int{nil, nil, nil, make(chan int, 1)}
+	lchs[3] <- 9
+	cr, crok := <-lchs[lidx()+lf(lg())]
+	lflush(fmt.Sprintf("comma-ok receive %d %v", cr, crok))
+	lifs := []any{0, 0, 0, 5}
+	cn, cnok := lifs[lidx()+lf(lg())].(int)
+	lflush(fmt.Sprintf("comma-ok assertion %d %v", cn, cnok))
+	// An assignment's left side runs its calls first, as a single-value assignment's does.
+	lsa := []int{0, 0}
+	loks := []bool{false, false}
+	lsa[lst()], cok = lcm[lf(lg())]
+	lflush(fmt.Sprintf("comma-ok left-side call %v %v", lsa, cok))
+	lchs[3] <- 9
+	lsa[lst()], loks[lst()] = <-lchs[lidx()+lf(lg())]
+	lflush(fmt.Sprintf("comma-ok left-side calls %v %v", lsa, loks))
+	// A spread in a switch tag: the tag is evaluated once, ahead of the cases, with the spread just before it.
+	switch lf(lg()) {
+	case 3:
+		lnote("three")
+	}
+	lflush("switch tag")
+	switch lh() == lf(lg()) {
+	case true:
+		lnote("equal")
+	}
+	lflush("switch tag with a left call")
+	switch lstr(lg()) {
+	case "3":
+		lnote("three")
+		fallthrough
+	case "4":
+		lnote("four")
+	}
+	lflush("string switch tag with fallthrough")
+	// A spread in a type switch's guard, and in a tagless switch's label that compares with a constant.
+	switch lv := lwrap(lg()).(type) {
+	case int:
+		lnote(fmt.Sprint("int ", lv))
+	case string, bool:
+		lnote(fmt.Sprint("other ", lv))
+	}
+	lflush("type switch guard")
+	switch lwrap(lg()).(type) {
+	case int:
+		lnote("int")
+	}
+	lflush("bare type switch")
+	switch {
+	case lf(lg()) == 4:
+		lnote("four")
+	case lh()+lf(lg()) == 6:
+		lnote("six")
+	}
+	lflush("tagless pattern label")
 	fmt.Println(x, y, z, a, b, p, n, r)
 
 	func() {

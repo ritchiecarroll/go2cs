@@ -397,6 +397,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	if tag != nil {
 		endOperandOrder := v.beginOperandOrderPrelude(tag)
 		defer endOperandOrder()
+
+		// A multi-value spread in the tag (`switch f(g())`) needs a place ahead of the switch for its results, and
+		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there.
+		if endSpreadTag := v.hoistSpreadTag(tag); endSpreadTag != nil {
+			defer endSpreadTag()
+		}
 	}
 
 	v.outputBuilder.WriteString(v.newline)
@@ -1420,6 +1426,13 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 
 	// Verify that all expressions are not untyped (do not pattern match with implicitly type conversions)
 	if slices.ContainsFunc(caseClause.List, v.containsUntypedExpr) {
+		return false
+	}
+
+	// A multi-value spread in a label (`case f(g()) == 4:`) is sequenced inside the condition, ahead of the call that
+	// takes it (convShortCircuitOperand), which only the `==` form renders: the constant pattern (`f(g()) is 4`) would
+	// pass g's results to f as one argument.
+	if len(v.spreadSources(caseClause.List)) > 0 {
 		return false
 	}
 
