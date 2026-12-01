@@ -631,6 +631,44 @@ internal static void switchCopies() {
         fmt.Println("switch guard", v, kept(), stores);
         break;
     }}
+    var k = new CI(100);
+    nint r1 = 0;
+    nint r2 = 0;
+    nint r3 = 0;
+    nint r4 = 0;
+    var evalᴛ1 = k.Inc();
+    var kʗ1 = k;
+    var switchᴛ2 = ((any)use3(0, () => kʗ1.Get(), evalᴛ1));
+    switch (switchᴛ2.type()) {
+    case nint _:
+    case int8 _: {
+        var x = switchᴛ2;
+        r1 = x._<nint>();
+        break;
+    }}
+    var evalᴛ2 = k.Inc();
+    var kʗ2 = k;
+    switch (((any)use3(0, () => kʗ2.Get(), evalᴛ2)).type()) {
+    case nint x: {
+        r2 = x;
+        break;
+    }}
+    var p = Ꮡ(new CI(100));
+    var evalᴛ3 = p.Inc();
+    var recvʗ1 = ~p;
+    switch (((any)use3(0, () => recvʗ1.Get(), evalᴛ3)).type()) {
+    case nint x: {
+        r3 = x;
+        break;
+    }}
+    gi = new C(100);
+    var evalᴛ4 = resetGI();
+    switch (((any)use3(0, gi.Get, evalᴛ4)).type()) {
+    case nint x: {
+        r4 = x;
+        break;
+    }}
+    fmt.Println("switch guard right", r1, r2, r3, r4);
 }
 
 internal static void tupleSnapshots() {
@@ -743,6 +781,13 @@ internal static void conditionCopies() {
         z = 1;
     }
     fmt.Println("condition loop and pointee", n, d.n, x, y, z, pkgRight);
+}
+
+internal static G gi;
+
+internal static nint resetGI() {
+    gi = new C(200);
+    return 0;
 }
 
 } // end main_package
