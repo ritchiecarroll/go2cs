@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4b204b3b205620567d", "entries_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b4b657920413b2056616c20427d", "Items_R0")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -51,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsygoIAHzKC5IiagqykpoKCgoKCgoKUgoKCgpSClIKUgg==", "71-71:1;97-97:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,12 +68,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("entry")] internal partial struct Count_entry {}
     internal partial struct entries_R0<K, V> {}
     public partial interface Getter<T> {}
     public partial struct Box<T> {}
     public partial struct Entry<Key, Value> {}
+    public partial struct Items_R0 {}
     public partial struct Mid<E> {}
     public partial struct Named {}
+    public partial struct OM<K, V> {}
     public partial struct Outer<E> {}
     public partial struct Pair<K, V> {}
     public partial struct Single {}

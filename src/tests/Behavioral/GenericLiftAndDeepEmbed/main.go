@@ -11,6 +11,11 @@
 // Box's methods promote through the same two levels: a forwarder over Box's `T` (`static T Get(this Named b)`) was
 // CS0246, for the return type and a parameter alike, and through an interface value.
 //
+// A METHOD of a generic type declares a local type and an anonymous struct over its RECEIVER's type parameters
+// (`OM[K, V]`; Items spells them `A, B`). Both were lifted with no type parameters (`Count_entry`, `Items_R0`),
+// naming K and V out of scope (CS0246): the lift read the function's own type parameters, which a method has
+// none of.
+//
 // A method named like its receiver's type parameter (`func (e Entry[Key, Value]) Key() Key`) builds today and is
 // the near miss, with a one-level embed and a generic outer type.
 package main
@@ -73,6 +78,47 @@ func entries[K comparable, V any](m map[K]V, less func(a, b K) bool) []struct {
 	return out
 }
 
+type OM[K comparable, V any] struct {
+	m    map[K]V
+	less func(a, b K) bool
+}
+
+func (o *OM[K, V]) Count() int {
+	type entry struct {
+		k K
+		v V
+	}
+
+	var es []entry
+
+	for k, v := range o.m {
+		es = append(es, entry{k, v})
+	}
+
+	return len(es)
+}
+
+func (o *OM[A, B]) Items() []struct {
+	Key A
+	Val B
+} {
+	out := make([]struct {
+		Key A
+		Val B
+	}, 0, len(o.m))
+
+	for k, v := range o.m {
+		out = append(out, struct {
+			Key A
+			Val B
+		}{k, v})
+	}
+
+	sort.Slice(out, func(i, j int) bool { return o.less(out[i].Key, out[j].Key) })
+
+	return out
+}
+
 func main() {
 	n := Named{Pair[string, []int]{Box[[]int]{[]int{1, 2}}, "k"}}
 	n.Val = append(n.Val, 3)
@@ -96,6 +142,13 @@ func main() {
 
 	for _, kv := range entries(map[string]int{"b": 2, "a": 1, "c": 3}, func(a, b string) bool { return a < b }) {
 		fmt.Println(kv.K, kv.V)
+	}
+
+	om := &OM[string, int]{m: map[string]int{"y": 2, "x": 1}, less: func(a, b string) bool { return a < b }}
+	fmt.Println(om.Count())
+
+	for _, it := range om.Items() {
+		fmt.Println(it.Key, it.Val)
 	}
 
 }

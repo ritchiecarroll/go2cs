@@ -64,6 +64,46 @@ internal static slice<entries_R0<K, V>> entries<K, V>(map<K, V> m, Func<K, K, bo
     return @out;
 }
 
+partial struct OM<K, V> {
+    internal map<K, V> m;
+    internal Func<K, K, bool> less;
+}
+
+internal partial struct Count_entry /*dyn*/ {
+    internal K k;
+    internal V v;
+}
+
+public static nint Count<K, V>(this ref OM<K, V> o) {
+    slice<Count_entry> es = default;
+
+    foreach (var (k, v) in o.m) {
+        es = append(es, new Count_entry(k, v));
+    }
+
+    return len(es);
+}
+
+public partial struct Items_R0 /*dyn*/ {
+    public A Key;
+    public B Val;
+}
+
+public static slice<Items_R0> Items<A, B>(this ж<OM<A, B>> Ꮡo) {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    var @out = new slice<Items_R0>(0, len(o.m));
+
+    foreach (var (k, v) in o.m) {
+        @out = append(@out, new Items_R0(k, v));
+    }
+
+    var outʗ1 = @out;
+    sort.Slice(@out, [GoFunc("(*OM[...]).Items.func1")] (nint i, nint j) => Ꮡo.Value.less(outʗ1[i].Key, outʗ1[j].Key));
+
+    return @out;
+}
+
 internal static void main() {
     var n = new Named(new Pair<@string, slice<nint>>(new Box<slice<nint>>([1, 2]), "k"));
     n.Val = append(n.Val, (nint)3);
@@ -87,6 +127,13 @@ internal static void main() {
 
     foreach (var (_, kv) in range(entries(new map<@string, nint>{["b"] = 2, ["a"] = 1, ["c"] = 3}, [GoFunc("main.func1")] (@string a, @string b) => a < b))) {
         fmt.Println(kv.ΔK, kv.ΔV);
+    }
+
+    var om = Ꮡ(new OM<@string, nint>(m: new map<@string, nint>{["y"] = 2, ["x"] = 1}, less: [GoFunc("main.func2")] (@string a, @string b) => a < b));
+    fmt.Println(om.Count());
+
+    foreach (var (_, it) in range(om.Items())) {
+        fmt.Println(it.Key, it.Val);
     }
 }
 
