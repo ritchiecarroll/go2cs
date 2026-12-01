@@ -27,6 +27,28 @@ func (s stateFn) Name() string { return "state" }
 func lexStart(l *lexer) stateFn { l.steps++; return lexEnd }
 func lexEnd(l *lexer) stateFn   { l.steps += 10; return nil }
 
+// Middleware names another func type, not itself: its signature is written structurally, so a local
+// from loud keeps the unnamed type Go gives it, as tg does.
+type innerHandler func(int) string
+
+type Middleware func(innerHandler) innerHandler
+
+func (m Middleware) Name() string { return "middleware" }
+
+func loud(h innerHandler) innerHandler {
+	return func(n int) string { return h(n) + "!" }
+}
+
+func echo(n int) string { return fmt.Sprint(n) }
+
+// ping and pong lead back to each other: a local from pingStart keeps the named delegate, as st does.
+type ping func(*lexer) pong
+
+type pong func(*lexer) ping
+
+func pingStart(l *lexer) pong { l.steps += 100; return pongEnd }
+func pongEnd(l *lexer) ping   { l.steps += 1000; return nil }
+
 func methodValueLocals() {
 	c := counter{4}
 	tg := c.Get
@@ -53,4 +75,28 @@ func methodValueLocals() {
 		st = st(l)
 	}
 	fmt.Println("state machine", l.steps)
+
+	mw := loud
+	fmt.Printf("middleware local: %%T=%T\n", mw)
+	switch any(mw).(type) {
+	case Middleware:
+		fmt.Println("middleware local switch: Middleware")
+	case func(innerHandler) innerHandler:
+		fmt.Println("middleware local switch: unnamed")
+	}
+	var wrap func(innerHandler) innerHandler = mw
+	wraps := []func(innerHandler) innerHandler{mw}
+	fmt.Println("middleware local uses", mw(echo)(1), wrap(echo)(2), wraps[0](echo)(3), Middleware(mw).Name())
+
+	// The control: two func types that lead back to each other keep the named delegate and still run.
+	pp := pingStart
+	nx := pp(l)
+	for nx != nil {
+		pp = nx(l)
+		nx = nil
+		if pp != nil {
+			nx = pp(l)
+		}
+	}
+	fmt.Println("ping pong", l.steps)
 }
