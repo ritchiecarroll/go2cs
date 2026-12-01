@@ -1228,6 +1228,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceKeyAdapterHash() => CheckTarget("InterfaceKeyAdapterHash");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
