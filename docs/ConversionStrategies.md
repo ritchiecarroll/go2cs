@@ -1394,7 +1394,7 @@ would a field, and neither the package's static constructor nor `package_init.cs
 <!-- the holder line: src/go2cs/lazyPackageVarOperations.go:579 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
      the accessor: src/gen/go2cs-gen/LazyHolderGenerator.cs:134 `source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");`,
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 `"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`;
-     left out of the ordered static constructor: src/go2cs/initOrderOperations.go:336 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
+     left out of the ordered static constructor: src/go2cs/initOrderOperations.go:341 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
 
 **Which vars are built this way.** The value must not depend on when it is built, and building it must do
 nothing anyone could see. So an eligible initializer holds only constants, types, package functions and func
@@ -1441,7 +1441,7 @@ such an initializer reads is always built on its first read too, so it has a hol
 **A package with nothing left to order has no `package_init.cs`.** A var built on its first read never enters
 the ordered static constructor. When every var a package would move there is built on its first read instead,
 the conversion writes no `package_init.cs` for the package, and removes one that an earlier conversion wrote.
-<!-- src/go2cs/initOrderOperations.go:703 `func retireStalePackageInitFile(outputDir string) error {`; across
+<!-- src/go2cs/initOrderOperations.go:708 `func retireStalePackageInitFile(outputDir string) error {`; across
      -platforms targets: src/go2cs/platformEmit.go:1791 `func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`,
      guarded by TestMergeRetiresAPackageInitNoTargetEmitted (src/go2cs/platformPackageInitRetire_test.go). -->
 

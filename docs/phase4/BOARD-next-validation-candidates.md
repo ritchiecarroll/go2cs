@@ -44314,4 +44314,17 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P5 (2026-12-01)
 
+## 2026-12-01 — P5 (m17 seat, P3 140035Z + COORD 20261201T141454Z): a goroutine another package starts — FOLDED, claude/p5-m17-goroutine-init
+
+- **Shape.** The initializer hands a function to another package, which runs it on a goroutine while the
+  initializer waits: `sync.WaitGroup.Go`, `time.AfterFunc`, a module helper (row PackageVarGoroutineForeignStart,
+  rc 124 at 2fe85dd8dc). A **HANG** the first cure left.
+- **Cure.** A function value handed to a package outside GOROOT counts as a start, and so does one handed to a
+  standard-library function that runs it on a goroutine (`goroutineStartingStdFuncs`, 13 entries from a census of
+  GOROOT 1.26.11). `strings.Map` and `slices.SortFunc` do not relocate (pinned).
+- **Left disclosed.** A start through an interface method or a function variable, pinned in
+  `TestInitChainKnownLimitShapes`.
+
+— P5 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

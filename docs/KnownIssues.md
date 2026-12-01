@@ -804,12 +804,16 @@ initializes every package of the program in Go's order before `main`
 ([Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md)).
 1.26.11.1 initializes such a package when .NET first touches it. These limits remain on master.
 
-**A package variable whose initializer starts a goroutine through an interface or a function value, and waits for
-it, hangs.**
-*Symptom.* `var ready = start()`, where `start` reaches a goroutine only through an interface method or a function
-value, and that goroutine reads another variable of the package while `start` waits for its answer, never returns.
-*Cause.* The converter moves an initializer out of the class's type initializer when the functions it calls start a
-goroutine, and it follows direct calls only. An initializer it does not move runs as a C# static field initializer,
+**A package variable whose initializer starts a goroutine through an interface method or a function variable, and
+waits for it, hangs.**
+*Symptom.* `var ready = start()`, where `start` reaches a goroutine only through an interface method or a call of a
+function variable, and that goroutine reads another variable of the package while `start` waits for its answer,
+never returns.
+*Cause.* The converter moves an initializer out of the class's type initializer when it, or a function of the
+package it calls directly, holds a `go` statement, hands a function to a package outside the standard library, or
+hands one to a standard-library function that runs it on a goroutine (`sync.WaitGroup.Go`, `time.AfterFunc`,
+`context.AfterFunc`, `iter.Pull`, and a few more). It does not follow a call through an interface method or a
+function variable. An initializer it does not move runs as a C# static field initializer,
 inside the type initializer, and a second thread that reads a static field of the class waits until the type
 initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
 `init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
@@ -847,6 +851,10 @@ called later, or declare the variable in the file that reads it.
      TestInitChainKnownLimitShapes, the third by GenTests InitImportsGeneratorTests, the fourth by
      TestPackageInitIsIdenticalFromEitherMode. 2026-12-01, m17 seat (claude/p5-m17-goroutine-init, COORD 123420Z): the
      first limit narrowed to an indirect start; a direct one relocates (row PackageVarGoroutineWaitInit, rc 124 before).
+     P3 140035Z item 1, narrowed by COORD 141454Z: a function handed to a package outside GOROOT, or to a listed std
+     function (goroutineStartingStdFuncs, from a census of GOROOT 1.26.11), also relocates (row
+     PackageVarGoroutineForeignStart, rc 124 before); item 2: the interface-method start that stays is pinned in
+     TestInitChainKnownLimitShapes beside strings.Map and slices.SortFunc, which must not relocate.
      Since P3 MUST-FIX 1, a converted program's own test host and a C# host
      of a program run the program's initialization at once from its module initializer (initProgram), so the second
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
