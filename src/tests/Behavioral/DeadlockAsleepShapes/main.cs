@@ -7,7 +7,7 @@ using fmt = fmt_package;
 using Δos = os_package;
 using exec = go.os.exec_package;
 using Δregexp = regexp_package;
-using Δruntime = runtime_package;
+using runtime = runtime_package;
 using strings = strings_package;
 using Δsync = sync_package;
 using time = time_package;
@@ -88,7 +88,7 @@ internal static partial void child(@string shape) {
         goǃ([GoFunc("child.func2")] () => {
             ᐸꟷ(new channel<nint>(0));
         });
-        Δruntime.Goexit();
+        runtime.Goexit();
         break;
     }
     case {} when shape == "mutex"u8: {

@@ -10,7 +10,7 @@ using Δnet = net_package;
 using Δos = os_package;
 using exec = go.os.exec_package;
 using signal = go.os.signal_package;
-using Δruntime = runtime_package;
+using runtime = runtime_package;
 using strings = strings_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
@@ -134,12 +134,12 @@ internal static partial void child(@string shape) {
             func([GoFunc("child.func7")] () => {
                 var x = Ꮡ(new payload(n: 1));
                 var cʗ3 = cʗ2;
-                Δruntime.SetFinalizer(x.OrTypedNil(), [GoFunc("child.func7.1")] (ж<payload> _Δp0) => {
+                runtime.SetFinalizer(x.OrTypedNil(), [GoFunc("child.func7.1")] (ж<payload> _Δp0) => {
                     close(cʗ3);
                 });
                 _ = x.n;
             })();
-            Δruntime.GC();
+            runtime.GC();
             ᐸꟷ(c);
             fmt.Println("finalizer: ran");
             break;
@@ -151,7 +151,7 @@ internal static partial void child(@string shape) {
             func([GoFunc("child.func8")] () => {
                 var x = Ꮡ(new payload(n: 1));
                 var cʗ5 = cʗ4;
-                Δruntime.SetFinalizer(x.OrTypedNil(), [GoFunc("child.func8.1")] (ж<payload> _Δp0) => {
+                runtime.SetFinalizer(x.OrTypedNil(), [GoFunc("child.func8.1")] (ж<payload> _Δp0) => {
                     Ꮡstarted.Store(true);
                     spin(wait);
                     close(cʗ5);
