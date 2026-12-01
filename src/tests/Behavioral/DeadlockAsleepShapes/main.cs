@@ -7,6 +7,7 @@ using fmt = fmt_package;
 using Δos = os_package;
 using exec = go.os.exec_package;
 using Δregexp = regexp_package;
+using Δruntime = runtime_package;
 using strings = strings_package;
 using Δsync = sync_package;
 using time = time_package;
@@ -79,12 +80,23 @@ internal static partial void child(@string shape) {
         Ꮡrw.Lock();
         break;
     }
+    case {} when shape == "selectnone"u8: {
+        select();
+        break;
+    }
+    case {} when shape == "goexit"u8: {
+        goǃ([GoFunc("child.func2")] () => {
+            ᐸꟷ(new channel<nint>(0));
+        });
+        Δruntime.Goexit();
+        break;
+    }
     case {} when shape == "mutex"u8: {
         ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
         var done = new channel<nint>(0);
         Ꮡmu.Lock();
         var doneʗ1 = done;
-        goǃ([GoFunc("child.func2")] () => {
+        goǃ([GoFunc("child.func3")] () => {
             Ꮡmu.Lock();
             doneʗ1.ᐸꟷ(1);
         });
@@ -99,7 +111,7 @@ internal static partial void child(@string shape) {
 
 internal static ж<Δregexp.Regexp> goroutineID = Δregexp.MustCompile(@"goroutine (\d+)");
 
-internal static void main() {
+internal static partial void main() {
     {
         @string shape = Δos.Getenv("DEADLOCK_ASLEEP_CHILD"); if (shape != ""u8) {
             child(shape);
@@ -107,15 +119,34 @@ internal static void main() {
         }
     }
 
-    foreach (var (_, shape) in range(slice<@string>(["send", "receive", "select", "goroutines", "waitgroup", "cond", "rlock", "lock", "init", "mutex"]))) {
-        report(shape);
+    var shapes = slice<@string>(["send", "receive", "select", "goroutines", "waitgroup", "cond", "rlock", "lock", "init", "selectnone", "goexit", "mutex"]);
+    var reports = new slice<@string>(len(shapes));
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    foreach (var (i, shape) in range(shapes)) {
+        Ꮡwg.Add(1);
+        var reportsʗ1 = reports;
+        goǃ([GoFunc("main.func1")] () => {
+            GoFrame ᒐ = default;
+            try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                var evalᴛ1 = report(shape);
+                reportsʗ1[i] = evalᴛ1;
+            }
+            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+            finally { ᒐ.Run(); }
+        });
+    }
+    Ꮡwg.Wait();
+    foreach (var (_, r) in range(reports)) {
+        fmt.Print(r);
     }
 }
 
-internal static void report(@string shape) {
+internal static @string report(@string shape) {
     GoFrame ᒐ = default;
     try {
-        var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(30000000000L));
+        ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
+        var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(20000000000L));
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
 
@@ -128,16 +159,16 @@ internal static void report(@string shape) {
         var err = cmd.Run();
 
         if (ctx.Err() != nil) {
-            fmt.Printf("== %s: did not finish or report in time\n"u8, shape);
-            return;
+            fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: did not finish or report in time\n"u8, shape);
+            return @out.String();
         }
 
         nint code = 0;
         var (exit, ok) = err._<ж<exec.ExitError>>(ᐧ); if (ok) {
             code = exit.Value.ProcessState.ExitCode();
         }
-        fmt.Printf("== %s: exit code %d\n"u8, shape, code);
-        fmt.Print(Ꮡstdout.String());
+        fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: exit code %d\n"u8, shape, code);
+        Ꮡout.WriteString(Ꮡstdout.String());
 
         var ids = new map<@string, nint>{};
         var scanner = bufio.NewScanner(new bytes_BufferжReader(Ꮡstderr));
@@ -155,10 +186,11 @@ internal static void report(@string shape) {
                 }
                 return fmt.Sprintf("goroutine #%d"u8, idsʗ1[id]);
             });
-            fmt.Println(line);
+            fmt.Fprintln(new strings_BuilderжWriter(Ꮡout), line);
         }
+        return @out.String();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
 }
 

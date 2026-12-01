@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -28,7 +29,7 @@ import (
 // headers omit it by design (runtime managed_impl.cs, goroutineheader).
 //
 // The last shape is not a deadlock: a goroutine parked on a sync.Mutex that main unlocks. It
-// must finish, as Go's does. A child that neither finishes nor reports in time is killed.
+// must finish, as Go's does. A child that neither finishes nor reports in 20 s is killed.
 
 func init() {
 	if os.Getenv("DEADLOCK_ASLEEP_CHILD") == "init" {
@@ -70,6 +71,12 @@ func child(shape string) {
 		var rw sync.RWMutex
 		rw.RLock()
 		rw.Lock()
+	case "selectnone":
+		select {}
+	case "goexit":
+		// Main ends by runtime.Goexit and the goroutine left blocks: Go counts the exited main as blocked.
+		go func() { <-make(chan int) }()
+		runtime.Goexit()
 	case "mutex":
 		var mu sync.Mutex
 		done := make(chan int)
@@ -93,13 +100,26 @@ func main() {
 		return
 	}
 
-	for _, shape := range []string{"send", "receive", "select", "goroutines", "waitgroup", "cond", "rlock", "lock", "init", "mutex"} {
-		report(shape)
+	// The children run at once, and their reports print in order: the row takes as long as its slowest shape.
+	shapes := []string{"send", "receive", "select", "goroutines", "waitgroup", "cond", "rlock", "lock", "init", "selectnone", "goexit", "mutex"}
+	reports := make([]string, len(shapes))
+	var wg sync.WaitGroup
+	for i, shape := range shapes {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			reports[i] = report(shape)
+		}()
+	}
+	wg.Wait()
+	for _, r := range reports {
+		fmt.Print(r)
 	}
 }
 
-func report(shape string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+func report(shape string) string {
+	var out strings.Builder
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, os.Args[0])
@@ -110,16 +130,16 @@ func report(shape string) {
 	err := cmd.Run()
 
 	if ctx.Err() != nil {
-		fmt.Printf("== %s: did not finish or report in time\n", shape)
-		return
+		fmt.Fprintf(&out, "== %s: did not finish or report in time\n", shape)
+		return out.String()
 	}
 
 	code := 0
 	if exit, ok := err.(*exec.ExitError); ok {
 		code = exit.ExitCode()
 	}
-	fmt.Printf("== %s: exit code %d\n", shape, code)
-	fmt.Print(stdout.String())
+	fmt.Fprintf(&out, "== %s: exit code %d\n", shape, code)
+	out.WriteString(stdout.String())
 
 	ids := map[string]int{}
 	scanner := bufio.NewScanner(&stderr)
@@ -136,6 +156,7 @@ func report(shape string) {
 			}
 			return fmt.Sprintf("goroutine #%d", ids[id])
 		})
-		fmt.Println(line)
+		fmt.Fprintln(&out, line)
 	}
+	return out.String()
 }

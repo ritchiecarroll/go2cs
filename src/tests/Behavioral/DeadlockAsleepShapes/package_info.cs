@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
+[assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,8 +50,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 51, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 87, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 52, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 88, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 99, 9, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABFCgoK4gpSCtLSCAAsKgpCStIKCtIKCgrSCgrSCgrSCgoKSgpSCgoLYlIKAgoK2griigqSCgpKCgpSCgqaCgpSClIKCgoKClIKSgoKUlLQ=", "54-54:1;77-80:2;132-138:1", "", "", "120:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABJEgoK4gpSCtLSCAAsKgpCStIKCtIKCgrSCgrSCgrS2gJK0goKCkoKUgoKC2JSCgIKCuIKCgoKCsoKypIKCuKKCgqSCgpKCgpSCgqaCgpSClIKCgoKClIKSgoKUlJQ=", "55-55:1;78-78:2;84-87:3;109-112:1;152-158:1", "", "", "151:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -92,6 +94,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));
     [GoInit] internal static void initᴛᴛimportꓸregexp() => builtin.initPackage(typeof(regexp_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
