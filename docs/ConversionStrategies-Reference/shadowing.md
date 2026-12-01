@@ -405,7 +405,7 @@ func (p Pair[K, V]) String() string { return fmt.Sprint(p.K, "=", p.V) }
 	o.K = "b"
 ```
 
-<!-- source: src/tests/Behavioral/GenericFieldNamedLikeTypeParam/main.cs.target:8-11, 13, 29-30, 37 -->
+<!-- source: src/tests/Behavioral/GenericFieldNamedLikeTypeParam/main.cs.target:8-39 -->
 ```csharp
 partial struct Pair<K, V> {
     public K ΔK;
