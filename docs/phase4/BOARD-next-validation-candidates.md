@@ -44754,6 +44754,17 @@ Sixth addendum (COORD 084221Z and 182601Z): P2's S1 and G1 are merged into this 
   baseline now says so (b9f690d8b0). CNR: no regression across 1286 packages. go test -count=1 ./...: ok.
   — P1 (2026-12-01, sixth addendum)
 
+Seventh addendum (P3 MUST-FIX 1 at 1a66a3aedc): a deferred or spawned value method promoted through an embed lost
+S1's clone. deferGoReceiverCopy appended the clone, then the pointer-promoted walk replaced the argument without
+one, so `defer w.show("x")` through `AW{*AC}` copied the AC struct and kept sharing its array. The walk now takes
+promotedReceiverCopy, as the method-value arms do (97fa196500). Rows (MethodValueBinding/arrcopy.go,
+deferPromotedArrays and goPromotedArrays): a pointer embed, a deep embed and a pointer to a value embed, deferred
+and spawned. go run prints 8, 7, 6 and 9, 11; at 1a66a3aedc the converted program printed 80, 70, 60 and 9, 110 (the
+go-through-a-pointer-embed arm already matched). Footprint, predicted 0 in std: 0 files on windows, linux and
+darwin. CNR: no regression across 1286 packages. P3's NIT (an indent-only line beside a receiver temp) is
+pre-existing on both sides of the merge (8 such lines at 06a06c2e06, 5 at P2's 45cdd8944b) and stays as it is.
+  — P1 (2026-12-01, seventh addendum)
+
 ## 2026-12-01 — P2 (S1 seat, COORD 005913Z item 2, P3's NIT 3 at 010153Z): a value-receiver method value leaves a dead capture snapshot beside its receiver copy (OPEN, .6, owner P2)
 
 `d := t.Sum` with `func (t T) Sum()` saves its receiver in `recvʗ1` and binds the lambda to that copy, and the
