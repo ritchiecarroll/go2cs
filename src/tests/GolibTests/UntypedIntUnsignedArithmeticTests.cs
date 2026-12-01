@@ -66,11 +66,25 @@ public class UntypedIntUnsignedArithmeticTests
         Assert.AreEqual("14313749767032793494", Text(M + 1));
     }
 
+    // A constant shift the converter leaves to run (`half<<1 > half`) is exact; a shift by a variable count never reaches
+    // the wrapper, since the converter casts its operand to the shift's type. A count of 64 or more leaves 0.
     [TestMethod]
-    public void LeftShiftPastMaxInt64IsUnsigned()
+    public void LeftShiftPastMaxInt64IsUnsignedAndACountOf64IsZero()
     {
         Assert.AreEqual("9223372036854775808", Text((UntypedInt)1 << 63));
         Assert.AreEqual("18446744073709551614", Text((UntypedInt)9223372036854775807L << 1));
+        Assert.IsTrue(((UntypedInt)4611686018427387904L << 1) > 4611686018427387904L);
+        Assert.AreEqual("0", Text((UntypedInt)1024 << 64));
+        Assert.AreEqual("0", Text((UntypedInt)1 << 200));
+    }
+
+    [TestMethod]
+    public void RightShiftByACountOf64OrMoreLeavesTheSign()
+    {
+        Assert.AreEqual("0", Text(M >> 64));
+        Assert.AreEqual("0", Text((UntypedInt)1024 >> 200));
+        Assert.AreEqual("-1", Text((UntypedInt)(-1024) >> 64));
+        Assert.AreEqual("-1", Text((UntypedInt)(-1024) >> 200));
     }
 
     // Controls: signed arithmetic inside int64 reads as it did.

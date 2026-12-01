@@ -11,6 +11,10 @@ const m = 0xc6a4a7935bd1e995
 
 const half = 1 << 62
 
+// A computed constant shifted by a VARIABLE count is not a constant: Go shifts it at the type of its context (int
+// unless the context says otherwise) and wraps there, so it reads differently against an int and a uint64.
+const bias = 1023
+
 func mulShift[T ~int64 | ~float64](x T) T { return x * (m >> 62) }
 
 func addMod[T ~int64 | ~float64](x T) T { return x + m%1000 }
@@ -26,4 +30,12 @@ func main() {
 	var u uint64 = m >> 33
 	var h uint64 = half + half
 	fmt.Println(u, h)
+
+	s := 53
+	var x int64 = 5
+	var w uint64 = 7
+	fmt.Println((bias+1)<<s < 0, x < (bias+1)<<s, w < (bias+1)<<s, (bias+1)<<(s+11), (bias+1)<<(s&31))
+	var i interface{} = (bias + 1) << s
+	_, isInt := i.(int)
+	fmt.Println(isInt)
 }

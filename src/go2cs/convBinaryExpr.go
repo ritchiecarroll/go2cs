@@ -62,6 +62,30 @@ func (v *Visitor) containsUntypedNamedConstRef(expr ast.Expr) bool {
 	return found
 }
 
+// untypedConstCompoundShiftOperand reports whether a shift by a NON-constant count has a COMPUTED constant left
+// operand over named untyped constants, `(bias + 1) << s`. Go shifts such an operand at the type its context gives
+// the shift (int unless the context says otherwise) and wraps there, while its C# rendering is golib's UntypedInt,
+// which cannot see that type: `(bias+1)<<s < 0` with the result at bit 63 is true in Go and depends on the wrapper's
+// reading in C#, and an interface box holds the wrapper rather than an int. A bare literal or constant reference takes
+// the retype through isUntypedNumericConstArg already.
+func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) bool {
+	if tv, ok := v.info.Types[binaryExpr]; !ok || tv.Value != nil {
+		return false
+	}
+
+	switch ast.Unparen(binaryExpr.X).(type) {
+	case *ast.BinaryExpr, *ast.UnaryExpr:
+	default:
+		return false
+	}
+
+	if tv, ok := v.info.Types[binaryExpr.X]; !ok || tv.Value == nil {
+		return false
+	}
+
+	return v.containsUntypedNamedConstRef(binaryExpr.X)
+}
+
 // containsUntypedNamedIntegerConstRef reports whether any subexpression is a named untyped
 // INTEGER constant that will be emitted as an UntypedInt wrapper. It is narrower than
 // containsUntypedNamedConstRef because an UntypedFloat wrapper preserves fractional operands;
@@ -844,7 +868,9 @@ func (v *Visitor) emitGuardedShift(binaryExpr *ast.BinaryExpr, leftOperand, rawC
 	var receiver string
 
 	// A type parameter's shift passes no basic: its untyped constant left operand is already ConvertToType<T>(…).
-	if basic != nil && (v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X)) {
+	// A computed constant over named untyped constants (`(bias + 1) << s`) renders as an UntypedInt wrapper, which has no
+	// Lsh/Rsh of its own, and shifts at the shift's type in Go: cast it the same way.
+	if basic != nil && (v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr)) {
 		underlyingCS := v.getCSharpTypeName(basic)
 
 		if v.needsParentheses(binaryExpr.X) {
@@ -2221,7 +2247,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				leftOperand = folded
 			}
 
-			if basic, width, inScope := v.shiftGuardWidth(binaryExpr); inScope && v.shiftCountGuarded(binaryExpr.Y, width) && (isFolded || !v.shiftLeftRendersAsUntypedWrapper(binaryExpr.X)) {
+			if basic, width, inScope := v.shiftGuardWidth(binaryExpr); inScope && v.shiftCountGuarded(binaryExpr.Y, width) && (isFolded || !v.shiftLeftRendersAsUntypedWrapper(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr)) {
 				return v.emitGuardedShift(binaryExpr, leftOperand, rightOperand, binaryOp, basic)
 			}
 
@@ -2263,7 +2289,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// VALUE-CHANGING: C# promotes a narrow shifted operand to `int`, so without the
 			// `(uint8)(…)` result cast Go's wraparound at the declared width is lost
 			// (`const cb = 200; b + cb<<k` → Go 145, promoted C# 401). Keep the retype there.
-			if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) {
+			compoundOperand := v.untypedConstCompoundShiftOperand(binaryExpr)
+
+			if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || compoundOperand {
 				if shiftType := v.info.Types[binaryExpr].Type; shiftType != nil {
 					if basic, ok := shiftType.Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Info()&types.IsUntyped == 0 {
 						// Shift width is decided by the UNDERLYING basic type. For a NAMED numeric
@@ -2303,6 +2331,21 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							// computation is correct; just re-type the result (through the underlying
 							// for a named type).
 							shiftExpr = fmt.Sprintf("(%s)%s", underlyingCS, shiftExpr)
+
+							if isNamed {
+								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
+							}
+						} else if compoundOperand {
+							// Underlying is `int`/`nint` and the operand is an UntypedInt wrapper
+							// (untypedConstCompoundShiftOperand): cast the OPERAND so the shift runs at the
+							// context's width, `((nint)(bias + 1) << (int)(s))`, as the wide arm does.
+							castLeftOperand := leftOperand
+
+							if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") {
+								castLeftOperand = "(" + leftOperand + ")"
+							}
+
+							shiftExpr = fmt.Sprintf("((%s)%s %s %s)", underlyingCS, castLeftOperand, binaryOp, rightOperand)
 
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)

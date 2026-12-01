@@ -8,6 +8,8 @@ internal static UntypedInt m => 0xc6a4a7935bd1e995;
 
 internal static UntypedInt half => /* 1 << 62 */ 4611686018427387904;
 
+internal static UntypedInt bias => 1023;
+
 internal static T mulShift<T>(T x)
     where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return x * builtin.ConvertToType<T>(m >> 62); }
@@ -28,6 +30,14 @@ internal static void main() {
     uint64 u = /* m >> 33 */ 1666339785UL;
     uint64 h = half + half;
     fmt.Println(u, h);
+
+    nint s = 53;
+    int64 x = 5;
+    uint64 w = 7;
+    fmt.Println(((nint)(bias + 1)).Lsh((int64)(s)) < 0, x < ((int64)(bias + 1)).Lsh((int64)(s)), w < ((uint64)(bias + 1)).Lsh((int64)(s)), ((nint)(bias + 1)).Lsh((int64)(s + 11)), (nint)(bias + 1) << (int)(s & 31));
+    any i = ((nint)(bias + 1)).Lsh((int64)(s));
+    var (_, isInt) = i._<nint>(ᐧ);
+    fmt.Println(isInt);
 }
 
 } // end main_package
