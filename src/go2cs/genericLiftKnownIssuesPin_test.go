@@ -6,8 +6,8 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Pins the five generic-lift shapes docs/KnownIssues.md discloses ("A few function-local generic shapes do not
-// build"). None of them builds today, so none is a behavioral row; each is pinned on the EMISSION instead, so a
+// Pins the five generic-lift shapes docs/KnownIssues.md discloses ("A few generic shapes declared inside a function
+// do not build"). None of them builds today, so none is a behavioral row; each is pinned on the EMISSION instead, so a
 // later change that moves one of them has to move its pin, and with it the Known-issues entry (owner rule of
 // 2026-12-01: a shape that is only disclosed is pinned).
 //
@@ -170,7 +170,10 @@ func TestGenericLiftKnownIssuesArePinned(t *testing.T) {
 		{"2. a local alias of a generic anonymous struct is a global using", "global using swapped_pairᴛ1 = go.example.com.main_package/swapped_pair<go.K, go.V>;"},
 		{"3. NIT 2: the field reached through another local type keeps its Go name", "public nint K;"},
 		{"4. NIT 3: the reused lift takes the reading function's parameter order", "internal static slice<ga_R0<V, K>> gb<V, K>(K k, V v)"},
+		// Pin 5 asserts the two declarations as well as the call: a cure keeps the call line and changes one of them.
 		{"5. the lifted struct passed where the closed struct is declared", "fmt.Println(plain(r[0]));"},
+		{"5. ... the lift is a type of its own", "internal static slice<pairs_R0<K, V>> pairs<K, V>(K k, V v)"},
+		{"5. ... and the closed struct another", "internal static @string plain(plain_e e)"},
 	} {
 		if !strings.Contains(mainCs, pin.emitted) {
 			t.Errorf("known-issue shape %s moved: the emission no longer carries %q.\nUpdate the pin and docs/KnownIssues.md together.\n%s", pin.shape, pin.emitted, mainCs)
