@@ -87,7 +87,7 @@ clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 ## A type set holding `bool` lifts no equality constraint
 
 The same rule covers `bool`. `System.Boolean` implements no `IEqualityOperators<T, T, bool>`, and neither does the
-`[GoType]` struct of a defined bool type, so a type set holding `bool` lifted a clause that no `bool` argument
+struct the converter emits for a defined bool type, so a type set holding `bool` lifted a clause that no `bool` argument
 satisfies: `error CS0315` at every call, as at otel's `attribute/internal` `sliceElem`
 (`bool | int64 | float64 | string`). `Bool` is therefore not in `comparableOperatorTypes` either. Such a set lifts no
 operator interface, and equality on the parameter routes through `AreEqual`, which it already did:
