@@ -44433,4 +44433,37 @@ literal's capture copy lands between the hoist and the tuple, with a blank line.
 
 — C2 (2026-12-01)
 
+## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 1): a read trigger beside a spread kept C#'s order — CURED on claude/c2-read-spread
+
+`x := s[idx()] + f(g())` ran g, idx, f (Go idx, g, f) at master 4e3850f0b8 and on the spread-left seat: a statement the
+read trigger orders kept C#'s order whenever a multi-value call was among its hoists. dropHeldSpreads (operandOrder.go)
+drops a spread from the hoists when its holder is hoisted too; rendering the holder's hoist spills the spread just
+ahead of it. Other tuple hoists keep C#'s order.
+
+- SpreadCalleeOrder/spreadleft.go rows, an element the spread's call writes: at 5ef3f513a1 C# printed g,idx,f and
+  g,idx,k,f with a wrong value (13; Go 18); equal to go run after. TestSpreadJoinsTheReadTriggersHoists 2/2 red at
+  5ef3f513a1; the left-calls test's named-limit pin re-pinned to the cured form.
+- CNR: exactly PlainSendOperandOrder (.cs, package_info.cs) and SpreadCalleeOrder (main.cs, package_info.cs,
+  spreadleft.cs), as predicted (010837Z, measured beforehand by converting both projects with both converters).
+  PlainSendOperandOrder's two sends take the ordered form: the read trigger fired there and bailed on the tuple.
+- Census, upper bound, positive-controlled 3/3: std production 1-2 sites per target (lazytemplate.go:32,
+  os/stat_<goos>.go:16), converted with both converters: identical.
+
+Known issues keeps only the later-spread shape. — C2 (2026-12-01)
+
+## 2026-12-01 — C2 (P3 021312Z/045501Z, COORD 024934Z/050933Z): a spread in a comma-ok form's operand ran before a call to its left — CURED on claude/c2-read-spread; select receive case NAMED
+
+`v, ok := m[idx()+f(g())]`, `r, ok := <-chs[idx()+f(g())]` and `n, ok := ifs[idx()+f(g())].(int)` (and the `=` form)
+ran g, idx, f at 769bb7ecd3 and at master (Go idx, g, f): the assignment skipped the operand order whenever its sides
+differed in length. commaOkOperands (visitAssignStmt.go) now runs it over the comma-ok expression's operands when they
+hold a spread; the two-value expression still renders once.
+
+- SpreadCalleeOrder/spreadleft.go: four comma-ok rows, each printed g,idx,f at 769bb7ecd3 against Go's idx,g,f; equal
+  to go run after. TestSpreadInACommaOkFormOrdersItsOperand: 4/4 cure pins red without the fix.
+- Found beside them, NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`) keeps g before idx; named in
+  Known issues ({#a-spread-call-runs-before-a-call-to-its-left}) and pinned as it is in the same test.
+- Found beside them, a separate defect, NOT cured: `var y, ok = m[f(g())]` fails CS7036 at master with no call to its
+  left (the var declaration's comma-ok path has no sink for the spread). Routed to COORD.
+  — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

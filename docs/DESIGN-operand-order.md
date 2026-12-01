@@ -126,10 +126,15 @@ left operand of the first, or anywhere in the second, still runs whenever the un
 plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
 an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
-temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Three limits are named: a statement
-whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
-multi-value call among its hoists always has; so does a statement where a later spread follows an opened `&&` or `||`
-whose right operand calls (`return h() == f(g()) && ok(), f(g2())`), since its plan would move that right operand alone
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. A statement whose read trigger moves a
+call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the spread's own hoist is dropped when its
+holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
+g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. A comma-ok form whose operands hold
+a spread (`v, ok := m[idx()+f(g())]`, a receive, an assertion, with `:=` or `=`) orders those operands the same way
+(`commaOkOperands`); the two-value expression itself renders once, as before. Three limits are named: a statement
+where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
+f(g2())`) keeps C#'s order, since its plan would move that right operand alone; a select receive case whose channel
+operand holds a spread with a call to its left (`case s := <-chs[idx()+f(g())]:`) keeps C#'s order too
 ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
 compile, since no prelude sink is live while the tag renders
 ([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).
@@ -141,7 +146,11 @@ compile, since no prelude sink is live while the tag renders
      P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
      fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
      receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand
-     or a map literal still ran ahead of the calls to its left. All three cured on the seat, each with a row. -->
+     or a map literal still ran ahead of the calls to its left. All three cured on the seat, each with a row.
+     Comma-ok, 2026-12-01 (C2; P3 021312Z and 045501Z, COORD 024934Z/050933Z): `v, ok := m[idx()+f(g())]`, the receive
+     and the assertion (and the `=` form) ran g, idx, f at 769bb7ecd3 (Go idx, g, f); cured by commaOkOperands, four
+     SpreadCalleeOrder rows and TestSpreadInACommaOkFormOrdersItsOperand. The select receive case was found beside them
+     and is pinned as it is in the same test. -->
 
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver

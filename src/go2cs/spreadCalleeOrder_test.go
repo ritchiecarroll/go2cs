@@ -247,8 +247,8 @@ func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
 
 // spreadLeftCallsFixture holds a call written to the LEFT of a spread in each place a spread's results spill: a
 // statement, a return, an && operand, a case, a package-level holder and a relocated var's init method; a call to the
-// right of the spread, which stays where it is; and a read that already moves a call past the spread, which keeps C#'s
-// order (the named limit).
+// right of the spread, which stays where it is; and a read that already moves a call past the spread, whose hoists
+// the spread joins.
 const spreadLeftCallsFixture = `package main
 
 import "fmt"
@@ -309,8 +309,8 @@ func TestSpreadMovesTheCallsToItsLeftAheadOfIt(t *testing.T) {
 		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
 		// A call to the right of the spread stays where it is.
 		"var (ᴛ11, ᴛ12) = g();\n_ = k(f(ᴛ11, ᴛ12), h());",
-		// The named limit: a read that moves a call past the spread keeps C#'s order for the statement.
-		"var (ᴛ13, ᴛ14) = g();\n_ = s[idx()] + f(ᴛ13, ᴛ14);",
+		// A read that moves a call past the spread: the spread joins the read trigger's hoists, in Go's order.
+		"var evalᴛ4 = idx();\nvar (ᴛ13, ᴛ14) = g();\nvar evalᴛ5 = f(ᴛ13, ᴛ14);\n_ = s[evalᴛ4] + evalᴛ5;",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -585,6 +585,93 @@ func TestSpreadInADeferArgumentSpillsAtTheStatement(t *testing.T) {
 		"}, evalᴛ1 == f(ᴛ1, ᴛ2), ref ᒐ);",
 		"var evalᴛ2 = h();\nvar (ᴛ3, ᴛ4) = g();\ndefer(use, evalᴛ2 == f(ᴛ3, ᴛ4), k(), ref ᒐ);",
 		"}, evalᴛ3 == f(ᴛ5, ᴛ6) && p());",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+// spreadReadTriggerFixture holds a read the operand order already orders (`s[idx()]`, an element a later call can
+// write) beside a spread. The read trigger hoists every call up to the last one after the read, and the spread with
+// them: rendering its holder's hoist spills the spread's results just ahead of it, so idx, g and f keep Go's order.
+const spreadReadTriggerFixture = `package main
+
+import "fmt"
+
+var s = []int{10, 20}
+
+func g() (int, int)  { s[0] = 5; return 1, 2 }
+func f(a, b int) int { return a + b }
+func idx() int       { return 0 }
+func k(a int) int    { return a }
+
+func main() {
+	x := s[idx()] + f(g())
+	y := k(s[idx()]) + s[0] + f(g())
+	fmt.Println(x, y)
+}
+`
+
+func TestSpreadJoinsTheReadTriggersHoists(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadReadTriggerFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = idx();\nvar (ᴛ1, ᴛ2) = g();\nvar evalᴛ2 = f(ᴛ1, ᴛ2);\nnint x = s[evalᴛ1] + evalᴛ2;",
+		"var evalᴛ3 = idx();\nvar evalᴛ4 = k(s[evalᴛ3]);\nvar (ᴛ3, ᴛ4) = g();\nvar evalᴛ5 = f(ᴛ3, ᴛ4);\nnint y = evalᴛ4 + s[0] + evalᴛ5;",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+const spreadCommaOkFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func f(a, b int) int { return a + b }
+func idx() int       { return 0 }
+
+func main() {
+	m := map[int]int{3: 7}
+	v, ok := m[idx()+f(g())]
+	v, ok = m[idx()+f(g())]
+	chs := []chan int{nil, nil, nil, make(chan int, 1)}
+	chs[3] <- 9
+	r, rok := <-chs[idx()+f(g())]
+	ifs := []any{0, 0, 0, 5}
+	n, nok := ifs[idx()+f(g())].(int)
+	chs[3] <- 9
+	select {
+	case s := <-chs[idx()+f(g())]:
+		fmt.Println(s)
+	}
+	fmt.Println(v, ok, r, rok, n, nok)
+}
+`
+
+// A comma-ok form orders the calls of its operand as a single-value read does: idx runs before g. The select receive
+// case is a named limit (Known issues): its channel operand keeps C#'s order, g before idx, and is pinned as it is.
+func TestSpreadInACommaOkFormOrdersItsOperand(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadCommaOkFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = idx();\nvar (ᴛ1, ᴛ2) = g();\nvar (v, ok) = m[evalᴛ1 + f(ᴛ1, ᴛ2), ꟷ];",
+		"var evalᴛ2 = idx();\nvar (ᴛ3, ᴛ4) = g();\n(v, ok) = m[evalᴛ2 + f(ᴛ3, ᴛ4), ꟷ];",
+		"var evalᴛ3 = idx();\nvar (ᴛ5, ᴛ6) = g();\nvar (r, rok) = ᐸꟷ(chs[evalᴛ3 + f(ᴛ5, ᴛ6)], ꟷ);",
+		"var evalᴛ4 = idx();\nvar (ᴛ7, ᴛ8) = g();\nvar (n, nok) = ifs[evalᴛ4 + f(ᴛ7, ᴛ8)]._<nint>(ᐧ);",
+		// The named limit, pinned: the select receive case's operand keeps C#'s order.
+		"var (ᴛ9, ᴛ10) = g();\nvar selᴛ1 = chs[idx() + f(ᴛ9, ᴛ10)];",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)

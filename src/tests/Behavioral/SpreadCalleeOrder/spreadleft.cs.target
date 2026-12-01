@@ -114,6 +114,7 @@ internal static bool lpv = evalᴛ7ʗ == lf(tupleᴛ5ʗ.Item1, tupleᴛ5ʗ.Item2
 internal static nint evalᴛ8ʗ = lh();
 internal static (nint, nint) tupleᴛ6ʗ = lg();
 internal static nint lpv2 = lk(evalᴛ8ʗ, lf(tupleᴛ6ʗ.Item1, tupleᴛ6ʗ.Item2));
+
 internal static (nint, nint) tupleᴛ7ʗ = lmk(2).pair();
 internal static nint lpp = lf(tupleᴛ7ʗ.Item1, tupleᴛ7ʗ.Item2);
 internal static nint lpr;
@@ -128,6 +129,19 @@ internal static nint lret() {
     var evalᴛ1 = lh();
     var (ᴛ3, ᴛ4) = lg();
     return evalᴛ1 + lf(ᴛ3, ᴛ4);
+}
+
+internal static slice<nint> lrs = [10, 20];
+
+internal static (nint, nint) lgw() {
+    lnote("g");
+    lrs[0] = 5;
+    return (1, 2);
+}
+
+internal static nint lidx() {
+    lnote("idx");
+    return 0;
 }
 
 internal static bool lretAnd(bool p) {
@@ -295,6 +309,38 @@ internal static void printLeftCalls() {
     var (ᴛ63, ᴛ64) = lmk(5).pair();
     _ = evalᴛ29 + lf(ᴛ63, ᴛ64);
     lflush("inside the spread");
+    var evalᴛ30 = lidx();
+    var (ᴛ65, ᴛ66) = lgw();
+    var evalᴛ31 = lf(ᴛ65, ᴛ66);
+    nint rx = lrs[evalᴛ30] + evalᴛ31;
+    lflush(fmt.Sprintf("read beside a spread %d"u8, rx));
+    lrs[0] = 10;
+    var evalᴛ32 = lidx();
+    var evalᴛ33 = lk(lrs[evalᴛ32], 0);
+    var (ᴛ67, ᴛ68) = lgw();
+    var evalᴛ34 = lf(ᴛ67, ᴛ68);
+    nint ry = evalᴛ33 + lrs[0] + evalᴛ34;
+    lflush(fmt.Sprintf("read beside a spread, later read %d"u8, ry));
+    var lcm = new map<nint, nint>{[3] = 7};
+    var evalᴛ35 = lidx();
+    var (ᴛ69, ᴛ70) = lg();
+    var (cv, cok) = lcm[evalᴛ35 + lf(ᴛ69, ᴛ70), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map read %d %v"u8, cv, cok));
+    var evalᴛ36 = lidx();
+    var (ᴛ71, ᴛ72) = lg();
+    (cv, cok) = lcm[evalᴛ36 + lf(ᴛ71, ᴛ72), ꟷ];
+    lflush(fmt.Sprintf("comma-ok map assignment %d %v"u8, cv, cok));
+    var lchs = slice<channel<nint>>([default, default, default, new channel<nint>(1)]);
+    lchs[3].ᐸꟷ(9);
+    var evalᴛ37 = lidx();
+    var (ᴛ73, ᴛ74) = lg();
+    var (cr, crok) = ᐸꟷ(lchs[evalᴛ37 + lf(ᴛ73, ᴛ74)], ꟷ);
+    lflush(fmt.Sprintf("comma-ok receive %d %v"u8, cr, crok));
+    var lifs = slice<any>([(nint)0, (nint)0, (nint)0, (nint)5]);
+    var evalᴛ38 = lidx();
+    var (ᴛ75, ᴛ76) = lg();
+    var (cn, cnok) = lifs[evalᴛ38 + lf(ᴛ75, ᴛ76)]._<nint>(ᐧ);
+    lflush(fmt.Sprintf("comma-ok assertion %d %v"u8, cn, cnok));
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -303,9 +349,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ30 = lh();
-            var (ᴛ65, ᴛ66) = lg();
-            defer(lk, evalᴛ30, lf(ᴛ65, ᴛ66), ref ᒐ);
+            var evalᴛ39 = lh();
+            var (ᴛ77, ᴛ78) = lg();
+            defer(lk, evalᴛ39, lf(ᴛ77, ᴛ78), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

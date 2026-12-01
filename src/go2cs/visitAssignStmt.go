@@ -635,6 +635,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		endOperandOrder := v.beginOperandOrder(stores, assignStmt.Tok != token.ASSIGN && assignStmt.Tok != token.DEFINE, rhsExprs...)
 		defer endOperandOrder()
+	} else if operands := commaOkOperands(lhsLen, rhsExprs); len(v.spreadSources(operands)) > 0 {
+		// A comma-ok form whose operand holds a multi-value spread (`v, ok := m[idx()+f(g())]`) orders the calls of
+		// its operands as a single-value read does: what Go runs before the spread moves ahead of it.
+		endOperandOrder := v.beginOperandOrder(nil, false, operands...)
+		defer endOperandOrder()
 	}
 
 	// A store through a read-only slice view panics by name, in place of the store (readOnlySliceViewStore). A for
@@ -2765,4 +2770,25 @@ func isTwoWordStringHeader(t types.Type) bool {
 	length, isBasic := types.Unalias(st.Field(1).Type()).(*types.Basic)
 
 	return isBasic && (length.Kind() == types.Int || length.Kind() == types.Uint)
+}
+
+// commaOkOperands returns the operands of a comma-ok right side, of an assignment or a var declaration (`v, ok := m[k]`, `<-ch`, `x.(T)`), or nil: the
+// operands are ordered, never the comma-ok expression, which renders as one two-value form.
+func commaOkOperands(lhsLen int, rhsExprs []ast.Expr) []ast.Expr {
+	if lhsLen != 2 || len(rhsExprs) != 1 {
+		return nil
+	}
+
+	switch rhs := ast.Unparen(rhsExprs[0]).(type) {
+	case *ast.IndexExpr:
+		return []ast.Expr{rhs.X, rhs.Index}
+	case *ast.UnaryExpr:
+		if rhs.Op == token.ARROW {
+			return []ast.Expr{rhs.X}
+		}
+	case *ast.TypeAssertExpr:
+		return []ast.Expr{rhs.X}
+	}
+
+	return nil
 }
