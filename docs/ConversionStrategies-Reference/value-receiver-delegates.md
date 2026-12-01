@@ -1,4 +1,5 @@
 # Delegates to Value Receiver Instances
+<!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#delegates-to-value-receiver-instances)
 
@@ -595,3 +596,4 @@ Two residuals, disclosed. A literal on the **same line** whose whole body is a c
 ---
 
 [← Type Aliasing](type-aliasing.md) · [Index](README.md) · [Defer / Panic / Recover →](defer-panic-recover.md)
+<!-- {% endraw %} -->
