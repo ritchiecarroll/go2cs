@@ -45,8 +45,9 @@ import (
 // on the PACKAGE, never on the driver: -stdlib, a single-package run and -tests emit the same for it.
 
 // packageInitChainTargets lists, in Go's order, the package class of every package outside the
-// standard library that the package being converted imports, directly or not, and that initializes
-// anything at run time (packageInitializes). go2cs-gen calls the `ᴛᴛinit` of each that declares one
+// standard library that the package being converted imports, directly or not, and that declares an
+// `init` function or any package-level initializer (packageHasInitializerOrInit). go2cs-gen calls the
+// `ᴛᴛinit` of each that declares one and forces the module of each that does not
 // (InitImportsGenerator): the converter cannot know which do, since a package converted by an older
 // go2cs has none, so it lists every package that might.
 var packageInitChainTargets []string
@@ -85,18 +86,30 @@ func collectPackageInitChain(pkg *packages.Package) {
 		return
 	}
 
+	// initializingTargets counts the listed packages that initialize something Go could observe
+	// (packageInitializes); a package main with no work of its own drives the program only for them.
+	initializingTargets := 0
+
 	for _, dependency := range goInitOrder(userImportClosure(pkg)) {
+		if !packageHasInitializerOrInit(dependency) {
+			continue
+		}
+
+		packageInitChainTargets = append(packageInitChainTargets,
+			convertImportPathToNamespace(dependency.PkgPath, PackageSuffix))
+
 		if packageInitializes(dependency) {
-			packageInitChainTargets = append(packageInitChainTargets,
-				convertImportPathToNamespace(dependency.PkgPath, PackageSuffix))
+			initializingTargets++
 		}
 	}
 
 	// A relocated initializer runs from ᴛᴛinit too: a package outside the standard library has no
-	// static constructor (collectMovedInitVars runs before this).
+	// static constructor (collectMovedInitVars runs before this). A package main whose imports hold
+	// only constant initializers declares no ᴛᴛinit and registers nothing, so each of those packages
+	// runs its own from its module initializer (builtin.initLibrary), as before any program existed.
 	packageInitChainMain = pkg.Name == "main"
 	packageEmitsInitChain = packageHasOwnInitWork(pkg) || len(packageMovedInitVars) > 0 ||
-		packageInitChainMain && len(packageInitChainTargets) > 0
+		packageInitChainMain && initializingTargets > 0
 
 	if !packageEmitsInitChain {
 		return
@@ -109,6 +122,17 @@ func collectPackageInitChain(pkg *packages.Package) {
 			packageInitFunctionNames = append(packageInitFunctionNames, fmt.Sprintf("init%s%d", ShadowVarMarker, i))
 		}
 	}
+}
+
+// packageHasInitializerOrInit reports that p declares an `init` function or any package-level
+// initializer, a constant one included. packageInitializes leaves a constant right-hand side out, but
+// such an initializer is still relocated into p's ᴛᴛinit when it reads a constant declared in a later
+// file (`var UserAgent = "lib/" + Version`, collectMovedInitVars), and an importer that drives the
+// program's initialization must then call that ᴛᴛinit, since p's own module initializer leaves it to
+// the program (builtin.initLibrary). Whether p relocates is decided by p's own conversion, so an
+// importer lists every package that might.
+func packageHasInitializerOrInit(p *packages.Package) bool {
+	return packageInitializes(p) || p.TypesInfo != nil && len(p.TypesInfo.InitOrder) > 0
 }
 
 // packageOutsideGoroot is currentPackageOutsideGoroot's predicate for any loaded package.

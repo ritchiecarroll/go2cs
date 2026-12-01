@@ -2113,6 +2113,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
 
     [TestMethod]
+    public void CheckPackageVarConstImportInit() => CheckTarget("PackageVarConstImportInit");
+
+    [TestMethod]
     public void CheckPackageVarDriverInit() => CheckTarget("PackageVarDriverInit");
 
     [TestMethod]
