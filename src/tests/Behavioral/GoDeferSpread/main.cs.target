@@ -54,14 +54,14 @@ internal static void addp(this ref acc a, params ꓸꓸꓸnint xsʗp) {
 internal static partial void goroutines() {
     var c = new channel<nint>(0);
     var xs = slice<nint>([10, 20, 30]);
-    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3), c, (@string)"a", xs.ꓸꓸꓸ);
+    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
     fmt.Println("go spread:", ᐸꟷ(c), ᐸꟷ(c));
 
-    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3), c, (@string)"b", slice<nint>(default).ꓸꓸꓸ);
+    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"b", slice<nint>(default));
     fmt.Println("go nil spread:", ᐸꟷ(c), ᐸꟷ(c));
 
     slice<nint> empty = default;
-    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3), c, (@string)"c", empty.ꓸꓸꓸ);
+    goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"c", empty);
     fmt.Println("go empty spread:", ᐸꟷ(c), ᐸꟷ(c));
 
     var ys = slice<nint>([1, 2]);
@@ -74,7 +74,7 @@ internal static partial void goroutines() {
         ᐸꟷ(startʗ1);
         fmt.Println("go literal spread:", len(xsΔ1), xsΔ1);
         close(doneʗ1);
-    }))(ᴛ1), ys.ꓸꓸꓸ);
+    }))(ᴛ1.ꓸꓸꓸ), ys);
     ys = append(ys, (nint)3);
     close(start);
     ᐸꟷ(done);
@@ -89,37 +89,37 @@ internal static void deferred() {
     GoFrame ᒐ = default;
     try {
         var ss = slice<@string>(["a", "b"]);
-        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2), (@string)"defer spread:", ss.ꓸꓸꓸ, ref ᒐ);
-        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2), (@string)"defer nil spread:", slice<@string>(default).ꓸꓸꓸ, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer nil spread:", slice<@string>(default), ref ᒐ);
 
         var tt = slice<@string>(["x", "y"]);
-        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2), (@string)"defer element write shows:", tt.ꓸꓸꓸ, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer element write shows:", tt, ref ᒐ);
         tt[0] = "X";
         tt = append(tt, (@string)"z");
 
         var ints = slice<nint>([4, 5]);
-        defer((ᴛ1, ᴛ2) => gshow(ᴛ1, ᴛ2), (@string)"defer generic spread:", ints.ꓸꓸꓸ, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => gshow(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer generic spread:", ints, ref ᒐ);
 
         ref var a = ref heap<acc>(new acc(name: "first"), out var Ꮡa);
         var aʗ1 = a;
-        defer(ᴛ1 => aʗ1.add(ᴛ1), ints.ꓸꓸꓸ, ref ᒐ);
+        defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
         a.name = "second";
 
         var p = Ꮡ(new acc(name: "ptr"));
         var pʗ1 = p;
-        defer(ᴛ1 => pʗ1.addp(ᴛ1), ints.ꓸꓸꓸ, ref ᒐ);
+        defer(ᴛ1 => pʗ1.addp(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 
         Actionꓸꓸꓸ<@string, @string> f = show;
         var fʗ1 = f;
-        defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2), (@string)"defer func value spread:", ss.ꓸꓸꓸ, ref ᒐ);
+        defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer func value spread:", ss, ref ᒐ);
 
         var args = slice<any>([deferˢ, fmtˢ, (nint)1]);
-        defer(ᴛ1 => fmt.Println(ᴛ1), args.ꓸꓸꓸ, ref ᒐ);
+        defer(ᴛ1 => fmt.Println(ᴛ1.ꓸꓸꓸ), args, ref ᒐ);
 
         defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
             var xs = xsʗp.slice();
             fmt.Println("defer literal spread:", xs);
-        }))(ᴛ1), ints.ꓸꓸꓸ, ref ᒐ);
+        }))(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 
         fmt.Println("deferred body done");
     }

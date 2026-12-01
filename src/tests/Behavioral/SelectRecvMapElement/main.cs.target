@@ -20,7 +20,8 @@ internal static void main() {
     ch.ᐸꟷ(5);
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out m["k"]): {
+    case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): {
+        m["k"] = mᴛ1;
         fmt.Println("map element:", m["k"]);
         break;
     }}
@@ -29,7 +30,8 @@ internal static void main() {
     ch.ᐸꟷ(6);
     var chᴛ2 = ch;
     switch (select(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
-    case 0 when chᴛ2.ꟷᐳ(out m["v"], out ok): {
+    case 0 when chᴛ2.ꟷᐳ(out var mᴛ2, out ok): {
+        m["v"] = mᴛ2;
         fmt.Println("map element, ok:", m["v"], ok);
         break;
     }}
@@ -37,7 +39,8 @@ internal static void main() {
     close(ch);
     var chᴛ3 = ch;
     switch (select(ᐸꟷ(chᴛ3, ꓸꓸꓸ))) {
-    case 0 when chᴛ3.ꟷᐳ(out m["closed"], out ok): {
+    case 0 when chᴛ3.ꟷᐳ(out var mᴛ3, out ok): {
+        m["closed"] = mᴛ3;
         fmt.Println("closed channel:", m["closed"], ok, len(m));
         break;
     }}
@@ -48,10 +51,12 @@ internal static void main() {
     var readyᴛ1 = ready;
     var idleᴛ1 = idle;
     switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
-    case 0 when readyᴛ1.ꟷᐳ(out m[key("chosen")]): {
+    case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
+        m[key("chosen")] = mᴛ4;
         break;
     }
-    case 1 when idleᴛ1.ꟷᐳ(out m[key("not chosen")]): {
+    case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
+        m[key("not chosen")] = mᴛ5;
         break;
     }}
     fmt.Println("chosen:", m["chosen"]);
@@ -61,7 +66,8 @@ internal static void main() {
     sc.ᐸꟷ("s");
     var scᴛ1 = sc;
     switch (select(ᐸꟷ(scᴛ1, ꓸꓸꓸ))) {
-    case 0 when scᴛ1.ꟷᐳ(out strs[1]): {
+    case 0 when scᴛ1.ꟷᐳ(out var strsᴛ1): {
+        strs[1] = strsᴛ1;
         break;
     }}
     var b = new box();
