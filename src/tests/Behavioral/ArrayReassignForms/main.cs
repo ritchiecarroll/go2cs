@@ -95,7 +95,7 @@ internal static void main() {
     (var hpᴛ2, var hpᴛ4) = ((hp.Value)[1].Clone(), (hp.Value)[0].Clone());
     hpᴛ1.Assign(hpᴛ2);
     hpᴛ3.Assign(hpᴛ4);
-    fmt.Println("tuple through a pointer:", sh0, hh.Clone());
+    fmt.Println("tuple through a pointer:", sh0, hh);
 
     S st = new();
     var sst = st.arr[..];
@@ -125,12 +125,12 @@ internal static void main() {
     ref var na = ref heap(new array<array<nint>>(2, () => new(2)), out var Ꮡna);
     var pna = Ꮡna.at<array<nint>>(1);
     na.Assign(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array());
-    fmt.Println("nested element:", pna.Value.Clone());
+    fmt.Println("nested element:", pna.Value);
 
     ref var ea = ref heap(new array<E>(2, () => new()), out var Ꮡea);
     var pv = Ꮡea.at<E>(1).Ꮡv;
     ea.Assign(array<E>([new(array<nint>([1, 2]), 5), new(array<nint>([3, 4]), 6)]));
-    fmt.Println("struct element:", pv.Value.Clone(), ea[1].n);
+    fmt.Println("struct element:", pv.Value, ea[1].n);
 
     S hs = new();
     var shs = hs.arr[..];

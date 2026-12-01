@@ -72,7 +72,7 @@ internal static void main() {
     fmt.Println(walk(q), u[0], size, lim, k, big, len(xs), xs[2], m[(rune)'z'], pr.a + pr.b);
     fmt.Println(colorName(C.RED), colorName(C.GREEN), colorName(C.BLUE), (float64)(C.HALF), C.GREETING + "!");
     fmt.Println((C.@uint)1, (C.schar)(-2), (C.uchar)3, (C.@short)(-4), (C.@ushort)5, (C.@ulong)6, (C.longlong)(-7), (C.ulonglong)8, (C.@float)0.25F, (C.@double)0.125D);
-    fmt.Printf("%T %T %T %T %T\n"u8, p.ΔClone(), k, d, size, (C.enum_color)C.BLUE);
+    fmt.Printf("%T %T %T %T %T\n"u8, p, k, d, size, (C.enum_color)C.BLUE);
 }
 
 } // end main_package

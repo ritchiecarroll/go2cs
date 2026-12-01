@@ -188,7 +188,7 @@ internal static partial void readySelect(nint selectors) {
         }
     }
     if (reading) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "reading: select picks[0]=%v\n"u8, got[0].Clone());
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "reading: select picks[0]=%v\n"u8, got[0]);
     }
     fmt.Println("select: every case picked:", every);
     fmt.Println("select: no case starved:", fair);

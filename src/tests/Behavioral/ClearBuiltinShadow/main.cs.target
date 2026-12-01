@@ -76,7 +76,7 @@ internal static void main() {
     clear(q);
     fmt.Println(len(q[1]), q[1][2]);
     q[2][3] = 9;
-    fmt.Println(q[2].Clone());
+    fmt.Println(q[2]);
 
     var c = new slice<cell>(2, () => new());
     c[0].v[1] = 3;
@@ -84,7 +84,7 @@ internal static void main() {
     clear(c);
     fmt.Println(len(c[0].v), c[0].v[1], c[0].m == nil);
     c[0].v[1] += 4;
-    fmt.Println(c[0].v.Clone());
+    fmt.Println(c[0].v);
 
     var n = GoReflect.WithElemDims(new slice<array<array<int32>>>(2, () => new(2, () => new(3))), 2, 3);
     n[0][1][2] = 5;

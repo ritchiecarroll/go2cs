@@ -39,21 +39,21 @@ internal static void main() {
     ref var src = ref heap<Row>(new Row(new nint[]{1, 2, 3}.array()), out var Ꮡsrc);
     var got = typedCastDeref(Ꮡsrc);
     got[0] = 99;
-    fmt.Println("copy:", got.Clone(), "original:", src.Clone());
+    fmt.Println("copy:", got, "original:", src);
 
     ref var pair = ref heap(new array<uintptr>(2), out var Ꮡpair);
 
     pair = array<uintptr>([7, 8]);
     var gotPair = typedCastDerefDirect(Ꮡpair);
     gotPair[1] = 77;
-    fmt.Println("direct copy:", gotPair.Clone(), "original:", pair.Clone());
+    fmt.Println("direct copy:", gotPair, "original:", pair);
 
     var h = typedCastDerefIntoStruct(Ꮡsrc);
     h.r[2] = 33;
-    fmt.Println("struct field copy:", h.r.Clone(), "original:", src.Clone());
+    fmt.Println("struct field copy:", h.r, "original:", src);
 
     typedCastDerefAssign(Ꮡsrc);
-    fmt.Println("assigned through:", src.Clone());
+    fmt.Println("assigned through:", src);
 
     ref var r = ref heap(new Row(), out var Ꮡr);
     ref var u = ref heap(new array<uintptr>(2), out var Ꮡu);

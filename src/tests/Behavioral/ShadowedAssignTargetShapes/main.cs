@@ -90,12 +90,12 @@ internal static void main() {
             (paΔ1.Value)[iΔ1 + 1] = vᴛ3;
 
         }
-        fmt.Println("paren inner:", sΔ1, paΔ1.Value.Clone(), rpΔ1.n, rvΔ1.n, "field:", rΔ1[nΔ1].n, "g:", g.s);
+        fmt.Println("paren inner:", sΔ1, paΔ1.Value, rpΔ1.n, rvΔ1.n, "field:", rΔ1[nΔ1].n, "g:", g.s);
     }
     ch.ᐸꟷ(outerRec);
     fmt.Println("select outer:", s, "i:", i);
     fmt.Println("walk outer:", r, (ᐸꟷ(ch)).n, p.n);
-    fmt.Println("paren outer:", pa.Value.Clone(), rp.n, rv.n, n);
+    fmt.Println("paren outer:", pa.Value, rp.n, rv.n, n);
 }
 
 } // end main_package

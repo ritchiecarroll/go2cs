@@ -172,14 +172,14 @@ internal static void goMemory() {
 
     ref var dst = ref builtin.heap(new array<byte>(8), out var Ꮡdst);
     memcpy((uintptr)Ꮡdst, (uintptr)Ꮡmagic, 8);
-    fmt.Println("array's own number      :", dst.Clone());
+    fmt.Println("array's own number      :", dst);
     ref var half = ref builtin.heap(new array<byte>(8), out var Ꮡhalf);
     memcpy((uintptr)Ꮡhalf.at<byte>(4), (uintptr)Ꮡmagic.at<uint8>(2), 4);
-    fmt.Println("element's number        :", half.Clone());
+    fmt.Println("element's number        :", half);
 
     ref var words = ref builtin.heap(new array<byte>(16), out var Ꮡwords);
     memcpy((uintptr)Ꮡwords, (uintptr)ᏑchachaInit, 16);
-    fmt.Println("source of another type  :", words.Clone());
+    fmt.Println("source of another type  :", words);
 }
 
 internal static void bounds() {

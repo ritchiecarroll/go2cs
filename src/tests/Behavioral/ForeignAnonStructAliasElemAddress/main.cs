@@ -28,7 +28,7 @@ internal static void main() {
     var (first, last) = ((uintptr)ᏑX_iob.at<stdioꓸFILE>(0), (uintptr)ᏑX_iob.at<stdioꓸFILE>(2));
 
     fmt.Println(len(iobMap), iobMap[first], iobMap[last], last - first == 2 * /* unsafe.Sizeof(X_iob[0]) */ (uintptr)24);
-    fmt.Println(X_iob[0].F_cnt, X_iob[1].F_cnt, X_iob[2].F_cnt, X_iob[1].F__ccgo_pad1.Clone(), X_iob[2].F__ccgo_pad1.Clone());
+    fmt.Println(X_iob[0].F_cnt, X_iob[1].F_cnt, X_iob[2].F_cnt, X_iob[1].F__ccgo_pad1, X_iob[2].F__ccgo_pad1);
 }
 
 } // end main_package

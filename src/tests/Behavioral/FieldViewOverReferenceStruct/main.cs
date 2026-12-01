@@ -248,7 +248,7 @@ internal static void main() {
     fmt.Printf("whole store: port=%#04x family=%d addr=%v rounds=%d\n"u8, raw.port, raw.family, raw.addr.Clone(), evalᴛ5);
 
     (lo, hi, port) = storeCollectRead(raw, 0x41);
-    fmt.Printf("collect: %#02x %#02x port=%#04x addr=%v\n"u8, lo, hi, port, raw.addr.Clone());
+    fmt.Printf("collect: %#02x %#02x port=%#04x addr=%v\n"u8, lo, hi, port, raw.addr);
 
     var other = Ꮡ(new rawInet4(port: 0x1234));
     fmt.Printf("address: field=%v otherField=%v otherStruct=%v twoViews=%v\n"u8, sameAsItsField(raw), sameAsAnotherField(raw), sameAcrossStructs(raw, other), twoViewsAreOnePointer(raw));

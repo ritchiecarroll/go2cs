@@ -62,7 +62,7 @@ internal static void main() {
     fmt.Println("nil interface value:", z == nil, ok);
 
     (var a, ok) = reflect.TypeAssert<array<nint>>(reflect.ValueOf(array<nint>([3, 4])));
-    fmt.Println("array:", a.Clone(), ok);
+    fmt.Println("array:", a, ok);
 
     (var s, ok) = reflect.TypeAssert<@string>(reflect.ValueOf((nint)42));
     fmt.Printf("mismatch: %q %v\n"u8, s, ok);

@@ -52,7 +52,7 @@ internal static void p3() {
     bump(2);
     bump(3);
     t.n++;
-    fmt.Println("P3:", t.n, t.log, arr.Clone());
+    fmt.Println("P3:", t.n, t.log, arr);
 }
 
 internal static void p4() {

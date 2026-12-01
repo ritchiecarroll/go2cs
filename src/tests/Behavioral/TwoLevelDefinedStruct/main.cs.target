@@ -19,24 +19,24 @@ internal static void main() {
     Tally t = new();
     t.vals[1] = 5;
     t.n = 2;
-    fmt.Println("zero:", len(t.vals), t.vals.Clone(), t.n);
+    fmt.Println("zero:", len(t.vals), t.vals, t.n);
 
     var p = @new<Tally>();
     p.Value.vals[3] = 7;
-    fmt.Println("new:", len((~p).vals), (~p).vals.Clone());
+    fmt.Println("new:", len((~p).vals), (~p).vals);
 
     var l = new Tally(new counts(n: 1));
     l.vals[2] = 9;
-    fmt.Println("literal:", len(l.vals), l.vals.Clone(), l.n);
+    fmt.Println("literal:", len(l.vals), l.vals, l.n);
 
     var c = t.ΔClone();
     c.vals[0] = 11;
-    fmt.Println("copy:", t.vals.Clone(), c.vals.Clone());
+    fmt.Println("copy:", t.vals, c.vals);
 
     Score s = new();
     s.vals[0] = 3;
     s.n = 4;
-    fmt.Println("three levels:", len(s.vals), s.vals.Clone(), s.n);
+    fmt.Println("three levels:", len(s.vals), s.vals, s.n);
 }
 
 } // end main_package

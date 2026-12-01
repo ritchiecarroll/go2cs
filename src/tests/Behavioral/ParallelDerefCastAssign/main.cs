@@ -20,7 +20,7 @@ internal static void main() {
 
     ref var v = ref heap<array<int32>>(array<int32>([7, 8, 9]), out var Ꮡv);
     rotate(@unsafe.Pointer.FromPinnedBox(Ꮡv.at<int32>(0)), @unsafe.Pointer.FromPinnedBox(Ꮡv.at<int32>(1)), @unsafe.Pointer.FromPinnedBox(Ꮡv.at<int32>(2)));
-    fmt.Println(v.Clone());
+    fmt.Println(v);
 
     ref var w = ref heap<uint64>((uint64)5, out var Ꮡw);
     swap((uintptr)Ꮡw, (uintptr)Ꮡw);

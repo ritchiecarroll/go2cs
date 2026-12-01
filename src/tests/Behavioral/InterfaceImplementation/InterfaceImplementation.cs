@@ -55,7 +55,7 @@ internal static void main() {
     fmt.Printf("%T\n"u8, a);
 
     var vowels = new array<bool>(128){['a'] = true, ['e'] = true, ['i'] = true, ['o'] = true, ['u'] = true, ['y'] = true};
-    fmt.Println(vowels.Clone());
+    fmt.Println(vowels);
 }
 
 partial struct errno /*num:uintptr*/;
