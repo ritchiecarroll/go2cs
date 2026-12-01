@@ -5,7 +5,7 @@ using fmt = fmt_package;
 partial class main_package {
 
 public static Func<T> Once<T>(Func<T> f) {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     bool done = default;
     return [GoFunc("Once[...].func1")] () => {
         if (!done) {
@@ -17,8 +17,8 @@ public static Func<T> Once<T>(Func<T> f) {
 }
 
 public static Func<(A, B)> Once2<A, B>(Func<(A, B)> f) {
-    ref var a = ref heap<A>(out var Ꮡa);
-    ref var b = ref heap<B>(out var Ꮡb);
+    ref var a = ref heap(builtin.GoZero<A>(), out var Ꮡa);
+    ref var b = ref heap(builtin.GoZero<B>(), out var Ꮡb);
     bool done = default;
     return [GoFunc("Once2[...].func1")] () => {
         if (!done) {

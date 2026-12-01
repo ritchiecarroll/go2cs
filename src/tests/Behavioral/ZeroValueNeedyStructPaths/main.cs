@@ -12,29 +12,29 @@ partial struct counts {
 }
 
 internal static T zeroVar<T>() {
-    T z = GoArrayZero.Unsized<T>();
+    T z = builtin.GoZero<T>();
     return z;
 }
 
 internal static T /*z*/ zeroNamed<T>() {
-    T z = GoArrayZero.Unsized<T>();
+    T z = builtin.GoZero<T>();
 
     return z;
 }
 
 internal static T zeroNew<T>() {
-    return GoArrayZero.UnsizedNew<T>().ValueSlot;
+    return @new<T>().ValueSlot;
 }
 
 internal static T zeroCaptured<T>() {
-    T z = GoArrayZero.Unsized<T>();
+    T z = builtin.GoZero<T>();
     var zʗ1 = z;
     [GoFunc("zeroCaptured[...].func1")] T get() => zʗ1;
     return get();
 }
 
 internal static T zeroAddressed<T>() {
-    ref var z = ref heap<T>(out var Ꮡz);
+    ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
     return p.ValueSlot;
 }

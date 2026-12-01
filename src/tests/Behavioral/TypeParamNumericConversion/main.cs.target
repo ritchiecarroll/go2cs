@@ -56,7 +56,7 @@ public static float64 ToF64<T>(T x)
 public static T Avg<T>(slice<T> xs)
     where T : /* Num */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T s = GoArrayZero.Unsized<T>();
+    T s = builtin.GoZero<T>();
     foreach (var (_, x) in range(xs)) {
         s += x;
     }
@@ -76,7 +76,7 @@ public static float64 Mean<T>(params variadic<T> xsʗp)
 {
     var xs = xsʗp.sslice();
 
-    T s = GoArrayZero.Unsized<T>();
+    T s = builtin.GoZero<T>();
     foreach (var (_, x) in range(xs)) {
         s += x;
     }

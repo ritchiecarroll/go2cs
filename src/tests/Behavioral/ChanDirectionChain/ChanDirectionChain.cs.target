@@ -72,10 +72,10 @@ partial struct cargoHolder {
     internal channel/*<-*/</*<-*/channel<@string>> x = channel/*<-*/</*<-*/channel<@string>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null));
 }
 
-internal static ж<T> newOf<T>() { return GoArrayZero.UnsizedNew<T>(); }
+internal static ж<T> newOf<T>() { return @new<T>(); }
 
 internal static T zeroOf<T>() {
-    T z = GoArrayZero.Unsized<T>();
+    T z = builtin.GoZero<T>();
     return z;
 }
 

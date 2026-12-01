@@ -9,7 +9,7 @@ internal static nint addInt(nint a, nint b) { return a + b; }
 internal static E foldSlice<S, E>(S s, Func<E, E, E> combine)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
-    E acc = GoArrayZero.Unsized<E>();
+    E acc = builtin.GoZero<E>();
     foreach (var (_, v) in range(s)) {
         acc = combine(acc, v);
     }

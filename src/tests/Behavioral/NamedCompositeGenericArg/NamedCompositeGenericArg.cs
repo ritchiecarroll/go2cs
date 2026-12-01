@@ -29,7 +29,7 @@ internal static slice<nint> keys<V>(map<nint, V> m) {
 internal static E total<E>(slice<E> s)
     where E : /* int | float64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new()
 {
-    E t = GoArrayZero.Unsized<E>();
+    E t = builtin.GoZero<E>();
     foreach (var (_, v) in range(s)) {
         t += v;
     }

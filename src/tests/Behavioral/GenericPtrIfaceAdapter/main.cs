@@ -20,7 +20,7 @@ partial struct sliceSource<T> {
 }
 
 internal static (T, bool) Next<T>(this ref sliceSource<T> s) {
-    T zero = GoArrayZero.Unsized<T>();
+    T zero = builtin.GoZero<T>();
     if (s.i >= len(s.s)) {
         return (zero, false);
     }
@@ -37,7 +37,7 @@ partial struct ringSource<T> {
 }
 
 internal static (T, bool) Next<T>(this ref ringSource<T> r) {
-    T zero = GoArrayZero.Unsized<T>();
+    T zero = builtin.GoZero<T>();
     if (r.i >= len(r.s)) {
         return (zero, false);
     }
@@ -111,7 +111,7 @@ partial struct pair<K, V> {
 }
 
 internal static (V, bool) Next<K, V>(this ref pair<K, V> p) {
-    V zero = GoArrayZero.Unsized<V>();
+    V zero = builtin.GoZero<V>();
     if (p.i >= len(p.v)) {
         return (zero, false);
     }
