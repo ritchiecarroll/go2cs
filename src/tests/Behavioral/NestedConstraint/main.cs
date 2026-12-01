@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using time = time_package;
 
 partial class main_package {
 
@@ -78,6 +79,18 @@ internal static U convert<U, T>(T v)
     where U : /* Number */ IAdditionOperators<U, U, U>, ISubtractionOperators<U, U, U>, IMultiplyOperators<U, U, U>, IDivisionOperators<U, U, U>, IIncrementOperators<U>, IDecrementOperators<U>, IUnaryNegationOperators<U, U>, IEqualityOperators<U, U, bool>, IComparisonOperators<U, U, bool>, new()
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return builtin.ConvertNumeric<U, T>(v); }
+
+internal static time.Duration toDuration<T>(T v)
+    where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (time.Duration)(int64)v; }
+
+internal static Count toCount<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (Count)(nint)v; }
+
+internal static Celsius toCelsius<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (Celsius)(float64)v; }
 
 internal static slice<T> firstThree<T>()
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -162,6 +175,9 @@ internal static void main() {
     fmt.Println(toInt8<nint>(100), toInt8(-1.5D), toInt8((Celsius)(-7.9D)), toInt8((uint64)12));
     fmt.Println(convert<nint, float64>(-3.7D), convert<float32, nint>(5), convert<Count, Celsius>((Celsius)2.5D), convert<Celsius, Count>((Count)(-4)), convert<uint64, float32>((float32)8.75F));
     fmt.Println(convert<float64, uint64>((uint64)((uint64)1 << 63)), convert<int64, int64>((int64)(-4611686018427387905L)), convert<float64, int8>((int8)(-128)));
+    fmt.Println(toDuration<nint>(1500), toDuration((int8)(-2)), toDuration((uint64)7), toDuration((Count)3));
+    fmt.Println(toCount<nint>(7), toCount((int8)(-2)), toCount((uint64)9), toCount((float32)2.9F), toCount(-3.7D), toCount((Celsius)4.5D));
+    fmt.Println(toCelsius<nint>(7), toCelsius((int8)(-2)), toCelsius((uint64)9), toCelsius((float32)2.5F), toCelsius(-3.75D), toCelsius((Count)6));
 }
 
 } // end main_package

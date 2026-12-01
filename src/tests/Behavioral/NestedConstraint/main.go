@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // The constraints as golang.org/x/exp/constraints spells them: each set is reached through named terms.
 type Signed interface {
@@ -47,6 +50,13 @@ func toInt[T Number](v T) int { return int(v) }
 func toInt8[T Number](v T) int8 { return int8(v) }
 
 func convert[U, T Number](v T) U { return U(v) }
+
+// 3c. A numeric type parameter converted to a NAMED numeric type (COORD 005900Z FOUND A).
+func toDuration[T Integer](v T) time.Duration { return time.Duration(v) }
+
+func toCount[T Number](v T) Count { return Count(v) }
+
+func toCelsius[T Number](v T) Celsius { return Celsius(v) }
 
 // 4. A slice literal of T.
 func firstThree[T Integer]() []T { return []T{1, 2, 3} }
@@ -99,4 +109,7 @@ func main() {
 	fmt.Println(toInt8(100), toInt8(-1.5), toInt8(Celsius(-7.9)), toInt8(uint64(12)))
 	fmt.Println(convert[int](-3.7), convert[float32](5), convert[Count](Celsius(2.5)), convert[Celsius](Count(-4)), convert[uint64](float32(8.75)))
 	fmt.Println(convert[float64](uint64(1<<63)), convert[int64](int64(-1<<62-1)), convert[float64](int8(-128)))
+	fmt.Println(toDuration(1500), toDuration(int8(-2)), toDuration(uint64(7)), toDuration(Count(3)))
+	fmt.Println(toCount(7), toCount(int8(-2)), toCount(uint64(9)), toCount(float32(2.9)), toCount(-3.7), toCount(Celsius(4.5)))
+	fmt.Println(toCelsius(7), toCelsius(int8(-2)), toCelsius(uint64(9)), toCelsius(float32(2.5)), toCelsius(-3.75), toCelsius(Count(6)))
 }
