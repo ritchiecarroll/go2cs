@@ -55,8 +55,8 @@ internal static T shrSigned<T>(T x, nint n)
 internal static T shrIndex<T>(map<nint, T> m, nuint n)
     where T : /* ~uint8 | ~uint32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    m[1] = m[1, builtin.GoZero<T>].Rsh(n);
-    return m[1, builtin.GoZero<T>];
+    m[1] = m[1].Rsh(n);
+    return m[1];
 }
 
 internal static void main() {
