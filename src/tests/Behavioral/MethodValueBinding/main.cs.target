@@ -324,6 +324,9 @@ internal static partial void main() {
     leftCalls2();
     valuePromoted();
     copiedLeft();
+    copiedRight();
+    switchCopies();
+    tupleSnapshots();
     deferPromoted();
 
     deferPair();
@@ -537,6 +540,112 @@ internal static void copiedLeft() {
     var recvʗ3 = tis[0];
     var m = new map<nint, Func<nint>>{[evalᴛ5] = () => recvʗ3.Val()};
     fmt.Println("copied left", a, b, d, e, m[0]());
+}
+
+partial struct VI {
+    /*embed*/ public CI CI;
+}
+
+internal static nint use3(nint a, Func<nint> f, nint b) { return a + f() + b; }
+
+internal static nint store(Func<nint> f) {
+    kept = f;
+    return 0;
+}
+
+internal static nint setCI(ref CI p, nint v) {
+    p.n = v;
+    return 0;
+}
+
+internal static void copiedRight() {
+    var c = new CI(100);
+    var evalᴛ1 = c.Inc();
+    var cʗ1 = c;
+    nint a = use3(0, () => cʗ1.Get(), evalᴛ1);
+    var v = new VI(new CI(100));
+    var evalᴛ2 = v.CI.Inc();
+    var vʗ1 = v;
+    nint b = use3(0, () => vʗ1.Get(), evalᴛ2);
+    var m = new CI(100);
+    var evalᴛ3 = m.Inc();
+    var evalᴛ4 = m.Inc();
+    var mʗ1 = m;
+    nint d = use3(evalᴛ3, () => mʗ1.Get(), evalᴛ4);
+    var w = new WI(Ꮡ(new CI(100)));
+    var evalᴛ5 = w.Inc();
+    var recvʗ1 = w.CI.Value;
+    nint e = use3(0, () => recvʗ1.Get(), evalᴛ5);
+    var s = slice<CI>([new(100)]);
+    var evalᴛ6 = s[0].Inc();
+    var recvʗ2 = s[0];
+    nint g = use3(0, () => recvʗ2.Get(), evalᴛ6);
+    fmt.Println("copied right", a, b, d, e, g);
+}
+
+internal static void switchCopies() {
+    var c = new CI(1);
+    var cʗ1 = c;
+    switch (store(() => cʗ1.Get())) {
+    case 0: {
+        c.Inc();
+        fmt.Println("switch tag", kept());
+        break;
+    }}
+
+    var d = new CI(2);
+    switch (ᐧ) {
+    case {} when d.n is > 5: {
+        break;
+    }
+    case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0): {
+        d.Inc();
+        fmt.Println("switch label", kept());
+        break;
+    }}
+
+    var e = new CI(3);
+    var matchᴛ1 = false;
+    if ((e is var eʗ1 && store(() => eʗ1.Get()) is 0)) {
+        e.Inc();
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && e.n is > 100) { matchᴛ1 = true;
+        fmt.Println("switch fallthrough", kept());
+    }
+
+}
+
+internal static void tupleSnapshots() {
+    var d = new CI(0);
+    var evalᴛ1 = d.Inc();
+    
+    var dʗ1 = d;
+    var fn = () => dʗ1.Get();
+    nint a = evalᴛ1;
+    var e = new CI(0);
+    var evalᴛ2 = setCI(ref e, 7);
+    
+    var eʗ1 = e;
+    var fn2 = () => eʗ1.Get();
+    nint a2 = evalᴛ2;
+    ref var g = ref heap<CI>(new CI(3), out var Ꮡg);
+    
+    var gʗ1 = g;
+    var fn3 = () => gʗ1.Get();
+    var p = Ꮡg;
+    p.n = 30;
+    ref var k = ref heap<CI>(new CI(4), out var Ꮡk);
+    
+    var kʗ1 = k;
+    var fn5 = () => kʗ1.Get();
+    var fn6 = Ꮡk.Inc;
+    fn6();
+    var evalᴛ3 = fn();
+    var evalᴛ4 = fn2();
+    var evalᴛ5 = fn3();
+    var evalᴛ6 = fn5();
+    fmt.Println("tuple snapshots", evalᴛ3, a, d.n, evalᴛ4, a2, e.n, evalᴛ5, g.n, evalᴛ6, k.n);
 }
 
 } // end main_package

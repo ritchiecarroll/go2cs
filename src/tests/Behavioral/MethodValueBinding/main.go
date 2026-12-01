@@ -256,6 +256,9 @@ func main() {
 	leftCalls2()
 	valuePromoted()
 	copiedLeft()
+	copiedRight()
+	switchCopies()
+	tupleSnapshots()
 	deferPromoted()
 
 	// A value method deferred beside a pointer method on the same local, and beside a closure that sees a later write.
@@ -375,4 +378,70 @@ func copiedLeft() {
 	tis[0].kind = 1
 	m := map[int]func() int{writeTis(): tis[0].Val}
 	fmt.Println("copied left", a, b, d, e, m[0]())
+}
+
+type VI struct{ CI }
+
+func use3(a int, f func() int, b int) int { return a + f() + b }
+
+func store(f func() int) int { kept = f; return 0 }
+
+func setCI(p *CI, v int) int { p.n = v; return 0 }
+
+// A copied receiver that runs nothing is read after the statement's calls, as gc reads any other operand, so a call
+// written to its right that writes it runs first.
+func copiedRight() {
+	c := CI{100}
+	a := use3(0, c.Get, c.Inc())
+	v := VI{CI{100}}
+	b := use3(0, v.Get, v.Inc())
+	m := CI{100}
+	d := use3(m.Inc(), m.Get, m.Inc())
+	w := WI{&CI{100}}
+	e := use3(0, w.Get, w.Inc())
+	s := []CI{{100}}
+	g := use3(0, s[0].Get, s[0].Inc())
+	fmt.Println("copied right", a, b, d, e, g)
+}
+
+// A method value in a switch tag copies its receiver once, before the cases; one in a lone label copies it when the
+// label is tried.
+func switchCopies() {
+	c := CI{1}
+	switch store(c.Get) {
+	case 0:
+		c.Inc()
+		fmt.Println("switch tag", kept())
+	}
+	d := CI{2}
+	switch {
+	case d.n > 5:
+	case store(d.Get) == 0:
+		d.Inc()
+		fmt.Println("switch label", kept())
+	}
+	e := CI{3}
+	switch {
+	case store(e.Get) == 0:
+		e.Inc()
+		fallthrough
+	case e.n > 100:
+		fmt.Println("switch fallthrough", kept())
+	}
+}
+
+// A tuple's receiver snapshot stands for the method value's receiver alone, never for the variable elsewhere in the
+// statement.
+func tupleSnapshots() {
+	d := CI{0}
+	fn, a := d.Get, d.Inc()
+	e := CI{0}
+	fn2, a2 := e.Get, setCI(&e, 7)
+	g := CI{3}
+	fn3, p := g.Get, &g
+	p.n = 30
+	k := CI{4}
+	fn5, fn6 := k.Get, k.Inc
+	fn6()
+	fmt.Println("tuple snapshots", fn(), a, d.n, fn2(), a2, e.n, fn3(), g.n, fn5(), k.n)
 }
