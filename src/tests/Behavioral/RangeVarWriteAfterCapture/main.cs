@@ -23,8 +23,7 @@ internal static void structWrite() {
         ref var t = ref heap(new T(), out var Ꮡt);
         t = vᴛ1;
 
-        var tʗ1 = t;
-        fs = append(fs, [GoFunc("structWrite.func1")] () => tʗ1.n);
+        fs = append(fs, [GoFunc("structWrite.func1")] () => Ꮡt.Value.n);
         t.n += 10;
     }
     fmt.Println("struct written after capture:", fs[0](), fs[1]());
@@ -33,10 +32,10 @@ internal static void structWrite() {
 internal static void sliceAppend() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<slice<nint>>([[1], [2]]))) {
-        var s = vᴛ1;
+        ref var s = ref heap<slice<nint>>(out var Ꮡs);
+        s = vᴛ1;
 
-        var sʗ1 = s;
-        fs = append(fs, [GoFunc("sliceAppend.func1")] () => len(sʗ1));
+        fs = append(fs, [GoFunc("sliceAppend.func1")] () => len(Ꮡs.ValueSlot));
         s = append(s, (nint)9);
     }
     fmt.Println("slice appended after capture:", fs[0](), fs[1]());
@@ -45,10 +44,10 @@ internal static void sliceAppend() {
 internal static void mapReassign() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<map<@string, nint>>([new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2}]))) {
-        var m = vᴛ1;
+        ref var m = ref heap<map<@string, nint>>(out var Ꮡm);
+        m = vᴛ1;
 
-        var mʗ1 = m;
-        fs = append(fs, [GoFunc("mapReassign.func1")] () => mʗ1["a"]);
+        fs = append(fs, [GoFunc("mapReassign.func1")] () => Ꮡm.ValueSlot["a"]);
         m = new map<@string, nint>{["a"] = m["a"] + 100};
     }
     fmt.Println("map reassigned after capture:", fs[0](), fs[1]());
@@ -57,10 +56,10 @@ internal static void mapReassign() {
 internal static void pointerReassign() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<ж<T>>([Ꮡ(new T(1)), Ꮡ(new T(2))]))) {
-        var p = vᴛ1;
+        ref var p = ref heap<ж<T>>(out var Ꮡp);
+        p = vᴛ1;
 
-        var pʗ1 = p;
-        fs = append(fs, [GoFunc("pointerReassign.func1")] () => pʗ1.n);
+        fs = append(fs, [GoFunc("pointerReassign.func1")] () => Ꮡp.ValueSlot.n);
         p = Ꮡ(new T(p.n + 20));
     }
     fmt.Println("pointer reassigned after capture:", fs[0](), fs[1]());
@@ -69,10 +68,10 @@ internal static void pointerReassign() {
 internal static void interfaceReassign() {
     slice<Func<any>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<any>([(nint)1, (@string)"b"]))) {
-        var x = vᴛ1;
+        ref var x = ref heap<any>(out var Ꮡx);
+        x = vᴛ1;
 
-        var xʗ1 = x;
-        fs = append(fs, [GoFunc("interfaceReassign.func1")] () => xʗ1);
+        fs = append(fs, [GoFunc("interfaceReassign.func1")] () => Ꮡx.ValueSlot);
         x = fmt.Sprint(x, "!");
     }
     fmt.Println("interface reassigned after capture:", fs[0](), fs[1]());
@@ -83,8 +82,7 @@ internal static void methodAfter() {
     foreach (var (_, vᴛ1) in range(slice<Counter>([new(1), new(5)]))) {
         var c = vᴛ1;
 
-        var cʗ1 = c;
-        fs = append(fs, [GoFunc("methodAfter.func1")] () => cʗ1.n);
+        fs = append(fs, [GoFunc("methodAfter.func1")] () => c.n);
         c.inc();
     }
     fmt.Println("pointer method after capture:", fs[0](), fs[1]());
@@ -98,8 +96,7 @@ internal static void addressStored() {
         t = vᴛ1;
 
         ps = append(ps, Ꮡt);
-        var tʗ1 = t;
-        fs = append(fs, [GoFunc("addressStored.func1")] () => tʗ1.n);
+        fs = append(fs, [GoFunc("addressStored.func1")] () => Ꮡt.Value.n);
     }
     ps[0].n = 9;
     ps[1].Value = new T(8);
@@ -123,9 +120,8 @@ internal static void deferred() {
             ref var t = ref heap(new T(), out var Ꮡt);
             t = vᴛ1;
 
-            var tʗ1 = t;
             defer([GoFunc("deferred.func1")] () => {
-                fmt.Print(tʗ1.n, " ");
+                fmt.Print(Ꮡt.Value.n, " ");
             }, ref ᒐ);
             t.n += 100;
         }
@@ -146,10 +142,9 @@ internal static partial void goroutine() {
         Ꮡwg.Add(1);
         var outʗ1 = @out;
         var startʗ1 = start;
-        var tʗ1 = t;
         goǃ([GoFunc("goroutine.func1")] () => {
             ᐸꟷ(startʗ1);
-            outʗ1[i] = tʗ1.n;
+            outʗ1[i] = Ꮡt.Value.n;
             Ꮡwg.Done();
         });
         t.n += 30;
@@ -165,12 +160,10 @@ internal static void closureWrites() {
         ref var t = ref heap(new T(), out var Ꮡt);
         t = vᴛ1;
 
-        var tʗ1 = t;
         [GoFunc("closureWrites.func1")] void bump() {
-            tʗ1.n += 5;
+            Ꮡt.Value.n += 5;
         }
-        var tʗ2 = t;
-        fs = append(fs, [GoFunc("closureWrites.func2")] () => tʗ2.n);
+        fs = append(fs, [GoFunc("closureWrites.func2")] () => Ꮡt.Value.n);
         bump();
     }
     fmt.Println("another closure writes:", fs[0](), fs[1]());
@@ -201,8 +194,7 @@ internal static void Δchannel() {
         ref var t = ref heap(new T(), out var Ꮡt);
         t = iᴛ1;
 
-        var tʗ1 = t;
-        fs = append(fs, [GoFunc("channel.func1")] () => tʗ1.n);
+        fs = append(fs, [GoFunc("channel.func1")] () => Ꮡt.Value.n);
         t.n += 50;
     }
     fmt.Println("range over channel:", fs[0](), fs[1]());
@@ -213,8 +205,7 @@ internal static void clauseWrite() {
     for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
         ref var t = ref heap<T>(out var Ꮡt);
         t = tᴛ1;
-        var tʗ1 = t;
-        fs = append(fs, [GoFunc("clauseWrite.func1")] () => tʗ1.n);
+        fs = append(fs, [GoFunc("clauseWrite.func1")] () => Ꮡt.Value.n);
         t.n += 10;
         tᴛ1 = t;
     }
@@ -224,9 +215,9 @@ internal static void clauseWrite() {
 internal static void clauseSlice() {
     slice<Func<nint>> fs = default;
     for (var sᴛ1 = slice<nint>([1]); len(sᴛ1) < 4; sᴛ1 = append(sᴛ1, (nint)0)) {
-        var s = sᴛ1;
-        var sʗ1 = s;
-        fs = append(fs, [GoFunc("clauseSlice.func1")] () => len(sʗ1));
+        ref var s = ref heap<slice<nint>>(out var Ꮡs);
+        s = sᴛ1;
+        fs = append(fs, [GoFunc("clauseSlice.func1")] () => len(Ꮡs.ValueSlot));
         s = append(s, (nint)7);
         sᴛ1 = s;
     }
