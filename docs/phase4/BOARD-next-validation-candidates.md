@@ -44597,4 +44597,51 @@ at the cure). Reference: interfaces.md, the multi-value spread section.
 
 — P6 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 052631Z FOUND 1, COORD 093829Z): a go or defer callee held in a local was read when the call ran (CURED on claude/p4-local-callee-slot)
+
+**Was.** Go reads the function value of `defer f(x)` and `go f(x)` at the statement. The converter passes a callee
+that can change in the statement's `ᴛ0` slot, and lateFuncValue admitted a package-level variable only, on the
+reasoning that the capture hoist copies a local (`var hʗ1 = h;`). The hoist does not reach a parameter, a named
+result, a local a func literal reads or writes, or an outer local deferred inside a literal; each of those was read
+when the deferred call ran, so a later assignment changed which function ran. Silent; the same at master and in
+1.26.11.1.
+
+**Fix.** A variable callee the statement does not copy takes the slot (calleeHasCaptureCopy decides; a copied local
+keeps its form, so the deferred calls of copied locals in std do not move). A heap-boxed callee drops its capture copy
+at emission (dropLateCalleeBoxCapture) and the slot reads the box (`Ꮡw.ValueSlot`).
+
+**Rows.** GoDeferSpread gains nine callees, each compared with go run: a parameter, a named result, a named func
+type, a zero-argument and a variadic parameter, a local a literal reads, a local a literal writes, an outer local
+deferred inside a literal, and the `go` form. Red at 4127f2b5512 (Output: the late read prints "after").
+
+**Merges (COORD 093829Z).** C2's claude/c2-spread-chain b50aaadec5 and P6's claude/p6-spread-func-results
+ad763a5b096 (the folded tip of e3e4f8dbad); NEWS.md and the provenance cite took the ruled side, the cite re-measured
+at the merged line.
+
+**Also cured (P3 080736Z FOUND 1).** On that union a go or defer call whose only argument is a call of several
+results passed each result bare (`ᴛ1.Item2`), so a `func(error)` result landing in a parameter of a named func type
+failed CS1503, where P6's plain-call spread converts it (funcValueForResult). spreadThunkComponent renders component
+i through funcValueForResult against the callee's parameter type (soleTupleSpreadParams), and both renderers use it,
+convExprList's multi-value arm and visitDeferStmt's thunkCallArgs (shared by visitGoStmt), so the receiver-snapshot
+path's CutSuffix still matches. Rows: GoDeferSpread's spreadConversions (`defer useStop(twoStop())`, a method callee
+with a nil result, and both `go` forms), compared with go run; red at 64100e8018f with the pre-cure converter (CS1503
+on all four statements, CS1061 on the two `go` forms). Std footprint of the cure, two-seeded on four targets,
+7157cfa65d7 against 11d1faabafb: 0 files on each (360/358/358/356 packages).
+
+**Also cured (P3 195213Z NIT).** lateCalleeBox and its twin addressedLateReceiverBox answered nil at sixteen
+arguments, while a call of exactly sixteen still takes the group form that spells the box, so a sixteen-argument
+callee a later literal writes named an undeclared copy's box (CS0103). The bound is now more than sixteen. The
+receiver twin also had a shape at any arity: a receiver Go reaches by its address (`defer v[0].shut3(1, 2, 3)`)
+whose root a later literal boxes kept its capture copy, because the analysis-time skip runs before the literal is
+seen; dropLateCalleeBoxCapture now drops that root at emission too. Rows: GoDeferSpread's boxedCallees (a named
+func type and a plain func local at sixteen, both receiver arities, the `go` form at sixteen), compared with go run
+(71 lines); red at 818a4204792 (CS0103 on all five statements). Footprint 818a4204792 against b77b1f22b00: 0 files
+on each target (360/358/358/356).
+
+**Footprint.** CNR: GoDeferSpread only; at 802cf2bd833 every golden matches (NO REGRESSION, 1282 packages).
+Std, two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, 4127f2b5512 against
+9d3efbb947f: 0 files on each (360/358/358/356 packages).
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
