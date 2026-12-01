@@ -1143,6 +1143,11 @@ func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Iden
 			return false
 		}
 
+		// A function literal's body runs when it is called, and the call is what the window weighs.
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+
 		// A node running past the window acts after it: a call around the exempt one, or the store taking its result.
 		if n.End() > window.end {
 			return true
@@ -1173,40 +1178,79 @@ type readWindow struct {
 // holding a goto has no such span (ok false): control can come back to a read.
 func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, bound types.Object) (readWindow, bool) {
 	var window readWindow
+	var last *ast.Ident
 
 	for _, use := range uses {
 		if use.Pos() > window.lastUse {
 			window.lastUse = use.Pos()
+			last = use
 		}
 	}
 
-	if window.lastUse == token.NoPos {
+	if last == nil {
 		return window, true
 	}
 
+	// Each use's ancestors, found by identity rather than by position: the range-over-func lowering writes statements
+	// at positions overlapping the loop's own (rangeFuncLowering.go), so a span does not say what holds a use.
+	isUse := map[*ast.Ident]bool{}
+
+	for _, use := range uses {
+		isUse[use] = true
+	}
+
+	paths := map[*ast.Ident][]ast.Node{}
+	var stack []ast.Node
 	hasGoto := false
 
 	ast.Inspect(body, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
 		if branch, isBranch := n.(*ast.BranchStmt); isBranch && branch.Tok == token.GOTO {
 			hasGoto = true
 		}
 
-		if n == nil || hasGoto || n.Pos() > window.lastUse || n.End() <= window.lastUse {
-			return !hasGoto
+		if ident, isIdent := n.(*ast.Ident); isIdent && isUse[ident] {
+			paths[ident] = append([]ast.Node{}, stack...)
 		}
 
-		if stmt, isStmt := n.(ast.Stmt); isStmt {
-			if _, isBlock := stmt.(*ast.BlockStmt); !isBlock {
-				window.stmt = stmt
-			}
-		}
+		stack = append(stack, n)
 
 		return true
 	})
 
-	if hasGoto || window.stmt == nil {
+	if hasGoto {
 		return window, false
 	}
+
+	// childOn answers the node below path[k] on the way to use.
+	childOn := func(path []ast.Node, k int, use *ast.Ident) ast.Node {
+		if k+1 < len(path) {
+			return path[k+1]
+		}
+
+		return use
+	}
+
+	path := paths[last]
+	stmtIndex := -1
+
+	for k := len(path) - 1; k >= 0 && stmtIndex < 0; k-- {
+		if stmt, isStmt := path[k].(ast.Stmt); isStmt {
+			if _, isBlock := stmt.(*ast.BlockStmt); !isBlock {
+				window.stmt, stmtIndex = stmt, k
+			}
+		}
+	}
+
+	if window.stmt == nil {
+		return window, false
+	}
+
+	rangeOnce := false
 
 	switch stmt := window.stmt.(type) {
 	case *ast.IfStmt:
@@ -1222,8 +1266,8 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 	case *ast.RangeStmt:
 		window.end = stmt.End()
 
-		if rangeOperandOnce(stmt, window.lastUse) {
-			window.end = stmt.Body.Lbrace
+		if rangeOperandOnce(stmt, childOn(path, stmtIndex, last)) {
+			window.end, rangeOnce = stmt.Body.Lbrace, true
 		}
 	default:
 		window.end = stmt.End()
@@ -1231,42 +1275,42 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 
 	stmtEnd := window.end
 
-	ast.Inspect(body, func(n ast.Node) bool {
-		var once ast.Node // the part of a loop that runs once, before its first iteration
+	// A loop holding a use carries the window to its end, unless the use is in the part that runs once before the
+	// first iteration (a for-clause init, a range operand that runs code), or the loop holds bound.
+	for _, use := range uses {
+		usePath := paths[use]
 
-		switch node := n.(type) {
-		case *ast.ForStmt:
-			once = node.Init
-		case *ast.RangeStmt:
-			if exprRunsCode(node.X) {
-				once = node.X
-			}
-		default:
-			return true
-		}
+		for k, n := range usePath {
+			child := childOn(usePath, k, use)
 
-		if bound != nil && n.Pos() <= bound.Pos() && bound.Pos() < n.End() {
-			return true
-		}
-
-		for _, use := range uses {
-			if once != nil && use.Pos() >= once.Pos() && use.Pos() < once.End() {
+			switch node := n.(type) {
+			case *ast.ForStmt:
+				if node.Init != nil && child == node.Init {
+					continue
+				}
+			case *ast.RangeStmt:
+				if rangeOperandOnce(node, child) {
+					continue
+				}
+			default:
 				continue
 			}
 
-			if use.Pos() >= n.Pos() && use.Pos() < n.End() && n.End() > window.end {
+			if bound != nil && n.Pos() <= bound.Pos() && bound.Pos() < n.End() {
+				continue
+			}
+
+			if n.End() > window.end {
 				window.end = n.End()
 			}
 		}
-
-		return true
-	})
+	}
 
 	window.extended = window.end != stmtEnd
 
 	if _, isLoop := window.stmt.(*ast.ForStmt); isLoop {
 		window.extended = true
-	} else if rangeStmt, isRange := window.stmt.(*ast.RangeStmt); isRange && !rangeOperandOnce(rangeStmt, window.lastUse) {
+	} else if _, isRange := window.stmt.(*ast.RangeStmt); isRange && !rangeOnce {
 		window.extended = true
 	}
 
@@ -1276,29 +1320,34 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 
 	// The call whose operand (its method receiver, or an argument) reads the last use, with no code-running operand
 	// after it, runs its body after the read: it copies at entry, and what follows it cannot reach the value again.
-	ast.Inspect(window.stmt, func(n ast.Node) bool {
-		call, isCall := n.(*ast.CallExpr)
+	for k := len(path) - 1; k > stmtIndex && window.exempt == nil; k-- {
+		call, isCall := path[k].(*ast.CallExpr)
 
-		if window.exempt != nil || !isCall {
-			return window.exempt == nil
+		if !isCall {
+			continue
 		}
 
 		operands := append([]ast.Expr{}, call.Args...)
+		onPath := childOn(path, k, last)
 
-		if sel, isSel := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSel {
+		if sel, isSel := call.Fun.(*ast.SelectorExpr); isSel {
 			if selection := v.info.Selections[sel]; selection != nil && selection.Kind() == types.MethodVal {
 				operands = append([]ast.Expr{sel.X}, operands...)
+
+				if onPath == sel {
+					onPath = childOn(path, k+1, last)
+				}
 			}
 		}
 
-		for k, operand := range operands {
-			if operand.Pos() > window.lastUse || window.lastUse >= operand.End() || exprRunsCode(operand) {
+		for j, operand := range operands {
+			if operand != onPath || exprRunsCode(operand) {
 				continue
 			}
 
 			runsCode := false
 
-			for _, later := range operands[k+1:] {
+			for _, later := range operands[j+1:] {
 				if exprRunsCode(later) {
 					runsCode = true
 				}
@@ -1309,18 +1358,17 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 				window.end = call.End()
 			}
 		}
-
-		return window.exempt == nil
-	})
+	}
 
 	return window, true
 }
 
-// rangeOperandOnce reports whether the use at pos is in a range statement's operand that runs code (`range n.Path()`):
-// Go evaluates that operand once, before the first iteration, and the loop ranges over its result, so the body cannot
-// read the value through it. An operand that only reads (`range t`, `range t.arr`) is read as the loop runs.
-func rangeOperandOnce(stmt *ast.RangeStmt, pos token.Pos) bool {
-	return stmt.X.Pos() <= pos && pos < stmt.X.End() && exprRunsCode(stmt.X)
+// rangeOperandOnce reports whether child, the node holding a use below a range statement, is the statement's operand
+// and that operand runs code (`range n.Path()`): Go evaluates it once, before the first iteration, and the loop ranges
+// over its result, so the body cannot read the value through it. An operand that only reads (`range t`, `range t.arr`)
+// is read as the loop runs.
+func rangeOperandOnce(stmt *ast.RangeStmt, child ast.Node) bool {
+	return child == stmt.X && exprRunsCode(stmt.X)
 }
 
 // exprRunsCode reports whether evaluating expr can run code other than its own reads: a call (a conversion included,
@@ -1502,6 +1550,12 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		if observable || n == nil {
+			return false
+		}
+
+		// A function literal's body runs when it is called, and the call is what the window weighs; not the literal
+		// the binding is in.
+		if lit, isLit := n.(*ast.FuncLit); isLit && !(obj.Pos() >= lit.Pos() && obj.Pos() < lit.End()) {
 			return false
 		}
 
