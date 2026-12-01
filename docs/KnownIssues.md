@@ -821,7 +821,9 @@ damaged.
      caught in the first round; 97 report Go's text, 3 end in an IndexOutOfRangeException whose every map and
      Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). At 8dd2f46c34's
      classifier, the writer in a `_package` class as the GolibTests row has it: 13 of 300 runs end that way; the row
-     races again on that shape (G, 2026-12-01, scratch racecatch2). With a hashWriting
+     keeps only Dictionary's own report (G, 2026-12-01, scratch racecatch2; P3 093048Z). The same shape under Native
+     AOT with StackTraceSupport=false: 20 of 20 caught, every frame printed as `module!<BaseAddress>+0x...` (racecatch3),
+     so AOT's 0 of 20 above is H3's shape, not every race. With a hashWriting
      flag on the store (an uncommitted arm), H3 10 of 10. RaceBench, best of 3, step a -> flag: JIT map[int]int store 6.52 -> 6.51 ns,
      lookup 4.81 -> 4.83; AOT store 8.06 -> 8.49 (+5.3%), lookup 9.39 -> 9.62 (+2.4%), map[string]int store
      35.6 -> 36.0 (+1.1%), lookup 35.8 -> 35.9. COORD's bar was 1 percent on JIT and AOT; the flag was not seated. -->

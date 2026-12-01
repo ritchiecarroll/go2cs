@@ -33,9 +33,11 @@ public class ConcurrentMapWriteTextTests
         // microseconds (P3 033003Z). Measured on 12 cores, Release: the first round caught it in each of 100 runs;
         // with the old keys, 98 runs of 100 missed all 50 rounds.
         //
-        // A round can also end in an IndexOutOfRangeException from the damaged table with every map and Dictionary
-        // frame inlined into the writer (13 of 300 runs at 8dd2f46c34): converted code's ordinary index error has the
-        // same trace, so it reads as no map race (disclosed in KnownIssues). That round counts as not caught.
+        // Only Dictionary's own report is kept (P3 093048Z). A writer can also die of the damage the race left: an
+        // IndexOutOfRangeException or Array.Copy's ArgumentException, often with every map and Dictionary frame inlined
+        // into the writer (13 of 300 runs at 8dd2f46c34), and then converted code's ordinary index error has the same
+        // trace, so it reads as no map race by design (disclosed in KnownIssues). Those shapes have their own rows; here
+        // that writer stops and the round goes on.
         Exception? caught = null;
 
         for (int round = 0; round < 50 && caught is null; round++)
@@ -52,9 +54,13 @@ public class ConcurrentMapWriteTextTests
                     {
                         race_package.Write(m, offset, ref caught);
                     }
-                    catch (Exception ex)
+                    catch (InvalidOperationException ex)
                     {
                         Interlocked.CompareExchange(ref caught, ex, null);
+                    }
+                    catch (Exception)
+                    {
+                        // The race's damage, not Dictionary's report of it: see above.
                     }
                 });
                 writers[t].Start();
@@ -62,25 +68,20 @@ public class ConcurrentMapWriteTextTests
 
             foreach (Thread writer in writers)
                 writer.Join();
-
-            if (caught is IndexOutOfRangeException inlined && inlined.StackTrace is { } trace &&
-                !trace.Contains("go.map`2", StringComparison.Ordinal) && !trace.Contains("Dictionary`2", StringComparison.Ordinal))
-            {
-                Assert.IsNull(FatalReport.ConcurrentMapFault(inlined), inlined.ToString());
-                caught = null;
-            }
         }
 
         if (caught is null)
-            Assert.Fail("Dictionary did not notice eight writers racing in 50 rounds");
+            Assert.Fail("Dictionary did not report eight writers racing in 50 rounds");
 
         Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(caught), caught.ToString());
     }
 
     // The writer, in a class named as converted code's package classes are (`_package`): with the map's frames inlined,
-    // the race's trace is this frame alone, and the classifier takes converted code's frame for a map's.
+    // the race's trace is this frame alone, and the classifier takes converted code's frame for a map's. Never inlined
+    // into the thread's lambda, whose frame is no package class's (P3 093048Z NIT 3).
     private static class race_package
     {
+        [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Write(map<nint, nint> m, nint offset, ref Exception? caught)
         {
             for (nint i = 0; i < 200_000 && Volatile.Read(ref caught) is null; i++)
@@ -218,5 +219,24 @@ public class ConcurrentMapWriteTextTests
         Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new TracedException(
             "Operations that change non-concurrent collections must have exclusive access.",
             "   at go.main_package.writer(nint g) in main.cs:line 12\n")));
+    }
+
+    // A Native AOT build without stack-trace data (StackTraceSupport=false) names no method: each frame is
+    // `module!<BaseAddress>+0x...` (measured 2026-12-01, a race under such a build, P3 093048Z). No frame is an owner,
+    // so Dictionary's report is taken on its message, and a corruption arm, which needs a go.map frame, is not.
+    [TestMethod]
+    public void ARaceWithoutStackTraceDataIsReadOnItsMessage()
+    {
+        const string nameless =
+            "   at racecatch3!<BaseAddress>+0x6caab\n" +
+            "   at racecatch3!<BaseAddress>+0x184a3e\n" +
+            "   at racecatch3!<BaseAddress>+0x1421eb\n";
+
+        Assert.AreEqual("concurrent map writes", FatalReport.ConcurrentMapFault(new TracedException(
+            "Operations that change non-concurrent collections must have exclusive access.", nameless)));
+
+        Assert.IsNull(FatalReport.ConcurrentMapFault(new TracedArgumentException(
+            "Destination array was not long enough. Check the destination index, length, and the array's lower bounds.",
+            nameless)), "a corruption arm needs a go.map frame");
     }
 }

@@ -150,8 +150,10 @@ namespace go.golib;
     /// GolibTests' shape carried neither a go.map nor a Dictionary frame). Any other owner keeps .NET's own report: a
     /// Dictionary golib keeps for itself, in go.golib or in namespace go (GoFuncCookie's, for one), whose race is
     /// golib's defect and not the program's, and the BCL's. The cost of that line: a C# host's own code racing a go.map,
-    /// with every map frame inlined, keeps .NET's text too. An InvalidOperationException with no stack text (a Native AOT build without
-    /// stack-trace data) is taken on its message alone. The corruption arms, an ArgumentException and an
+    /// with every map frame inlined, keeps .NET's text too. A frame with no method name is nobody's: a Native AOT build
+    /// without stack-trace data (StackTraceSupport=false) prints each frame as `module!&lt;BaseAddress&gt;+0x...`
+    /// (measured 2026-12-01, P3 093048Z), so its InvalidOperationException is taken on its message alone, as one with no
+    /// stack text is. The corruption arms, an ArgumentException and an
     /// IndexOutOfRangeException, count only with a Dictionary frame and then a go.map frame in the trace: either is an
     /// ordinary exception anywhere else. So a corruption whose frames were all inlined keeps .NET's text (3 of 100 in
     /// the measurement above, each an IndexOutOfRangeException).
@@ -190,6 +192,10 @@ namespace go.golib;
                 continue;
 
             frame = frame[3..];
+
+            // No method name (Native AOT without stack-trace data): not an owner, so the message decides.
+            if (frame.Contains("!<BaseAddress>+0x", StringComparison.Ordinal))
+                continue;
 
             if (frame.StartsWith("System.Collections.Generic.", StringComparison.Ordinal) || frame.StartsWith("System.ThrowHelper.", StringComparison.Ordinal))
             {
