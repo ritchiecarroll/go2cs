@@ -464,6 +464,8 @@ internal static error fipsError(error err) {
 }
 
 internal static (T, error) fipsError2<T>(T x, error err) {
+    x = x.ΔCopy();
+
     return (x, fipsError(err));
 }
 

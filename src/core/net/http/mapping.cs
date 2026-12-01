@@ -24,17 +24,21 @@ internal static nint maxSlice = 8;
 
 // add adds a key-value pair to the mapping.
 internal static void add⁔<K, V>(/*this*/ ref mapping<K, V> h, K k, V v) {
+    k = k.ΔCopy();
+
     if (h.m == nil && len(h.s) < maxSlice) {
-        h.s = append(h.s, new entry<K, V>(k, v));
+        h.s = append(h.s, new entry<K, V>(k.ΔCopy(), v.ΔCopy()));
     } else {
         if (h.m == nil) {
             h.m = new map<K, V>{};
-            foreach (var (_, e) in range(h.s)) {
-                h.m[e.key] = e.value;
+            foreach (var (_, vᴛ1) in range(h.s)) {
+                var e = vᴛ1.ΔClone();
+
+                h.m[e.key] = e.value.ΔCopy();
             }
             h.s = default;
         }
-        h.m[k] = v;
+        h.m[k] = v.ΔCopy();
     }
 }
 
@@ -53,9 +57,11 @@ internal static (V v, bool found) find⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh,
         (v, found) = h.m[k, ꟷ];
         return (v, found);
     }
-    foreach (var (_, e) in range(h.s)) {
+    foreach (var (_, vᴛ1) in range(h.s)) {
+        var e = vᴛ1.ΔClone();
+
         if (AreEqual(e.key, k)) {
-            return (e.value, true);
+            return (e.value.ΔCopy(), true);
         }
     }
     return (v, false);
@@ -76,7 +82,9 @@ internal static void eachPair⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh, Func<K, 
             }
         }
     } else {
-        foreach (var (_, e) in range(h.s)) {
+        foreach (var (_, vᴛ1) in range(h.s)) {
+            var e = vᴛ1.ΔClone();
+
             if (!f(e.key, e.value)) {
                 return;
             }

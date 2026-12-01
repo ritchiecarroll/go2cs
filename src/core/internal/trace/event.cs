@@ -404,6 +404,8 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
     GoFrame ᒐ = default;
     try
     {
+        c = c.ΔClone();
+
         // TODO(felixge): make the evTable reusable.
         e.AssignFrom(new Event(
             table: Ꮡ(new evTable(pcs: new map<uint64, frame>(), sync: new sync(freq: 1D))),
@@ -436,14 +438,14 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
             (var eᴛ1, err) = (new Event(), fmt.Errorf("the Kind field must be provided"u8)); e.AssignFrom(eᴛ1); goto ᒐdone;
         }
         case var ᴛ when ᴛ == EventMetric: {
-            if (((any)c.Details)._<Metric>(out var m)) {
+            if (((any)c.Details.ΔCopy())._<Metric>(out var m)) {
                 (var eᴛ2, err) = makeMetricEvent(e, m); e.AssignFrom(eᴛ2); goto ᒐdone;
             }
             break;
         }
         case var ᴛ when ᴛ == EventLabel: {
             {
-                var (l, ok) = ((any)c.Details)._<Label>(ᐧ); if (ok) {
+                var (l, ok) = ((any)c.Details.ΔCopy())._<Label>(ᐧ); if (ok) {
                     (var eᴛ3, err) = makeLabelEvent(e, l); e.AssignFrom(eᴛ3); goto ᒐdone;
                 }
             }
@@ -451,7 +453,7 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
         }
         case var ᴛ when ᴛ == EventRangeBegin || ᴛ == EventRangeActive || ᴛ == EventRangeEnd: {
             {
-                var (r, ok) = ((any)c.Details)._<Range>(ᐧ); if (ok) {
+                var (r, ok) = ((any)c.Details.ΔCopy())._<Range>(ᐧ); if (ok) {
                     (var eᴛ4, err) = makeRangeEvent(e, c.Kind, r); e.AssignFrom(eᴛ4); goto ᒐdone;
                 }
             }
@@ -459,21 +461,21 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
         }
         case var ᴛ when ᴛ == EventStateTransition: {
             {
-                var (t, ok) = ((any)c.Details)._<StateTransition>(ᐧ); if (ok) {
+                var (t, ok) = ((any)c.Details.ΔCopy())._<StateTransition>(ᐧ); if (ok) {
                     (var eᴛ5, err) = makeStateTransitionEvent(e, t); e.AssignFrom(eᴛ5); goto ᒐdone;
                 }
             }
             break;
         }
         case var ᴛ when ᴛ == EventSync: {
-            if (((any)c.Details)._<Sync>(out var s)) {
+            if (((any)c.Details.ΔCopy())._<Sync>(out var s)) {
                 (var eᴛ6, err) = makeSyncEvent(e, s); e.AssignFrom(eᴛ6); goto ᒐdone;
             }
             break;
         }
         case var ᴛ when ᴛ == EventTaskBegin || ᴛ == EventTaskEnd: {
             {
-                var (t, ok) = ((any)c.Details)._<Task>(ᐧ); if (ok) {
+                var (t, ok) = ((any)c.Details.ΔCopy())._<Task>(ᐧ); if (ok) {
                     (var eᴛ7, err) = makeTaskEvent(e, c.Kind, t); e.AssignFrom(eᴛ7); goto ᒐdone;
                 }
             }
@@ -481,7 +483,7 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
         }
         case var ᴛ when ᴛ == EventRegionBegin || ᴛ == EventRegionEnd: {
             {
-                var (r, ok) = ((any)c.Details)._<Region>(ᐧ); if (ok) {
+                var (r, ok) = ((any)c.Details.ΔCopy())._<Region>(ᐧ); if (ok) {
                     (var eᴛ8, err) = makeRegionEvent(e, c.Kind, r); e.AssignFrom(eᴛ8); goto ᒐdone;
                 }
             }
@@ -489,19 +491,19 @@ public static (Event e, error err) MakeEvent<T>(EventConfig<T> c)
         }
         case var ᴛ when ᴛ == EventLog: {
             {
-                var (l, ok) = ((any)c.Details)._<Log>(ᐧ); if (ok) {
+                var (l, ok) = ((any)c.Details.ΔCopy())._<Log>(ᐧ); if (ok) {
                     (var eᴛ9, err) = makeLogEvent(e, l); e.AssignFrom(eᴛ9); goto ᒐdone;
                 }
             }
             break;
         }
         case var ᴛ when ᴛ == EventStackSample: {
-            if (((any)c.Details)._<StackSample>(out _)) {
+            if (((any)c.Details.ΔCopy())._<StackSample>(out _)) {
                 (var eᴛ10, err) = makeStackSampleEvent(e, c.Stack); e.AssignFrom(eᴛ10); goto ᒐdone;
             }
             break;
         }}
-        (var eᴛ11, err) = (new Event(), fmt.Errorf("the Kind field %s is incompatible with Details type %T"u8, c.Kind, c.Details)); e.AssignFrom(eᴛ11);
+        (var eᴛ11, err) = (new Event(), fmt.Errorf("the Kind field %s is incompatible with Details type %T"u8, c.Kind, c.Details.ΔCopy())); e.AssignFrom(eᴛ11);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }

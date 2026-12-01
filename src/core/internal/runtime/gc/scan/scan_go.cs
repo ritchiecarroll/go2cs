@@ -85,7 +85,7 @@ internal static unsafeBuf<T> newUnsafeBuf<T>(ж<T> @base) {
 // to the buffer's true capacity.
 internal static void addIf⁔<T>(/*this*/ ref unsafeBuf<T> b, T val, bool pred) {
     var evalᴛ1 = @unsafe.Sizeof(val);
-    (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)evalᴛ1))).ValueSlot = val;
+    (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)evalᴛ1))).ValueSlot = val.ΔCopy();
     var evalᴛ2 = bool2int(pred);
     b.n += evalᴛ2;
 }

@@ -37,7 +37,7 @@ internal static ж<canonMap<T>> newCanonMap<T>() {
 
 internal static ж<T> Load⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) {
     ref var m = ref Ꮡm.DerefOrNull();
-    ref var key = ref heap(keyʗp, out var Ꮡkey);
+    ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
 
     var hash = m.hash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), m.seed);
     System.GC.KeepAlive(Ꮡkey);
@@ -64,7 +64,7 @@ internal static ж<T> LoadOrStore⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp)
     GoFrame ᒐ = default;
     try {
         ref var m = ref Ꮡm.DerefOrNull();
-        ref var key = ref heap(keyʗp, out var Ꮡkey);
+        ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
 
         var evalᴛ1 = abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey));
         var hash = m.hash(evalᴛ1, m.seed);
@@ -336,7 +336,7 @@ partial struct entry<T> {
 
 internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, uintptr hash) {
     var k = @new<T>();
-    k.ValueSlot = key;
+    k.ValueSlot = key.ΔCopy();
     ref var wp = ref heap<weak.Pointer<T>>(weak.Make<T>(k), out var Ꮡwp);
     return (Ꮡ(new entry<T>(
         node: new node<T>(isEntry: true),

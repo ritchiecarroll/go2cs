@@ -26,7 +26,7 @@ partial struct Handle<T> {
 // Value returns a shallow copy of the T value that produced the Handle.
 // Value is safe for concurrent use by multiple goroutines.
 internal static T Value⁔<T>(/*this*/ Handle<T> h) {
-    return h.value.ValueSlot;
+    return h.value.ValueSlot.ΔCopy();
 }
 
 // Make returns a globally unique handle for a value of type T. Handles

@@ -221,7 +221,7 @@ internal static ж<PrivateKey> newPrivateKey(/*[32]*/ ж<array<byte>> Ꮡseed, p
         tHat[i].Assign(s2[i]);
         foreach (var j in range(len(s1))) {
             var evalᴛ1 = nttMul(A[i * l + j], s1[j]);
-            tHat[i].Assign(polyAdd(tHat[i].Clone(), evalᴛ1));
+            tHat[i].Assign(polyAdd(tHat[i], evalᴛ1));
         }
     }
     // t = NTT⁻¹(ˆt)
@@ -515,7 +515,7 @@ sign:
         foreach (var i in range(len(w))) {
             nttElement wHat = default;
             foreach (var j in range(l)) {
-                wHat.Assign(polyAdd(wHat.Clone(), nttMul(A[i * l + j], yHat[j])));
+                wHat.Assign(polyAdd(wHat, nttMul(A[i * l + j], yHat[j])));
             }
             w[i].Assign(inverseNTT(wHat));
         }
@@ -543,7 +543,7 @@ sign:
 
         var z = GoReflect.WithElemDims(new slice<ringElement>(l, maxL), 256);
         foreach (var i in range(len(y))) {
-            z[i].Assign(polyAdd(y[i].Clone(), cs1[i].Clone()));
+            z[i].Assign(polyAdd(y[i], cs1[i]));
 
             // Reject if ||z||∞ ≥ γ1 − β
             if (coefficientsExceedBound(z[i], γ1β)) {
@@ -555,7 +555,7 @@ sign:
         }
 
         foreach (var i in range(len(w))) {
-            var r0 = polySub(w[i].Clone(), cs2[i].Clone());
+            var r0 = polySub(w[i], cs2[i]);
 
             // Reject if ||LowBits(r0)||∞ ≥ γ2 − β
             if (lowBitsExceedBound(r0, γ2β, p)) {
@@ -746,9 +746,9 @@ internal static error verifyInternal(ref PublicKey pub, /*[64]*/ ж<array<byte>>
     foreach (var i in range(len(w))) {
         nttElement wHat = default;
         foreach (var j in range(l)) {
-            wHat.Assign(polyAdd(wHat.Clone(), nttMul(A[i * l + j], zHat[j])));
+            wHat.Assign(polyAdd(wHat, nttMul(A[i * l + j], zHat[j])));
         }
-        wHat.Assign(polySub(wHat.Clone(), nttMul(c, t1[i])));
+        wHat.Assign(polySub(wHat, nttMul(c, t1[i])));
         w[i].Assign(inverseNTT(wHat));
     }
 

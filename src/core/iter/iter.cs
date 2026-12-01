@@ -291,7 +291,7 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
                     throw panic("iter.Pull: yield called again before next");
                 }
                 Ꮡpull.Value.yieldNext = false;
-                (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v1, true);
+                (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v1.ΔCopy(), true);
                 race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
                 coroswitch(cΔ1);
                 race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
@@ -309,7 +309,7 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
             }, ref ᒐ);
             seq(yield);
             V v0 = builtin.GoZero<V>();
-            (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v0, false);
+            (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v0.ΔCopy(), false);
             Ꮡpull.Value.seqDone = true;
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -341,7 +341,7 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
                 throw panic(Ꮡpull.Value.panicValue);
             }
         }
-        return (Ꮡpull.Value.v, Ꮡpull.Value.ok);
+        return (Ꮡpull.Value.v.ΔCopy(), Ꮡpull.Value.ok);
     };
     var cʗ2 = c;
     stop = [GoFunc("Pull[...].func3")] () => {
@@ -421,7 +421,7 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
                     throw panic("iter.Pull2: yield called again before next");
                 }
                 Ꮡpull.Value.yieldNext = false;
-                (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k1, v1, true);
+                (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k1.ΔCopy(), v1.ΔCopy(), true);
                 race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
                 coroswitch(cΔ1);
                 race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
@@ -440,7 +440,7 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
             seq(yield);
             K k0 = builtin.GoZero<K>();
             V v0 = builtin.GoZero<V>();
-            (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k0, v0, false);
+            (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k0.ΔCopy(), v0.ΔCopy(), false);
             Ꮡpull.Value.seqDone = true;
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -473,7 +473,7 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
                 throw panic(Ꮡpull.Value.panicValue);
             }
         }
-        return (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok);
+        return (Ꮡpull.Value.k.ΔCopy(), Ꮡpull.Value.v.ΔCopy(), Ꮡpull.Value.ok);
     };
     var cʗ2 = c;
     stop = [GoFunc("Pull2[...].func3")] () => {

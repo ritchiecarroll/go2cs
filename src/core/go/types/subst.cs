@@ -350,14 +350,16 @@ internal static ж<Tuple> tuple⁔(/*this*/ ж<subster> Ꮡsubst, ж<Tuple> Ꮡt
 internal static slice<T> /*out*/ substList<T>(slice<T> @in, Func<T, T> subst) {
     slice<T> @out = default;
 
-    foreach (var (i, t) in range(@in)) {
+    foreach (var (i, vᴛ1) in range(@in)) {
+        var t = vᴛ1.ΔCopy();
+
         var u = subst(t); if (!AreEqual(u, t)) {
             if (@out == nil) {
                 // lazily allocate a new slice on first substitution
                 @out = new slice<T>(len(@in));
                 copy(@out, @in);
             }
-            @out[i] = u;
+            @out[i] = u.ΔCopy();
         }
     }
     return @out;

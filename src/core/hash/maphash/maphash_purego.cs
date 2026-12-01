@@ -127,6 +127,8 @@ internal static uint64 comparableHash<T>(T v, Seed seed) {
 }
 
 internal static void writeComparable<T>(ж<Hash> h, T v) {
+    v = v.ΔCopy();
+
     var vv = reflect.ValueOf((v).OrTypedNilOf());
     appendT(h, vv);
 }

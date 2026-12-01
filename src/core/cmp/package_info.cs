@@ -55,7 +55,7 @@ using static go.cmp_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("cmp/cmp.go", "cmp.cs", "ABg40gACFgAKAoKCgoKUlIKUgpSClKrCqsKCgoKm")]
+[assembly: GoPositionMap("cmp/cmp.go", "cmp.cs", "ABg40gACFgAKAoKCgoKUlIKUgpSClKrCqsKCooKm")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -101,13 +101,15 @@ partial struct dataTable<EI, E>
 internal static error insert⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id, E data)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
+    data = data.ΔCopy();
+
     if (d.sparse == nil) {
         d.sparse = new map<EI, E>();
     }
     var (existing, ok) = d.get(id); if (ok) {
-        return fmt.Errorf("multiple %Ts with the same ID: id=%d, new=%v, existing=%v"u8, (data).OrTypedNilOf(), id, (data).OrTypedNilOf(), (existing).OrTypedNilOf());
+        return fmt.Errorf("multiple %Ts with the same ID: id=%d, new=%v, existing=%v"u8, (data.ΔCopy()).OrTypedNilOf(), id, (data.ΔCopy()).OrTypedNilOf(), (existing).OrTypedNilOf());
     }
-    d.sparse[id] = data;
+    d.sparse[id] = data.ΔCopy();
     return default;
 }
 
@@ -119,7 +121,7 @@ internal static EI append⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, E data)
         d.sparse = new map<EI, E>();
     }
     var id = builtin.ConvertToType<EI>(len(d.sparse)) + builtin.ConvertToType<EI>(1);
-    d.sparse[id] = data;
+    d.sparse[id] = data.ΔCopy();
     return id;
 }
 
@@ -159,7 +161,7 @@ internal static void compactify⁔<EI, E>(/*this*/ ref dataTable<EI, E> d)
     d.present = new slice<uint8>((size + 7) / 8);
     d.dense = new slice<E>(size);
     foreach (var (id, data) in d.sparse) {
-        d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))] = data;
+        d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))] = data.ΔCopy();
         d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] |= (uint8)((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))));
     }
     d.sparse = default;
@@ -175,7 +177,7 @@ internal static (E, bool) get⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
     }
     if (builtin.ConvertToUInt64<EI>(id) < (uint64)len(d.dense)) {
         if ((uint8)(d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] & ((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))))) != 0) {
-            return (d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))], true);
+            return (d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))].ΔCopy(), true);
         }
     } else if (d.sparse != nil) {
         var (data, ok) = d.sparse[id, ꟷ]; if (ok) {
@@ -216,7 +218,7 @@ internal static E mustGet⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
 {
     var (data, ok) = d.get(id);
     if (!ok) {
-        throw panic(fmt.Sprintf("expected id %d in %T table"u8, id, (data).OrTypedNilOf()));
+        throw panic(fmt.Sprintf("expected id %d in %T table"u8, id, (data.ΔCopy()).OrTypedNilOf()));
     }
     return data;
 }
