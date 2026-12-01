@@ -94,7 +94,9 @@ func firstByte[T Seq](t T) byte { return t[0] }
 func size[T Seq](t T) int { return len([]byte(t)) }
 
 // 9. What GO2CS2018 lets through (P3 024626Z): two values of a complex-admitting set compared, a switch over one with a
-// value label, a constant compared over a set with no complex term, and a constant on a concrete complex128.
+// value label, a constant compared over a set with no complex term, a constant on a concrete complex128, and the two
+// near misses of the declaration form (P3 032334Z): a variable declared from a value over a complex-admitting set, and
+// one declared from a constant over a set with no complex term.
 type Cplx interface{ ~complex64 | ~complex128 }
 
 type MyC complex128
@@ -112,6 +114,16 @@ func pickC[T Cplx](v, w T) int {
 func isOne[T Number](v T) bool { return v == 1 }
 
 func one128(v complex128) bool { return v == 1 }
+
+func declNum[T Number](v T) bool {
+	var o T = 1
+	return v == o
+}
+
+func declVal[T Cplx](v, w T) bool {
+	var o T = w
+	return v == o
+}
 
 func main() {
 	fmt.Println(isZero(0), isZero(int8(0)), isZero(uint64(3)), isZero(float32(0)), isZero(0.5), isZero(Count(0)), isZero(Celsius(0)))
@@ -135,4 +147,6 @@ func main() {
 	fmt.Println(sameC(complex(1, 2), complex(1, 2)), sameC(complex64(1i), complex64(2i)), sameC(MyC(3), MyC(3)))
 	fmt.Println(pickC(complex(1, 0), complex(1, 0)), pickC(complex64(1), complex64(2)), pickC(MyC(1i), MyC(1i)))
 	fmt.Println(isOne(1), isOne(int8(1)), isOne(1.5), isOne(Celsius(1)), one128(complex(1, 0)), one128(1i))
+	fmt.Println(declNum(1), declNum(int8(2)), declNum(1.0), declNum(Celsius(1)))
+	fmt.Println(declVal(complex(1, 2), complex(1, 2)), declVal(complex64(1i), complex64(2i)), declVal(MyC(3), MyC(3)))
 }

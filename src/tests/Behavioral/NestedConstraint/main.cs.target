@@ -184,6 +184,20 @@ internal static bool isOne<T>(T v)
 
 internal static bool one128(complex128 v) { return v == 1D; }
 
+internal static bool declNum<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    T o = builtin.ConvertToType<T>(1);
+    return AreEqual(v, o);
+}
+
+internal static bool declVal<T>(T v, T w)
+    where T : /* Cplx */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{
+    T o = w;
+    return AreEqual(v, o);
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string hLloˢ = "héllo"u8;
 
@@ -209,6 +223,8 @@ internal static void main() {
     fmt.Println(sameC(complex(1D, 2D), complex(1D, 2D)), sameC((complex64)1F.i(), (complex64)2F.i()), sameC((MyC)3D, (MyC)3D));
     fmt.Println(pickC(complex(1D, 0D), complex(1D, 0D)), pickC((complex64)1F, (complex64)2F), pickC((MyC)1D.i(), (MyC)1D.i()));
     fmt.Println(isOne<nint>(1), isOne((int8)1), isOne(1.5D), isOne((Celsius)1D), one128(complex(1D, 0D)), one128(1D.i()));
+    fmt.Println(declNum<nint>(1), declNum((int8)2), declNum(1.0D), declNum((Celsius)1D));
+    fmt.Println(declVal(complex(1D, 2D), complex(1D, 2D)), declVal((complex64)1F.i(), (complex64)2F.i()), declVal((MyC)3D, (MyC)3D));
 }
 
 } // end main_package

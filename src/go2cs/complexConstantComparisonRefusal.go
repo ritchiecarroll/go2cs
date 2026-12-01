@@ -43,7 +43,7 @@ type complexConstantComparisonRefusal struct {
 }
 
 func (refusal *complexConstantComparisonRefusal) Error() string {
-	return fmt.Sprintf("package %s compares an untyped constant with a type parameter whose set admits a complex type (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s compares or declares an untyped constant with a type parameter whose set admits a complex type (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticComplexConstantComparisonRefused)
 }
 
