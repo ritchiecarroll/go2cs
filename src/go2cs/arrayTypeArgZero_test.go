@@ -192,3 +192,100 @@ func pairRead[P Pair](m map[string]P, k string) P {
 		}
 	})
 }
+
+// A `p := new(T)` whose next statement is `*p = x` emits one box built from x, so the zero @new<T>() would refuse for an
+// array type argument is never built. The pairing declines when x reads p, when a statement comes between, when x's
+// type is not T, and when T's zero needs no test at all.
+func TestUnsizedNewStore(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/newstore\n\ngo 1.23\n")
+
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Box[T any] struct{ n int }
+
+func (b *Box[T]) Paired(v T) *T {
+	paired := new(T)
+	*paired = v
+	return paired
+}
+
+func (b *Box[T]) ReadsP(f func(*T) T) *T {
+	readsP := new(T)
+	*readsP = f(readsP)
+	return readsP
+}
+
+func (b *Box[T]) Apart(v T) *T {
+	apart := new(T)
+	b.n++
+	*apart = v
+	return apart
+}
+
+func (b *Box[T]) OtherType(v *T) **T {
+	otherType := new(*T)
+	*otherType = v
+	return otherType
+}
+
+func concrete() *int {
+	concrete := new(int)
+	*concrete = 1
+	return concrete
+}
+
+func main() {
+	b := &Box[[2]int]{}
+	println(len(*b.Paired([2]int{1, 2})), len(*b.Apart([2]int{3, 4})), *concrete())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	captureStderr(t, func() {
+		if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+			t.Fatalf("ConvertModule: %v", err)
+		}
+	})
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "newstore", "main.cs"))
+
+	for _, want := range []string{
+		"var paired = Ꮡ(v);",
+		"var readsP = @new<T>();",
+		"var apart = @new<T>();",
+		"apart.ValueSlot = v;",
+		"var concrete = @new<nint>();",
+		"concrete.Value = 1;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+		}
+	}
+
+	if strings.Contains(mainCs, "paired.ValueSlot") {
+		t.Errorf("the paired store is emitted as well as folded into the box:\n%s", mainCs)
+	}
+}

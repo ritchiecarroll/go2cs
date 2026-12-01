@@ -56,6 +56,13 @@ func (t *Table[K, T]) New() *T {
 	return new(T)
 }
 
+// A method's new(T) that the next statement overwrites: Go never reads the zero, so nothing refuses.
+func (t *Table[K, T]) Store(v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+
 // A method's address-taken `var z T`.
 func (t *Table[K, T]) AddrZero() T {
 	var z T
@@ -125,6 +132,7 @@ func main() {
 	try("slice miss", func() string { v, ok := s.Get("zz"); return fmt.Sprint(v == nil, ok) })
 	try("int cell zero", func() string { return fmt.Sprint(zeroCell[int]()) })
 	try("companion address-taken zero", func() string { return fmt.Sprint(addrZero[[2]int]()) })
+	try("new then store", func() string { return fmt.Sprint(*t.Store([2]int{3, 4})) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
