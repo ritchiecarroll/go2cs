@@ -469,6 +469,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCtorFieldInitializerOmitted() => CheckTarget("CtorFieldInitializerOmitted");
 
     [TestMethod]
+    public void CheckDeadlockAsleepShapes() => CheckTarget("DeadlockAsleepShapes");
+
+    [TestMethod]
     public void CheckDeadPointerParamAlias() => CheckTarget("DeadPointerParamAlias");
 
     [TestMethod]
