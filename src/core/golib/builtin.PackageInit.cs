@@ -28,6 +28,7 @@ public static partial class builtin
     /// A package outside the standard library calls this at that point of its initialization. Running the class
     /// constructor is reflection-free with a <c>typeof</c> handle, so it holds under Native AOT.
     /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initPackageVars([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicConstructors)] Type packageType)
     {
         RuntimeHelpers.RunClassConstructor(packageType.TypeHandle);
@@ -51,6 +52,7 @@ public static partial class builtin
     /// <c>main</c>, outside every module and class constructor: a goroutine that an initializer or an <c>init</c>
     /// function starts can then use the package's types and functions, which a running module constructor would block.
     /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initProgram(Action init)
     {
         s_programInit = init;
@@ -63,6 +65,7 @@ public static partial class builtin
     /// </summary>
     /// <param name="init">The package's <c>ᴛᴛinit</c>.</param>
     /// <remarks>A library used from C#, or the converted-test host, has no Go <c>main</c> to run it.</remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initLibrary(Action init)
     {
         if (!s_programDriven)
@@ -89,6 +92,7 @@ public static partial class builtin
     /// A second caller waits for the first to finish rather than skipping it, so a package is never seen half
     /// initialized from another thread. Go has no import cycles, so a package's initialization never re-enters itself.
     /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initPackageOnce(Type packageType, Action init)
     {
         bool initialized = s_packageInits.GetOrAdd(packageType, _ => new Lazy<bool>(() => { init(); return true; }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;

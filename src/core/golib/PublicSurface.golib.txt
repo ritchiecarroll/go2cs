@@ -130,6 +130,7 @@ go.GoImage`1
 go.GoImplementAttribute
 go.GoImplementAttribute`2
 go.GoImplicitConvAttribute`2
+go.GoInitImportsAttribute
 go.GoInlineConstraintLiftAttribute
 go.GoInterfaceShellAttribute
 go.GoLazyAttribute
@@ -293,7 +294,11 @@ heap
 i
 imag
 Implements
+initLibrary
 initPackage
+initPackageOnce
+initPackageVars
+initProgram
 iota
 ꟷ
 len
