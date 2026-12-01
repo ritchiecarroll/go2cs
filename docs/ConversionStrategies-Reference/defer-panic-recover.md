@@ -595,8 +595,8 @@ getv("defer")()` becomes `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)` and `ge
 callee with none of those properties is passed as a method group, `defer(h.done, ref ᒐ)`, and C# reads the delegate
 when it converts the group, which is also at the statement. A local variable that the statement copies (`hʗ1`) needs
 no slot; one it does not copy takes it: a parameter, a named result, a local that a func literal reads or writes, and
-an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`). `go` takes the same
-form:
+an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
+arguments the widest form carries. `go` takes the same form:
 
 <!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:279-281 -->
 ```csharp
@@ -1560,13 +1560,15 @@ A pointer method on an addressable VALUE (`v[0].Close()` with `v` a `[N]conn`) i
 deferred call does see a later write to `v[0]`; the snapshot is that address, `Ꮡv.at<conn>(0)`, not the element's
 value. Every form of such a call evaluates the address at the statement, so a heap-boxed variable at the root of
 the receiver takes no capture copy: with one, the box method group named the copy's box, which does not exist
-(`Ꮡvʗ2.at<conn>(0).Reset`, CS0103). Any other root keeps its copy, through which the address reaches the same
-storage.
+(`Ꮡvʗ2.at<conn>(0).Reset`, CS0103). That holds when a func literal later in the function is what boxes the
+variable, after the statement: `defer v[0].shut3(1, 2, 3)` becomes `defer(Ꮡ(Ꮡv.ValueSlot, 0).shut3, …)`. Any other
+root keeps its copy, through which the address reaches the same storage.
 A pointer method PROMOTED to a value through an embedded field, and another package's variable (whose address
 binds a copy, a documented limitation), keep their earlier emission.
 
 Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
+panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `GoDeferSpread` behavioral test's `boxedCallees`, a slice receiver a later literal writes, and by
+the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 
