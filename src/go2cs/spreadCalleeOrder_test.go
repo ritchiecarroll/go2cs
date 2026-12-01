@@ -111,8 +111,14 @@ func convertSpreadCalleeOrderFixture(t *testing.T, source string) string {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	return strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "calleeorder", "main.cs")), "\r\n", "\n")
+	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "calleeorder", "main.cs")), "\r\n", "\n")
+
+	// The pins test statement order, not nesting: a line's indentation depends on the function's frame layout (a deferring
+	// function's body sits inside its GoFrame try), so it is dropped here and in the pins.
+	return lineIndent.ReplaceAllString(cs, "\n")
 }
+
+var lineIndent = regexp.MustCompile(`\n[ \t]+`)
 
 func TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst(t *testing.T) {
 	if testing.Short() {
@@ -123,25 +129,25 @@ func TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst(t *testing.T) {
 
 	for _, want := range []string{
 		// A callee that is a call: its value is hoisted before g()'s results, in an expression and a declaration.
-		"var evalᴛ1 = pick();\n    var (ᴛ1, ᴛ2) = g();\n    fmt.Println(evalᴛ1(ᴛ1, ᴛ2));",
-		"var evalᴛ2 = pick();\n    var (ᴛ3, ᴛ4) = g();\n    nint r = evalᴛ2(ᴛ3, ᴛ4);",
+		"var evalᴛ1 = pick();\nvar (ᴛ1, ᴛ2) = g();\nfmt.Println(evalᴛ1(ᴛ1, ᴛ2));",
+		"var evalᴛ2 = pick();\nvar (ᴛ3, ᴛ4) = g();\nnint r = evalᴛ2(ᴛ3, ᴛ4);",
 		// A receiver that is a call.
-		"var evalᴛ3 = mk();\n    var (ᴛ5, ᴛ6) = g();\n    fmt.Println(r, evalᴛ3.scaled(ᴛ5, ᴛ6));",
+		"var evalᴛ3 = mk();\nvar (ᴛ5, ᴛ6) = g();\nfmt.Println(r, evalᴛ3.scaled(ᴛ5, ᴛ6));",
 		// A parenthesized callee: hoisted whole, so the call is not read as a cast.
-		"var evalᴛ4 = pick();\n    var (ᴛ7, ᴛ8) = g();\n    fmt.Println(evalᴛ4(ᴛ7, ᴛ8));",
+		"var evalᴛ4 = pick();\nvar (ᴛ7, ᴛ8) = g();\nfmt.Println(evalᴛ4(ᴛ7, ᴛ8));",
 		// A go or defer statement whose own call is the spread: the callee is evaluated at the statement, ahead of g().
-		"var evalᴛ1 = pickV();\n        defer(ᴛ1 => evalᴛ1(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);",
-		"var evalᴛ1 = pickV();\n    goǃ(ᴛ1 => evalᴛ1(ᴛ1.Item1, ᴛ1.Item2), g());",
+		"var evalᴛ1 = pickV();\ndefer(ᴛ1 => evalᴛ1(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);",
+		"var evalᴛ1 = pickV();\ngoǃ(ᴛ1 => evalᴛ1(ᴛ1.Item1, ᴛ1.Item2), g());",
 		// Controls: a function name, a func variable and a plain receiver read nothing before the calls.
-		"var (ᴛ9, ᴛ10) = g();\n    fmt.Println(add(ᴛ9, ᴛ10));",
+		"var (ᴛ9, ᴛ10) = g();\nfmt.Println(add(ᴛ9, ᴛ10));",
 		// h is a name, never a callee hoist; but h(g()) runs before the second spread, so the call moves whole.
-		"var (ᴛ11, ᴛ12) = g();\n    var evalᴛ5 = h(ᴛ11, ᴛ12);\n    var (ᴛ13, ᴛ14) = g();\n    fmt.Println(evalᴛ5, p.scaled(ᴛ13, ᴛ14));",
+		"var (ᴛ11, ᴛ12) = g();\nvar evalᴛ5 = h(ᴛ11, ᴛ12);\nvar (ᴛ13, ᴛ14) = g();\nfmt.Println(evalᴛ5, p.scaled(ᴛ13, ᴛ14));",
 		// A package-level initializer: the callee or receiver is a hidden static field ahead of the tuple field, since
 		// static field initializers run in textual order.
 		"internal static Func<nint, nint, nint> evalᴛ1ʗ = pick();\ninternal static (nint, nint) tupleᴛ1ʗ = g();\ninternal static nint pv = evalᴛ1ʗ(tupleᴛ1ʗ.Item1, tupleᴛ1ʗ.Item2);",
 		"internal static point evalᴛ2ʗ = mk();\ninternal static (nint, nint) tupleᴛ2ʗ = g();\ninternal static nint pr = evalᴛ2ʗ.scaled(tupleᴛ2ʗ.Item1, tupleᴛ2ʗ.Item2);",
 		// A relocated package var: its init method hoists the callee as a statement ahead of the spread's.
-		"var evalᴛ6 = pick();\n    var (ᴛ15, ᴛ16) = gl();\n    pm = evalᴛ6(ᴛ15, ᴛ16);",
+		"var evalᴛ6 = pick();\nvar (ᴛ15, ᴛ16) = gl();\npm = evalᴛ6(ᴛ15, ᴛ16);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -221,7 +227,7 @@ func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
 		"while (ok && ((mk()) is var evalᴛ2 && g() is var (ᴛ5, ᴛ6) && evalᴛ2.same(ᴛ5, ᴛ6))) {",
 		"case {} when ((pick()) is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3(ᴛ7, ᴛ8)):",
 		// The left operand runs either way: the statement's prelude, as before.
-		"var (ᴛ9, ᴛ10) = g();\n    return f(ᴛ9, ᴛ10) && x;",
+		"var (ᴛ9, ᴛ10) = g();\nreturn f(ᴛ9, ᴛ10) && x;",
 		"internal static bool pk = true && ((pick()) is var evalᴛ1 && g() is var (ᴛ11, ᴛ12) && evalᴛ1(ᴛ11, ᴛ12));",
 	} {
 		if !strings.Contains(cs, want) {
@@ -295,16 +301,16 @@ func TestSpreadMovesTheCallsToItsLeftAheadOfIt(t *testing.T) {
 		// A package-level holder: a hidden static field of its own ahead of the tuple field.
 		"internal static nint evalᴛ1ʗ = h();\ninternal static (nint, nint) tupleᴛ1ʗ = g();\ninternal static bool pv = evalᴛ1ʗ == f(tupleᴛ1ʗ.Item1, tupleᴛ1ʗ.Item2);",
 		// A relocated var's init method, a return and a statement: the prelude, h first, with no blank line between.
-		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = g();\n    pr = later + evalᴛ1 + f(ᴛ1, ᴛ2);",
-		"var evalᴛ1 = h();\n    var (ᴛ3, ᴛ4) = g();\n    return evalᴛ1 + f(ᴛ3, ᴛ4);",
-		"var evalᴛ1 = h();\n    var (ᴛ5, ᴛ6) = g();\n    var x = evalᴛ1 == f(ᴛ5, ᴛ6);",
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = g();\npr = later + evalᴛ1 + f(ᴛ1, ᴛ2);",
+		"var evalᴛ1 = h();\nvar (ᴛ3, ᴛ4) = g();\nreturn evalᴛ1 + f(ᴛ3, ᴛ4);",
+		"var evalᴛ1 = h();\nvar (ᴛ5, ᴛ6) = g();\nvar x = evalᴛ1 == f(ᴛ5, ᴛ6);",
 		// An && operand and a case: the sequencing prefix, h's pattern ahead of the spread's.
 		"var y = ok && ((h()) is var evalᴛ2 && g() is var (ᴛ7, ᴛ8) && evalᴛ2 == f(ᴛ7, ᴛ8));",
 		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
 		// A call to the right of the spread stays where it is.
-		"var (ᴛ11, ᴛ12) = g();\n    _ = k(f(ᴛ11, ᴛ12), h());",
+		"var (ᴛ11, ᴛ12) = g();\n_ = k(f(ᴛ11, ᴛ12), h());",
 		// The named limit: a read that moves a call past the spread keeps C#'s order for the statement.
-		"var (ᴛ13, ᴛ14) = g();\n    _ = s[idx()] + f(ᴛ13, ᴛ14);",
+		"var (ᴛ13, ᴛ14) = g();\n_ = s[idx()] + f(ᴛ13, ᴛ14);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -395,7 +401,7 @@ func TestSpreadKeepsACallInsideTheSpread(t *testing.T) {
 
 	for _, want := range []string{
 		"internal static (nint, nint) tupleᴛ1ʗ = mk(2).pair();",
-		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = mk(5).pair();\n    nint x = evalᴛ1 + f(ᴛ1, ᴛ2);",
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = mk(5).pair();\nnint x = evalᴛ1 + f(ᴛ1, ᴛ2);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -444,11 +450,11 @@ func TestSpreadOpensALeftOperandAndAMapLiteral(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, spreadLeftOperandFixture)
 
 	for _, want := range []string{
-		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = g();\n    return evalᴛ1 == f(ᴛ1, ᴛ2) && p;",
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = g();\nreturn evalᴛ1 == f(ᴛ1, ᴛ2) && p;",
 		"var x = p && ((h()) is var evalᴛ1 && g() is var (ᴛ3, ᴛ4) && (evalᴛ1 == f(ᴛ3, ᴛ4) || q));",
-		"var evalᴛ2 = k();\n    var (ᴛ5, ᴛ6) = g();\n    nint y = evalᴛ2 + b2i(fb(ᴛ5, ᴛ6) && ok());",
-		"var evalᴛ3 = h();\n    var (ᴛ7, ᴛ8) = g();\n    var m = new map<nint, nint>{[evalᴛ3] = f(ᴛ7, ᴛ8)};",
-		"var (ᴛ9, ᴛ10) = g();\n    var z = fb(ᴛ9, ᴛ10) && ok();",
+		"var evalᴛ2 = k();\nvar (ᴛ5, ᴛ6) = g();\nnint y = evalᴛ2 + b2i(fb(ᴛ5, ᴛ6) && ok());",
+		"var evalᴛ3 = h();\nvar (ᴛ7, ᴛ8) = g();\nvar m = new map<nint, nint>{[evalᴛ3] = f(ᴛ7, ᴛ8)};",
+		"var (ᴛ9, ᴛ10) = g();\nvar z = fb(ᴛ9, ᴛ10) && ok();",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -482,8 +488,8 @@ func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
 
 	cs := convertSpreadCalleeOrderFixture(t, spreadLaterSpreadLimitFixture)
 	for _, want := range []string{
-		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
-		"var (ᴛ3, ᴛ4) = g2();\n    return (evalᴛ1, f(ᴛ3, ᴛ4));",
+		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
+		"var (ᴛ3, ᴛ4) = g2();\nreturn (evalᴛ1, f(ᴛ3, ᴛ4));",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -575,9 +581,9 @@ func TestSpreadInADeferArgumentSpillsAtTheStatement(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, spreadDeferArgumentFixture)
 
 	for _, want := range []string{
-		"var evalᴛ1 = h();\n        var (ᴛ1, ᴛ2) = g();\n        defer(",
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = g();\ndefer(",
 		"}, evalᴛ1 == f(ᴛ1, ᴛ2), ref ᒐ);",
-		"var evalᴛ2 = h();\n        var (ᴛ3, ᴛ4) = g();\n        defer(use, evalᴛ2 == f(ᴛ3, ᴛ4), k(), ref ᒐ);",
+		"var evalᴛ2 = h();\nvar (ᴛ3, ᴛ4) = g();\ndefer(use, evalᴛ2 == f(ᴛ3, ᴛ4), k(), ref ᒐ);",
 		"}, evalᴛ3 == f(ᴛ5, ᴛ6) && p());",
 	} {
 		if !strings.Contains(cs, want) {
