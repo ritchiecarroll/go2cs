@@ -2680,22 +2680,23 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			// Go copies each argument into its parameter. A callee with a value parameter copies an array, or a struct
-			// holding one, on entry, but two kinds cannot: a variadic one receives its trailing arguments in the slice the
-			// call builds, and a generic one is compiled once for every type argument. For them the call takes the clone
-			// (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a; `id(s)` with `id[T any](x T)` returned s's arrays).
+			// holding one, on entry (a generic callee too, for a type parameter whose type argument can be one:
+			// paramNeedsEntryCopy), but a variadic one receives its trailing arguments in the slice the call builds, so
+			// the call takes the clone (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a).
 			if paramHasArg {
-				_, toTypeParam := types.Unalias(paramType).(*types.TypeParam)
 				variadicSlot := funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid()
 
-				if toTypeParam || variadicSlot {
+				if variadicSlot {
 					lastArg := i
+					_, ifaceSlot := isInterface(paramType)
 
 					if variadicSlot {
 						lastArg = len(callExpr.Args) - 1
 					}
 
 					for j := i; j <= lastArg; j++ {
-						if v.exprReadsValueNeedingClone(callExpr.Args[j]) {
+						// A generic body's own local boxed into a `...any` slot stays unshared (genericLocalOwnsValue).
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalOwnsValue(callExpr.Args[j])) {
 							if callExprContext.cloneArrayArg == nil {
 								callExprContext.cloneArrayArg = make(map[int]bool)
 							}
@@ -2868,8 +2869,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
 					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
-					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface).
-					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) {
+					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
+					// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy).
+					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalOwnsValue(callExpr.Args[j]) {
 						if callExprContext.cloneArrayArg == nil {
 							callExprContext.cloneArrayArg = make(map[int]bool)
 						}

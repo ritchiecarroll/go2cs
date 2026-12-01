@@ -85,7 +85,7 @@ internal static void fill(nint n, ref array<int32> p, /*[4][8]*/ array<array<byt
 internal static T first<T>(/*[2]*/ array<T> a) {
     a = a.Clone();
 
-    return a[0];
+    return a[0].ΔCopy();
 }
 
 internal static nint noted(/*[4]*/ array<byte> a, nint b) {

@@ -642,6 +642,9 @@ type Visitor struct {
 	// operandHoistCount counts the hoists beginOperandOrder has written, so a loop header can tell that its condition
 	// spilled a prelude (visitForStmt), as it tells a tuple spread by tupleTempIndex.
 	operandHoistCount int
+	// assignIsPermutation: the assignment being converted only rearranges its own operands (tupleIsPermutation).
+	assignIsPermutation bool
+
 	// receiverCopyCount counts the method-value receiver copies declareReceiverCopy has written to a statement's prelude.
 	// A loop condition that wrote one spilled an evaluating pre-statement, which must run before every pass, never once
 	// ahead of the loop (visitForStmt).
