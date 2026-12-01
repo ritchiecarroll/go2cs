@@ -3227,6 +3227,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckVariadicSpreadHeapAlias() => CheckTarget("VariadicSpreadHeapAlias");
 
     [TestMethod]
+    public void CheckVariadicSpreadShares() => CheckTarget("VariadicSpreadShares");
+
+    [TestMethod]
     public void CheckVendoredPathModuleImport() => CheckTarget("VendoredPathModuleImport");
 
     [TestMethod]

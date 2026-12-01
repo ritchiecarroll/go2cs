@@ -1,0 +1,238 @@
+namespace go;
+
+using fmt = fmt_package;
+using ꓸꓸꓸnint = variadic<nint>;
+
+partial class main_package {
+
+internal static slice<nint> kept;
+
+internal static void keep(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    kept = xs;
+}
+
+internal static slice<nint> ret(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    return xs;
+}
+
+internal static Action capture(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    var xsʗ1 = xs;
+    return [GoFunc("capture.func1")] () => {
+        xsʗ1[0] = 100;
+    };
+}
+
+internal static void appendIn(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    xs = append(xs[..1], (nint)200);
+}
+
+internal static void copyIn(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    copy(xs, slice<nint>([300, 301]));
+}
+
+internal static void write(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    xs[1] = 400;
+}
+
+internal static void addr(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    var p = Ꮡ(xs, 0);
+    p.Value = 500;
+}
+
+internal static void forward(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp;
+
+    write(xs.ꓸꓸꓸ);
+}
+
+partial struct T {
+}
+
+internal static void mwrite(this T _, params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    kept = xs;
+    xs[0] = 600;
+}
+
+internal static void gwrite<E>(E v, params variadic<E> xsʗp) {
+    var xs = xsʗp.slice();
+
+    xs[0] = v;
+}
+
+partial interface W {
+    void iwrite(params ꓸꓸꓸnint xsʗp);
+}
+
+partial struct P {
+}
+
+internal static void iwrite(this ref P _, params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    kept = xs;
+    xs[2] = 800;
+}
+
+internal static nint stackOnly(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    xs[0] = 900;
+    return len(xs);
+}
+
+internal static nint readThenKeep(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    nint n = xs[0] + len(xs);
+    keep(xs.ꓸꓸꓸ);
+    return n;
+}
+
+internal static nint rangeThenKeep(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    nint t = 0;
+    foreach (var (_, x) in range(xs)) {
+        t += x;
+    }
+    keep(xs.ꓸꓸꓸ);
+    return t;
+}
+
+internal static nint sum(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.sslice();
+
+    nint t = 0;
+    foreach (var (_, x) in range(xs)) {
+        t += x;
+    }
+    return t;
+}
+
+internal static nint sumThenWrite(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    nint t = sum(xs.ꓸꓸꓸ);
+    xs[0] = 50;
+    return t;
+}
+
+partial struct S {
+    internal array<nint> a = new(3);
+}
+
+internal static void main() {
+    var s = slice<nint>([1, 2, 3]);
+    keep(s.ꓸꓸꓸ);
+    kept[0] = 10;
+    fmt.Println("keep:", s);
+
+    s = [1, 2, 3];
+    var r = ret(s.ꓸꓸꓸ);
+    r[0] = 20;
+    fmt.Println("return:", s, Ꮡelem(r, 0) == Ꮡelem(s, 0));
+
+    s = [1, 2, 3];
+    capture(s.ꓸꓸꓸ)();
+    fmt.Println("capture:", s);
+
+    s = new slice<nint>(3, 5);
+    appendIn(s.ꓸꓸꓸ);
+    fmt.Println("append within cap:", s, s.slice(0, 3, 3)[..2], len(s[..4]), s[..4][3]);
+
+    s = [1, 2, 3];
+    copyIn(s.ꓸꓸꓸ);
+    fmt.Println("copy:", s);
+
+    s = [1, 2, 3];
+    write(s.ꓸꓸꓸ);
+    fmt.Println("write:", s);
+
+    s = [1, 2, 3];
+    addr(s.ꓸꓸꓸ);
+    fmt.Println("addr:", s);
+
+    s = [1, 2, 3];
+    forward(s.ꓸꓸꓸ);
+    fmt.Println("forward:", s);
+
+    s = [1, 2, 3];
+    new T().mwrite(s.ꓸꓸꓸ);
+    fmt.Println("method:", s, kept[0]);
+
+    s = [1, 2, 3];
+    gwrite(700, s.ꓸꓸꓸ);
+    fmt.Println("generic:", s);
+
+    Actionꓸꓸꓸ<nint> f = write;
+    s = [1, 2, 3];
+    f(s.ꓸꓸꓸ);
+    fmt.Println("func value:", s);
+
+    W w = new PжW(Ꮡ(new P()));
+    s = [1, 2, 3];
+    w.iwrite(s.ꓸꓸꓸ);
+    fmt.Println("interface:", s, kept[2]);
+
+    var recvʗ1 = new T();
+    Actionꓸꓸꓸ<nint> mv = (params ꓸꓸꓸnint p1) => recvʗ1.mwrite(p1);
+    s = [1, 2, 3];
+    mv(s.ꓸꓸꓸ);
+    fmt.Println("method value:", s);
+
+    s = [1, 2, 3];
+    nint n = stackOnly(s.ꓸꓸꓸ);
+    fmt.Println("stack only:", s, n);
+
+    s = [1, 2, 3];
+    readThenKeep(s.ꓸꓸꓸ);
+    kept[0] = 10;
+    fmt.Println("read then keep:", s);
+
+    s = [1, 2, 3];
+    rangeThenKeep(s.ꓸꓸꓸ);
+    kept[1] = 20;
+    fmt.Println("range then keep:", s);
+
+    array<nint> arr = new(3);
+    keep(arr[..].ꓸꓸꓸ);
+    kept[2] = 30;
+    fmt.Println("array slice spread:", arr);
+
+    S st = new();
+    keep(st.a[..].ꓸꓸꓸ);
+    kept[0] = 40;
+    fmt.Println("field array spread:", st.a);
+
+    s = [1, 2, 3];
+    sumThenWrite(s.ꓸꓸꓸ);
+    fmt.Println("sum then write:", s);
+
+    s = [1, 2, 3, 4];
+    keep(s[1..3].ꓸꓸꓸ);
+    kept[0] = 60;
+    fmt.Println("subslice spread:", s);
+
+    var lit = slice<nint>([1, 2, 3]);
+    keep(lit[0], lit[1]);
+    kept[0] = 9;
+    fmt.Println("loose arguments stay private:", lit, kept);
+}
+
+} // end main_package
