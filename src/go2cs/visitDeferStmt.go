@@ -94,6 +94,13 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// we can render call without lambda parameters
 		renderLambdaParams = paramCount != v.getFunctionParamCount(deferStmt.Call.Fun)
 
+		// A method called through a shape witness (`defer PT(&v).Set(s)`, the pointer-method idiom) is a static call on
+		// the witness, `PTΔSetter.Set(box, s)`, with no method group on the box to hand over: take the temp-parameter
+		// form, whose thunk renders the call as an ordinary one (shapeWitnessCallParts).
+		if _, _, witnessed := v.shapeWitnessCallParts(deferStmt.Call); witnessed {
+			renderLambdaParams = true
+		}
+
 		// A BUILTIN callee (`defer close(returned)`, net dial) is generic with `in`
 		// parameters — its method group neither infers nor converts to Action<T>
 		// (CS1503). Render the temp-param lambda (`defer(ᴛ1 => close(ᴛ1), returned,

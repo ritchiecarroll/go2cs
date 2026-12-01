@@ -396,13 +396,17 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 		obj := named.Obj()
 
 		if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
-			args := make([]string, typeArgs.Len())
+			args := make([]string, 0, typeArgs.Len())
 
 			for i := 0; i < typeArgs.Len(); i++ {
+				if shapeWitnessErasedPosition(named.Origin().Obj(), i) {
+					continue
+				}
+
 				if proxyName, ok := v.constraintProxyArg(named, i); ok {
-					args[i] = proxyName
+					args = append(args, proxyName)
 				} else {
-					args[i] = v.getAliasQualifiedTypeName(typeArgs.At(i), false)
+					args = append(args, v.getAliasQualifiedTypeName(typeArgs.At(i), false))
 				}
 			}
 
@@ -794,13 +798,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// hash/maphash, net/http and others, unverified for correctness. Not built on, not banked as
 		// a fix for this arc — parked here for the rebank wave that re-baselines those 25 anyway.
 		if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
-			args := make([]string, typeArgs.Len())
+			args := make([]string, 0, typeArgs.Len())
 
 			for i := 0; i < typeArgs.Len(); i++ {
+				if shapeWitnessErasedPosition(named.Origin().Obj(), i) {
+					continue
+				}
+
 				if proxyName, ok := v.constraintProxyArg(named, i); ok {
-					args[i] = proxyName
+					args = append(args, proxyName)
 				} else {
-					args[i] = v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying)
+					args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
 				}
 			}
 

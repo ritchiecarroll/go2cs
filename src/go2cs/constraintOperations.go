@@ -932,8 +932,18 @@ func collectErasedTypeParams(signature *types.Signature) map[*types.TypeParam]*t
 // non-tilde pointer term. Identity-keyed, so a same-named parameter of some other declaration
 // (a generic named type, a named func type, another function) never matches.
 func (v *Visitor) typeParamErased(typeParam *types.TypeParam) (*types.Pointer, bool) {
-	pointer, ok := v.erasedTypeParams[typeParam]
-	return pointer, ok
+	if pointer, ok := v.erasedTypeParams[typeParam]; ok {
+		return pointer, true
+	}
+
+	// The pointer-method idiom's parameter is erased in EVERY declaration that has one -- a generic type's fields and its
+	// methods' receiver lists included -- because its witness takes its place in the list (shapeWitness.go). It only
+	// appears inside its own declaration, so no other context can meet it.
+	if decl := shapeWitnessDeclOwning(typeParam); decl != nil {
+		return pointerMethodCore(typeParam)
+	}
+
+	return nil, false
 }
 
 // paramPointerType resolves a type's pointer form for parameter/ident classification: a
