@@ -36,7 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<ID, Keyed>]
+[assembly: GoImplement<ID, Keyed2>]
 [assembly: GoImplement<Pt, Keyed>]
 // </InterfaceImplementations>
 
@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0g2PiQlJCUkJSCgoKUpqKCgpSCpqKCpoKCkpKSgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0g2PiQlJCUkJSCgoKUpqKCgpSCpqKCAAgSlMKCgoKCgqamgoKSkpKCgoKCkg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Keyed {}
+    public partial interface Keyed2 {}
     public partial struct ID {}
     public partial struct Index<K> {}
     public partial struct Pt {}

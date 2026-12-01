@@ -3021,7 +3021,8 @@ func isMethodSetWithPointerNamedUnion(iface *types.Interface) bool {
 // fuzz_test.go) made `IsMethodSet()` answer false, so the constraint took the generic CRTP form
 // `where P : netipTypeCmp<P>` while visitInterfaceType had emitted the interface arity-0 — CS0308,
 // the non-generic type cannot be used with type arguments. The two sides must agree, and the
-// method-set side is the one that is expressible.
+// method-set side is the one that is expressible. The same holds one level down: an interface that
+// embeds such a constraint (`type Keyed2 interface{ Keyed; Extra() int }`) carries its comparable.
 //
 // Every OTHER embedded type still has to be a method set: an interface mixing `comparable` with a
 // real type-term union (`comparable; ~int | ~string`) restricts its type set in a way the arity-0
@@ -3049,6 +3050,12 @@ func isMethodSetBeyondComparable(iface *types.Interface) bool {
 
 		if !ok || !isMethodSetBeyondComparable(embeddedIface) {
 			return false
+		}
+
+		// An embedded constraint that is not a pure method set carries comparable itself (`type Keyed2
+		// interface{ Keyed; Extra() int }` with Keyed embedding comparable), so this interface does too.
+		if !embeddedIface.IsMethodSet() {
+			sawComparable = true
 		}
 	}
 
