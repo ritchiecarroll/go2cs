@@ -440,7 +440,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:405-407 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:406-408 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -460,7 +460,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:529-532 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:530-533 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();
