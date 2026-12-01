@@ -12,22 +12,22 @@ partial struct counts {
 }
 
 internal static T zeroVar<T>() {
-    T z = builtin.GoZero<T>();
+    T z = GoArrayZero.Unsized<T>();
     return z;
 }
 
 internal static T /*z*/ zeroNamed<T>() {
-    T z = builtin.GoZero<T>();
+    T z = GoArrayZero.Unsized<T>();
 
     return z;
 }
 
 internal static T zeroNew<T>() {
-    return @new<T>().ValueSlot;
+    return GoArrayZero.UnsizedNew<T>().ValueSlot;
 }
 
 internal static T zeroCaptured<T>() {
-    T z = builtin.GoZero<T>();
+    T z = GoArrayZero.Unsized<T>();
     var zʗ1 = z;
     [GoFunc("zeroCaptured[...].func1")] T get() => zʗ1;
     return get();

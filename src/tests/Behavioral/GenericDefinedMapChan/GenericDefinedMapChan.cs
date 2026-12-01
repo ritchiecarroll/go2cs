@@ -57,7 +57,7 @@ public static void Drop<T>(this ref Bag<T> b, T item) {
 }
 
 public static (V, bool) Get<K, V>(this Index<K, V> ix, K key) {
-    var (value, ok) = ix[key, ꟷ];
+    var (value, ok) = ix[key, () => GoArrayZero.Unsized<V>(), ꟷ];
     return (value, ok);
 }
 

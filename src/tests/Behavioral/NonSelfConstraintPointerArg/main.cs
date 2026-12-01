@@ -36,7 +36,7 @@ internal static O convertMapToOptions<O>(map<@string, any> m, slice<@string> key
 }
 
 internal static O zeroOr<O>(bool ok, O parser) {
-    O zero = builtin.GoZero<O>();
+    O zero = GoArrayZero.Unsized<O>();
     if (ok) {
         return parser;
     }

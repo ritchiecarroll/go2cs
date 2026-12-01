@@ -80,7 +80,7 @@ internal static T orBit<T>(T x, nuint n)
 internal static T assign<T>()
     where T : /* integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T x = builtin.GoZero<T>();
+    T x = GoArrayZero.Unsized<T>();
     x = builtin.ConvertToType<T>(7);
     return x;
 }
@@ -96,7 +96,7 @@ internal static T passConst<T>(T x)
 internal static T sum<T>()
     where T : /* integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T total = builtin.GoZero<T>();
+    T total = GoArrayZero.Unsized<T>();
 
     foreach (var (_, v) in range(slice<T>([builtin.ConvertToType<T>(1), builtin.ConvertToType<T>(2), builtin.ConvertToType<T>(3)]))) {
         total += v;

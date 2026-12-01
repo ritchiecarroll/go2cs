@@ -181,7 +181,7 @@ internal static (nint, nint, nint) methodValue(ж<box> Ꮡb) {
 }
 
 internal static (T last, nint n) generic<T>(slice<T> s, nint stop) {
-    T last = builtin.GoZero<T>();
+    T last = GoArrayZero.Unsized<T>();
     nint n = default;
 
     // for i, v := range items(s)

@@ -18,7 +18,7 @@ partial struct holder {
 }
 
 internal static T orElse<T>(T value, T orElse) {
-    if (!AreEqual(value, @new<T>().ValueSlot)) {
+    if (!AreEqual(value, GoArrayZero.UnsizedNew<T>().ValueSlot)) {
         return value;
     }
 

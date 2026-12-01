@@ -9,7 +9,7 @@ partial struct Message {
 public static ж<Message> Default = Ꮡ(new Message(Code: 2344));
 
 public static T OrElse<T>(T value, T orElse) {
-    if (!AreEqual(value, @new<T>().ValueSlot)) {
+    if (!AreEqual(value, GoArrayZero.UnsizedNew<T>().ValueSlot)) {
         return value;
     }
 
@@ -17,7 +17,7 @@ public static T OrElse<T>(T value, T orElse) {
 }
 
 public static bool IsZero<T>(T value) {
-    T zero = builtin.GoZero<T>();
+    T zero = GoArrayZero.Unsized<T>();
     return AreEqual(value, zero);
 }
 

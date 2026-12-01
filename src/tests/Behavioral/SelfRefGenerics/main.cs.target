@@ -24,7 +24,7 @@ public static A Sum<A>(params variadic<A> xsʗp)
 {
     var xs = xsʗp.sslice();
 
-    A total = builtin.GoZero<A>();
+    A total = GoArrayZero.Unsized<A>();
     foreach (var (_, x) in range(xs)) {
         total = total.Add(x);
     }

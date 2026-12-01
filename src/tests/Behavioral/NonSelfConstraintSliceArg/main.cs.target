@@ -63,7 +63,7 @@ internal static (T, bool) find<T>(slice<T> xs, @string name)
             return (x, true);
         }
     }
-    T zero = builtin.GoZero<T>();
+    T zero = GoArrayZero.Unsized<T>();
     return (zero, false);
 }
 
