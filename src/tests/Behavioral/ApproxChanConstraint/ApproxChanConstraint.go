@@ -70,4 +70,24 @@ func main() {
 	got := Drain(out)
 	sort.Ints(got)
 	fmt.Println(got)
+
+	// P3's early read (114134Z, item 3): close deferred and spawned on a channel type parameter.
+	p := make(IntCh, 3)
+	go Produce(p, 7, 8, 9)
+	fmt.Println(Drain(p))
+	q := make(chan string)
+	CloseLater(q)
+	w, ok2 := <-q
+	fmt.Printf("%q %v\n", w, ok2)
 }
+
+// Produce sends its values and closes the channel when it returns: the common producer idiom.
+func Produce[C ~chan E, E any](c C, vs ...E) {
+	defer close(c)
+	for _, v := range vs {
+		c <- v
+	}
+}
+
+// CloseLater closes the channel from a new goroutine.
+func CloseLater[C ~chan E, E any](c C) { go close(c) }

@@ -62,7 +62,7 @@ public static void Fan<C, E>(C @out, params variadic<C> insʗp)
     @out.Close();
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = new IntCh(4);
     Send<IntCh, nint>(c, 1);
     Send<IntCh, nint>(c, 2);
@@ -90,6 +90,34 @@ internal static void main() {
     var got = Drain<IntCh, nint>(@out);
     sort.Ints(got);
     fmt.Println(got);
+
+    var p = new IntCh(3);
+    goǃ(ᴛ1 => Produce<IntCh, nint>(ᴛ1, 7, 8, 9), p);
+    fmt.Println(Drain<IntCh, nint>(p));
+    var q = new channel<@string>(0);
+    CloseLater<channel<@string>, @string>(q);
+    var (w, ok2) = ᐸꟷ(q, ꟷ);
+    fmt.Printf("%q %v\n"u8, w, ok2);
 }
+
+public static void Produce<C, E>(C c, params variadic<E> vsʗp)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new() {
+    GoFrame ᒐ = default;
+    try
+    {
+        var vs = vsʗp.sslice();
+
+        defer(ᴛ1 => c.Close(), , ref ᒐ);
+        foreach (var (_, v) in range(vs)) {
+            c.Send(v);
+        }
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+public static partial void CloseLater<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ goǃ(ᴛ1 => c.Close(), ); }
 
 } // end main_package
