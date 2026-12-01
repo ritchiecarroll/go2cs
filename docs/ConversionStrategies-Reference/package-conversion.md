@@ -1475,7 +1475,7 @@ import (
 // import _ "BlankImportSideEffects/pnglike" (init forced in ImportInitializers)
 using registry = BlankImportSideEffects.registry_package;
 ```
-<!-- source: src/tests/Behavioral/BlankImportSideEffects/package_info.cs:76-81 -->
+<!-- source: src/tests/Behavioral/BlankImportSideEffects/package_info.cs:84-89 -->
 ```csharp
 // <ImportInitializers>
 [GoInit] internal static void initᴛᴛimportꓸBlankImportSideEffectsꓸjpeglike() => builtin.initPackage(typeof(BlankImportSideEffects.jpeglike_package));

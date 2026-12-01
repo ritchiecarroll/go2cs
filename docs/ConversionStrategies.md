@@ -220,7 +220,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
 
 <!-- sources, one per row, top to bottom (every C# form is copied from real emission):
   src/core/bufio/bufio.cs:17#3ddbb0 · src/core/bufio/bufio.cs:14#a6e909 ·
-  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22#385172 + src/core/image/png/reader.cs:1260#c96c26 ·
+  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23#385172 + src/core/image/png/reader.cs:1260#c96c26 ·
   (the lazy holder: src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`) ·
   src/core/reflect/all_test.cs:65#626291 + src/core/reflect/go2cs_test_host.cs:1#0abf19 ·
   src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:189#df9083 (ProjectReference; NuGet via -recurse=nuget) ·
@@ -229,7 +229,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
   src/core/golib/uintptr.cs:39#d446ed · src/core/bufio/bufio.csproj:170#07f377 (from src/go2cs/csproj-template.xml:155#07f377) ·
   src/core/encoding/gob/codec_test.cs:1202#1265b9 ·
   src/core/golib/NilType.cs + src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:52#8784f3 ·
-  src/tests/Behavioral/SliceAliasing/main.cs.target:8#ee5567 + src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22#385172 · src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:143#9a82dc ·
+  src/tests/Behavioral/SliceAliasing/main.cs.target:8#ee5567 + src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23#385172 · src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:143#9a82dc ·
   src/tests/Behavioral/NamedReturnDefer/main.cs.target:41#f6bf33 · src/tests/Behavioral/ShadowedCompoundAssign/main.cs.target:10#434a84 ·
   src/core/internal/strconv/atoi.cs:265#193b08 · src/tests/Behavioral/MapCommaOk/main.cs.target:10#dea2f1 ·
   src/tests/Behavioral/RangeStatements/RangeStatements.cs.target:8#407329 · src/tests/Behavioral/LocalStringConstHoist/main.cs.target:21#3af542 + src/core/internal/strconv/atoi.cs:261-262#a94661 ·
@@ -321,7 +321,7 @@ one, and they never clash with a Go name. `Δ` is the exception, because numeric
 Go types such as `slice<T>`, `@string` (Go's `string`) and `ж<T>` (Go's pointer) come from golib, the
 runtime library every converted project uses: see [The golib Runtime Library](#the-golib-runtime-library).
 
-<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:52#1114ce; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:36#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:50#0e574a; ReservedNameShadows/main.cs.target:39#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#c9c2fd; GoCallVariations.cs.target:14#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:19#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; StringLiteralHoisting/main.cs.target:48#b6f816, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:31#034d50; src/core/database/sql/package_info.cs:13#b75403;
+<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:52#1114ce; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:36#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:50#0e574a; ReservedNameShadows/main.cs.target:39#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#70e40c; GoCallVariations.cs.target:14#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:19#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; StringLiteralHoisting/main.cs.target:48#b6f816, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:31#034d50; src/core/database/sql/package_info.cs:13#b75403;
 src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1128#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:51#b6232f, GoCallVariations.cs.target:34#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:9#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:66#6ff834; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
 DefinedTypeOverInterface/package_info.cs:75#e1993c; GenericTypeNameCompanion/main.cs.target:17#6071b4; GenericTypeInstantiation/GenericTypeInstantiation.cs.target:45#f1c413 and AnonymousInterfaces/AnonymousInterfaces.cs.target:38#eed889; AdapterNameInterfaceCollision/main.cs.target:25#b09b5a; GoCallVariations.cs.target:43#1baedb; GoCallVariations.cs.target:44#f6bd07; UnsafeOperations.cs.target:4#8d3d6c and 23; src/core/strings/strings.cs:19#4df4b0; src/core/strings/export_test.cs:9#4db4a3 and strings_test.cs:26#ee31f6.
 Box kinds: src/core/golib/ж.ElemRefBox.cs:42#135b53, ж.FieldRefBox.cs:114#926016, ж.NativeBox.cs:41#764098, ж.NativeArrayBox.cs:54#d45d21, ж.SliceHeaderBox.cs:248#976c3a, ж.HeaderSliceBox.cs:75#126a5e, ж.StringHeaderBox.cs:61#f700ab all derive from ж<T>.
@@ -334,8 +334,8 @@ Overload discriminators: the comma-ok overloads take a `bool _` whose value is u
 Lookalike code points (python unicodedata): ꓸ U+A4F8 LISU LETTER TONE MYA TI; ᐧ U+1427 CANADIAN SYLLABICS FINAL MIDDLE DOT; ꟷ U+A7F7 LATIN EPIGRAPHIC LETTER SIDEWAYS I; ᴛ U+1D1B LATIN LETTER SMALL CAPITAL T. All are letter categories (Lm/Lo/Ll), so C# reads them as identifier characters.
 ᴷ is StackBufferMarker (src/core/go2cs/symbols.json); its declaration and site: src/tests/Behavioral/StackAppendBackingStore/main.cs.target:8 `var xᴷ = new stackAppend<int64>();` and :12 `x = append(xᴷ, x, (int64)i);`, for Go main.go:16 `x = append(x, int64(i))`.
 ᶠ is FuncValueMarker (symbols.json:200-213#eff1f3): it marks a func value. Among function values only an sstring-twinned function has it, because a twinned function has no single method group; an ordinary function value stays a plain method group (GoCallVariations.cs.target:13#ee6601). golib's func-type assertion carries it too, `x._ᶠ<F>()` (docs/ConversionStrategies-Reference/empty-interface.md, "An assertion to a func type takes golib's `_ᶠ`").
-_ΔpN: src/go2cs/visitFuncDecl.go:1467-1481#03b3c7 and :3078-3086#701c82; :60-68#c625cd and :2163#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) takes its discard test from the function being converted or last converted, src/go2cs/visitFuncDecl.go:2164 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, set at src/go2cs/visitFuncDecl.go:517 `v.currentFuncDecl = funcDecl` and never cleared; a lone `_`: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function); a lone `_Δp0`: BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _Δp0);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`) and AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
-Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:696#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
+_ΔpN: src/go2cs/visitFuncDecl.go:1467-1481#03b3c7 and :3082-3090#701c82; :60-68#c625cd and :2167#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) takes its discard test from the function being converted or last converted, src/go2cs/visitFuncDecl.go:2168 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, set at src/go2cs/visitFuncDecl.go:517 `v.currentFuncDecl = funcDecl` and never cleared; a lone `_`: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function); a lone `_Δp0`: BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _Δp0);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`) and AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
+Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:701#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
 `main` -> `Main` until C46 (2026-11-11); since then `main` keeps its name and go2cs-gen's MainEntryGenerator writes `Main`. A Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:375-383#95eaaa).
 A member golib adds itself: src/core/golib/array.cs:589 `public array<T> ΔClone()`.
 The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:93-97#b0ed6c and :151#d96a98.
@@ -545,7 +545,7 @@ exported type, or an unexported type that an exported signature exposes
 struct such as `accum` shows no modifier, because the [source generator](#source-generators) adds it on the
 generated half of the `partial` type.
 
-<!-- receiver clamp: src/go2cs/visitFuncDecl.go:921-929#d781c1 (receiverAccess from :2163-2180#b773d4; getAccess at src/go2cs/identifierNaming.go:388#c6c426); example src/core/errors/package_info.cs:129 `internal static @string Error(this ref joinError e)`, the forwarder of the body src/core/errors/join.cs:47 `internal static @string Error⁔(/*this*/ ref joinError e) {` -->
+<!-- receiver clamp: src/go2cs/visitFuncDecl.go:921-929#d781c1 (receiverAccess from :2167-2184#b773d4; getAccess at src/go2cs/identifierNaming.go:388#c6c426); example src/core/errors/package_info.cs:129 `internal static @string Error(this ref joinError e)`, the forwarder of the body src/core/errors/join.cs:47 `internal static @string Error⁔(/*this*/ ref joinError e) {` -->
 <!-- generator adds the modifier: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:173 (`{{Scope}} partial struct`), Templates/InterfaceType/InterfaceTypeTemplate.cs:50 (`{{Scope}} partial interface`). "usually": lifted local types carry `internal` (LiftedLocalTypes/main.cs.target:38#24371b) and an unexported type an exported field exposes carries `public` (PublicizedFieldType/main.cs.target:9#6ba0fc); package-level declarations otherwise emit `partial` bare (src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5 `partial struct reg {`). A named function type becomes a delegate that carries its own modifier: src/tests/Behavioral/CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go main.go:23 `type Handler func(int)`); GenericTypeInstantiation.cs.target:45 `public delegate bool Seq2Like<K, V>(K _Δp0, V _Δp1);` -->
 <!-- new accum(): the generated parameterless constructor, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2460#065f38, whose body is the NilType constructor's (:2446#a988bf); "an empty struct literal reads new T()" is the Struct Types section's rule (parity seat #21). Section length (about 200 lines) exceeds the 120-line guide because the owner's review asks each section to stand alone: the worked example defines every glyph it uses before the tables, and the glyph index is split into common and less-common tables so a first read can stop at the first. -->
 
@@ -887,7 +887,7 @@ func main() {
 ```csharp
 internal static nint countAtInit;
 
-[GoInit] internal static void init() {
+internal static void init() {
     countAtInit = registry.Count();
 }
 
@@ -921,9 +921,9 @@ line, as Go writes it: no other name in the loop body is `describe` or `ok`, so 
 their own ([Shadowing](#short-variable-redeclaration-shadowing)).
 
 **Imported packages initialize first, blank imports included.** Go runs every imported package's `init`
-before the importer's own. A `[GoInit]` method runs only when something in its assembly is first used.
-That can come too late, and for a blank import it never comes, because nothing names the package.
-`pnglike` does all of its work in `init`:
+before the importer's own, and initializes every package of a program before `main`, even one that nothing
+names, such as a blank import. Outside the standard library an `init` function becomes a plain method, and
+the package's generated `ᴛᴛinit` method calls it. `pnglike` does all of its work in `init`:
 
 <!-- source: src/tests/Behavioral/BlankImportSideEffects/pnglike/pnglike.go:4-10 -->
 ```go
@@ -944,20 +944,42 @@ using go.BlankImportSideEffects;
 
 partial class pnglike_package {
 
-[GoInit] internal static void init() {
+internal static void init() {
     registry.Register("pnglike", "pnglike decoder");
 }
 
 } // end pnglike_package
 ```
 
-**Each project also gets a generated `package_info.cs`.** It declares the package class itself, as
-`public static partial class`, with `[GoPackage]` recording the Go package name. It also holds one
-`[GoInit]` hook for each import that has anything to initialize, directly or through its own imports.
-Each hook calls `builtin.initPackage`, which runs the imported package's `[GoInit]` methods if they have
-not run yet:
+Its `package_init.cs` holds `ᴛᴛinit`, which initializes the packages it imports, then its variables, then
+its `init` functions, once. Package `main`'s `ᴛᴛinit` lists `jpeglike`, `pnglike` and `registry` in Go's
+order, so each initializes before `main`'s own `init` reads the registry, and the program's entry point
+runs it just before `main`:
 
-<!-- source: src/tests/Behavioral/BlankImportSideEffects/package_info.cs:55-82 -->
+<!-- source: src/tests/Behavioral/BlankImportSideEffects/package_init.cs:10-16 -->
+```csharp
+    [GoInitImports(typeof(global::go.BlankImportSideEffects.registry_package), typeof(global::go.BlankImportSideEffects.jpeglike_package), typeof(global::go.BlankImportSideEffects.pnglike_package))]
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
+        ᴛᴛinitImports();
+        global::go.builtin.initPackageVars(typeof(main_package));
+        init();
+    });
+```
+
+`[GoInitImports]` names the imported packages, and [go2cs-gen](#source-generators) writes `ᴛᴛinitImports`
+from it: a call to each one's `ᴛᴛinit`. In the standard library an `init` function is instead a `[GoInit]`
+method, the project's alias for .NET's `[ModuleInitializer]`, which .NET runs before the first use of
+anything in the package's assembly.
+
+**Each project also gets a generated `package_info.cs`.** It declares the package class itself, as
+`public static partial class`, with `[GoPackage]` recording the Go package name. In package `main` it registers `ᴛᴛinit`
+with `builtin.initProgram`, so the entry point runs it. It also holds one `[GoInit]` hook for each import
+that has anything to initialize, directly or through its own imports. Each hook calls `builtin.initPackage`,
+which runs the imported package's module initializers if they have not run yet; a standard-library package's
+`init` functions are among them:
+
+<!-- source: src/tests/Behavioral/BlankImportSideEffects/package_info.cs:55-90 -->
 ```csharp
 namespace go;
 
@@ -965,6 +987,10 @@ namespace go;
 [GoTestMatchingConsoleOutput]
 public static partial class main_package
 {
+…
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 …
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸBlankImportSideEffectsꓸjpeglike() => builtin.initPackage(typeof(BlankImportSideEffects.jpeglike_package));
@@ -975,11 +1001,12 @@ public static partial class main_package
 }
 ```
 
-The hooks must run before the package's own `init`. C# runs an assembly's module initializers in the
-order its files are compiled, and the project compiles `package_info.cs` first. So every import is
-initialized before `main`'s `init` runs, and the program prints `count at init: 2`, just as Go does.
-`builtin.initPackage` does not run the imported package's variable initializers; those still run the
-first time the package class is used.
+C# runs an assembly's module initializers in the order its files are compiled, and the project compiles
+`package_info.cs` first, so `initᴛᴛprogram` registers the program before any hook runs. Each imported
+package outside the standard library then leaves its initialization to the program, whose `ᴛᴛinit` runs it
+in Go's order before `main`. So `main`'s `init` runs after `jpeglike` and `pnglike` have registered, and the
+program prints `count at init: 2`, just as Go does. A standard-library import initializes through its
+hook, and its variable initializers still run the first time its package class is used.
 
 The [source generators](#source-generators) add module initializers of their own, for the lookup tables
 golib keeps, such as each package's pointer adapters and zero-value factories. Each one only queues the
@@ -1054,7 +1081,7 @@ Linux and macOS on amd64, and for Linux on arm64. Files whose C# differs between
 `linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders such as
 `amd64/`, `linux-amd64/` and `linux-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`) -->
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:605 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`) -->
 
 The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. It
 defaults to `windows`; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
@@ -1367,7 +1394,7 @@ would a field, and neither the package's static constructor nor `package_init.cs
 <!-- the holder line: src/go2cs/lazyPackageVarOperations.go:579 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
      the accessor: src/gen/go2cs-gen/LazyHolderGenerator.cs:134 `source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");`,
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 `"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`;
-     left out of the ordered static constructor: src/go2cs/initOrderOperations.go:286 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
+     left out of the ordered static constructor: src/go2cs/initOrderOperations.go:295 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
 
 **Which vars are built this way.** The value must not depend on when it is built, and building it must do
 nothing anyone could see. So an eligible initializer holds only constants, types, package functions and func
@@ -1414,7 +1441,7 @@ such an initializer reads is always built on its first read too, so it has a hol
 **A package with nothing left to order has no `package_init.cs`.** A var built on its first read never enters
 the ordered static constructor. When every var a package would move there is built on its first read instead,
 the conversion writes no `package_init.cs` for the package, and removes one that an earlier conversion wrote.
-<!-- src/go2cs/initOrderOperations.go:504 `func retireStalePackageInitFile(outputDir string) error {`; across
+<!-- src/go2cs/initOrderOperations.go:646 `func retireStalePackageInitFile(outputDir string) error {`; across
      -platforms targets: src/go2cs/platformEmit.go:1791 `func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`,
      guarded by TestMergeRetiresAPackageInitNoTargetEmitted (src/go2cs/platformPackageInitRetire_test.go). -->
 
@@ -4498,7 +4525,7 @@ the bare collection expression: `var names = []string{"stdin", "stdout"}` become
 `internal static slice<@string> names = ["stdin", "stdout"];`
 ([A slice literal is a collection expression where C# knows its target](ConversionStrategies-Reference/slices-and-arrays.md#a-slice-literal-is-a-collection-expression-where-c-knows-its-target)).
 <!-- source: src/tests/Behavioral/SliceAliasing/main.go:20, :34 and :44; src/tests/Behavioral/SliceAliasing/main.cs.target:15, :26 and :34 -->
-<!-- The bare form: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22 `internal static slice<@string> names = ["stdin", "stdout"];`. -->
+<!-- The bare form: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23 `internal static slice<@string> names = ["stdin", "stdout"];`. -->
 
 `.slice(…)` is one golib method with optional bounds. With no arguments it turns a C# array into a
 `slice<T>`. With bounds it is a Go slice expression, shown in the bound rules below.
@@ -6726,10 +6753,12 @@ func variadic(string, ...int)             {}
 internal static void variadic(@string _Δp0, params ꓸꓸꓸnint ʗp) { }
 ```
 
-**Each `init` becomes a `[GoInit]` method.** `[GoInit]` is the project's alias for .NET's `[ModuleInitializer]`
-attribute, so .NET runs the method once, before the first use of anything in the package's assembly. [Package Conversion](#package-conversion)
-explains how imported packages are made to initialize first. C# cannot declare two methods with the same
-name and signature, so the first `init` keeps its name and the rest take a `Δ` suffix and a number, counted across the whole package:
+**Each `init` becomes a method that the package's initialization calls.** Outside the standard library the
+generated `ᴛᴛinit` calls the `init` methods last, in Go's order, after the imported packages and the package's
+variables. In the standard library each is a `[GoInit]` method instead: `[GoInit]` is the project's alias for
+.NET's `[ModuleInitializer]` attribute, so .NET runs it once, before the first use of anything in the package's
+assembly. [Package Conversion](#package-conversion) explains how imported packages are made to initialize
+first. C# cannot declare two methods with the same name and signature, so the first `init` keeps its name and the rest take a `Δ` suffix and a number, counted across the whole package:
 
 <!-- source: src/tests/Behavioral/MultiFileInitOrder/a_first.go:8-16 -->
 ```go
@@ -6747,11 +6776,11 @@ func init() {
 ```csharp
 internal static slice<@string> order;
 
-[GoInit] internal static void init() {
+internal static void init() {
     order = append(order, (@string)"a_first#1");
 }
 
-[GoInit] internal static void initΔ1() {
+internal static void initΔ1() {
     order = append(order, (@string)"a_first#2");
 }
 ```
@@ -12373,8 +12402,8 @@ targets are themselves assembly. So it forwards only to targets on a list, kept 
 functions known to have one. Any other pull keeps the throwing stub described at the end of this section.
 A target on the list can be converted Go, as here, or hand-written C#: `testing/cryptotest` pulls
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
-<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2559 (`"time.registerLoadFromEmbeddedTZData": true`),
-     :2567 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
+<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2563 (`"time.registerLoadFromEmbeddedTZData": true`),
+     :2571 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
      (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1032
      (`public static void checkParallel(ж<T> t)`). -->
 
@@ -13369,11 +13398,11 @@ func init() {
 ```csharp
 internal static slice<@string> order;
 
-[GoInit] internal static void init() {
+internal static void init() {
     order = append(order, (@string)"a_first#1");
 }
 
-[GoInit] internal static void initΔ1() {
+internal static void initΔ1() {
     order = append(order, (@string)"a_first#2");
 }
 ```
@@ -13386,8 +13415,8 @@ A few names in this C# come from golib, the go2cs runtime library
 * `append` is golib's version of Go's built-in `append` ([Built-in Functions](#built-in-functions)).
 * `"a_first#1"u8` is a C# UTF-8 string literal. It becomes an `@string`, which holds bytes as Go's
   string does.
-* `[GoInit]` marks a method that runs as package initialization, before `Main`
-  ([Package Conversion](#package-conversion)).
+* `init` and `initΔ1` are plain methods. The package's generated `ᴛᴛinit` calls every `init` method, in
+  the order Go runs them, before `main` ([Package Conversion](#package-conversion)).
 
 `b_second.go` converts next, so its numbering continues from `a_first.go` and starts at `initΔ2`:
 
@@ -13403,11 +13432,11 @@ func init() {
 ```
 <!-- source: src/tests/Behavioral/MultiFileInitOrder/b_second.cs.target:5-11 -->
 ```csharp
-[GoInit] internal static void initΔ2() {
+internal static void initΔ2() {
     order = append(order, (@string)"b_second#1");
 }
 
-[GoInit] internal static void initΔ3() {
+internal static void initΔ3() {
     order = append(order, (@string)"b_second#2");
 }
 ```
@@ -13422,7 +13451,7 @@ func init() {
 ```
 <!-- source: src/tests/Behavioral/MultiFileInitOrder/main.cs.target:7-9 -->
 ```csharp
-[GoInit] internal static void initΔ4() {
+internal static void initΔ4() {
     order = append(order, (@string)"main#1");
 }
 ```
