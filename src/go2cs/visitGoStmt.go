@@ -169,6 +169,14 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A SPREAD final argument (`f(xs...)`) is passed as the slice itself and spread inside the thunk
+	// (`(ᴛ1, ᴛ2) => f(ᴛ1, ᴛ2.ꓸꓸꓸ)`; see convExprList): golib's variadic span is a ref struct, which no
+	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
+	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
+	if paramCount > 0 && goStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
 	// Go evaluates the receiver on the CURRENT goroutine at the `go` statement. The lambda form read it on the
 	// new one when it ran: `() => cʗ1[i].Close()` indexed the array copy then, and an array copy shares its
 	// elements, so `c[i] = other` after the statement leaked in. A VALUE receiver that is not a plain

@@ -399,14 +399,9 @@ form — plus the defer-time snapshot itself, whose arguments are reassigned aft
 not change what the thunk prints. Counter-proven failing-first by neutering each half separately: the
 temp-parameter force alone gives CS0411 ×4, the delegate cast alone gives CS0149/CS1503 ×6.)
 
-**An adjacent wall this deliberately does NOT close, measured here and not caused by it:**
-
-**A SPREAD argument to any deferred variadic call.** `defer f(nums...)` emits `nums.ꓸꓸꓸ`, a
-`variadic<T>` pack (a ref struct, as the `Span<T>` before it was), as the type argument of `defer<T>` —
-and C# forbids a ref struct there (**CS9244**).
-Proven independent: a NAMED variadic callee with no func literal anywhere emits the identical
-`defer(ᴛ1 => f(ᴛ1), nums.ꓸꓸꓸ, ref ᒐ)` and fails the same way. Closing it means passing the SLICE
-and spreading inside the thunk, at every variadic deferred call in the corpus.
+A deferred or spawned call that **spreads** its last argument (`defer f(nums...)`) is a different shape, with its own section: [the slice is the eager argument and the thunk spreads it](#a-spread-argument-to-a-deferred-or-spawned-call-is-passed-as-the-slice-and-spread-in-the-thunk).
+<!-- history: this paragraph listed the spread as an adjacent wall the cast did not close (`nums.ꓸꓸꓸ` as the type argument of
+     `defer<T>`, CS9244, independent of the func literal); closed 2026-12-01 by the section linked above. -->
 
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
@@ -414,6 +409,81 @@ Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil fo
 <!-- src/core/golib/slice.cs:2187 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
      slice.cs:2157 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+
+## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
+
+`defer f(xs...)` and `go f(xs...)` pass the slice to the variadic parameter itself, evaluated at the statement. In C# a
+variadic parameter is `params variadic<T>`, and `xs.ꓸꓸꓸ` builds that pack from a slice. The pack is a `ref struct`, so
+it cannot be a type argument of golib's `defer<T1, …>` or `goǃ<T1, …>`. The statement therefore passes the SLICE as the
+eager argument and the thunk spreads its own parameter when the call runs:
+
+```go
+ss := []string{"a", "b"}
+defer show("defer spread:", ss...)
+defer show("defer nil spread:", nil...)
+
+// The slice is the one evaluated at the defer: a later element write shows, a reassignment does not.
+tt := []string{"x", "y"}
+defer show("defer element write shows:", tt...)
+tt[0] = "X"
+tt = append(tt, "z")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:91-98 -->
+```csharp
+var ss = slice<@string>(["a", "b"]);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer nil spread:", slice<@string>(default), ref ᒐ);
+
+var tt = slice<@string>(["x", "y"]);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer element write shows:", tt, ref ᒐ);
+tt[0] = "X";
+tt = append(tt, (@string)"z");
+```
+
+This is Go's evaluation exactly: the slice header is read at the statement, so a later reassignment of `tt` is not
+seen, while the callee receives that slice itself (a spread pack carries the caller's slice, see
+[slices and arrays](slices-and-arrays.md)), so an element write made before the call runs is seen. A nil spread passes
+the nil slice, and the callee's parameter is nil. The thunk always takes the parameter form, never a method group,
+because a method group would bind the pack. `go` takes the same form, a func literal callee keeps
+[its family-delegate cast](#a-variadic-deferredspawned-func-literal-is-cast-to-its-golib-family-delegate) and spreads
+inside it, and a method, a generic function and a func value take it too:
+
+```go
+go sum(c, "a", xs...)
+…
+defer a.add(ints...)
+…
+defer func(xs ...int) {
+	fmt.Println("defer literal spread:", xs)
+}(ints...)
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:57 -->
+```csharp
+goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:105 -->
+```csharp
+defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:119-122 -->
+```csharp
+defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
+    var xs = xsʗp.slice();
+    fmt.Println("defer literal spread:", xs);
+}))(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
+```
+
+Guarded by: `GoDeferSpread` (go and defer; a plain, a generic and a func literal callee, a value and a pointer method,
+a func value and `fmt.Println`; a nil, an empty and a literal slice; the element write and the reassignment after the
+statement), output-compared with Go.
+<!-- 2026-12-01 (P4, COORD 223055Z seat 2): at master 4e3850f0b8 the statement passed `xs.ꓸꓸꓸ` as the eager argument and
+     every such site failed CS9244 (GoDeferSpread: x12, plus CS1503 x1 on the go func literal). The form is set in
+     convExprList (the spread suffix goes on the thunk parameter) and visitDeferStmt/visitGoStmt (an Ellipsis call
+     takes the parameter form). Corpus footprint at the time: see the BOARD entry of the same date. -->
 
 ## A ZERO-ARG deferred/spawned call of a NAMED variadic callee keeps the lambda — the group carries `params`
 

@@ -162,6 +162,14 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		renderLambdaParams = true
 	}
 
+	// A SPREAD final argument (`f(xs...)`) is passed as the slice itself and spread inside the thunk
+	// (`(ᴛ1, ᴛ2) => f(ᴛ1, ᴛ2.ꓸꓸꓸ)`; see convExprList): golib's variadic span is a ref struct, which no
+	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
+	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
+	if paramCount > 0 && deferStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
 	// An INTERFACE or POINTER receiver reached through an expression that is not a plain identifier (an
 	// array, slice or map element, a field, a call result) is evaluated at the defer statement too. The
 	// method-group form binds it there; the LAMBDA form read it when the thunk ran: `() => cʗ1[i].Close()`
