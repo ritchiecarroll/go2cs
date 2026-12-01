@@ -179,9 +179,11 @@ func namedAndSigned() {
 	fmt.Println(-(a1 + b2), take(-(a1 + b2)), +(a1 + b2), -(-(a1 + b2)))
 	var y float64 = -(a1 + b2)
 	fmt.Println(y, y == -0.3)
-	// near misses: a typed constant sum steps in float64 in Go too, and a sign over a bare constant is exact
+	// near misses: a typed constant sum steps in float64 in Go too, a sign over a bare constant is exact, and a
+	// conversion of a constant wider than 64 bits rounds once, so its quotient keeps its form
 	const tf, tg float64 = 0.1, 0.2
-	fmt.Println(tf+tg, -math.MaxFloat64)
+	const big = 1<<70 + 1
+	fmt.Println(tf+tg, -math.MaxFloat64, float64(big)/3)
 }
 
 func main() {

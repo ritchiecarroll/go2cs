@@ -534,7 +534,7 @@ internal static void sleep⁔(/*this*/ ж<scavengerState> Ꮡs, float64 worked) 
 
     // idealFraction is the ideal % of overall application CPU time that we
     // spend scavenging.
-    var idealFraction = (float64)scavengePercent / 100.0D;
+    float64 idealFraction = (float64)scavengePercent / 100.0D;
 
     // Calculate the CPU time spent.
     //

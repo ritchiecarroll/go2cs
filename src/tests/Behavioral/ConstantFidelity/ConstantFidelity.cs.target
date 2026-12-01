@@ -160,6 +160,9 @@ partial struct Radians /*num:float64*/;
 
 public static @string String(this Radians r) { return fmt.Sprintf("%.3frad"u8, (float64)r); }
 
+// Hoisted Go big-integer constant (single parse; Go folds constants at compile time)
+private static readonly GoBigConst bigᶜ = GoBigConst.Parse("1180591620717411303425");
+
 internal static void namedAndSigned() {
     fmt.Println("== S6 named and signed");
     fmt.Println(((Radians)(float64)(Δmath.Pi)) / 2D, ((Radians)(float64)(Δmath.Pi)) * (float64)a1);
@@ -171,7 +174,9 @@ internal static void namedAndSigned() {
     fmt.Println(y, y == -0.3D);
     const float64 tf = 0.1;
     const float64 tg = 0.2;
-    fmt.Println(tf + tg, (float64)(-Δmath.MaxFloat64));
+    GoBigConst big = /* 1<<70 + 1 */
+            bigᶜ;
+    fmt.Println(tf + tg, (float64)(-Δmath.MaxFloat64), (float64)((float64)(float64)big / 3D));
 }
 
 internal static void main() {

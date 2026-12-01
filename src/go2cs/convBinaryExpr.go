@@ -141,8 +141,9 @@ func (v *Visitor) foldedNamedFloatConstLiteral(operand ast.Expr, targetCSType st
 // untyped FLOAT constants (steppedEmittedValue) already lands on Go's constant by bit pattern. Such an expression keeps
 // the form Go wrote, the rule the literal-only fold has (foldedInexactLiteralFloatConst): `math.Pi / 2` steps to Go's
 // double and stays, `a1 + b2` steps to 0.30000000000000004 and folds. An expression naming an untyped INTEGER constant
-// is never reported (UntypedInt's arithmetic is integer: `.5 * REP` truncates), nor is a float32 one (the wrapper's
-// double arithmetic then rounds twice); both keep folding.
+// outside a conversion is never reported (UntypedInt's arithmetic is integer: `.5 * REP` truncates), nor is a float32
+// one (the wrapper's double arithmetic then rounds twice); both keep folding. One named only inside a conversion is
+// modelled, since the conversion is one rounding: `float64(small) / 4` steps to Go's 250 and keeps its form.
 func (v *Visitor) floatConstStepsToGoValue(expr ast.Expr) bool {
 	tv, ok := v.info.Types[expr]
 
