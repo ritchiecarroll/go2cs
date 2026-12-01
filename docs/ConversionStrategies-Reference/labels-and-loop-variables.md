@@ -266,6 +266,99 @@ the defer, 3-clause and range closure capture, and deferred plain arguments -- w
 must not move.)
 <!-- census at landing: zero moved files across 307 projects; not re-measured by a guard. -->
 
+## A loop variable written after capture in the same iteration is shared
+
+A closure in a loop body captures the iteration's variable itself, not a copy of it. When the body writes that
+variable after the closure is created, Go's closure sees the write. The converter normally hands a captured loop
+variable to the closure as a snapshot (`var tʗ1 = t;`), which is right while nothing writes it later in the same
+iteration; a write after the closure would be lost to it. So a range or for-clause variable written after capture in
+the same iteration takes shared storage, the same routing as
+[any variable written after capture](pointers.md#a-capture-that-is-written-after-the-capture-point-routes-to-shared-storage-not-a-snapshot): its
+box, or a native C# capture when it has none.
+
+```go
+var fs []func() int
+for _, t := range []T{{1}, {2}} {
+	fs = append(fs, func() int { return t.n })
+	t.n += 10
+}
+fmt.Println("struct written after capture:", fs[0](), fs[1]())   // 11 12
+```
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:20-30 -->
+```csharp
+internal static void structWrite() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        fs = append(fs, [GoFunc("structWrite.func1")] () => Ꮡt.Value.n);
+        t.n += 10;
+    }
+    fmt.Println("struct written after capture:", fs[0](), fs[1]());
+}
+```
+
+Sharing keeps Go's per-iteration semantics because the C# storage is already per iteration: the box is allocated
+inside the `foreach` body, once each pass ([Reassigned or ref-bound range
+variable](#reassigned-or-ref-bound-range-variable)), so each closure holds its own iteration's box. A for-clause
+variable captured in the body is redeclared from its carrier at the top of the body ([For-clause variables are
+per-iteration](#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics)), and the copy-back at the end
+of the body carries the write into the next iteration:
+
+```go
+for t := (T{0}); t.n < 30; t.n++ {
+	fs = append(fs, func() int { return t.n })
+	t.n += 10
+}
+fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]())   // 10 21 32
+```
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:203-212 -->
+```csharp
+internal static void clauseWrite() {
+    slice<Func<nint>> fs = default;
+    for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
+        ref var t = ref heap<T>(out var Ꮡt);
+        t = tᴛ1;
+        fs = append(fs, [GoFunc("clauseWrite.func1")] () => Ꮡt.Value.n);
+        t.n += 10;
+        tᴛ1 = t;
+    }
+    fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]());
+```
+
+A write that runs after the closure counts when it comes later in the body, encloses the closure, sits in a loop
+nested inside the body, is inside a func literal, or goes through an alias (`&t`, a pointer method called on `t`). A
+write in a later pass of the defining loop does not count: it writes the next iteration's variable. A write before the
+closure, in the same iteration, keeps the snapshot, which then reads the written value:
+
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:229-236 -->
+```csharp
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        t.n += 10;
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("writeBefore.func1")] () => tʗ1.n);
+    }
+```
+
+A literal in a for clause (the condition or the post statement) is left out: the clause sees one box hoisted over the
+whole loop, so such a variable keeps its snapshot. In a file before Go 1.22 the loop has one variable, which is
+shared whenever a closure captures it ([below](#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)).
+
+Guarded by: the `RangeVarWriteAfterCapture` behavioral test (struct, slice, map, pointer and interface range
+variables written after capture, a pointer method after capture, an address stored and written through, deferred
+closures, a goroutine, another closure that writes, a channel range, range over func, an int index, two for-clause
+shapes, and the write-before and read-only near misses; output compared with Go). The `ForLoopPerIterationVars` golden
+carries the boxed form for a clause variable whose address is taken (`p := &i`).
+<!-- 2026-12-01 (P4 seat 1, P3 FOUND A on fba31b18a07, COORD 005832Z). Red at 127546da300: 14 of 17 lines wrong.
+     Census of the shape over std production files, go1.22+: one site, runtime/proc.go allocm's
+     `for freem := sched.freem; freem != nil; {` captured by systemstack and then advanced; systemstack runs the
+     literal at once, so only the emission moves: freem takes the box carrier and the literal reads
+     `Ꮡfreem.ValueSlot` (runtime/<goos>/proc.cs on all four targets; linux and windows runtime builds clean). -->
+
 ## A loop in a file before Go 1.22 has one variable per loop
 
 Before Go 1.22 a `for` or `range` statement declares one variable for the whole loop, so a closure, a stored

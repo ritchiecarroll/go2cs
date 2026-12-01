@@ -473,6 +473,8 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A user label on an empty statement emits an explicit empty statement](labels-and-loop-variables.md#a-user-label-on-an-empty-statement-emits-an-explicit-empty-statement)
   - [Reassigned or ref-bound range variable](labels-and-loop-variables.md#reassigned-or-ref-bound-range-variable)
   - [For-clause variables are per-iteration (Go 1.22 loop-variable semantics)](labels-and-loop-variables.md#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics)
+  - [A loop variable written after capture in the same iteration is shared](labels-and-loop-variables.md#a-loop-variable-written-after-capture-in-the-same-iteration-is-shared)
+  - [A loop in a file before Go 1.22 has one variable per loop](labels-and-loop-variables.md#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)
   - [A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)](labels-and-loop-variables.md#a-range-over-int-index-is-nint-golibs-range-helper-yields-gos-int)
   - [Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width](labels-and-loop-variables.md#range-over-integer-covers-every-integer-type-and-the-iteration-variable-keeps-the-operands-width)
   - [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element)

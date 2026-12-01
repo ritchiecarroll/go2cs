@@ -44313,4 +44313,35 @@ Go `11` and C# `1`). Reported to COORD; not in this seat.
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3's FOUND A, COORD 005832Z, joined to seat 1 claude/p4-loopvar-version): a go1.22+ loop variable written after capture in the same iteration (CURED)
+
+The entry above says FOUND A was "not in this seat"; COORD 005832Z put it in this seat, and this entry replaces that
+line.
+
+**Was.** In a go1.22+ file a closure over a range or for-clause variable got the per-closure snapshot
+(`var tʗ1 = t;`) whenever the variable was defined by its loop, so a write to the variable after the closure in the
+same iteration never reached the closure: `for _, t := range ts { f = func() int { return t.n }; t.n += 10 }`
+prints `11` in Go and `1` in C#. Silent. RangeVarWriteAfterCapture at 127546da300: 14 of 17 lines wrong (struct,
+slice, map, pointer and interface variables, a pointer method and a stored address after capture, deferred closures,
+a goroutine, another closure that writes, a channel range, two for-clause shapes); range over func and the int index
+were already right.
+
+**Fix.** captureShareFacts gains writtenInIteration: the variable is defined by its loop, every literal that refers to
+it is inside that loop's body, and some write follows a capture in the same iteration (later in the body, around the
+literal, in a loop nested in the body, inside a func literal, or through an alias). Such a variable takes the shared
+routing a variable written after capture already takes: its box, or a native capture. A write in a later pass of the
+defining loop does not count, a write before the capture keeps the snapshot, and a plain read-only capture keeps its
+native snapshot form, as COORD asked.
+
+**Footprint.** Census (go/packages, go1.22+ files, std production on four targets): one site,
+`runtime/proc.go` allocm's `for freem := sched.freem; freem != nil; {`, captured by `systemstack` and advanced after.
+Predicted two files per target (proc.cs and the runtime package_info.cs map) and measured exactly those, two-seeded
+`-stdlib`, on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64. The prediction's MECHANISM held and its
+SPECIFIC missed: it said the snapshot gives way to a native capture, and the emission takes the box carrier
+(`ref var freem = ref heap<ж<m>>(out var Ꮡfreem);`, the literal reading `Ꮡfreem.ValueSlot`): the variable escapes,
+and the shared routing gives an escaping variable its box. `systemstack` runs the literal at once, so the change is in the emission
+only; runtime builds clean for linux and windows. Regen committed.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
