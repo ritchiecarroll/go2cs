@@ -455,6 +455,65 @@ internal static partial void spreadConversions() {
     finally { ᒐ.Run(); }
 }
 
+internal delegate void wide(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16);
+
+partial struct conn {
+    internal nint n;
+}
+
+internal static void shut16(this ref conn c, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("receiver sixteen", c.n, a1 + a16);
+}
+
+internal static void shut3(this ref conn c, nint a1, nint a2, nint a3) { fmt.Println("receiver three", c.n, a1 + a3); }
+
+internal static void wide1(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("wide before", a1 + a16);
+}
+
+internal static void wide2(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("wide after", a1 + a16);
+}
+
+internal static partial void boxedCallees() {
+    GoFrame ᒐ = default;
+    try {
+        ref var w = ref heap<wide>(new wide(wide1), out var Ꮡw);
+        defer(builtin.NilSafeDelegateConversion<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>, wide>(Ꮡw.ValueSlot), (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        func([GoFunc("boxedCallees.func1")] () => {
+            Ꮡw.ValueSlot = wide2;
+        })();
+
+        ref var p = ref heap<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>>(wide1, out var Ꮡp);
+        defer(Ꮡp.ValueSlot, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        func([GoFunc("boxedCallees.func2")] () => {
+            Ꮡp.ValueSlot = wide2;
+        })();
+
+        ref var v = ref heap<slice<conn>>(slice<conn>([new(7)]), out var Ꮡv);
+        defer(Ꮡ(Ꮡv.ValueSlot, 0).shut16, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        defer(Ꮡ(Ꮡv.ValueSlot, 0).shut3, (nint)1, (nint)2, (nint)3, ref ᒐ);
+        func([GoFunc("boxedCallees.func3")] () => {
+            Ꮡv.ValueSlot = [new(9)];
+        })();
+
+        var done = new channel<bool>(0);
+        var doneʗ1 = done;
+        ref var g = ref heap<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>>([GoFunc("boxedCallees.func4")] (nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) => {
+            fmt.Println("go wide before", a1 + a16);
+            doneʗ1.ᐸꟷ(true);
+        }, out var Ꮡg);
+        goǃ(Ꮡg.ValueSlot, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16);
+        ᐸꟷ(done);
+        func([GoFunc("boxedCallees.func5")] () => {
+            Ꮡg.ValueSlot = default;
+        })();
+        fmt.Println("boxed callees body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static void main() {
     goroutines();
     deferred();
@@ -465,6 +524,7 @@ internal static void main() {
     deferredLocalCallees();
     goLocalCallees();
     spreadConversions();
+    boxedCallees();
 }
 
 } // end main_package
