@@ -59,8 +59,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	savedOperandHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
 	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{deferStmt.Call.Fun}, deferStmt.Call.Args...)...)
+	endSpreadCallee := v.beginSpreadCalleeOrder(deferStmt.Call)
 	v.hoistedDecls = savedOperandHoist
 	defer endOperandOrder()
+	defer endSpreadCallee()
 
 	paramCount := len(deferStmt.Call.Args)
 
@@ -186,6 +188,13 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	}
 
+	// A spread's thunk reads a package-level receiver, or a func value, when it runs; Go reads them at the statement.
+	spreadRecv, spreadCallee := v.spreadLateOperand(deferStmt.Call)
+
+	if !recvSnapshot && (spreadRecv || spreadCallee) && paramCount < 16 {
+		recvSnapshot = true
+	}
+
 	// A callee that RETURNS results does NOT need the temp-parameter form at arity N, and an
 	// earlier cut of this file said it did. golib carries BOTH shapes of `defer` at every arity
 	// with parameters -- `defer<T1, T2>(Action<T1, T2>, T1, T2, ref GoFrame)` and
@@ -235,7 +244,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		v.deferredClosureLit = nil
 	}
 
+	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
+	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps.
+	savedArgumentHoist := v.hoistedDecls
+	v.hoistedDecls = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(deferStmt.Call, lambdaContext))
+	v.hoistedDecls = savedArgumentHoist
 	v.deferGoCallSelector = savedCallSelector
 
 	v.deferredClosureLit = savedDeferredClosure
@@ -248,14 +262,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	recvArg := ""
 
 	if recvSnapshot {
-		temps := make([]string, paramCount)
-
-		for i := range temps {
-			temps[i] = fmt.Sprintf("%s%d", TempVarMarker, i+1)
-		}
-
-		if head, ok := strings.CutSuffix(callExpr, "("+strings.Join(temps, ", ")+")"); ok {
-			if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
+		if head, ok := strings.CutSuffix(callExpr, v.thunkCallArgs(deferStmt.Call, paramCount)); ok {
+			if spreadCallee {
+				// The func value itself is the snapshot: `(ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2)`.
+				recvArg = head
+				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[len(head):])
+			} else if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
 				recvArg = head[:dot]
 				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
 			}
@@ -266,13 +278,24 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	}
 
+	decls := v.generateCaptureDeclarations()
+	hasDecls := strings.TrimSpace(decls) != ""
+
 	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
-		result.WriteString(v.indent(v.indentLevel))
+
+		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined
+		// as they were, the two left a line holding only the indent between them.
+		if hasDecls {
+			decls = strings.TrimPrefix(decls, v.newline)
+		} else {
+			result.WriteString(v.indent(v.indentLevel))
+		}
+
 		wroteDecls = true
 	}
 
-	if decls := v.generateCaptureDeclarations(); strings.TrimSpace(decls) != "" {
+	if hasDecls {
 		result.WriteString(decls)
 		wroteDecls = true
 	}
@@ -759,6 +782,94 @@ func (v *Visitor) lateReceiverSnapshot(call *ast.CallExpr, renderLambdaParams bo
 	lambdaForm := paramCount > 0 && renderLambdaParams || paramCount == 0 && (results || lateRecv.sig.Variadic())
 
 	return lambdaForm, nil
+}
+
+// thunkCallArgs is the argument list a go or defer statement's temp-parameter thunk renders its call with: `(ᴛ1, ᴛ2)`,
+// or, when the call's one argument is a multi-value spread, the tuple's components `(ᴛ1.Item1, ᴛ1.Item2)`.
+func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
+	var args []string
+
+	if arity := v.multiValueSpreadArity(call); arity > 1 {
+		for i := 1; i <= arity; i++ {
+			args = append(args, fmt.Sprintf("%s1.Item%d", TempVarMarker, i))
+		}
+	} else {
+		for i := 1; i <= paramCount; i++ {
+			args = append(args, fmt.Sprintf("%s%d", TempVarMarker, i))
+		}
+	}
+
+	return "(" + strings.Join(args, ", ") + ")"
+}
+
+// spreadLateOperand reports what a go or defer statement whose own call is a multi-value spread (`defer gt.m(g())`)
+// must snapshot at the statement, where Go evaluates the function value and the receiver, because the thunk would
+// read it when it runs: a receiver that is a package-level variable (recv; a local one is copied by the capture
+// hoist, and a pointer method on an addressable value reads the same storage either way), or a callee that is a func
+// VALUE other than a local variable: a package-level variable, a field, an element (callee). A receiver that is not
+// a plain identifier is the late-receiver rules' (deferCalleeValueReceiverMethod, deferGoLateReceiver).
+func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
+	if v.multiValueSpreadArity(call) < 2 {
+		return false, false
+	}
+
+	isPackageVar := func(expr ast.Expr) bool {
+		ident, isIdent := ast.Unparen(expr).(*ast.Ident)
+
+		if !isIdent {
+			return false
+		}
+
+		variable, isVar := v.info.ObjectOf(ident).(*types.Var)
+
+		return isVar && variable.Pkg() != nil && variable.Parent() == variable.Pkg().Scope()
+	}
+
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		return false, isPackageVar(fun)
+	case *ast.SelectorExpr:
+		selection, isSelection := v.info.Selections[fun]
+
+		if !isSelection {
+			// A package-qualified name: a func variable of that package is read like any other.
+			_, isVar := v.info.ObjectOf(fun.Sel).(*types.Var)
+			return false, isVar
+		}
+
+		switch selection.Kind() {
+		case types.FieldVal:
+			return false, true
+		case types.MethodVal:
+			if !isPackageVar(fun.X) {
+				return false, false
+			}
+
+			signature, isSignature := selection.Obj().Type().(*types.Signature)
+
+			if !isSignature || signature.Recv() == nil {
+				return false, false
+			}
+
+			_, pointerMethod := signature.Recv().Type().(*types.Pointer)
+			_, pointerOperand := v.info.TypeOf(fun.X).Underlying().(*types.Pointer)
+
+			return !pointerMethod || pointerOperand, false
+		}
+	case *ast.IndexExpr:
+		// An instantiation of a generic func (`f[int](g())`) is a name, not a value.
+		if ident, isIdent := ast.Unparen(fun.X).(*ast.Ident); isIdent {
+			if _, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
+				return false, false
+			}
+		}
+
+		return false, true
+	case *ast.StarExpr, *ast.TypeAssertExpr:
+		return false, true
+	}
+
+	return false, false
 }
 
 // addressedLateReceiverBox returns the root variable of a deferred or spawned call's late receiver that Go reaches

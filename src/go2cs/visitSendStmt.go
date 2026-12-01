@@ -50,6 +50,7 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 	defer endOperandOrder()
 
 	chanOperand := v.convExpr(sendStmt.Chan, nil)
+	_, chanPlanned := v.operandTemps[ast.Unparen(sendStmt.Chan)]
 	chanHoistLen := 0
 
 	if hoistBuf != nil {
@@ -63,8 +64,9 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 	// `var (ᴛ1, ᴛ2) = pair();`) would run it ahead of a channel operand still inline in the send, so an
 	// operand that itself calls or receives is pinned to its own temp first. A bare or field-chain
 	// channel carries no ordering obligation and stays inline (no churn) -- the select-send case
-	// (visitSelectStmt) pins uniformly because its operands are temps already.
-	if hoistBuf != nil && hoistBuf.Len() > chanHoistLen && tagHasSideEffects(sendStmt.Chan) {
+	// (visitSelectStmt) pins uniformly because its operands are temps already. A channel operand the operand
+	// order already moved ahead of the spread (operandOrderPlan) reads its temp, which needs no pin.
+	if hoistBuf != nil && hoistBuf.Len() > chanHoistLen && tagHasSideEffects(sendStmt.Chan) && !chanPlanned {
 		hoisted := hoistBuf.String()
 		chanTemp := getGlobalTempVarName("chan")
 

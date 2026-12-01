@@ -145,16 +145,21 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 			endOperandOrder := v.beginOperandOrder(nil, false, sendStmt.Chan, sendStmt.Value)
 
 			chanOperand := v.convExpr(sendStmt.Chan, nil)
+			_, chanPlanned := v.operandTemps[ast.Unparen(sendStmt.Chan)]
 			flushHoist(hoistBuf)
 
 			sendValue := v.convSendValueExpr(sendStmt)
 			endOperandOrder()
 
 			if hoistBuf.Len() > 0 {
-				chanTemp := getGlobalTempVarName("sel")
-				v.outputBuilder.WriteString(v.newline)
-				v.writeOutput("var %s = %s;", chanTemp, chanOperand)
-				chanOperand = chanTemp
+				// A channel operand the operand order moved ahead of the value's spill reads its temp already.
+				if !chanPlanned {
+					chanTemp := getGlobalTempVarName("sel")
+					v.outputBuilder.WriteString(v.newline)
+					v.writeOutput("var %s = %s;", chanTemp, chanOperand)
+					chanOperand = chanTemp
+				}
+
 				flushHoist(hoistBuf)
 			}
 

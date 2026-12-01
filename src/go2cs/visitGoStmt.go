@@ -39,8 +39,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	savedOperandHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
 	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{goStmt.Call.Fun}, goStmt.Call.Args...)...)
+	endSpreadCallee := v.beginSpreadCalleeOrder(goStmt.Call)
 	v.hoistedDecls = savedOperandHoist
 	defer endOperandOrder()
+	defer endSpreadCallee()
 
 	var renderLambdaParams bool
 
@@ -193,6 +195,13 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		recvSnapshot, recvAddressOf = v.lateReceiverSnapshot(goStmt.Call, renderLambdaParams)
 	}
 
+	// A spread's thunk reads a package-level receiver, or a func value, on the new goroutine; Go reads them here.
+	spreadRecv, spreadCallee := v.spreadLateOperand(goStmt.Call)
+
+	if !recvSnapshot && (spreadRecv || spreadCallee) && paramCount < 16 {
+		recvSnapshot = true
+	}
+
 	if recvSnapshot && paramCount > 0 {
 		renderLambdaParams = true
 	}
@@ -214,21 +223,23 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 	savedCallSelector := v.deferGoCallSelector
 	v.deferGoCallSelector, _ = ast.Unparen(goStmt.Call.Fun).(*ast.SelectorExpr)
+	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
+	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps.
+	savedArgumentHoist := v.hoistedDecls
+	v.hoistedDecls = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(goStmt.Call, lambdaContext))
+	v.hoistedDecls = savedArgumentHoist
 	v.deferGoCallSelector = savedCallSelector
 
 	// The receiver snapshot splits the rendered call exactly as visitDeferStmt's does.
 	recvArg := ""
 
 	if recvSnapshot {
-		temps := make([]string, paramCount)
-
-		for i := range temps {
-			temps[i] = fmt.Sprintf("%s%d", TempVarMarker, i+1)
-		}
-
-		if head, ok := strings.CutSuffix(callExpr, "("+strings.Join(temps, ", ")+")"); ok {
-			if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
+		if head, ok := strings.CutSuffix(callExpr, v.thunkCallArgs(goStmt.Call, paramCount)); ok {
+			if spreadCallee {
+				recvArg = head
+				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[len(head):])
+			} else if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
 				recvArg = head[:dot]
 				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
 			}
@@ -239,13 +250,24 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		}
 	}
 
+	decls := v.generateCaptureDeclarations()
+	hasDecls := strings.TrimSpace(decls) != ""
+
 	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
-		result.WriteString(v.indent(v.indentLevel))
+
+		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined
+		// as they were, the two left a line holding only the indent between them.
+		if hasDecls {
+			decls = strings.TrimPrefix(decls, v.newline)
+		} else {
+			result.WriteString(v.indent(v.indentLevel))
+		}
+
 		wroteDecls = true
 	}
 
-	if decls := v.generateCaptureDeclarations(); strings.TrimSpace(decls) != "" {
+	if hasDecls {
 		result.WriteString(decls)
 		wroteDecls = true
 	}
