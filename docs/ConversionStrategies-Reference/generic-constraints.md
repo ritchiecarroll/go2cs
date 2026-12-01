@@ -1218,7 +1218,7 @@ Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, su
 
 ## A constraint with a type term and methods takes its implementer as a type argument
 
-A Go constraint that lists both a type term and methods (`interface{ ~string; String() string }`, `interface{ ~int; String() string }`) has no type parameter of its own in Go, but it lifts to a C# interface over its implementer, `Stringer<ΔT>`, because the term's operators (`+`, `<` and the rest) are static abstract members that must name the implementing type. A type parameter it constrains is checked as `where T : Stringer<T>`. Where the term is string-only, the constraint keeps `IByteSeq<T, byte>` beside the lifted interface, as a methodless `~string` set does, so `len`, indexing, sub-slicing, `string(t)` and `[]byte(t)` read through the byte sequence:
+A Go constraint that lists both a type term and methods (`interface{ ~string; String() string }`, `interface{ ~int; String() string }`) has no type parameter of its own in Go, but it lifts to a C# interface over its implementer, `Stringer<ΔT>`, because the term's operators (`+`, `<` and the rest) are static abstract members that must name the implementing type. A type parameter it constrains is checked as `where T : Stringer<T>`. Beside the lifted interface the constraint keeps the surface the same term takes without methods: `IByteSeq<T, byte>` for `~string` or `~string | ~[]byte`, so `len`, indexing, sub-slicing, `string(t)` and `[]byte(t)` read through the byte sequence; `ISlice<E>`, `ISupportMake<T>` and `ISliceWrap<T, E>` for `~[]E`; and `IMap<K, V>`, `ISupportMake<T>` for `~map[K]V`:
 <!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/main.go:7-16 -->
 ```go
 type Mode string
@@ -1246,16 +1246,48 @@ internal static @string show<T>(T t)
 { return t.String() + "/"u8 + t.ToGoString(); }
 ```
 
+A slice term beside a method ranges, takes `len` and indexes through `ISlice`:
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/main.go:56-67 -->
+```go
+type Lener interface {
+	~[]int
+	Len() int
+}
+
+func sum[T Lener](t T) (int, int) {
+	n := 0
+	for _, x := range t {
+		n += x
+	}
+	return n, t.Len() + len(t) + t[0]
+}
+```
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/main.cs.target:77-85 -->
+```csharp
+internal static (nint, nint) sum<T>(T t)
+    where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
+{
+    nint n = 0;
+    foreach (var (_, x) in range(t)) {
+        n += x;
+    }
+    return (n, t.Len() + len(t) + t[0]);
+}
+```
+
 A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implementation record names the interface with that argument. The record is written in the `typeof` form, because C# refuses an interface with static abstract members as an attribute's generic type argument; go2cs-gen reads both forms the same way:
-<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:39-40 -->
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:41-43 -->
 ```csharp
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
+[assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]
 ```
+
+An inline constraint (`func inline[T interface{ ~string; String() string }]`) lifts to `inline_T<ΔT>` and is recorded the same way, as the last line shows.
 
 No pointer can satisfy a type term, so go2cs-gen writes no generic constraint proxy (`жStringer<E>`) for such an interface: a proxy class could not implement the term's static operators, and no pointer argument needs one. A constraint generic in Go (`Lesser[T]`) keeps the generic attribute form, `GoImplement<age, Lesser<age>>`.
 
-Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`, and the `~int` twin with `int(t)` and `t + 1`, instantiated at defined types with the method and output-compared against `go run`), and by `approxStringMethodConstraintPin_test.go` in the converter.
+Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), and by `approxStringMethodConstraintPin_test.go` in the converter.
 <!-- 2026-12-01 (C1, class C, COORD 093855Z). Before this, the record was written bare (GoImplement<Mode, Stringer>, CS0305 and
      go2cs-gen's implementation with ΔT unbound, CS0246/CS0535), and the constraint had no IByteSeq, so len, the index and the byte
      conversions did not bind. The cure arrived in three compiles: the record's type argument (CS8920 next), the typeof form, then the

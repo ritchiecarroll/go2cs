@@ -1350,14 +1350,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// boxed the concrete struct on every one. See golib IByteSeq.
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 					suppressLiftedConstraints = true
-				} else if typeParamIsByteSeqString(typeParam) && iface.NumMethods() == 0 {
-					// A string-only type set with no methods (`~string`, `string`, a named
-					// `interface{ ~string }`) takes the same self-referential IByteSeq<T, byte>, so an index
-					// reads a byte and a sub-slice returns T, and KEEPS the lifted operator constraints:
-					// Go's ~string has +, == and the ordering operators, and @string and every defined
-					// string type go2cs-gen wraps implement them. It was ISlice<byte>, which neither
-					// implements, so no type argument at all could satisfy it (CS0315, the built-in string
-					// included). One that also lists methods is lifted to its own interface (the arm below).
+				} else if typeParamIsByteSeqString(typeParam) {
+					// A string-only type set (`~string`, `string`, a named `interface{ ~string }`) takes the
+					// same self-referential IByteSeq<T, byte>, so an index reads a byte and a sub-slice
+					// returns T, and KEEPS the lifted operator constraints: Go's ~string has +, == and the
+					// ordering operators, and @string and every defined string type go2cs-gen wraps implement
+					// them. It was ISlice<byte>, which neither implements, so no type argument at all could
+					// satisfy it (CS0315, the built-in string included). One that also lists methods carries
+					// it beside its lifted interface (the method arm below).
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "[]") {
 					// Handle slice via ISlice interface. ISliceWrap supplies the S-preserving factory:
@@ -1551,11 +1551,13 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// If interface has methods, can safely assume generic type must implement it directly
 					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
 
-					// A string-only type set beside its methods (`interface{ ~string; String() string }`) keeps the
-					// byte-sequence surface the methodless set takes above: the lifted interface carries the
-					// operators, and IByteSeq carries len, the index, the sub-slice and the conversions.
-					if typeParamIsByteSeqString(typeParam) {
-						constraintName = fmt.Sprintf("%s, IByteSeq<%s, byte>", constraintName, typeParamNames[i])
+					// A type term beside the methods keeps the surface the same term takes without them: the
+					// lifted interface carries the operators and the methods, and the term's surface carries
+					// the rest, decided from the type set by the arms above: IByteSeq for `~string` or
+					// `~string | ~[]byte` (len, the index, the sub-slice, the conversions), ISlice for
+					// `~[]E` (range, len, the index, make, append), IMap for `~map[K]V`.
+					if len(typeConstraint) > 0 {
+						constraintName = fmt.Sprintf("%s, %s", constraintName, typeConstraint)
 					}
 				}
 

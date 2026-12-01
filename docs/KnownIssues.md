@@ -855,9 +855,10 @@ record that says `Mode` implements it, and the implementation go2cs-gen generate
 without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
 method, converts and runs as in Go.
 
-**Fixed on the master branch**: the record names the interface with its type argument, a string-only term keeps the
-byte-sequence surface beside the method interface, and go2cs-gen writes no pointer proxy for such a constraint, so
-both examples above convert, compile and run as in Go. go2cs 1.26.11.1 still has the issue; with that release, use the
+**Fixed on the master branch**: the record names the interface with its type argument, in the named and the inline
+spelling; a string, string-or-bytes, slice or map term keeps the surface it has without methods beside the method
+interface; and go2cs-gen writes no pointer proxy for such a constraint, so both examples above convert, compile and
+run as in Go. go2cs 1.26.11.1 still has the issue; with that release, use the
 workaround below.
 
 **Workaround.** Keep the type term in the constraint and pass the method as a function value:

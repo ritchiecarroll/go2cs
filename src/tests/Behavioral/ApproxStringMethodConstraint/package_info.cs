@@ -40,9 +40,9 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Ints), typeof(Lener<Ints>))]
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
+[assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]
 [assembly: GoImplement(typeof(Table), typeof(Namer<Table>))]
 [assembly: GoImplement(typeof(Text), typeof(Texty<Text>))]
-[assembly: GoImplement<Mode, inline_T>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

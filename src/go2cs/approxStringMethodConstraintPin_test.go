@@ -19,8 +19,8 @@ import (
 // TestApproxStringMethodConstraintEmissionPinned pins what the converter writes for a constraint with a method and
 // a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. The
 // constraint lifts to a generic interface over its implementer, so the record names it with the type argument
-// (`GoImplement(typeof(Mode), typeof(Stringer<Mode>))`, the typeof form because the interface inherits static operators), and a string-only term keeps IByteSeq beside it for len, indexing and
-// the string and byte conversions. Before the cure the record was written bare and the emission did not compile;
+// (`GoImplement(typeof(Mode), typeof(Stringer<Mode>))`, the typeof form because the interface inherits static operators), and the term keeps the surface it has without methods beside it (IByteSeq for a
+// string term, ISlice for a slice term). The inline spelling records its lift (`inline_T<Mode>`) the same way. Before the cure the record was written bare and the emission did not compile;
 // the behavioral guard is ApproxStringMethodConstraint.
 func TestApproxStringMethodConstraintEmissionPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -44,8 +44,26 @@ func (m Mode) String() string { return "mode " + string(m) }
 
 func show[T Stringer](t T) string { return t.String() }
 
+func inline[T interface {
+	~string
+	String() string
+}](t T) string {
+	return t.String()
+}
+
+type Ints []int
+
+func (s Ints) Len() int { return len(s) }
+
+type Lener interface {
+	~[]int
+	Len() int
+}
+
+func first[T Lener](t T) int { return t[0] + t.Len() }
+
 func main() {
-	fmt.Println(show(Mode("a")))
+	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}))
 }
 `)
 
@@ -83,6 +101,8 @@ func main() {
 		{"the constraint lifts to a generic interface", info, "partial interface Stringer<ΔT>"},
 		{"the type parameter is constrained by it and by the byte sequence", main, "where T : Stringer<T>, IByteSeq<T, byte>, new()"},
 		{"the record names it with its type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]"},
+		{"the inline spelling's record names its lift with the type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]"},
+		{"a slice term beside a method keeps its slice surface", main, "where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

@@ -75,7 +75,7 @@ partial interface Lener<ΔT> {
 }
 
 internal static (nint, nint) sum<T>(T t)
-    where T : Lener<T>, new()
+    where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     nint n = 0;
     foreach (var (_, x) in range(t)) {
@@ -95,7 +95,7 @@ partial interface Namer<ΔT> {
 }
 
 internal static @string get<T>(T t, @string k)
-    where T : Namer<T>, new()
+    where T : Namer<T>, IMap<@string, nint>, ISupportMake<T>, new()
 { return fmt.Sprint(t.Name(), t[k], len(t)); }
 
 partial struct Text /*@string*/;
@@ -109,7 +109,7 @@ partial interface Texty<ΔT> {
 }
 
 internal static @string size<T>(T t)
-    where T : Texty<T>, new()
+    where T : Texty<T>, IByteSeq<T, byte>, new()
 { return fmt.Sprint(t.Kind(), len(t), t[0]); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
