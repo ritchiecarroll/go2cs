@@ -858,9 +858,10 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
      explicit type, go run and the linux-built C# both print `func(*main.lexer) main.stateFn` / unnamed arm / 3, and
      `func(*main.lexer) main.pong` / unnamed arm / 4. Emission: `Func<ж<lexer>, stateFn> st = lexStart;` and
      `st = builtin.NilSafeDelegateConversion<Func<ж<lexer>, stateFn>, stateFn>(st(l));`, the same from the
-     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 does
-     not reproduce: three converters convert it with exit 0. That probe's file and stderr were not kept, so its
-     exit 1 is unexplained; the likeliest source is the probe, not measured.
+     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 was
+     the probe's environment: that run used the host's go 1.24.7 against the probe's `go 1.26` go.mod, and
+     the package load refused it ("go.mod requires go >= 1.26"). Rerun the same way, it fails the same way, and
+     under the 1.26.11 toolchain it converts with exit 0 on three converters.
      The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
      conversion the typed form now carries, so a cure looks reachable; not measured. -->
 
