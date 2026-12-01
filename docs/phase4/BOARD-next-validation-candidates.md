@@ -44401,4 +44401,18 @@ lf(lmk(2).pair())`: Go runs lpr's calls first, C# lpp's. No KnownIssues entry; r
 
 — C2 (2026-11-30)
 
+## 2026-12-01 — C2 (COORD 9e79cfec66, pull-in 2): a multi-value spread in a switch tag did not compile — CURED on claude/c2-switch-tag-spread
+
+`switch f(g())` and `switch h() == f(g())` emitted `switch (f(g()))` (CS7036) at master 4e3850f0b8 and on the spread-left
+seat: no prelude sink was live while the tag rendered, and the tag renders in more than one place. hoistSpreadTag
+(operandOrder.go, called from visitSwitchStmt.go) evaluates such a tag once into a temp in a prelude written before
+the switch, with the spread's results just ahead of it.
+
+- SpreadCalleeOrder/spreadleft.go rows (int tag, a comparison tag with a left call, a string tag with fallthrough):
+  CS7036 x3 at 5ef3f513a1; equal to go run after. TestSpreadInASwitchTagEvaluatesOnceAheadOfIt 2/2 red at 5ef3f513a1.
+- Census, positive-controlled 2/2: 0 switch tags holding a spread in std (production and tests, three targets);
+  behavioral: only the new rows.
+- KnownIssues entry {#a-multi-value-spread-in-a-switch-tag-does-not-compile} removed; this row closes the 2026-11-30
+  OPEN 2. — C2 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -490,3 +490,43 @@ func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
 		}
 	}
 }
+
+// spreadSwitchTagFixture spreads a multi-value call in a switch tag. The tag renders after the switch's prelude has
+// been written, and in more than one place, so the whole tag is evaluated once into a temp ahead of the switch, with the
+// spread's results just before it: Go evaluates the tag once, before the cases.
+const spreadSwitchTagFixture = `package main
+
+import "fmt"
+
+func g() (int, int)  { return 1, 2 }
+func f(a, b int) int { return a + b }
+func h() int         { return 3 }
+
+func main() {
+	switch f(g()) {
+	case 3:
+		fmt.Println("three")
+	}
+	switch h() == f(g()) {
+	case true:
+		fmt.Println("equal")
+	}
+}
+`
+
+func TestSpreadInASwitchTagEvaluatesOnceAheadOfIt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadSwitchTagFixture)
+
+	for _, want := range []string{
+		"var (ᴛ1, ᴛ2) = g();\n    var evalᴛ1 = f(ᴛ1, ᴛ2);\n    switch (evalᴛ1) {",
+		"var evalᴛ2 = h();\n    var (ᴛ3, ᴛ4) = g();\n    var evalᴛ3 = evalᴛ2 == f(ᴛ3, ᴛ4);\n    switch (evalᴛ3) {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

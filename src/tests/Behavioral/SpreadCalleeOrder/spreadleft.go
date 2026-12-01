@@ -73,6 +73,8 @@ var llater = 1
 
 func lret() int { return lh() + lf(lg()) }
 
+func lstr(a, b int) string { lnote("str"); return fmt.Sprint(a + b) }
+
 func lretAnd(p bool) bool { return lh() == lf(lg()) && p }
 
 func lb2i(b bool) int {
@@ -186,6 +188,25 @@ func printLeftCalls() {
 	lflush("right of the spread")
 	_ = lh() + lf(lmk(5).pair())
 	lflush("inside the spread")
+	// A spread in a switch tag: the tag is evaluated once, ahead of the cases, with the spread just before it.
+	switch lf(lg()) {
+	case 3:
+		lnote("three")
+	}
+	lflush("switch tag")
+	switch lh() == lf(lg()) {
+	case true:
+		lnote("equal")
+	}
+	lflush("switch tag with a left call")
+	switch lstr(lg()) {
+	case "3":
+		lnote("three")
+		fallthrough
+	case "4":
+		lnote("four")
+	}
+	lflush("string switch tag with fallthrough")
 	fmt.Println(x, y, z, a, b, p, n, r)
 
 	func() {

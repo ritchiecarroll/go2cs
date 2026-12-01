@@ -126,18 +126,21 @@ left operand of the first, or anywhere in the second, still runs whenever the un
 plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
 an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
-temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Three limits are named: a statement
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Two limits are named: a statement
 whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
 multi-value call among its hoists always has; so does a statement where a later spread follows an opened `&&` or `||`
 whose right operand calls (`return h() == f(g()) && ok(), f(g2())`), since its plan would move that right operand alone
-([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
-compile, since no prelude sink is live while the tag renders
-([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).
+([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). A spread in a switch tag has no prelude
+sink live while the tag renders, and the tag renders in more than one place, so the whole tag is evaluated once into a
+temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`).
 <!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d `x := h() == f(g())` ran g, h, f. Census at
      go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
      sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
      behavioral sites (PlainSendOperandOrder 4, SelectSendTupleSpread 1). The read-plus-spread limit is uncensused: its
      predicate needs operandIsMutable, so its population is unmeasured.
+     Switch tag, 2026-12-01 (C2; COORD 9e79cfec66 pull-in 2): `switch f(g())` and `switch h() == f(g())` failed CS7036
+     at master 4e3850f0b8 and on the seat; cured by hoistSpreadTag. 0 such tags in std; SpreadCalleeOrder rows and
+     TestSpreadInASwitchTagEvaluatesOnceAheadOfIt.
      P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
      fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
      receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand

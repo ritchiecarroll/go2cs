@@ -397,6 +397,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	if tag != nil {
 		endOperandOrder := v.beginOperandOrderPrelude(tag)
 		defer endOperandOrder()
+
+		// A multi-value spread in the tag (`switch f(g())`) needs a place ahead of the switch for its results, and
+		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there.
+		if endSpreadTag := v.hoistSpreadTag(tag); endSpreadTag != nil {
+			defer endSpreadTag()
+		}
 	}
 
 	v.outputBuilder.WriteString(v.newline)

@@ -130,6 +130,11 @@ internal static nint lret() {
     return evalᴛ1 + lf(ᴛ3, ᴛ4);
 }
 
+internal static @string lstr(nint a, nint b) {
+    lnote("str");
+    return fmt.Sprint(a + b);
+}
+
 internal static bool lretAnd(bool p) {
     var evalᴛ1 = lh();
     var (ᴛ5, ᴛ6) = lg();
@@ -295,6 +300,38 @@ internal static void printLeftCalls() {
     var (ᴛ63, ᴛ64) = lmk(5).pair();
     _ = evalᴛ29 + lf(ᴛ63, ᴛ64);
     lflush("inside the spread");
+    var (ᴛ65, ᴛ66) = lg();
+    var evalᴛ30 = lf(ᴛ65, ᴛ66);
+    switch (evalᴛ30) {
+    case 3: {
+        lnote("three");
+        break;
+    }}
+
+    lflush("switch tag");
+    var evalᴛ31 = lh();
+    var (ᴛ67, ᴛ68) = lg();
+    var evalᴛ32 = evalᴛ31 == lf(ᴛ67, ᴛ68);
+    switch (evalᴛ32) {
+    case var ᴛ when ᴛ == true: {
+        lnote("equal");
+        break;
+    }}
+
+    lflush("switch tag with a left call");
+    var (ᴛ69, ᴛ70) = lg();
+    var evalᴛ33 = lstr(ᴛ69, ᴛ70);
+    var exprᴛ3 = evalᴛ33;
+    var matchᴛ1 = false;
+    if (exprᴛ3 == "3"u8) {
+        lnote("three");
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && exprᴛ3 == "4"u8) { matchᴛ1 = true;
+        lnote("four");
+    }
+
+    lflush("string switch tag with fallthrough");
     fmt.Println(x, y, z, a, b, p, n, r);
 
     func([GoFunc("printLeftCalls.func1")] () => {
@@ -303,9 +340,9 @@ internal static void printLeftCalls() {
             defer([GoFunc("printLeftCalls.func1.1")] () => {
                 lflush("left deferred");
             }, ref ᒐ);
-            var evalᴛ30 = lh();
-            var (ᴛ65, ᴛ66) = lg();
-            defer(lk, evalᴛ30, lf(ᴛ65, ᴛ66), ref ᒐ);
+            var evalᴛ34 = lh();
+            var (ᴛ71, ᴛ72) = lg();
+            defer(lk, evalᴛ34, lf(ᴛ71, ᴛ72), ref ᒐ);
             lflush("left defer statement");
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
