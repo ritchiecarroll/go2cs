@@ -698,6 +698,10 @@ func (v *Visitor) namedReturnDeclLines(sig *types.Signature, indentLevel int, de
 				if arrayType, isArray := types.Unalias(param.Type()).(*types.Array); isArray {
 					decls.WriteString(fmt.Sprintf("%s%s%s(new array<%s>(%s), out var %s%s);", v.newline, v.indent(indentLevel), v.heapIntrinsicName(),
 						v.getCSharpTypeName(arrayType.Elem()), v.arrayZeroValueArgs(fmt.Sprint(arrayType.Len()), arrayType), AddressPrefix, v.boxBaseName(ident)))
+				} else if zero := v.typeParamZero(param.Type()); zero != "" {
+					// A type-parameter result boxes the zero typeParamZero builds (arrayTypeArgZero.go).
+					decls.WriteString(fmt.Sprintf("%s%s%s(%s, out var %s%s);", v.newline, v.indent(indentLevel), v.heapIntrinsicName(),
+						zero, AddressPrefix, v.boxBaseName(ident)))
 				} else {
 					decls.WriteString(fmt.Sprintf("%s%sheap<%s>(out var %s%s);", v.newline, v.indent(indentLevel),
 						v.getCSharpTypeName(param.Type()), AddressPrefix, v.boxBaseName(ident)))

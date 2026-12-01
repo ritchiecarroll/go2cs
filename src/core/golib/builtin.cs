@@ -1649,16 +1649,93 @@ public static partial class builtin
     /// registers is built through that. GolibTests' GoZeroResidualTests pins both halves.
     /// </para>
     /// <para>
-    /// STATED RESIDUAL, the bare fixed array: when <typeparamref name="T"/> is itself an <see cref="array{T}"/>
-    /// (not a struct holding one), nothing registers a factory, since go2cs-gen registers only structs, so this
-    /// answers <c>default(array&lt;E&gt;)</c>, which has LENGTH 0 where Go's zero <c>[N]E</c> has N elements. The
-    /// template overload above has no such gap, because the array it is handed carries its length.
+    /// The bare fixed array PANICS BY NAME: when <typeparamref name="T"/> is itself an <see cref="array{T}"/> (not a
+    /// struct holding one), its Go length is not in its C# type and nothing registers a factory, so a zero built here
+    /// would have LENGTH 0 where Go's zero <c>[N]E</c> has N elements. The converter emits this call for the zero of a
+    /// type parameter that no array-dims companion sizes (a method of a generic type, or a generic function without a
+    /// companion), so the panic is that zero refusing to be silently short (src/go2cs/arrayTypeArgZero.go). The test
+    /// folds away per closed <typeparamref name="T"/>: a reference type never reaches it, and a value type reads one
+    /// static readonly bool. golib's own callers whose zero may be an array and must not refuse (a map miss, a receive
+    /// from a closed channel, a failed type assertion, an address-taken local) call <see cref="GoZeroUnchecked{T}()"/>.
+    /// The template overload above has no such gap, because the array it is handed carries its length.
     /// </para>
     /// </remarks>
     public static T GoZero<T>() =>
+        typeof(T).IsValueType && UnsizedZero<T>.IsArray ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+
+    /// <summary>
+    /// The zero value of <typeparamref name="TZero"/>, a struct that holds type parameter <typeparamref name="T1"/> by
+    /// value (<c>var c Cell[T]</c> in a generic body). Panics by name when <typeparamref name="T1"/> is an
+    /// <see cref="array{T}"/>, as <see cref="GoZero{T}()"/> does for a bare one: the struct's field would be a short
+    /// array.
+    /// </summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static TZero GoZero<TZero, T1>()
+    {
+        UnsizedZero<T1>.Check();
+        return GoZeroUnchecked<TZero>();
+    }
+
+    /// <summary>The form of <see cref="GoZero{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static TZero GoZero<TZero, T1, T2>()
+    {
+        UnsizedZero<T1>.Check();
+        UnsizedZero<T2>.Check();
+        return GoZeroUnchecked<TZero>();
+    }
+
+    /// <summary>The form of <see cref="GoZero{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
+    /// <typeparam name="TZero">The struct type whose zero value is built.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <typeparam name="T3">The third type parameter it holds.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="TZero"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static TZero GoZero<TZero, T1, T2, T3>()
+    {
+        UnsizedZero<T1>.Check();
+        UnsizedZero<T2>.Check();
+        UnsizedZero<T3>.Check();
+        return GoZeroUnchecked<TZero>();
+    }
+
+    /// <summary>
+    /// <see cref="GoZero{T}()"/> without its refusal: <c>default(array&lt;E&gt;)</c>, length 0, for a bare array
+    /// <typeparamref name="T"/>. For golib's own callers whose zero must not panic; see <see cref="GoZero{T}()"/>.
+    /// </summary>
+    /// <typeparam name="T">Type whose Go zero value is wanted.</typeparam>
+    /// <returns>The Go zero value of <typeparamref name="T"/>, short for a bare array.</returns>
+    internal static T GoZeroUnchecked<T>() =>
         GoZeroFactory<T>.Create is { } create ? create() :
         ZeroFacts<T>.IsConstructed ? ConstructedZero<T>() :
         default!;
+
+    // The bare-array test behind GoZero's refusal, per closed T. A NAMED array type converts to a generated wrapper
+    // that knows its own length, so only array<E> is short.
+    private static class UnsizedZero<T>
+    {
+        internal static readonly bool IsArray = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static void Check()
+        {
+            if (typeof(T).IsValueType && IsArray)
+                throw Refusal();
+        }
+
+        internal static PanicException Refusal() => panic(
+            "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
+            "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
+            "struct holding the parameter (see Known issues)");
+    }
 
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
@@ -2994,7 +3071,7 @@ public static partial class builtin
     {
         // GoZero, not `default`: this is how the converter declares an address-taken or closure-written local
         // (`var z T` in generic code, iter.Pull's state), so a needy T must get its constructed zero here too.
-        pointer = Ꮡ<T>(GoZero<T>());
+        pointer = Ꮡ<T>(GoZeroUnchecked<T>());
         // ValueSlot, not Value: the box was just allocated, so it is structurally a non-nil pointer —
         // the Value getter's nil-pointer-dereference check is always spurious here. For a value-type T
         // this is identical to Value; for a reference-type T (a heap-boxed pointer/slice/map local whose
@@ -3100,8 +3177,8 @@ public static partial class builtin
     /// golib's own <see cref="array{T}"/> and <see cref="@string"/> declare parameterless constructors that allocate
     /// an EMPTY backing array, which Activator ran before; <c>default</c> leaves that backing null. Both read as length
     /// 0 and compare equal to their default, and the zero a fixed-size <c>[N]E</c> needs is built by
-    /// <see cref="GoArrayZero.New{T, TDims}"/>, whose companion carries the length; this answer is the bare residual
-    /// <see cref="GoZero{T}()"/> already states.
+    /// <see cref="GoArrayZero.New{T, TDims}"/>, whose companion carries the length; without one, a bare array
+    /// <typeparamref name="T"/> panics by name, as <see cref="GoZero{T}()"/> does.
     /// </para>
     /// </remarks>
     public static ж<T> @new<T>()
@@ -3114,6 +3191,48 @@ public static partial class builtin
         // `new(T)`: a Go allocation (GoMemProfile).
         GoMemProfile.Charge<T>(box, 1, GoAllocEntry.NewObject);
         return box;
+    }
+
+    /// <summary>
+    /// <c>new(S)</c> of a struct that holds type parameter <typeparamref name="T1"/> by value. Panics by name when
+    /// <typeparamref name="T1"/> is an <see cref="array{T}"/>; see <see cref="GoZero{TZero, T1}()"/>.
+    /// </summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static ж<TZero> @new<TZero, T1>()
+    {
+        UnsizedZero<T1>.Check();
+        return @new<TZero>();
+    }
+
+    /// <summary>The form of <see cref="@new{TZero, T1}()"/> for a struct that holds two type parameters.</summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static ж<TZero> @new<TZero, T1, T2>()
+    {
+        UnsizedZero<T1>.Check();
+        UnsizedZero<T2>.Check();
+        return @new<TZero>();
+    }
+
+    /// <summary>The form of <see cref="@new{TZero, T1}()"/> for a struct that holds three type parameters.</summary>
+    /// <typeparam name="TZero">The struct type.</typeparam>
+    /// <typeparam name="T1">The first type parameter it holds.</typeparam>
+    /// <typeparam name="T2">The second type parameter it holds.</typeparam>
+    /// <typeparam name="T3">The third type parameter it holds.</typeparam>
+    /// <returns>The box <see cref="@new{T}()"/> returns.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static ж<TZero> @new<TZero, T1, T2, T3>()
+    {
+        UnsizedZero<T1>.Check();
+        UnsizedZero<T2>.Check();
+        UnsizedZero<T3>.Check();
+        return @new<TZero>();
     }
 
     // Until 2026-11-28 `new(T)` built its zero with Activator.CreateInstance<T>(), carving the slice, map and chan
@@ -3832,7 +3951,7 @@ public static partial class builtin
         if (AssertHit(target, out T hit))
             return (hit, true);
 
-        return TryTypeAssert(target, out T? value) ? (value, true) : (GoZero<T>(), false);
+        return TryTypeAssert(target, out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
     }
 
     /// <summary>
@@ -3852,7 +3971,7 @@ public static partial class builtin
         if (AssertHit(target, out value) || TryTypeAssert(target, out value))
             return true;
 
-        value = GoZero<T>();
+        value = GoZeroUnchecked<T>();
         return false;
     }
 

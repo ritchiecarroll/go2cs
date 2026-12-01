@@ -335,8 +335,7 @@ partial struct entry<T> {
 }
 
 internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, uintptr hash) {
-    var k = @new<T>();
-    k.ValueSlot = key;
+    var k = Ꮡ(key);
     ref var wp = ref heap<weak.Pointer<T>>(weak.Make<T>(k), out var Ꮡwp);
     return (Ꮡ(new entry<T>(
         node: new node<T>(isEntry: true),

@@ -714,6 +714,16 @@ type Visitor struct {
 	// the recursive callee question methodSetConstraintNeeded asks.
 	fileFuncDecls map[*types.Func]*ast.FuncDecl
 
+	// unsizedZeroExempt marks the file's comma-ok map reads whose value a miss never shows
+	// (collectUnsizedZeroExemptReads); their miss passes no builtin.GoZero factory.
+	unsizedZeroExempt map[*ast.IndexExpr]bool
+
+	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the x of the `*p = x` that
+	// overwrites it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
+	// unsizedNewStoreStmts holds the store statements that pairing absorbs.
+	unsizedNewStores     map[*ast.CallExpr]ast.Expr
+	unsizedNewStoreStmts map[ast.Stmt]bool
+
 	// untypedConstContexts maps an UNTYPED constant subexpression to the resolved type of its
 	// enclosing typed constant expression — the context go/types drops when it leaves constant
 	// operands untyped (see markUntypedConstContexts). convBasicLit consults it for the F/D

@@ -843,6 +843,59 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
+
+**Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
+length in C#`, where Go runs. Or a conversion prints warning `GO2CS2019` at a generic struct used with an array type
+argument, such as `var c Cell[[2]int]` with `type Cell[T any] struct{ V T }`, and the converted program then reads
+`len(c.V)` as 0 where Go reads 2.
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`, so the length of an unnamed array is held in the array
+value and not in its type. A zero value built from the type alone has no length to build from. go2cs carries the
+length into an unexported generic function (see
+[the array-dims companion](ConversionStrategies-Reference/generic-constraints.md#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion)),
+and nowhere else:
+
+- In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, `new(T)`, a map miss
+  that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
+  with the message above when the type argument is an unnamed array. It is right for every other type argument. A
+  comma-ok map read whose value a miss never shows (`_, ok := m[k]`, or `if v, ok := m[k]; ok { ... }` that does not
+  read `v` in an `else`) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
+  builds no zero at all.
+- Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
+  instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
+  unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
+  leaves the field out) holds a length-0 array.
+
+A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
+
+These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
+type assertion, and a composite literal that leaves a type-parameter field out, in generic code; and the zero value of
+a generic struct that holds both its type parameter and an array field of its own.
+
+A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
+any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
+`Table<@string, array<nint>>`, so a method sees the same type argument for both. Use a named type
+(`type Empty [0]int`) or a slice.
+
+**Workaround.** Use a pointer or a slice type argument (`Cell[*[2]int]`, `Cell[[]int]`). A named array type argument
+(`Cell[A2]`) also gives the right zero value. Giving the field a value (`Cell[[2]int]{V: [2]int{}}`) is right too,
+but the conversion still warns at that site, and a map miss has no field to set.
+
+A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
+not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
+
+The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds the length-0 array silently.
+<!-- 2026-12-01, P6 (claude/p6-array-type-arg-zero), COORD ruling 033453Z (refuse A and B at the zero, warn C).
+     The hunt's g27 family: g27/g27a (method zero), g27b (a struct holding T), g27c/g27d (concrete instantiations),
+     g27e (named array). Workarounds measured against go run with probe g27w (set field, pointer, slice, named array
+     all give Go's length). The copy compile failure reproduces at the master converter (g27c, g27e) and is not
+     cured by this change. Census of C before the warning: std + cmd 3067 packages, 1150 behavioral and performance
+     module dirs, 28 module-cache roots, 0 sites. Census of [0]E type arguments (any instantiation, tests included),
+     COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
+     (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
+     GolibTests.GoZeroArrayRefusalTests. -->
+
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function

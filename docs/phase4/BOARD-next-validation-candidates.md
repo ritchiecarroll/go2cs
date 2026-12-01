@@ -44410,4 +44410,29 @@ the ALLOWED `keyCount(&impl{})` line, whose clause is dropped, red at dd97ac854b
 
 — P6 (2026-12-01)
 
+## REFUSED 2026-12-01 (P6, array-type-argument zero seat, COORD 033453Z/074642Z): the zero value of a type parameter whose type argument is an unnamed array was a length-0 array
+
+A wrong value, not a compile error: C# spells every `[N]E` as one `array<E>`, so where no array-dims companion carries
+the length (a method of a generic type, a generic struct holding its parameter by value) `var z T`, `new(T)`, a map
+miss and a named result built a length-0 array. `len(z)` read 0 where Go reads N, and the first indexed write panicked
+with an index error that named nothing.
+
+- **Cure.** The zero site refuses by name: `builtin.GoZero<T>()` and `@new<T>()` panic when T is `array<E>`, so the
+  panic fires only where the wrong value would have been built, calls through interfaces included. A map miss whose
+  value is never seen (a blank value, an ok-guarded read with no `else` that reads it) keeps the plain read. A concrete
+  instantiation of such a struct with an unnamed array argument is warned at conversion, `GO2CS2019`. golib's own map,
+  channel and type-assertion zeros read `GoZeroUnchecked<T>()`.
+- **`p := new(T); *p = x`** on consecutive statements emits one box built from x, `var p = Ꮡ(x);`, so no zero is built
+  for the store to overwrite. Its one standard-library member is `unique`'s `newEntryNode`, where `unique.Make` over an
+  array key would otherwise refuse (GolibTests `UniqueMakeWithDimsKeysOnTheValue`).
+- **Reach.** Every other `@new<V>()` site in the corpus with an array-admitting type parameter reads the zero (the
+  `*new(T)` idiom, six sites, plus `errors.As`'s target box), so the refusal is right there.
+- **Limits.** A `[0]E` argument refuses too; a receive from a closed channel, a failed type assertion and a composite
+  literal leaving a type-parameter field out are not covered. See Known issues.
+
+Guard: `ArrayTypeArgZeroRefusals` (Output red at master, and its paired-store arm red at the seat's previous tip);
+converter unit tests `TestArrayTypeArgZero` and `TestUnsizedNewStore`; GolibTests `GoZeroArrayRefusalTests`.
+
+— P6 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

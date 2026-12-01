@@ -1,0 +1,146 @@
+package main
+
+// The zero value of a type parameter whose type argument is an unnamed array, where no array-dims companion carries
+// the length: in a method of a generic type, or as a generic struct that holds the parameter. C# spells every [N]E as
+// one array<E>, so that zero would be a length-0 array; the conversion panics by name where it is built instead of
+// handing it on. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
+// prefix; the non-array arms and the forms that build no visible value (a blank or ok-guarded map miss) run as in Go.
+// The last arm is not recovered: the program ends on it.
+
+import (
+	"fmt"
+	"strings"
+)
+
+type Cell[T any] struct{ V T }
+
+type Table[K comparable, T any] struct {
+	m     map[K]T
+	cells map[K]Cell[T]
+}
+
+func NewTable[K comparable, T any]() *Table[K, T] {
+	return &Table[K, T]{m: map[K]T{}, cells: map[K]Cell[T]{}}
+}
+
+func (t *Table[K, T]) Put(k K, v T) {
+	t.m[k] = v
+	t.cells[k] = Cell[T]{v}
+}
+
+// A method's `var z T`.
+func (t *Table[K, T]) Zero() T {
+	var z T
+	return z
+}
+
+// A method's comma-ok map miss, handed back.
+func (t *Table[K, T]) Get(k K) (T, bool) {
+	v, ok := t.m[k]
+	return v, ok
+}
+
+// A method's miss of a map whose element is a struct holding T (the hunt's g27).
+func (t *Table[K, T]) GetCell(k K) (T, bool) {
+	c, ok := t.cells[k]
+	return c.V, ok
+}
+
+// A method's named result.
+func (t *Table[K, T]) Named() (v T) {
+	return
+}
+
+// A method's new(T).
+func (t *Table[K, T]) New() *T {
+	return new(T)
+}
+
+// A method's new(T) that the next statement overwrites: Go never reads the zero, so nothing refuses.
+func (t *Table[K, T]) Store(v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+
+// A method's address-taken `var z T`.
+func (t *Table[K, T]) AddrZero() T {
+	var z T
+	p := &z
+	return *p
+}
+
+// A method's named result whose address a deferred closure takes.
+func (t *Table[K, T]) DeferNamed() (v T) {
+	defer func() { _ = &v }()
+	return
+}
+
+// A blank miss builds no visible value.
+func (t *Table[K, T]) Has(k K) bool {
+	_, ok := t.m[k]
+	return ok
+}
+
+// An ok-guarded miss reads the value only when it is there.
+func (t *Table[K, T]) Lookup(k K) string {
+	if v, ok := t.m[k]; ok {
+		return fmt.Sprint(v)
+	}
+
+	return "missing"
+}
+
+// An unexported generic function's struct zero, beside the companion its bare T carries.
+func zeroCell[T any]() Cell[T] {
+	var c Cell[T]
+	return c
+}
+
+// An unexported generic function's address-taken `var z T`: its companion sizes the zero.
+func addrZero[T any]() T {
+	var z T
+	p := &z
+	return *p
+}
+
+func try(name string, f func() string) {
+	defer func() {
+		if r := recover(); r != nil {
+			text := fmt.Sprint(r)
+
+			if i := strings.Index(text, " has no length"); i >= 0 {
+				text = text[:i]
+			}
+
+			fmt.Printf("%s: panic: %s\n", name, text)
+		}
+	}()
+
+	fmt.Printf("%s: %s\n", name, f())
+}
+
+func main() {
+	t := NewTable[string, [2]int]()
+	t.Put("a", [2]int{1, 2})
+	s := NewTable[string, []string]()
+
+	try("hit", func() string { v, ok := t.Get("a"); return fmt.Sprint(v, ok) })
+	try("blank miss", func() string { return fmt.Sprint(t.Has("zz")) })
+	try("ok-guarded miss", func() string { return t.Lookup("zz") })
+	try("slice zero", func() string { return fmt.Sprint(s.Zero() == nil, len(s.Zero())) })
+	try("slice miss", func() string { v, ok := s.Get("zz"); return fmt.Sprint(v == nil, ok) })
+	try("int cell zero", func() string { return fmt.Sprint(zeroCell[int]()) })
+	try("companion address-taken zero", func() string { return fmt.Sprint(addrZero[[2]int]()) })
+	try("new then store", func() string { return fmt.Sprint(*t.Store([2]int{3, 4})) })
+	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
+	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
+	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
+	try("named result", func() string { return fmt.Sprint(t.Named()) })
+	try("new", func() string { return fmt.Sprint(*t.New()) })
+	try("address-taken zero", func() string { return fmt.Sprint(t.AddrZero()) })
+	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
+	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
+
+	fmt.Println("not reached in the conversion:", t.Zero())
+}

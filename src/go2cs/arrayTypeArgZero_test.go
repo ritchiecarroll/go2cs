@@ -1,0 +1,291 @@
+// arrayTypeArgZero_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// Guards arrayTypeArgZero.go. A zero value that a type parameter's array type argument would leave short reads
+// builtin.GoZero, which panics by name for an array and nothing else; a map miss whose value is seen passes it as the
+// miss factory, and one whose value is never seen keeps the plain read. A concrete instantiation of a generic struct holding its type parameter by value, with an
+// unnamed array type argument, is warned at conversion (GO2CS2019), once per instantiation site; a named array, a
+// pointer or slice type argument, and a struct that holds the parameter only through a pointer are not.
+// ArrayTypeArgZeroRefusals runs the panics.
+
+package main
+
+import (
+	"go/build"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func TestArrayTypeArgZero(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/atazero\n\ngo 1.23\n")
+
+	// Line numbers below are asserted: keep the layout.
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Cell[T any] struct{ V T }
+
+type Ref[T any] struct{ P *T }
+
+type A2 [2]int
+
+type Table[T any] struct{ m map[string]T }
+
+func (t *Table[T]) Zero() T {
+	var z T
+	return z
+}
+
+func (t *Table[T]) Has(k string) bool {
+	_, ok := t.m[k]
+	return ok
+}
+
+func (t *Table[T]) Guarded(k string) T {
+	if v, ok := t.m[k]; ok {
+		return v
+	}
+	return t.Zero()
+}
+
+func (t *Table[T]) ReadInElse(k string) T {
+	if v, ok := t.m[k]; ok {
+		return v
+	} else {
+		return v
+	}
+}
+
+func main() {
+	var a Cell[[2]int]
+	b := new(Cell[[2]int])
+	var c Cell[A2]
+	var d Cell[*[2]int]
+	var e Cell[[]int]
+	var f Ref[[2]int]
+	tab := &Table[[2]int]{}
+	println(len(a.V), len(b.V), len(c.V), d.V == nil, e.V == nil, f.P == nil, tab.Has("x"), len(tab.Guarded("x")), len(tab.ReadInElse("x")))
+}
+
+type Num interface{ ~int | ~float64 }
+
+type Str interface{ String() string }
+
+type Pair interface{ ~[2]int | ~int }
+
+func numRead[N Num](m map[string]N, k string) (N, Cell[N]) {
+	var c Cell[N]
+	return m[k], c
+}
+
+func strCell[S Str]() Cell[S] {
+	var c Cell[S]
+	return c
+}
+
+func anyCell[V any]() Cell[V] {
+	var c Cell[V]
+	return c
+}
+
+func pairRead[P Pair](m map[string]P, k string) P {
+	return m[k]
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	stderr := captureStderr(t, func() {
+		if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+			t.Fatalf("ConvertModule: %v", err)
+		}
+	})
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "atazero", "main.cs"))
+
+	t.Run("zero sites", func(t *testing.T) {
+		for _, want := range []string{
+			"T z = builtin.GoZero<T>();",
+			"var (_, ok) = t.m[k, ꟷ];",
+			"var (v, ok) = t.m[k, ꟷ]; if (ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (ok) {",
+		} {
+			if !strings.Contains(mainCs, want) {
+				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+			}
+		}
+
+		if strings.Contains(mainCs, "() => builtin.GoZero<") || strings.Contains(mainCs, "GoArrayZero.Unsized") {
+			t.Errorf("a miss factory is a lambda, or a zero reads the retired GoArrayZero.Unsized:\n%s", mainCs)
+		}
+	})
+
+	// A type parameter whose constraint admits no unnamed array (a union of non-array terms, a method) needs no test;
+	// `any` and a union with an array term do.
+	t.Run("constraints that admit an array", func(t *testing.T) {
+		for _, want := range []string{"builtin.GoZero<Cell<V>, V>()", "m[k, builtin.GoZero<P>]"} {
+			if !strings.Contains(mainCs, want) {
+				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+			}
+		}
+
+		for _, unwanted := range []string{"GoZero<N>", "GoZero<Cell<N>, N>", "GoZero<Cell<S>, S>"} {
+			if strings.Contains(mainCs, unwanted) {
+				t.Errorf("main.cs tests a type parameter whose constraint admits no array, %q:\n%s", unwanted, mainCs)
+			}
+		}
+	})
+
+	t.Run("concrete instantiations", func(t *testing.T) {
+		var warnings []string
+
+		for _, line := range strings.Split(stderr, "\n") {
+			if strings.Contains(line, "GO2CS2019") {
+				warnings = append(warnings, line)
+			}
+		}
+
+		// Lines 37 and 38 instantiate Cell with [2]int; line 39 (a named array), 40 (a pointer), 41 (a slice) and
+		// 42 (a struct holding the parameter through a pointer) are not short.
+		for _, want := range []string{"main.go(37,", "main.go(38,"} {
+			found := false
+
+			for _, warning := range warnings {
+				found = found || strings.Contains(warning, want) && strings.Contains(warning, "the type argument [2]int is an array")
+			}
+
+			if !found {
+				t.Errorf("no GO2CS2019 warning at %s; stderr held:\n%s", want, stderr)
+			}
+		}
+
+		if len(warnings) != 2 {
+			t.Errorf("want exactly 2 GO2CS2019 warnings, got %d:\n%s", len(warnings), strings.Join(warnings, "\n"))
+		}
+	})
+}
+
+// A `p := new(T)` whose next statement is `*p = x` emits one box built from x, so the zero @new<T>() would refuse for an
+// array type argument is never built. The pairing declines when x reads p, when a statement comes between, when x's
+// type is not T, and when T's zero needs no test at all.
+func TestUnsizedNewStore(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/newstore\n\ngo 1.23\n")
+
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Box[T any] struct{ n int }
+
+func (b *Box[T]) Paired(v T) *T {
+	paired := new(T)
+	*paired = v
+	return paired
+}
+
+func (b *Box[T]) ReadsP(f func(*T) T) *T {
+	readsP := new(T)
+	*readsP = f(readsP)
+	return readsP
+}
+
+func (b *Box[T]) Apart(v T) *T {
+	apart := new(T)
+	b.n++
+	*apart = v
+	return apart
+}
+
+func (b *Box[T]) OtherType(v *T) **T {
+	otherType := new(*T)
+	*otherType = v
+	return otherType
+}
+
+func concrete() *int {
+	concrete := new(int)
+	*concrete = 1
+	return concrete
+}
+
+func main() {
+	b := &Box[[2]int]{}
+	println(len(*b.Paired([2]int{1, 2})), len(*b.Apart([2]int{3, 4})), *concrete())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	captureStderr(t, func() {
+		if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+			t.Fatalf("ConvertModule: %v", err)
+		}
+	})
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "newstore", "main.cs"))
+
+	for _, want := range []string{
+		"var paired = Ꮡ(v);",
+		"var readsP = @new<T>();",
+		"var apart = @new<T>();",
+		"apart.ValueSlot = v;",
+		"var concrete = @new<nint>();",
+		"concrete.Value = 1;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
+		}
+	}
+
+	if strings.Contains(mainCs, "paired.ValueSlot") {
+		t.Errorf("the paired store is emitted as well as folded into the box:\n%s", mainCs)
+	}
+}

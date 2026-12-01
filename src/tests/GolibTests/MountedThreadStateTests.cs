@@ -51,7 +51,7 @@ public class MountedThreadStateTests
 
     private static object NewBox(Type element) =>
         typeof(builtin).GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Single(method => method.Name == "new" && method.IsGenericMethodDefinition && method.GetParameters().Length == 0)
+            .Single(method => method.Name == "new" && method.IsGenericMethodDefinition && method.GetGenericArguments().Length == 1 && method.GetParameters().Length == 0)
             .MakeGenericMethod(element).Invoke(null, null)!;
 
     private static object? Default(Type type) => type.IsValueType ? Activator.CreateInstance(type) : null;
