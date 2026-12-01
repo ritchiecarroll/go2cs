@@ -1470,10 +1470,11 @@ sc.handler.ServeHTTP` beside `HandlerFunc`, keeps the structural type Go gives i
 structural parameter bare, and the reassignment from a `HandlerFunc`-returning call takes the wrap
 instead:
 
+<!-- source: src/tests/Behavioral/NamedDelegateStructuralParam/main.cs.target:40-42 -->
 ```csharp
-var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
-fmt.Println(invoke(handler, 6, "f"));
-handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
+    var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
+    fmt.Println(invoke(handler, 6, "f"));
+    handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
 ```
 
 Method groups and func literals themselves convert natively. A generic structural parameter (unsubstituted type

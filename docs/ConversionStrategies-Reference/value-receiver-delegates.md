@@ -583,9 +583,11 @@ The named delegate is taken **only** for a signature that leads back to the type
 tg := c.Get
 var f func() int = tg
 ```
+<!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/methodvalue.cs.target:77, 89 -->
 ```csharp
-var tg = () => cʗ1.Get();
-Func<nint> f = tg;
+    var tg = () => cʗ1.Get();
+    ...
+    Func<nint> f = tg;
 ```
 
 <!-- C2, 2026-12-01: until then a func type WITH methods still named the local (`NF tg = …`), a leftover
