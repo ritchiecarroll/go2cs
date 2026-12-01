@@ -61,6 +61,36 @@ func viaPtrCore[T any, P ptrCore[T]](s string) T {
 
 func ptrCoreSite() impl { return viaPtrCore[impl]("c") } // REFUSED ptr-core
 
+type core[T any] interface{ *T }
+
+type ptrCoreEmbedded[T any] interface {
+	core[T]
+	Parse(string) bool
+}
+
+func viaPtrCoreEmbedded[T any, P ptrCoreEmbedded[T]](s string) T {
+	var t T
+	P(&t).Parse(s)
+	return t
+}
+
+func embeddedPtrCoreSite() impl { return viaPtrCoreEmbedded[impl]("e") } // REFUSED embedded-ptr-core
+
+type keyedParser interface {
+	comparable
+	Parse(string) bool
+}
+
+func firstKey[K keyedParser](ks ...K) K { ks[0].Parse("f"); return ks[0] }
+
+type val struct{}
+
+func (val) Parse(s string) bool { return s != "" }
+
+func keyedPtrSite() *impl { return firstKey(&impl{}) } // REFUSED comparable-ptr
+
+func keyedValSite() val { return firstKey(val{}) } // ALLOWED
+
 func many[O parser](p O, all []O) O { p.Parse("m"); return p }
 
 func manySite() *impl { return many(&impl{}, nil) } // ALLOWED
@@ -195,7 +225,7 @@ func TestNonSelfProxyRefusalsFireBySite(t *testing.T) {
 
 	var want []int
 
-	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
 		want = append(want, nonSelfFixtureLine(t, marker))
 	}
 
@@ -230,16 +260,18 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED named":           "generic NAMED type",
-		"REFUSED union":           "type-term union with methods",
-		"REFUSED ptr-core":        "pointer to a type parameter beside methods",
-		"REFUSED aliasing":        "the parameter of type map[string]O",
-		"REFUSED aliasing-result": "the result of type []O",
-		"REFUSED sibling":         "sibling type parameter S",
-		"REFUSED zero-call":       "the zero value zero has the method Parse called on it",
-		"REFUSED zero-any":        "the zero value zero is assigned to an interface",
-		"REFUSED onward":          "O is passed on to inner under the different constraint",
-		"REFUSED onward-any":      "O is passed on to Clone under the different constraint any",
+		"REFUSED named":             "generic NAMED type",
+		"REFUSED union":             "type-term union with methods",
+		"REFUSED ptr-core":          "pointer to a type parameter beside methods",
+		"REFUSED embedded-ptr-core": "pointer to a type parameter beside methods",
+		"REFUSED comparable-ptr":    "comparable beside methods",
+		"REFUSED aliasing":          "the parameter of type map[string]O",
+		"REFUSED aliasing-result":   "the result of type []O",
+		"REFUSED sibling":           "sibling type parameter S",
+		"REFUSED zero-call":         "the zero value zero has the method Parse called on it",
+		"REFUSED zero-any":          "the zero value zero is assigned to an interface",
+		"REFUSED onward":            "O is passed on to inner under the different constraint",
+		"REFUSED onward-any":        "O is passed on to Clone under the different constraint any",
 	} {
 		if text := byLine[nonSelfFixtureLine(t, marker)]; !strings.Contains(text, reason) {
 			t.Errorf("%s: the refusal does not name %q:\n%s", marker, reason, text)
