@@ -44530,4 +44530,30 @@ PromotedMethodExpr keeps `new own("?").Say` inline; each output-matched, goldens
 
 — P1 (2026-12-01, addendum)
 
+Addendum, P3's second read of d634cae223 (021604Z; COORD 024903Z): two more, each a row.
+
+- MUST-FIX: a copied receiver with no call of its own was copied ahead of the statement before the calls written
+  to its left, so `useL(c.Inc(), c.Get)` bound `c` before `Inc` wrote it. Every copied receiver is now a source in
+  the left-call spill, identifiers included: a local, a package variable, an index, a field, and a value method
+  promoted through a pointer. In a `:=` tuple a pointer method on a call's result keeps its call in Go's order too
+  (`a, f := hl(), mkpn().PVal`). Rows: copiedLeft (five positions) and valuePromoted.
+- SHOULD-FIX: a value method promoted through value embeds read its receiver at each call when passed as an
+  argument (`twice(mkvn().Val)` called `mkvn` twice). It copies the outer value at binding as a direct method does.
+- A hoisted copied method value stays inline over its copy rather than taking a second temp, and a dead snapshot of
+  the receiver's root (`var h1ʗ1 = h1;` beside `var recvʗ1 = ~h1.p;`) is no longer declared.
+
+Footprint, predicted before measurement: the same file set as the first cut on all three targets, and in crypto/tls
+the receiver copy moves ahead of the `Size()` temp at the two ExpandLabel sites (Go copies the receiver at its
+operand, then calls `Size`).
+
+Measured so on every line: linux 4, darwin 4 and windows 6 files, the crypto/tls hunks byte-identical across the
+three targets, with no new file. CNR moved three guards, each output-matched and each re-baselined:
+MethodValuePointeeCopy and MethodValueReceiverSnapshot drop the dead root snapshots, and DefinedFuncTypeIdentity
+spills `mv("") == nil` ahead of the copied `s` written to its right.
+An intermediate cut, measured before the inline fix, moved the same copy but through a redundant
+`var evalᴛ1 = () => recvʗ1.New();` temp; the prediction then in force had not named those sites, so it missed.
+
+— P1 (2026-12-01, second addendum)
+
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -407,7 +407,7 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:149-150, 193-194, 212-213 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:153-154, 197-198, 216-217 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
@@ -436,11 +436,30 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:390-392 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:397-399 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
     nint r = useL(evalᴛ1, () => recvʗ1.Val());
+```
+
+The same holds for a receiver with no call of its own. Go copies it where the method value sits in the statement,
+so a call to its left that writes the receiver runs first: `useL(c.Inc(), c.Get)` binds the incremented `c`. That
+covers an identifier, a package variable, an index, a field and a value method promoted through a pointer
+(`w.Get` with `W{*C}`). A value method promoted through value embeds (`mkvn().Val`, where `VN` embeds `node`)
+copies the outer value in a call argument as a direct method does. In a `:=` tuple, a pointer method on a call's
+result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first.
+
+```go
+	var c CI
+	a := useL(c.Inc(), c.Get)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:521-524 -->
+```csharp
+    CI c = default;
+    var evalᴛ1 = c.Inc();
+    var cʗ1 = c;
+    nint a = useL(evalᴛ1, () => cʗ1.Get());
 ```
 
 A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
@@ -455,7 +474,8 @@ the receiver first, so `k` never runs. (Guarded by `MethodValueBinding`, which o
 against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver, a constant receiver and a
 struct literal receiver. At the base it printed the later write on every changed row, did not build with its two deferred-copy
 functions (**CS0103**) or its promoted-interface rows (**CS1061**), and the left-call rows ran `mk` before `hl` at the
-seat's first cut.)
+seat's first cut. At its second cut the copied-receiver rows bound the value before the call to their left wrote it,
+and the value-promoted argument rows read the receiver late.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
