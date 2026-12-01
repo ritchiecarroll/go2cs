@@ -262,6 +262,39 @@ func inLiteralControls() {
 	fmt.Println("in a literal, controls:", fs[0](), fs[1](), fs[2](), fs[3](), fs[4](), gs[0](), gs[1](), h())
 }
 
+// A for-clause struct variable changed through a pointer method, or through a field while the post is such a call,
+// carries the change into the next pass: the closure keeps its own iteration's variable.
+func (c Counter) get() int { return c.n }
+
+func clauseMethodWrite() {
+	var fs []func() int
+	for c := (Counter{0}); c.n < 3; {
+		fs = append(fs, func() int { return c.n })
+		c.inc()
+	}
+	fmt.Println("for clause written by a method:", len(fs), fs[0](), fs[1](), fs[2]())
+}
+
+func clauseMethodPost() {
+	var fs []func() int
+	for c := (Counter{0}); c.get() < 30; c.inc() {
+		fs = append(fs, func() int { return c.n })
+		c.n += 10
+	}
+	fmt.Println("for clause field write, method post:", len(fs), fs[0](), fs[1](), fs[2]())
+}
+
+func clauseMethodDefer() {
+	func() {
+		for c := (Counter{0}); c.n < 2; {
+			defer func() { fmt.Print(c.n, " ") }()
+			c.inc()
+		}
+		fmt.Print("for clause written by a method, deferred: ")
+	}()
+	fmt.Println()
+}
+
 func main() {
 	structWrite()
 	sliceAppend()
@@ -286,4 +319,7 @@ func main() {
 	inLiteralClosureWrites()
 	inLiteralDeferred()
 	inLiteralControls()
+	clauseMethodWrite()
+	clauseMethodPost()
+	clauseMethodDefer()
 }
