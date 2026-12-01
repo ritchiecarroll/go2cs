@@ -59,6 +59,7 @@ var golibNamespaceTypes = nameSet(
 	"GoImplementAttribute",
 	"GoInlineConstraintLiftAttribute",
 	"GoInterfaceShellAttribute",
+	"GoInternalRootAttribute",
 	"GoLazyAttribute",
 	"GoLibcCall",
 	"GoLibcErrnoRule",
@@ -314,6 +315,7 @@ var golibChildNamespaces = nameSet(
 // package class it would hide the member from every file of the package (methodHolder.go).
 var golibBuiltinMembers = nameSet(
 	"AreEqual",
+	"ConvertNumeric",
 	"ConvertToFloat32",
 	"ConvertToFloat64",
 	"ConvertToType",
@@ -330,6 +332,7 @@ var golibBuiltinMembers = nameSet(
 	"NilSafeDelegateConversion",
 	"RunMainꞏtwin",
 	"StackAllocThreshold",
+	"StringToType",
 	"TryTypeAssert",
 	"TypeImplements",
 	"ZeroElements",

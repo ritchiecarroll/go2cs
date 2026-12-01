@@ -37,6 +37,9 @@ func TestBuildSolutionXML(t *testing.T) {
 		"<Platform Name=\"x86\" />",
 		// go2cs-gen and golib are root-level projects (2-space indent), NOT wrapped in a folder —
 		// the folder tree is reserved for Go import paths.
+		// go.lib's consumer analyzer is a root-level project too, emitted first, ahead of
+		// go2cs-gen, so the --no-build release pack finds it built in the solution's configuration.
+		"<Configurations>\r\n    <Platform Name=\"Any CPU\" />\r\n    <Platform Name=\"x64\" />\r\n    <Platform Name=\"x86\" />\r\n  </Configurations>\r\n  <Project Path=\"gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj\" />\r\n  <Project Path=\"gen/go2cs-gen/go2cs-gen.csproj\" />\r\n",
 		"\r\n  <Project Path=\"gen/go2cs-gen/go2cs-gen.csproj\" />\r\n",
 		"\r\n  <Project Path=\"core/golib/golib.csproj\" />\r\n",
 		// Member packages nest under a folder named by their bare Go import path (no /core/

@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Mode, Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pCUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACk+kJSQlpCUkJSQlpCUkJaQlJCUoJaQlJCUkJaQlqKClAAMEJAACwyQABASkJSQAAgUkJSilKSmkJSUooKmooLWgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,8 +65,23 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial interface Stringer<ΔT> {}
-    public partial struct Mode {}
+    public partial interface Bytes<ΔT> {}
+    public partial interface Cplx<ΔT> {}
+    public partial interface Float<ΔT> {}
+    public partial interface Integer<ΔT> {}
+    public partial interface Ints2<ΔT> {}
+    public partial interface Ints<ΔT> {}
+    public partial interface Maps2<ΔT> {}
+    public partial interface Maps<ΔT> {}
+    public partial interface Number<ΔT> {}
+    public partial interface Ordered<ΔT> {}
+    public partial interface Seq<ΔT> {}
+    public partial interface Signed<ΔT> {}
+    public partial interface Str<ΔT> {}
+    public partial interface Unsigned<ΔT> {}
+    public partial struct Celsius {}
+    public partial struct Count {}
+    public partial struct MyC {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -78,5 +92,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

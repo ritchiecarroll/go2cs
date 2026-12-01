@@ -169,6 +169,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
+    public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
@@ -1898,6 +1901,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
+
+    [TestMethod]
+    public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
 
     [TestMethod]
     public void CheckNestedEmbeddingPromotion() => CheckTarget("NestedEmbeddingPromotion");
