@@ -132,7 +132,10 @@ multi-value call among its hoists always has; so does a statement where a later 
 whose right operand calls (`return h() == f(g()) && ok(), f(g2())`), since its plan would move that right operand alone
 ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). A spread in a switch tag has no prelude
 sink live while the tag renders, and the tag renders in more than one place, so the whole tag is evaluated once into a
-temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`).
+temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`). A type switch's
+guard operand (`switch v := wrap(g()).(type)`) takes the same hoist, and its re-binding arms read the temp. A case label
+holding a spread is never a constant pattern (`f(g()) is 4` passes g's results to f as one argument): it keeps the `==`
+form, which sequences the spread inside the condition (`convShortCircuitOperand`).
 <!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d `x := h() == f(g())` ran g, h, f. Census at
      go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
      sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
@@ -141,6 +144,11 @@ temp in a prelude written before the switch, the spread's results just ahead of 
      Switch tag, 2026-12-01 (C2; COORD 9e79cfec66 pull-in 2): `switch f(g())` and `switch h() == f(g())` failed CS7036
      at master 4e3850f0b8 and on the seat; cured by hoistSpreadTag. 0 such tags in std; SpreadCalleeOrder rows and
      TestSpreadInASwitchTagEvaluatesOnceAheadOfIt.
+     Type-switch guard and tagless pattern label, 2026-12-01 (C2; P3 023347Z, COORD 024934Z): `switch v :=
+     wrap(g()).(type)`, `switch wrap(g()).(type)` and `switch { case f(g()) == 4: }` failed CS7036 at 8e4d84c7cf (4 sites
+     in the SpreadCalleeOrder rows); cured by the same hoist and by canUsePatternMatch refusing a label that holds a
+     spread. Std population predicted 0 (each shape was a compile error) and measured by the hosted
+     reconvert-footprint on three targets.
      P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
      fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
      receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand

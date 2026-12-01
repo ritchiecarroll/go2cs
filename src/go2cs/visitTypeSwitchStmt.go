@@ -59,6 +59,30 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 	var guardIdent *ast.Ident
 	assign := typeSwitchStmt.Assign
 
+	// A multi-value spread in the guard's operand (`switch v := wrap(g()).(type)`) spills its results and evaluates the
+	// operand once into a temp ahead of the switch, as a switch tag does (hoistSpreadTag): every later rendering of the
+	// operand, the re-binding arms' included, reads the temp.
+	var guardOperand ast.Expr
+
+	if exprStmt, ok := assign.(*ast.ExprStmt); ok {
+		if typeAssert, ok := exprStmt.X.(*ast.TypeAssertExpr); ok {
+			guardOperand = typeAssert.X
+		}
+	} else if assignStmt, ok := assign.(*ast.AssignStmt); ok && len(assignStmt.Rhs) == 1 {
+		if typeAssert, ok := assignStmt.Rhs[0].(*ast.TypeAssertExpr); ok {
+			guardOperand = typeAssert.X
+		}
+	}
+
+	spreadGuard := false
+
+	if guardOperand != nil {
+		if endSpreadGuard := v.hoistSpreadTag(guardOperand); endSpreadGuard != nil {
+			defer endSpreadGuard()
+			spreadGuard = true
+		}
+	}
+
 	// Check if the assignment statement is a ExprStmt
 	if exprStmt, ok := assign.(*ast.ExprStmt); ok {
 		operandExpr = v.convExpr(exprStmt.X, nil)
@@ -80,7 +104,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 			// once per matched arm entry (`switch p := recover().(type)` re-probing recover).
 			// Hoist such a tag into a one-time temporary and dispatch/re-bind from it; pure
 			// tags keep the direct form (byte-identical output, no temp).
-			if tagHasSideEffects(typeAssert.X) && typeSwitchHasRebindArm(caseClauses, targetIdent) {
+			if !spreadGuard && tagHasSideEffects(typeAssert.X) && typeSwitchHasRebindArm(caseClauses, targetIdent) {
 				hoistVar := getGlobalTempVarName("switch")
 
 				v.outputBuilder.WriteString(v.newline)
