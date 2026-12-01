@@ -254,3 +254,45 @@ func TestLocalRootedReceiverChainIsHoisted(t *testing.T) {
 		t.Fatalf("the temp must copy the receiver chain's value at binding:\nhoist sink was %q", hoisted)
 	}
 }
+
+// incDecIndexMethodValueFixture saves a value method value in the index of an increment, then writes the receiver.
+// Go binds the receiver at the index (`kept()` reads 1); the converted statement has no prelude for the copy, so the
+// func value reads the variable (9). A named limit (docs/KnownIssues.md, method value in the index of x++ or x--).
+const incDecIndexMethodValueFixture = `package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func (c C) Get() int { return c.n }
+
+var kept func() int
+
+func store(f func() int) int { kept = f; return 0 }
+
+func main() {
+	xs := []int{0, 0}
+	o := C{1}
+	xs[store(o.Get)]++
+	o.n = 9
+	fmt.Println(kept(), xs)
+}
+`
+
+// TestMethodValueInAnIncDecIndexTakesNoCopy pins the limit's emitted shape: no receiver copy, the func value over o.
+// When the limit is cured this pin fails, and its Known issues entry goes with it.
+func TestMethodValueInAnIncDecIndexTakesNoCopy(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, incDecIndexMethodValueFixture)
+
+	if want := "xs[store(() => o.Get())]++;"; !strings.Contains(cs, want) {
+		t.Errorf("want\n%s\nin:\n%s", want, cs)
+	}
+
+	if strings.Contains(cs, "oʗ1") {
+		t.Errorf("the increment's index took a receiver copy; the limit is cured, retire this pin and its Known issues entry:\n%s", cs)
+	}
+}
