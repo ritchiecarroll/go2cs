@@ -240,7 +240,8 @@ func (v *Visitor) materializeDefaultTypedConstDeclValue(ident *ast.Ident, rhs as
 	// round each step in float64 where Go rounds the exact constant once. go/types records that right side at the
 	// default type it took (float64), so its gate is the constant kind rather than an untyped type.
 	namedInt := basic.Info()&types.IsUntyped != 0 && v.containsUntypedNamedIntegerConstRef(rhs)
-	namedFloat := tv.Value.Kind() == constant.Float && basic.Info()&types.IsFloat != 0 && v.containsUntypedNamedConstRef(rhs)
+	namedFloat := tv.Value.Kind() == constant.Float && basic.Info()&types.IsFloat != 0 && v.containsUntypedNamedConstRef(rhs) &&
+		!v.floatConstStepsToGoValue(rhs)
 
 	if !namedInt && !namedFloat {
 		return rendered

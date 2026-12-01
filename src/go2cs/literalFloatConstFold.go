@@ -129,6 +129,12 @@ func (v *Visitor) emittedConstFloatValue(expr ast.Expr, isFloat32 bool) (float64
 			return 0, false
 		}
 	default:
+		// Named-constant float arithmetic at float64 steps as steppedEmittedValue models it; one naming an untyped
+		// integer constant is not modelled (UntypedInt arithmetic is integer) and the comparison folds.
+		if !isFloat32 && !v.containsUntypedNamedIntegerConstRef(expr) {
+			return v.steppedEmittedValue(expr)
+		}
+
 		return 0, false
 	}
 
@@ -297,6 +303,92 @@ func (v *Visitor) steppedLiteralValue(expr ast.Expr, isFloat32 bool) (float64, b
 	}
 
 	return 0, false
+}
+
+// steppedEmittedValue is the float64 value the emitted C# computes for a float constant expression that names
+// untyped constants: an untyped FLOAT constant renders as an UntypedFloat holding its double, a typed float64
+// constant and a conversion of a constant are each their single rounding, a literal is its nearest double, a
+// literal-only sub-expression is steppedLiteralValue's, and each operation rounds. ok is false for any other
+// leaf, an untyped integer, rune or complex constant included.
+func (v *Visitor) steppedEmittedValue(expr ast.Expr) (float64, bool) {
+	if isLiteralConstArithmetic(expr) {
+		return v.steppedLiteralValue(expr, false)
+	}
+
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.steppedEmittedValue(e.X)
+	case *ast.UnaryExpr:
+		value, ok := v.steppedEmittedValue(e.X)
+
+		switch e.Op {
+		case token.SUB:
+			return -value, ok
+		case token.ADD:
+			return value, ok
+		}
+
+		return 0, false
+	case *ast.Ident, *ast.SelectorExpr:
+		ident, _ := e.(*ast.Ident)
+
+		if sel, ok := e.(*ast.SelectorExpr); ok {
+			ident = sel.Sel
+		}
+
+		constObj, ok := v.info.Uses[ident].(*types.Const)
+
+		if !ok {
+			return 0, false
+		}
+
+		basic, ok := constObj.Type().Underlying().(*types.Basic)
+
+		if !ok || (basic.Kind() != types.UntypedFloat && basic.Kind() != types.Float64) {
+			return 0, false
+		}
+
+		return roundedConstFloat(constObj.Val(), false), true
+	case *ast.CallExpr:
+		if isConversion, _ := v.isTypeConversion(e); !isConversion {
+			return 0, false
+		}
+
+		tv, ok := v.info.Types[e]
+
+		if !ok || tv.Value == nil || !isFloat64Type(tv.Type) {
+			return 0, false
+		}
+
+		return roundedConstFloat(tv.Value, false), true
+	case *ast.BinaryExpr:
+		l, okL := v.steppedEmittedValue(e.X)
+		r, okR := v.steppedEmittedValue(e.Y)
+
+		if !okL || !okR {
+			return 0, false
+		}
+
+		switch e.Op {
+		case token.ADD:
+			return l + r, true
+		case token.SUB:
+			return l - r, true
+		case token.MUL:
+			return l * r, true
+		case token.QUO:
+			return l / r, true
+		}
+	}
+
+	return 0, false
+}
+
+// isFloat64Type reports whether t's underlying type is float64.
+func isFloat64Type(t types.Type) bool {
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.Float64
 }
 
 // steppedLiteralOperation applies the expression's own operator to its operands' stepped values.

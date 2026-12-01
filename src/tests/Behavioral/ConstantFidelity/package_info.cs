@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ConstantFidelity.go", "ConstantFidelity.cs", "AA8ilIKCgoKCgoKEgoKCgoKogoKCgoKChIKCgoKCgoKCgoKCgoKCgqiCgoKCgoKCgoKCgoKGgsyCgoKChIKokJSigoIABRCCgoKCgoKCgoKCgoKCgpSCgpSCgoKGgu6UlIKCgoKCgoKCgoKygoSCgqaCgoKCgoI=")]
+[assembly: GoPositionMap("ConstantFidelity.go", "ConstantFidelity.cs", "AA8ilIKCgoKCgoKEgoKCgoKogoKCgoKChIKCgoKCgoKCgoKCgoKCgqiCgoKCgoKCgoKCgoKGgsyCgoKChIKokJSigoIABRCCgoKCgoKCgoKCgoKCgpSCgpSCgoKGgu6UlIKCgoKCgoKCgoKygoSCgs6UgoKCgoKCgoKEkqaCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +68,7 @@ public static partial class main_package
     internal partial struct holder {}
     public partial struct C128 {}
     public partial struct C64 {}
+    public partial struct Radians {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

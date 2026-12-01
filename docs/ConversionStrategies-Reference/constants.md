@@ -128,7 +128,7 @@ x := -0.0
 var x = /* -0.0 */ 0.0D;
 ```
 
-**A comparison of float constants folds to its Go value where C# would compare differently.** Go compares constants exactly: `0.1+0.2 == 0.3` is true and `4.9e-324 == 5e-324` is false. The emitted operands would compare at their C# values: a literal-only operand at its stepped value (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double as equal. `foldedFloatConstComparison` (`literalFloatConstFold.go`) works out what the emitted operands compare to (a literal-only operand's stepped value, a constant reference or conversion at its single rounding) and folds to `/* <expr> */ true` or `false` only when that differs from Go; a comparison C# already answers as Go does keeps its operator form (`float32(0.1) == float32(0.1)`), and one whose operand is named-constant arithmetic folds, since its C# value is not modelled. Complex and string comparisons are not folded here.
+**A comparison of float constants folds to its Go value where C# would compare differently.** Go compares constants exactly: `0.1+0.2 == 0.3` is true and `4.9e-324 == 5e-324` is false. The emitted operands would compare at their C# values: a literal-only operand at its stepped value (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double as equal. `foldedFloatConstComparison` (`literalFloatConstFold.go`) works out what the emitted operands compare to (a literal-only operand's stepped value, a constant reference or conversion at its single rounding, and float64 arithmetic over untyped float constants stepped the way `UntypedFloat` computes it) and folds to `/* <expr> */ true` or `false` only when that differs from Go; a comparison C# already answers as Go does keeps its operator form (`float32(0.1) == float32(0.1)`), as does `third+third+third == 1` with `third = 1.0 / 3`; an operand naming an untyped integer constant is not modelled (`UntypedInt` arithmetic is integer) and folds. Complex and string comparisons are not folded here.
 
 <!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.go:73 -->
 ```go
@@ -510,13 +510,18 @@ to an integer and truncating it to zero before the result reaches the float loca
 folds the exact Go constant expression once at the destination's resolved `float32` or `float64` width.
 An explicitly typed destination is visible on the expression itself; for a new `:=` local, go/types keeps
 the RHS untyped and records the default type on the declared identifier, so the declaration edge supplies
-that width. A float expression naming only untyped FLOAT constants folds the same way, in every position: a
-`var`, an assignment, an argument, a `return`, a composite literal's element, an interface slot and a `:=`
-(`a1 + b2` with `a1 = 0.1`, `b2 = 0.2` is `0.3`, where `UntypedFloat`'s operators round each step and give
-`0.30000000000000004`; `math.Ln2 / math.Ln10` is Go's `0.3010299956639812`, not `0.30102999566398114`). Both
+that width. A float expression naming only untyped FLOAT constants folds in every position (a `var`, an
+assignment, an argument, a `return`, a composite literal's element, an interface slot and a `:=`), but only where
+the emitted arithmetic would land on a different double than Go's constant, the rule the literal-only fold has:
+`UntypedFloat` holds each constant's double and its operators round each step, so `a1 + b2` with `a1 = 0.1`,
+`b2 = 0.2` steps to `0.30000000000000004` and folds to `0.3`, and `math.Ln2 / math.Ln10` folds to Go's
+`0.3010299956639812`, while `math.Pi / 2` and `2 * math.Pi` step to Go's double and keep the form Go wrote. Both
 paths reuse the same named-constant fold and leave bare references, non-float constants, and expressions without
-a wrapper-emitted named constant unchanged. Guarded by `UntypedConstDefine` and `ConstantFidelity` (`g == 0.3`
-and one row per position);
+a wrapper-emitted named constant unchanged. A folded constant of a NAMED float type keeps the type with a cast
+(`((Radians)(/* … */ …D))`), so in an `any` slot its `String` method still runs and `%T` names it. A sign over a
+computed constant folds whole by the same rule (`-(a1 + b2)` is `-0.3`); a sign over a bare reference
+(`-math.MaxFloat64`) is exact already and keeps its form. Guarded by `UntypedConstDefine` and `ConstantFidelity`
+(`g == 0.3`, one row per position, the named and signed rows, and near misses that keep their form);
 `hash/maphash`'s 100,000-sample SMHasher avalanche bounds are the corpus witness.
 
 ## `complex()` over a NAMED untyped constant pins the element width

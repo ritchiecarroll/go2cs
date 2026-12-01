@@ -164,6 +164,26 @@ func constantPositions() {
 	fmt.Println(sum, v*(a1+b2))
 }
 
+// S6, named and signed: a folded constant of a named float type keeps the type, and a sign over a computed
+// constant folds whole.
+type Radians float64
+
+func (r Radians) String() string { return fmt.Sprintf("%.3frad", float64(r)) }
+
+func namedAndSigned() {
+	fmt.Println("== S6 named and signed")
+	fmt.Println(Radians(math.Pi)/2, Radians(math.Pi)*a1)
+	fmt.Printf("%T %v\n", Radians(math.Pi)/2, []any{Radians(180) / math.Pi})
+	const n3 = 3
+	fmt.Printf("%T %v\n", n3*Radians(1.5), n3*Radians(1.5))
+	fmt.Println(-(a1 + b2), take(-(a1 + b2)), +(a1 + b2), -(-(a1 + b2)))
+	var y float64 = -(a1 + b2)
+	fmt.Println(y, y == -0.3)
+	// near misses: a typed constant sum steps in float64 in Go too, and a sign over a bare constant is exact
+	const tf, tg float64 = 0.1, 0.2
+	fmt.Println(tf+tg, -math.MaxFloat64)
+}
+
 func main() {
 	untypedComplexBoxing()
 	complexDivision()
@@ -171,4 +191,5 @@ func main() {
 	negatedComplexConstants()
 	constantDeclarations()
 	constantPositions()
+	namedAndSigned()
 }

@@ -33,7 +33,7 @@ internal static void main() {
     var e = complex(7 / 2, 0D);
     fmt.Println(q, real(e), imag(e));
 
-    fmt.Println((float64)(/* gHalfPi / 2 */ 0.7853981633974483D));
+    fmt.Println((float64)(gHalfPi / 2D));
 
     float64 rf = 1.5D;
     var r = complex(rf, 0D);

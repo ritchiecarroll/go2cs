@@ -449,6 +449,17 @@ func (v *Visitor) lambdaBoxRefAddressForm(unaryExpr *ast.UnaryExpr) (string, boo
 }
 
 func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprContext) string {
+	// A sign over a COMPUTED float constant that names an untyped constant, `-(a1 + b2)`, folds whole as the
+	// binary form does (convBinaryExpr): UntypedFloat's negation of the stepped sum printed -0.30000000000000004.
+	// A sign over a bare reference (`-math.MaxFloat64`) is exact already and keeps its form.
+	if unaryExpr.Op == token.SUB || unaryExpr.Op == token.ADD {
+		if v.isComputedConstOperand(ast.Unparen(unaryExpr.X)) {
+			if lit := v.foldedTypedNamedConstLiteral(unaryExpr); lit != "" {
+				return lit
+			}
+		}
+	}
+
 	core := v.convUnaryExprCore(unaryExpr, context)
 
 	// `-0.0` is the exact constant 0 in Go; C# would keep the sign (literalFloatConstFold.go)

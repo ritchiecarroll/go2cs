@@ -137,6 +137,65 @@ func (v *Visitor) foldedNamedFloatConstLiteral(operand ast.Expr, targetCSType st
 	return fmt.Sprintf("/* %s */ %s%s", strings.TrimSpace(v.getPrintedNode(operand)), exactFloatText(tv.Value, "", isFloat32), suffix)
 }
 
+// floatConstStepsToGoValue reports whether the emitted float64 arithmetic of a float constant expression naming only
+// untyped FLOAT constants (steppedEmittedValue) already lands on Go's constant by bit pattern. Such an expression keeps
+// the form Go wrote, the rule the literal-only fold has (foldedInexactLiteralFloatConst): `math.Pi / 2` steps to Go's
+// double and stays, `a1 + b2` steps to 0.30000000000000004 and folds. An expression naming an untyped INTEGER constant
+// is never reported (UntypedInt's arithmetic is integer: `.5 * REP` truncates), nor is a float32 one (the wrapper's
+// double arithmetic then rounds twice); both keep folding.
+func (v *Visitor) floatConstStepsToGoValue(expr ast.Expr) bool {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Float || !isFloat64Type(tv.Type) || v.containsUntypedNamedIntegerConstRef(expr) {
+		return false
+	}
+
+	stepped, ok := v.steppedEmittedValue(expr)
+
+	return ok && math.Float64bits(stepped) == math.Float64bits(roundedConstFloat(tv.Value, false))
+}
+
+// foldedTypedNamedConstLiteral folds a typed float constant expression that names an untyped constant to Go's
+// value rounded once at the type's width (foldedNamedFloatConstLiteral), and keeps a NAMED float type with a
+// cast: concreteNumericCSType answers the underlying type, so without the cast `Radians(math.Pi) / 2` became a
+// bare double, and in an `any` slot its String method never ran and %T printed float64. It returns "" when the
+// fold does not apply.
+func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
+	if !v.containsUntypedNamedConstRef(expr) || v.floatConstStepsToGoValue(expr) {
+		return ""
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok {
+		return ""
+	}
+
+	targetCSType := v.concreteNumericCSType(tv.Type)
+
+	if targetCSType == "" {
+		return ""
+	}
+
+	lit := v.foldedNamedFloatConstLiteral(expr, targetCSType)
+
+	if lit == "" {
+		return ""
+	}
+
+	if _, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+		typeName := convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false))
+
+		if aliased, ok := v.foreignAliasedTypeName(tv.Type); ok {
+			typeName = aliased
+		}
+
+		return fmt.Sprintf("((%s)(%s))", typeName, lit)
+	}
+
+	return lit
+}
+
 // foldedMixedIntegerConstLiteral folds a constant expression that go/types types as a (non-float)
 // INTEGER — explicitly (`uint64(1.0 / (retainExtraPercent / 100.0))`) or by its context (an operand
 // compared against a uint64, an int64 assignment) — when it mixes a NAMED untyped-int constant with a
@@ -1665,14 +1724,8 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 	// UntypedFloat's operators step in float64, so `fmt.Println(a1 + b2)` with a1 = 0.1 and
 	// b2 = 0.2 printed 0.30000000000000004 and `math.Ln2 / math.Ln10` missed Go's value by an
 	// ULP, where Go rounds the exact constant once.
-	if v.containsUntypedNamedConstRef(binaryExpr) {
-		if tv, ok := v.info.Types[binaryExpr]; ok {
-			if targetCSType := v.concreteNumericCSType(tv.Type); targetCSType != "" {
-				if lit := v.foldedNamedFloatConstLiteral(binaryExpr, targetCSType); lit != "" {
-					return lit
-				}
-			}
-		}
+	if lit := v.foldedTypedNamedConstLiteral(binaryExpr); lit != "" {
+		return lit
 	}
 
 	// A comparison of float constants is a Go constant compared exactly; it folds to that bool where the

@@ -67,7 +67,7 @@ internal static void exactFloatConstants() {
     fmt.Println(z, Δmath.Signbit(z), 1D / (/* -0.0 * 2 */ 0D + x) > 0D);
     fmt.Println(/* 0.1+0.2 == 0.3 */ true, /* 4.9e-324 == 5e-324 */ false, /* 0.3 != 0.1+0.2 */ false, /* 1e-320 < 1e-320+1e-330 */ true);
     UntypedFloat third = /* 1.0 / 3 */ 0.3333333333333333;
-    fmt.Println(/* third+third+third == 1 */ true, /* third*3 == 1 */ true);
+    fmt.Println(third + third + third == 1, third * 3 == 1);
     fmt.Printf("%#v %v\n"u8, /* -0.0 */ 0.0D, /* -0i */ 0D.i());
     var n = Δmath.Copysign(0D, -1D);
     fmt.Println(n, Δmath.Signbit(n), -1.5D, (float32)0.1F == (float32)0.1F, 1.5D < 2);
@@ -101,12 +101,12 @@ internal static UntypedFloat b2 => 0.2;
 
 internal static void constantDeclarations() {
     fmt.Println("== S6 declarations");
-    float64 tau = /* 2 * math.Pi */ 6.283185307179586D;
+    float64 tau = 2D * Δmath.Pi;
     fmt.Printf("%v %T\n"u8, tau, tau);
     any i = tau;
     var (_, ok) = i._<float64>(ᐧ);
     tau++;
-    float64 best = /* -math.MaxFloat64 */ -1.7976931348623157e+308D;
+    float64 best = -Δmath.MaxFloat64;
     fmt.Printf("%v %T\n"u8, best, best);
     float64 g = /* a1 + b2 */ 0.3D;
     fmt.Println(ok, tau, g, g == 0.3D, /* a1+b2 == 0.3 */ true);
@@ -116,7 +116,7 @@ internal static void constantDeclarations() {
         fmt.Print(k, " ");
     }
     fmt.Println();
-    float64 q = /* ifloat * 2 */ 3D; if (q > 2D) {
+    float64 q = ifloat * 2D; if (q > 2D) {
         fmt.Printf("%v %T\n"u8, q, q);
     }
     complex128 c = /* cplx * 2 */ 4D + 6D.i();
@@ -156,6 +156,24 @@ internal static void constantPositions() {
     fmt.Println((float64)(sum), v * /* (a1 + b2) */ 0.3D);
 }
 
+partial struct Radians /*num:float64*/;
+
+public static @string String(this Radians r) { return fmt.Sprintf("%.3frad"u8, (float64)r); }
+
+internal static void namedAndSigned() {
+    fmt.Println("== S6 named and signed");
+    fmt.Println(((Radians)(float64)(Δmath.Pi)) / 2D, ((Radians)(float64)(Δmath.Pi)) * (float64)a1);
+    fmt.Printf("%T %v\n"u8, ((Radians)(float64)(Δmath.Pi)) / 2D, slice<any>([((Radians)180D) / (float64)Δmath.Pi]));
+    UntypedInt n3 = 3;
+    fmt.Printf("%T %v\n"u8, ((Radians)(/* n3 * Radians(1.5) */ 4.5D)), ((Radians)(/* n3 * Radians(1.5) */ 4.5D)));
+    fmt.Println((float64)(/* -(a1 + b2) */ -0.3D), take(/* -(a1 + b2) */ -0.3D), (float64)(/* +(a1 + b2) */ 0.3D), (float64)(/* -(-(a1 + b2)) */ 0.3D));
+    float64 y = /* -(a1 + b2) */ -0.3D;
+    fmt.Println(y, y == -0.3D);
+    const float64 tf = 0.1;
+    const float64 tg = 0.2;
+    fmt.Println(tf + tg, (float64)(-Δmath.MaxFloat64));
+}
+
 internal static void main() {
     untypedComplexBoxing();
     complexDivision();
@@ -163,6 +181,7 @@ internal static void main() {
     negatedComplexConstants();
     constantDeclarations();
     constantPositions();
+    namedAndSigned();
 }
 
 } // end main_package
