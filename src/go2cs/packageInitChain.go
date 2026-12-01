@@ -88,7 +88,7 @@ func collectPackageInitChain(pkg *packages.Package) {
 	for _, dependency := range goInitOrder(userImportClosure(pkg)) {
 		if packageInitializes(dependency) {
 			packageInitChainTargets = append(packageInitChainTargets,
-				globalQualifyForcingTarget(convertImportPathToNamespace(dependency.PkgPath, PackageSuffix)))
+				convertImportPathToNamespace(dependency.PkgPath, PackageSuffix))
 		}
 	}
 
@@ -247,8 +247,11 @@ func packageInitChainLines(packageClassName string) []string {
 	if len(packageInitChainTargets) > 0 {
 		targets := make([]string, 0, len(packageInitChainTargets))
 
+		// Rooted here, not when the list is collected: a package whose import path begins `go/` has the
+		// namespace root `go.go`, and globalQualifyForcingTarget can only tell that from the import
+		// closure's namespaces, which computeImportAliasRenames records after collectPackageInitChain.
 		for _, target := range packageInitChainTargets {
-			targets = append(targets, fmt.Sprintf("typeof(%s)", target))
+			targets = append(targets, fmt.Sprintf("typeof(%s)", globalQualifyForcingTarget(target)))
 		}
 
 		lines = append(lines, fmt.Sprintf("    [GoInitImports(%s)]", strings.Join(targets, ", ")))
