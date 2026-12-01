@@ -375,6 +375,50 @@ func boxedCallees() {
 	fmt.Println("boxed callees body done")
 }
 
+// A deferred or spawned method whose receiver a later func literal replaces runs on the receiver the
+// statement evaluated: a pointer method and a value method on a pointer variable, a value method on a slice
+// element, a value method on a value field, a pointer method on a pointer field, a pointer method on a map
+// element, and a spawned pointer method.
+func (c *conn) shut0()          { fmt.Println("late shut0", c.n) }
+func (c conn) val0()            { fmt.Println("late val0", c.n) }
+func (c conn) val3(a, b, d int) { fmt.Println("late val3", c.n, a+b+d) }
+func (c *conn) shutGo(done chan bool) {
+	fmt.Println("late go", c.n)
+	done <- true
+}
+
+type hold struct {
+	c conn
+	p *conn
+}
+
+func lateReceivers() {
+	p := &conn{8}
+	defer p.shut0()
+	defer p.val0()
+	func() { p = &conn{80} }()
+
+	v := []conn{{6}}
+	defer v[0].val3(1, 2, 3)
+	func() { v = []conn{{60}} }()
+
+	h := hold{c: conn{5}, p: &conn{4}}
+	defer h.c.val0()
+	defer h.p.shut0()
+	func() { h = hold{c: conn{50}, p: &conn{40}} }()
+
+	m := map[string]*conn{"a": {3}}
+	defer m["a"].shut0()
+	func() { m = map[string]*conn{"a": {30}} }()
+
+	done := make(chan bool)
+	g := &conn{2}
+	go g.shutGo(done)
+	func() { g = &conn{20} }()
+	<-done
+	fmt.Println("late receivers body done", p.n, v[0].n, h.c.n, m["a"].n, g.n)
+}
+
 func main() {
 	goroutines()
 	deferred()
@@ -386,4 +430,5 @@ func main() {
 	goLocalCallees()
 	spreadConversions()
 	boxedCallees()
+	lateReceivers()
 }
