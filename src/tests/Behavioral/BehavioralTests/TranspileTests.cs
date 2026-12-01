@@ -2353,6 +2353,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
 
     [TestMethod]
+    public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
 
     [TestMethod]

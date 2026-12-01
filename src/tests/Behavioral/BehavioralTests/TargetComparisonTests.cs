@@ -2356,6 +2356,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
 
     [TestMethod]
+    public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
 
     [TestMethod]
