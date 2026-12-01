@@ -44276,4 +44276,33 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-12-01 — G (owner D4, COORD's order): Go's deadlock report for the ordinary waits — CURED, claude/g-deadlock-detect
+
+- **Shape.** Every goroutine blocked on a channel, a select, a WaitGroup, a sync.Cond or an RWMutex, no timer
+  pending. Go prints `fatal error: all goroutines are asleep - deadlock!`, one block per goroutine, and exits 2
+  (runtime/proc.go checkdead). At master golib reported only the waits nothing can end (a nil channel,
+  `select {}`); every other deadlock hung the process.
+- **Cure (golib Goroutine.Deadlock.cs; design 025000Z, P3 CLEAR TO CODE 030544Z).** Asleep is an allow-list of
+  the waits whose every wake readies before it signals (the census: channel, select, WaitGroup, Cond, RWMutex,
+  and the three forever waits). sync.Mutex, semacquire (internal/poll's fd mutex), IO wait and sleep read as
+  running: a missed report, never a false one. The proof counts: an epoch moved by every Ready, every goroutine
+  registration, every waker registration and every finalizer the queue takes, read on both sides of the scan, with
+  no timer pending and the finalizer queue idle. A monitor thread reports when the proof holds twice, a grace apart
+  (GO2CS_DEADLOCK_GRACE_MS, 1 s), with the epoch unmoved. A Ready from a thread that is no goroutine, not the timer
+  service and holds no waker registration turns detection off for the process.
+- **Scope.** A Go program only: go2cs-gen writes `[assembly: go.GoProgram]` beside the generated Main, so a package
+  init is checked and a C# host or a converted-test host never is. Off under GO2CS_MN=1, once a cgo package has
+  loaded, and with GO2CS_DEADLOCK=0. On by default (owner). Cost within noise (Tuning.md).
+- **Not covered, disclosed (Limitations.md).** Frames for an ordinary wait (the header prints, the frames read
+  `[stack unavailable]`); a Mutex deadlock; a hand-written C# thread that is the only waker.
+- Rows: Behavioral `DeadlockAsleepShapes` (eleven shapes report as Go's, the Mutex near miss finishes; RED at
+  master: ten time out), `DeadlockNearMisses` (nine shapes not reported, the uncounted-wake census reads 0; made
+  to fail by unmarking the timer thread); GolibTests `AsleepDeadlockDecisionTests`.
+- **Found, not fixed (census, read only).** runtime/windows/signal_windows_impl.cs:144 catches
+  NotImplementedException around `block()`, but `gopark` now throws PanicException on a thread with no goroutine
+  identity (runtime/park_impl.cs:86). A CTRL_CLOSE, CTRL_LOGOFF or CTRL_SHUTDOWN with signal.Notify active takes the
+  generic catch, declines the event, and the process ends at once instead of getting Go's grace window.
+
+— G (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

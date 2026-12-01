@@ -472,6 +472,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeadlockAsleepShapes() => CheckTarget("DeadlockAsleepShapes");
 
     [TestMethod]
+    public void CheckDeadlockNearMisses() => CheckTarget("DeadlockNearMisses");
+
+    [TestMethod]
     public void CheckDeadPointerParamAlias() => CheckTarget("DeadPointerParamAlias");
 
     [TestMethod]
