@@ -407,7 +407,7 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:148-149, 192-193, 211-212 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:149-150, 193-194, 212-213 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
@@ -423,7 +423,7 @@ func main() {
 var gs = []node{{1}}
 var pkgIndex = gs[0].Val
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:58-59 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:59-60 -->
 ```csharp
 internal static node recvᴛ1ʗ = gs[0];
 internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
@@ -436,7 +436,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:388-390 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:390-392 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
