@@ -1379,10 +1379,12 @@ refusal, `unique.Make` keyed on the value); the converter unit tests
 The array-dims companion reaches only an unexported generic FUNCTION. A method of a generic type takes
 no companion (its type parameters are the receiver's, and a method's arity is what interfaces and
 method values bind), and the companion sizes a bare `T`, not a struct that holds one. Where such a zero
-value is built, the converter emits golib's `GoArrayZero.Unsized<T>()` (`UnsizedNew<T>()` for
-`new(T)`): `builtin.GoZero<T>()` for every type argument but `array<E>`, where it panics by name, since
-a length-0 array would be a wrong value no later code can tell from a right one. A struct that holds
-type parameters by value passes them after its own type, at most three.
+value is built, the converter emits golib's `builtin.GoZero<T>()` (`@new<T>()` for `new(T)`), the same
+line it emits for any type parameter's zero. Both are the plain zero for every type argument but
+`array<E>`, where they panic by name, since a length-0 array would be a wrong value no later code can
+tell from a right one. The test folds away for every other type argument. A struct that holds type
+parameters by value reads `builtin.GoZero<S, T1, …>()` (`@new<S, T1, …>()`), which passes the held
+parameters after its own type, at most three, and tests each the same way.
 
 Go:
 ```go
@@ -1405,31 +1407,43 @@ func (t *Table[K, T]) New() *T {
 	return new(T)
 }
 
+func (t *Table[K, T]) AddrZero() T {
+	var z T
+	p := &z
+	return *p
+}
+
 func (t *Table[K, T]) Has(k K) bool {
 	_, ok := t.m[k]
 	return ok
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:26-54 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:26-75 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
-    T z = GoArrayZero.Unsized<T>();
+    T z = builtin.GoZero<T>();
     return z;
 }
 …
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, () => GoArrayZero.Unsized<T>(), ꟷ];
+    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
     return (v, ok);
 }
 …
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {
-    var (c, ok) = t.cells[k, () => GoArrayZero.Unsized<Cell<T>, T>(), ꟷ];
+    var (c, ok) = t.cells[k, builtin.GoZero<Cell<T>, T>, ꟷ];
     return (c.V, ok);
 }
 …
 public static ж<T> New<K, T>(this ref Table<K, T> t) {
-    return GoArrayZero.UnsizedNew<T>();
+    return @new<T>();
+}
+
+public static T AddrZero<K, T>(this ref Table<K, T> t) {
+    ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
+    var p = Ꮡz;
+    return p.ValueSlot;
 }
 …
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
@@ -1437,8 +1451,13 @@ public static bool Has<K, T>(this ref Table<K, T> t, K k) {
     return ok;
 }
 ```
-The map read takes the zero as a factory, called only on a miss. A comma-ok read whose value a miss
-never shows keeps the plain read: a blank value, as in `Has`, and `if v, ok := m[k]; ok { … }` with no
+An address-taken zero (`var z T; p := &z`, or a named result a closure addresses) boxes the same zero:
+`heap(builtin.GoZero<T>(), out var Ꮡz)`, or `heap(GoArrayZero.Of<T, TDims>(), …)` where a companion
+sizes it.
+
+The map read passes `builtin.GoZero` as its miss factory, called only on a miss, because the map's own
+miss zero must not panic: golib's map, channel and type-assertion zeros read an internal unchecked form.
+A comma-ok read whose value a miss never shows keeps the plain read: a blank value, as in `Has`, and `if v, ok := m[k]; ok { … }` with no
 `else` that reads `v`.
 
 **A concrete instantiation is warned.** Outside generic code (`var c Cell[[2]int]`) no type parameter is
@@ -1458,13 +1477,17 @@ array does not build (`ΔClone` is not defined on the generic struct). See
 <!-- 2026-12-01, P6, COORD ruling 033453Z (the hunt's g27 family): refuse at the zero site rather than at the call
      site, since the panic then fires only where the wrong value would be built, calls through interfaces
      included. DESIGN-array-type-argument-length.md 3.3 said methods are refused; before this the code did
-     neither. Code: src/go2cs/arrayTypeArgZero.go; golib GoArrayZero in src/core/golib/GoArrayDims.cs. -->
+     neither. Code: src/go2cs/arrayTypeArgZero.go; golib builtin.GoZero and @new in src/core/golib/builtin.cs.
+     COORD 074642Z: the refusal moved inside builtin.GoZero<T>() and @new<T>() so the emitted line reads as it always
+     did; it was GoArrayZero.Unsized<T>() before. golib's own callers take GoZeroUnchecked<T>(). -->
 
 Guarded by: `ArrayTypeArgZeroRefusals` (a method's `var` zero, map miss, struct-of-T map miss, named
-result, `new(T)` and a struct zero each panic by name; a hit, a blank miss, an ok-guarded miss, slice and
-int arguments run; exit and stdout compared against an expected output); the converter unit test
+result, `new(T)`, address-taken `var` zero, named result a deferred closure addresses, and a struct zero
+each panic by name; an unexported generic function's address-taken `var` zero is sized by its companion;
+a hit, a blank miss, an ok-guarded miss, slice and int arguments run; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
-two unnamed-array sites); `GolibTests.UnsizedArrayZeroTests` (every overload, array and non-array).
+two unnamed-array sites); `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
+zero golib's map reads).
 
 ---
 

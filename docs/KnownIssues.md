@@ -893,7 +893,7 @@ The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds t
      module dirs, 28 module-cache roots, 0 sites. Census of [0]E type arguments (any instantiation, tests included),
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
-     GolibTests.UnsizedArrayZeroTests. -->
+     GolibTests.GoZeroArrayRefusalTests. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
