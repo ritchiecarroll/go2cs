@@ -358,6 +358,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckClosureCapturedPointerAddress() => CheckTarget("ClosureCapturedPointerAddress");
 
     [TestMethod]
+    public void CheckClosureDeepReceiver() => CheckTarget("ClosureDeepReceiver");
+
+    [TestMethod]
     public void CheckClosureDefer() => CheckTarget("ClosureDefer");
 
     [TestMethod]
@@ -1411,6 +1414,15 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLookupServicePort() => CheckTarget("LookupServicePort");
 
     [TestMethod]
+    public void CheckLoopVarNoGoLine() => CheckTarget("LoopVarNoGoLine");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122() => CheckTarget("LoopVarPreGo122");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122Captures() => CheckTarget("LoopVarPreGo122Captures");
+
+    [TestMethod]
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
@@ -2356,6 +2368,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
 
     [TestMethod]
+    public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
 
     [TestMethod]
@@ -2432,6 +2447,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeVarReassign() => CheckTarget("RangeVarReassign");
+
+    [TestMethod]
+    public void CheckRangeVarWriteAfterCapture() => CheckTarget("RangeVarWriteAfterCapture");
 
     [TestMethod]
     public void CheckRawConnSyncSocketIO() => CheckTarget("RawConnSyncSocketIO");

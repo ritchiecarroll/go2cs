@@ -71,6 +71,11 @@ func (v *Visitor) loopCondPrefix(hoisted string, cond string) string {
 }
 
 func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) {
+	if !v.sharedVarFors[forStmt] && v.forStmtSharesClauseVars(forStmt) {
+		v.visitSharedVarForStmt(forStmt, target)
+		return
+	}
+
 	// A func literal passed as a call argument in the condition (`for (…; underIs(t, func(u){…}); …)`)
 	// emits its captured-variable snapshot declarations (`var tʗ1 = t;`) — statements, invalid inside
 	// the condition expression. Convert the condition into a hoist buffer so those decls can be
@@ -151,6 +156,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 				v.identNames = make(map[*ast.Ident]string)
 			}
 
+			if v.forClauseIdents == nil {
+				v.forClauseIdents = make(map[*ast.Ident]bool)
+			}
+
 			for _, perIterVar := range perIterVars {
 				v.forPerIterVars[perIterVar.obj] = true
 			}
@@ -172,6 +181,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 					for _, perIterVar := range perIterVars {
 						if perIterVar.obj == obj {
 							v.identNames[ident] = perIterVar.carrier
+							v.forClauseIdents[ident] = true
 							break
 						}
 					}
@@ -396,6 +406,12 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) []*forPerIterVar {
 	assignStmt, ok := forStmt.Init.(*ast.AssignStmt)
 
 	if !ok || assignStmt.Tok != token.DEFINE {
+		return nil
+	}
+
+	// A file before go1.22 has one variable per loop, which the C# clause variable already is
+	// (loopVarVersion.go).
+	if v.loopVarsPerLoop(forStmt.For) {
 		return nil
 	}
 

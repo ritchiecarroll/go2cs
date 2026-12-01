@@ -1,4 +1,5 @@
 # Labeled Control Flow and Loop Variables
+<!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#labeled-control-flow-and-loop-variables)
 Go restricts a label to immediately precede the enclosing statement (e.g. a `for`). Equivalent behavior is produced with a placed label and a `goto`:
@@ -265,6 +266,275 @@ the defer, 3-clause and range closure capture, and deferred plain arguments -- w
 must not move.)
 <!-- census at landing: zero moved files across 307 projects; not re-measured by a guard. -->
 
+## A loop variable written after capture in the same iteration is shared
+
+A closure in a loop body captures the iteration's variable itself, not a copy of it. When the body writes that
+variable after the closure is created, Go's closure sees the write. The converter normally hands a captured loop
+variable to the closure as a snapshot (`var tʗ1 = t;`), which is right while nothing writes it later in the same
+iteration; a write after the closure would be lost to it. So a range or for-clause variable written after capture in
+the same iteration takes shared storage, the same routing as
+[any variable written after capture](pointers.md#a-capture-that-is-written-after-the-capture-point-routes-to-shared-storage-not-a-snapshot): its
+box, or a native C# capture when it has none.
+
+```go
+var fs []func() int
+for _, t := range []T{{1}, {2}} {
+	fs = append(fs, func() int { return t.n })
+	t.n += 10
+}
+fmt.Println("struct written after capture:", fs[0](), fs[1]())   // 11 12
+```
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:20-30 -->
+```csharp
+internal static void structWrite() {
+    slice<Func<nint>> fs = default;
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        fs = append(fs, [GoFunc("structWrite.func1")] () => Ꮡt.Value.n);
+        t.n += 10;
+    }
+    fmt.Println("struct written after capture:", fs[0](), fs[1]());
+}
+```
+
+Sharing keeps Go's per-iteration semantics because the C# storage is already per iteration: the box is allocated
+inside the `foreach` body, once each pass ([Reassigned or ref-bound range
+variable](#reassigned-or-ref-bound-range-variable)), so each closure holds its own iteration's box. A for-clause
+variable captured in the body is redeclared from its carrier at the top of the body ([For-clause variables are
+per-iteration](#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics)), and the copy-back at the end
+of the body carries the write into the next iteration:
+
+```go
+for t := (T{0}); t.n < 30; t.n++ {
+	fs = append(fs, func() int { return t.n })
+	t.n += 10
+}
+fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]())   // 10 21 32
+```
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:203-212 -->
+```csharp
+internal static void clauseWrite() {
+    slice<Func<nint>> fs = default;
+    for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
+        ref var t = ref heap<T>(out var Ꮡt);
+        t = tᴛ1;
+        fs = append(fs, [GoFunc("clauseWrite.func1")] () => Ꮡt.Value.n);
+        t.n += 10;
+        tᴛ1 = t;
+    }
+    fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]());
+```
+
+A write that runs after the closure counts when it comes later in the body, encloses the closure, sits in a loop
+nested inside the body, is inside a func literal, or goes through an alias (`&t`, a pointer method called on `t`). A
+write in a later pass of the defining loop does not count: it writes the next iteration's variable. A write before the
+closure, in the same iteration, keeps the snapshot, which then reads the written value:
+
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:229-236 -->
+```csharp
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
+
+        t.n += 10;
+        var tʗ1 = t;
+        fs = append(fs, [GoFunc("writeBefore.func1")] () => tʗ1.n);
+    }
+```
+
+The loop may itself sit inside a func literal: a goroutine body, a `t.Run` body, a handler. The literal that declares
+the variable does not capture it, since each call of the literal has its own variable, so inside it the rule reads as
+in a function body: only the closures nested in the loop body capture the variable, and a write at the literal's own
+level is ordered by position.
+
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:254-262 -->
+```csharp
+    func([GoFunc("inLiteral.func1")] () => {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
+
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inLiteral.func1.1")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
+        }
+    })();
+```
+
+A literal in a for clause (the condition or the post statement) is left out: the clause sees one box hoisted over the
+whole loop, so such a variable keeps its snapshot. In a file before Go 1.22 the loop has one variable, which is
+shared whenever a closure captures it ([below](#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)).
+
+Guarded by: the `RangeVarWriteAfterCapture` behavioral test (struct, slice, map, pointer and interface range
+variables written after capture, a pointer method after capture, an address stored and written through, deferred
+closures, a goroutine, another closure that writes, a channel range, range over func, an int index, two for-clause
+shapes, and the write-before and read-only near misses; and the same loops inside a func literal: a range in a
+literal and in a goroutine body, another closure that writes, deferred closures, two for-clause loops over a struct,
+a write before capture and a variable that is not a loop variable; output compared with Go). The
+`ForLoopPerIterationVars` golden
+carries the boxed form for a clause variable whose address is taken (`p := &i`).
+<!-- 2026-12-01 (P4 seat 1, P3 FOUND A on fba31b18a07, COORD 005832Z). Red at 127546da300: 14 of 17 lines wrong.
+     Census of the shape over std production files, go1.22+: one site, runtime/proc.go allocm's
+     `for freem := sched.freem; freem != nil; {` captured by systemstack and then advanced; systemstack runs the
+     literal at once, so only the emission moves: freem takes the box carrier and the literal reads
+     `Ꮡfreem.ValueSlot` (runtime/<goos>/proc.cs on all four targets; linux and windows runtime builds clean).
+     2026-12-01 (P3 CHANGES on 46c578bed2f, COORD 055959Z): a loop inside a func literal kept the snapshot, since the
+     walk counted the declaring literal as a capture; at 46c578bed2f the five literal rows read 1 2 for 11 12,
+     2 1 for 12 11, and 1 11 / 0 11 22 for the clause loops. -->
+
+## A loop in a file before Go 1.22 has one variable per loop
+
+Before Go 1.22 a `for` or `range` statement declares one variable for the whole loop, so a closure, a stored
+address or a deferred closure sees the value the loop left in it. The rule follows the language version of the
+loop's own FILE: the module's `go` line, raised or lowered by a `//go:build go1.N` line in that file, as go/types
+records it in `Info.FileVersions`. A module with no `go` line is go1.16, the go command's default. A standard
+library file records no version and keeps per-iteration variables, as does a file loaded outside any module.
+
+A three-clause loop keeps the plain C# `for`, whose clause variable is already shared, and none of the
+[per-iteration carrier machinery](#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics). A boxed
+clause variable takes the box declared once before the loop (the same form as the clause-func-literal fallback), in a
+block around the box and the loop, so that a sibling loop may reuse the name:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:24-30 -->
+```go
+func threeClauseAddress() {
+	var ps []*int
+	for i := 0; i < 3; i++ {
+		ps = append(ps, &i)
+	}
+	fmt.Println("three-clause address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:20-29 -->
+```csharp
+internal static void threeClauseAddress() {
+    slice<ж<nint>> ps = default;
+    {
+        ref var i = ref heap<nint>(out var Ꮡi);
+        for (i = 0; i < 3; i++) {
+            ps = append(ps, Ꮡi);
+        }
+    }
+    fmt.Println("three-clause address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
+}
+```
+
+Go prints `three-clause address: 3 3 3 true`, and so does the C#.
+
+A C# `foreach` declares its variables per iteration, so a range loop whose variable outlives an iteration (a body
+func literal captures it, a `defer` or `go` callee is synthesized over it, or its address is taken) declares its
+variables once, before the loop, and is emitted as the assigning form `for k, v = range x` (the
+[temp-and-copy machinery](#reassigned-or-ref-bound-range-variable) a reassigned range variable uses). A block around
+the declarations and the loop keeps the names scoped to the loop, as Go scopes them, so a sibling loop may reuse a
+name:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:100-106 -->
+```go
+func rangeSliceAddress() {
+	var ps []*int
+	for _, v := range []int{7, 8, 9} {
+		ps = append(ps, &v)
+	}
+	fmt.Println("range slice address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:116-127 -->
+```csharp
+internal static void rangeSliceAddress() {
+    slice<ж<nint>> ps = default;
+    {
+        ref var v = ref heap(new nint(), out var Ꮡv);
+        foreach (var (_, vᴛ1) in range(slice<nint>([7, 8, 9]))) {
+            v = vᴛ1;
+
+            ps = append(ps, Ꮡv);
+        }
+    }
+    fmt.Println("range slice address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
+}
+```
+
+Go prints `range slice address: 9 9 9 true`, and so does the C#. Every non-blank variable of such a loop is
+declared before it, because the assigning form assigns both. A range loop whose variables are neither captured nor
+boxed emits as before: nothing can observe the difference. Range over an integer or a function needs go1.22 or
+later, so it never takes this form.
+
+A closure shares the loop's one variable whatever its type. A captured variable that is only read would normally
+be copied into the closure (`var tʗ1 = t;`, a snapshot that stands in for Go's per-iteration variable), but here the
+loop itself writes the variable on every pass, so the capture is routed to the shared storage instead: the box
+(`Ꮡt.Value`; `Ꮡp.ValueSlot` for a pointer, whose box holds the pointer itself), or the C# variable itself when the
+variable has no box. A struct element and a pointer clause variable:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.go:56-60 -->
+```go
+fs = nil
+for _, t := range []T{{1}, {2}} {
+	fs = append(fs, func() int { return t.n })
+}
+show("struct element", fs)
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:82-91 -->
+```csharp
+fs = default;
+{
+    ref var t = ref heap(new T(), out var Ꮡt);
+    foreach (var (_, vᴛ6) in range(slice<T>([new(1), new(2)]))) {
+        t = vᴛ6;
+
+        fs = append(fs, [GoFunc("main.func8")] () => Ꮡt.Value.n);
+    }
+}
+show("struct element", fs);
+```
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.go:67-72 -->
+```go
+fs = nil
+for p := (&T{1}); p.n < 3; p = (&T{p.n + 1}) {
+	fs = append(fs, func() int { return p.n })
+}
+show("three-clause pointer", fs)
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:104-111 -->
+```csharp
+fs = default;
+{
+    ref var p = ref heap<ж<T>>(out var Ꮡp);
+    for (p = (Ꮡ(new T(1))); p.n < 3; p = (Ꮡ(new T(p.n + 1)))) {
+        fs = append(fs, [GoFunc("main.func10")] () => Ꮡp.ValueSlot.n);
+    }
+}
+show("three-clause pointer", fs);
+```
+
+Go prints `struct element: 2 2` and `three-clause pointer: 3 3`, and so does the C#. A closure that writes the
+variable writes the loop's variable, and a stored address and a capture see the same storage.
+
+The same assigning form serves `for x = range ch` and `for i = range n` over a channel or an integer, which iterate
+a temp and copy it in; a `foreach` declaring the variable's own name would redeclare it.
+
+Guarded by: `LoopVarPreGo122` (a `go 1.21` module: three-clause closure, address, body write and labeled
+`continue`; deferred closures beside deferred arguments; a goroutine reading after the loop; range over a slice,
+an array, a string, a map and a channel, captured and address-taken; a range body write; same-name sibling loops;
+and a file raised to go1.22 by its build line, which keeps per-iteration variables and carries the assigning
+channel and integer ranges), `LoopVarNoGoLine` (a module with no `go` line), and `LoopVarPreGo122Captures` (a
+`go 1.21` module: captures of a pointer, an interface, a slice, a map, a func, a struct and an error element; a
+pointer three-clause variable; deferred and goroutine closures over a struct; an address stored beside a capture; a
+boxed three-clause variable; a closure that writes; and a go1.22 file that keeps per-iteration variables).
+<!-- 2026-11-30 (P4, found in the pre-freeze M:N hunt, item 1; fixed in .5 per the owner's ruling that a silent
+     wrong in ordinary Go code is fixed rather than disclosed). Red at 4e3850f0b8, built and run: LoopVarNoGoLine
+     printed the go1.22 answer on all 5 lines; LoopVarPreGo122 failed CS0136 x2 on the go1.22 file's channel and
+     integer assigning ranges (`foreach (var x in ch)` beside the declared x), and without those two loops printed
+     the go1.22 answer on 12 of its 13 lines, the go1.22 file's line agreeing. The four-target two-seeded -stdlib
+     emission moved 0 files: std files record no version, and std has no non-blank assigning scalar range.
+     2026-12-01 (P3 CHANGES on fba31b18a07): the capture routing kept its per-closure snapshot for a loop-statement
+     variable of any non-basic type, so a captured pointer, interface, slice, map, func, struct or error printed the
+     go1.22 answer (LoopVarPreGo122Captures at fba31b18a07: 13 of its 13 old-version lines wrong, the go1.22 file's
+     line agreeing). variableAnalysisOperations routes such a variable to shared storage in a file before go1.22;
+     a hoisted three-clause box takes a block (loopVarVersion.go, forStmtSharesClauseVars), which the routing made
+     necessary: an unblocked hoisted box collided with a same-named range box in an earlier block (CS0136). -->
+
 ## A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)
 Go 1.22's `for i := range n` (range over an integer) produces `i` of type `int`, which go2cs maps to `nint`. The converter lowers it to a `foreach` over golib's `range` helper, and — with `-var` (the default) — leaves the index as the idiomatic `var`:
 ```go
@@ -329,7 +599,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:823 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
+<!-- src/go2cs/visitRangeStmt.go:847 `} else if (isSlice || isArray) && valExpr == "_" {` and :919
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2223 `public static nint len<T>(in slice<T> slice)`,
 :2233 `public static nint len<T>(in sslice<T> slice)`, :2183 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -378,8 +648,8 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:880-881 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :893 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:904-905 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%d))`, and :917 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -1112,3 +1382,5 @@ Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared
 ---
 
 [← Implicit Pointer Dereferencing](implicit-dereferencing.md) · [Index](README.md) · [The `go.golib` support namespace →](golib-namespace.md)
+
+<!-- {% endraw %} -->

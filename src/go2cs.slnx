@@ -434,6 +434,7 @@
     <Project Path="tests/Behavioral/ClosureBareReturnNamedResults/ClosureBareReturnNamedResults.csproj" />
     <Project Path="tests/Behavioral/ClosureCapturedPointerAddress/ClosureCapturedPointerAddress.csproj" />
     <Project Path="tests/Behavioral/ClosureDefer/ClosureDefer.csproj" />
+    <Project Path="tests/Behavioral/ClosureDeepReceiver/ClosureDeepReceiver.csproj" />
     <Project Path="tests/Behavioral/ClosureEmbeddedPromotedPtrMethod/ClosureEmbeddedPromotedPtrMethod.csproj" />
     <Project Path="tests/Behavioral/ClosureLocalNoHeapBox/ClosureLocalNoHeapBox.csproj" />
     <Project Path="tests/Behavioral/ClosureMixedReturnUnsigned/ClosureMixedReturnUnsigned.csproj" />
@@ -843,6 +844,9 @@
     <Project Path="tests/Behavioral/LocalTypeSliceElement/LocalTypeSliceElement.csproj" />
     <Project Path="tests/Behavioral/LongPathRoundTrip/LongPathRoundTrip.csproj" />
     <Project Path="tests/Behavioral/LookupServicePort/LookupServicePort.csproj" />
+    <Project Path="tests/Behavioral/LoopVarNoGoLine/LoopVarNoGoLine.csproj" />
+    <Project Path="tests/Behavioral/LoopVarPreGo122/LoopVarPreGo122.csproj" />
+    <Project Path="tests/Behavioral/LoopVarPreGo122Captures/LoopVarPreGo122Captures.csproj" />
     <Project Path="tests/Behavioral/MainDeepRecursion/MainDeepRecursion.csproj" />
     <Project Path="tests/Behavioral/MainSelectForeverAfterFunc/MainSelectForeverAfterFunc.csproj" />
     <Project Path="tests/Behavioral/MainSelectForeverWorkerExits/MainSelectForeverWorkerExits.csproj" />
@@ -1191,6 +1195,7 @@
     <Project Path="tests/Behavioral/PromotedForwarderTypeNameCollision/PromotedForwarderTypeNameCollision.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodExpr/PromotedMethodExpr.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodFrames/PromotedMethodFrames.csproj" />
+    <Project Path="tests/Behavioral/PromotedPtrMethodArrayElement/PromotedPtrMethodArrayElement.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/targetlib/PromotedTargetParam.targetlib.csproj" />
@@ -1217,6 +1222,7 @@
     <Project Path="tests/Behavioral/RangeStatements/RangeStatements.csproj" />
     <Project Path="tests/Behavioral/RangeVarHeapBox/RangeVarHeapBox.csproj" />
     <Project Path="tests/Behavioral/RangeVarReassign/RangeVarReassign.csproj" />
+    <Project Path="tests/Behavioral/RangeVarWriteAfterCapture/RangeVarWriteAfterCapture.csproj" />
     <Project Path="tests/Behavioral/RawConnSyncSocketIO/RawConnSyncSocketIO.csproj" />
     <Project Path="tests/Behavioral/ReceiverCapturedInClosure/ReceiverCapturedInClosure.csproj" />
     <Project Path="tests/Behavioral/ReceiverFieldAddress/ReceiverFieldAddress.csproj" />

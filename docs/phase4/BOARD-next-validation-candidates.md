@@ -44757,4 +44757,141 @@ Grid: claude/g-hunt-programs e84dfbf67f, docs/phase4/data/hunt-2026-12-01/closur
   on claude/p1-method-value-binding (1eefb5a4f0) with the attribution checked; gates now run go test -count=1.
   — P1 (2026-12-01)
 
+## 2026-11-30 — P4 (pre-freeze M:N hunt item 1, COORD 223055Z seat 1): a loop in a file before Go 1.22 has one variable per loop (CURED, claude/p4-loopvar-version)
+
+**Was.** The converter gave every loop Go 1.22's per-iteration variables whatever the file's language version, so a
+`go 1.21` module (or one with no `go` line) whose closure, stored `&v` or deferred closure read a loop variable
+printed `[0 1 2]` where Go prints `[3 3 3]`. Silent: it compiles and runs. Beside it, `for x = range ch` and
+`for i = range n` (any version) emitted a `foreach` that redeclared the variable: CS0136.
+
+**Fix.** `loopVarVersion.go` reads the loop's file version from `types.Info.FileVersions` (module `go` line or the
+file's `//go:build go1.N`; std records none and keeps per-iteration). Before go1.22 a three-clause loop keeps the plain
+C# `for`; a range loop whose variable outlives an iteration declares its variables once in a block around the
+`foreach` and assigns them each pass. The scalar range arms take the assigning form.
+
+**Proof.** Rows LoopVarPreGo122 and LoopVarNoGoLine, red at master 4e3850f0b8 (built and run: 5 of 5 lines wrong on
+the no-go-line row; CS0136 x2 on the other, 12 of 13 lines wrong without its two assigning ranges); both match
+`go run` at the fix. Four-target two-seeded `-stdlib` footprint: 0 files on each, as predicted.
+**Owner.** P4.
+
+— P4 (2026-11-30)
+
+## 2026-12-01 — P4 (P3 CHANGES on seat 1, claude/p4-loopvar-version fba31b18a07): non-basic loop variables in a file before go1.22 (CURED)
+
+The 2026-11-30 cure reached a captured loop variable only when its type was basic. The capture routing kept its
+per-closure snapshot (`var pʗ1 = p;`) for a loop-statement variable of any other type, so a closure over a pointer,
+interface, slice, map, func, struct or error element, a deferred or goroutine closure over a struct, and a capture
+beside a stored `&v` all printed the go1.22 answer. LoopVarPreGo122Captures at fba31b18a07: 13 of 13 old-version
+lines wrong; the go1.22 file's line agreed. Now such a variable goes to shared storage in a file before go1.22 (the
+loop writes it every pass, so it is written after capture by definition), and a three-clause loop whose clause
+variable has a heap box takes a block around the hoisted box, which the routing made necessary: unblocked, a
+hoisted pointer box collided with a same-named range box in an earlier block (CS0136). Found by P3 (00:32Z).
+LoopVarPreGo122's three-clause address loop takes the block (its golden moves, its output does not).
+
+P3's FOUND A (go1.22+ files, at master, not this seat): a range variable written after a closure captured it in the
+same iteration is not seen by the closure (`for _, t := range ts { f = func() int { return t.n }; t.n += 10 }`,
+Go `11` and C# `1`). Reported to COORD; not in this seat.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3's FOUND A, COORD 005832Z, joined to seat 1 claude/p4-loopvar-version): a go1.22+ loop variable written after capture in the same iteration (CURED)
+
+The entry above says FOUND A was "not in this seat"; COORD 005832Z put it in this seat, and this entry replaces that
+line.
+
+**Was.** In a go1.22+ file a closure over a range or for-clause variable got the per-closure snapshot
+(`var tʗ1 = t;`) whenever the variable was defined by its loop, so a write to the variable after the closure in the
+same iteration never reached the closure: `for _, t := range ts { f = func() int { return t.n }; t.n += 10 }`
+prints `11` in Go and `1` in C#. Silent. RangeVarWriteAfterCapture at 127546da300: 14 of 17 lines wrong (struct,
+slice, map, pointer and interface variables, a pointer method and a stored address after capture, deferred closures,
+a goroutine, another closure that writes, a channel range, two for-clause shapes); range over func and the int index
+were already right.
+
+**Fix.** captureShareFacts gains writtenInIteration: the variable is defined by its loop, every literal that refers to
+it is inside that loop's body, and some write follows a capture in the same iteration (later in the body, around the
+literal, in a loop nested in the body, inside a func literal, or through an alias). Such a variable takes the shared
+routing a variable written after capture already takes: its box, or a native capture. A write in a later pass of the
+defining loop does not count, a write before the capture keeps the snapshot, and a plain read-only capture keeps its
+native snapshot form, as COORD asked.
+
+**Footprint.** Census (go/packages, go1.22+ files, std production on four targets): one site,
+`runtime/proc.go` allocm's `for freem := sched.freem; freem != nil; {`, captured by `systemstack` and advanced after.
+Predicted two files per target (proc.cs and the runtime package_info.cs map) and measured exactly those, two-seeded
+`-stdlib`, on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64. The prediction's MECHANISM held and its
+SPECIFIC missed: it said the snapshot gives way to a native capture, and the emission takes the box carrier
+(`ref var freem = ref heap<ж<m>>(out var Ꮡfreem);`, the literal reading `Ꮡfreem.ValueSlot`): the variable escapes,
+and the shared routing gives an escaping variable its box. `systemstack` runs the literal at once, so the change is in the emission
+only; runtime builds clean for linux and windows. Regen committed.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3's CHANGES on seat 1 46c578bed2f, COORD 055959Z): a loop inside a func literal kept the snapshot (CURED on the seat)
+
+**Was.** The entry above holds in a function body and missed in a func literal's body. The capture walk recorded every
+literal on its stack as referencing the variable and every write inside one as an anytime write. A loop written
+inside a func literal has that literal on the stack, so `perIteration` was false, writtenInIteration was never set,
+and the snapshot stayed. Silent, in ordinary Go: a goroutine body, a `t.Run` body, a handler. At 46c578bed2f the
+five new RangeVarWriteAfterCapture rows read `1 2` for Go's `11 12` (range in a literal, in a goroutine, another
+closure writes), `2 1` for `12 11` (deferred closures), and `1 11` and `0 11 22` for `11 21` and `10 21 32` (two
+three-clause loops).
+
+**Fix.** A literal that declares the variable does not capture it (ownsVar): it is never a referencing literal, and a
+write at its own level is ordered by position, as in a function body. The rule then reached a three-clause loop's
+clause inside a literal for the first time, where convIdent read the clause idents through the lambda's box
+(`var Ꮡtᴛ1.Value` in the init, CS1026); clause idents now always name the plain carrier (forClauseIdents).
+
+**Footprint.** CNR: only RangeVarWriteAfterCapture (its new functions, 114 lines added, none removed). Std,
+two-seeded `-stdlib` on windows/amd64, linux/amd64 and darwin/amd64: one file and its map per target, the same hunk,
+crypto/internal/cryptotest/blockmode.cs. That move is not a loop variable: `src` and `dst` are declared by a
+`t.Run` literal and written only before a closure captures them, so they now take the snapshot a function body gives
+in place of a box. The census's one loop site (runtime allocm) did not move again, so no loop variable inside a
+literal in std production code meets the shape. Regen committed; the package builds for linux.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3 105926Z FOUND A, COORD 113543Z): a closure that calls a pointer method deep in a local struct value worked on a copy (CURED on claude/p4-closure-deep-receiver)
+
+**Was.** The capture analysis shares a heap-boxed local with a closure, `defer` or `go` (box-ref, `Ꮡs.Value`) when
+the closure's call needs the variable's address: a pointer-receiver method on the variable or on ONE value field of
+it. A deeper receiver (`s.st.hits.Add(1)`, `s.slots[1].hits.Add(1)`, `(s.st).hits.Add(1)`, or `a.c.Lock()` with `c`
+embedding `sync.Mutex`) fell back to the snapshot `var sʗ1 = s;`. Where the emission spells the box (`Ꮡsʗ1.Ꮡst...`)
+the build fails CS0103; where it binds the `ref` overload on the snapshot the closure counts or locks a copy, which
+is silent. The parenthesized form took the address of a copy (`Ꮡ((Ꮡs.Value.st))`) even when the variable was shared.
+The same at master and in 1.26.11.1.
+
+**Fix.** selectorImpliesReceiverAddr walks the receiver to its storage root (receiverStorageRoot: value fields of a
+struct with no pointer hop, array elements, parentheses), as writeTargetRootIdent does for writes, and no longer
+refuses a method promoted through the field's own value embeds. The `&` arm and the capture-mode selector arm strip
+parentheses around an address chain (unparenAddressChain), so `(s.st).hits` renders `Ꮡs.Ꮡst.Ꮡhits`; a `(*p)` operand
+keeps its parentheses. A pointer field hop keeps the snapshot, which copies the pointer and shares its target.
+
+**Rows.** ClosureDeepReceiver, eighteen lines each compared with go run: `go`, `defer` and a plain closure two fields
+down (atomic.Int64), parentheses, an array element, a promoted sync.Mutex locked in a closure and checked with TryLock
+outside it, three fields down, one field down as the control, two value-receiver near misses, and P3 121945Z's five:
+a method value (`f := h.in.inc`), a nested closure, a parameter and a named result, a generic struct, a range
+variable. Red at 7ff08ba8475 (CS0103; each of the five reads a snapshot in the base emission).
+
+**G's closure grid** (claude/g-hunt-programs e84dfbf67f, all eleven kinds, plain run on linux, the same programs
+on both arms; COORD 125801Z): at 7ff08ba8475 R1 334 cells differ and C1 297 fail to compile (G's master counts); at
+the cure R1 24, C1 0, with no cell newly failing or newly wrong. The 24: 21 `for` clause cells whose body write does
+not reach the next iteration (the copy-back, which the clause seat widens), and 3 `defer v.mid.in.Add(7)` statements
+on a parameter, receiver or named result (R3's copy at depth two). Six `for` cells that failed CS0103 now build and
+show R8 (the per-iteration array copy, P2's). G's r1-deep-receiver witness matches Go.
+
+**Also folded (P3 142636Z FOUND 1, at master).** A pointer method promoted through a value embed and called on an
+element of an array whose variable has no box (`var arr [2]mid; arr[1].inc()`, a range index, `h.mids[1]`, a value
+parameter or receiver) spelled the element's address through the root's box (`Ꮡarr.at<mid>(1).of(mid.Ꮡcounter)`),
+which is never declared: CS0103. No closure is needed. The all-value descent now calls the method on the member
+chain (`arr[1].counter.inc()`) when unboxedArrayElementReceiver holds, as its copy-box fallback already does; a boxed
+root keeps its path. Row PromotedPtrMethodArrayElement, twelve lines compared with go run, red at f4bb13661ad.
+
+**Footprint.** CNR: the cure moves ClosureDeepReceiver only, the array-element arm PromotedPtrMethodArrayElement
+only. Std, census before the fix by an instrumented converter on the four targets: 0 sites where the new receiver
+rule fires (5 `(*p)` sites where only the parentheses arm would, which the narrowing leaves alone), so the
+prediction was 0 files; for the array-element arm 0, since the std compiles and each such site is CS0103.
+Two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
+arm), for each of the two changes: 0 files. Both predictions met.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

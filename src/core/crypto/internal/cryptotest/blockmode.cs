@@ -138,8 +138,8 @@ internal static void testBlockMode(ж<testing.T> t, MakeBlockMode bm, cipher.Blo
     t.Run(outOfBoundsWriteˢ, [GoFunc("testBlockMode.func5")] (ж<testing.T> tΔ5) => { // Issue 21104
         var rng = newRandReader(tΔ5);
 
-        ref var src = ref heap<slice<byte>>(new slice<byte>(blockSize), out var Ꮡsrc);
-        rng.Read(Ꮡsrc.ValueSlot);
+        var src = new slice<byte>(blockSize);
+        rng.Read(src);
 
         // Make a buffer with dst in the middle and data on either end
         var buff = new slice<byte>(blockSize * 3);
@@ -147,7 +147,7 @@ internal static void testBlockMode(ж<testing.T> t, MakeBlockMode bm, cipher.Blo
         nint startOfSuffix = blockSize * 2;
         rng.Read(buff.slice(0, endOfPrefix));
         rng.Read(buff.slice(startOfSuffix));
-        ref var dst = ref heap<slice<byte>>(buff.slice(endOfPrefix, startOfSuffix), out var Ꮡdst);
+        var dst = buff.slice(endOfPrefix, startOfSuffix);
 
         // Record the prefix and suffix data to make sure they aren't written to
         var (initPrefix, initSuffix) = (new slice<byte>(blockSize), new slice<byte>(blockSize));
@@ -156,7 +156,7 @@ internal static void testBlockMode(ж<testing.T> t, MakeBlockMode bm, cipher.Blo
 
         // Write to dst (the middle of the buffer) and make sure it doesn't write
         // beyond the dst slice on a valid CryptBlocks call
-        bm(b, ivʗ5).CryptBlocks(Ꮡdst.ValueSlot, Ꮡsrc.ValueSlot);
+        bm(b, ivʗ5).CryptBlocks(dst, src);
         if (!bytes.Equal(buff.slice(startOfSuffix), initSuffix)) {
             tΔ5.Errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff.slice(startOfSuffix), initSuffix);
         }
@@ -166,19 +166,21 @@ internal static void testBlockMode(ж<testing.T> t, MakeBlockMode bm, cipher.Blo
 
         // Check that dst isn't written to beyond len(src) even if there is room in
         // the slice
-        Ꮡdst.ValueSlot = buff.slice(endOfPrefix); // Extend dst to include suffix
-        bm(b, ivʗ5).CryptBlocks(Ꮡdst.ValueSlot, Ꮡsrc.ValueSlot);
+        dst = buff.slice(endOfPrefix); // Extend dst to include suffix
+        bm(b, ivʗ5).CryptBlocks(dst, src);
         if (!bytes.Equal(buff.slice(startOfSuffix), initSuffix)) {
             tΔ5.Errorf("CryptBlocks modified dst past len(src); got %x, want %x", buff.slice(startOfSuffix), initSuffix);
         }
 
         // Issue 21104: Shouldn't write to anything outside of dst even if src is bigger
-        Ꮡsrc.ValueSlot = new slice<byte>(blockSize * 3);
-        rng.Read(Ꮡsrc.ValueSlot);
+        src = new slice<byte>(blockSize * 3);
+        rng.Read(src);
 
+        var dstʗ1 = dst;
         var ivʗ6 = ivʗ5;
+        var srcʗ1 = src;
         mustPanic(tΔ5, outputSmallerThanInputˢ, [GoFunc("testBlockMode.func5.1")] () => {
-            bm(b, ivʗ6).CryptBlocks(Ꮡdst.ValueSlot, Ꮡsrc.ValueSlot);
+            bm(b, ivʗ6).CryptBlocks(dstʗ1, srcʗ1);
         });
 
         if (!bytes.Equal(buff.slice(startOfSuffix), initSuffix)) {
@@ -256,11 +258,11 @@ internal static void testBlockMode(ж<testing.T> t, MakeBlockMode bm, cipher.Blo
         foreach (var (_, srcSize) in range(slice<nint>([blockSize - 1, blockSize + 1, 2 * blockSize - 1, 2 * blockSize + 1]))) {
             var src = new slice<byte>(srcSize);
             var dst = new slice<byte>(3 * blockSize); // Make a dst large enough for all src
-            var dstʗ1 = dst;
+            var dstʗ2 = dst;
             var ivʗ13 = ivʗ12;
-            var srcʗ1 = src;
+            var srcʗ2 = src;
             mustPanic(tΔ8, inputNotFullBlocksˢ, [GoFunc("testBlockMode.func8.1")] () => {
-                bm(b, ivʗ13).CryptBlocks(dstʗ1, srcʗ1);
+                bm(b, ivʗ13).CryptBlocks(dstʗ2, srcʗ2);
             });
         }
     });

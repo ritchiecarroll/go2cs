@@ -2368,7 +2368,7 @@ internal static uint32 lowestSetBit(uint32 x) {
 ```
 
 Here `((uint32)0 - x)` is the negation. Both operands of `&` are `uint32`, so the `&` has no cast.
-<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1396-1402#05e413; golden
+<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1459-1465#05e413; golden
      src/tests/Behavioral/ShiftPrecedenceUnsigned/main.cs.target:19
      `fmt.Println(z & ((uint64)0 - z));` for Go `fmt.Println(z & -z)` (main.go:29#bb0128).
      C# spec: unary minus on uint converts to long, on byte/ushort promotes to int, on ulong/nuint
@@ -7201,8 +7201,8 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`.
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
-<!-- The count range: src/go2cs/visitRangeStmt.go:880-881 `case isArrayPointee && rangedThroughPointer && derefdValue:`
-then `foreach (%s%s in range(%d))`, and :893 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
+<!-- The count range: src/go2cs/visitRangeStmt.go:904-905 `case isArrayPointee && rangedThroughPointer && derefdValue:`
+then `foreach (%s%s in range(%d))`, and :917 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
 src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(2))")` and :269
 `expect("setAll", "foreach (var i in range(4))")`; src/go2cs/rangeNilPointerArray_test.go:24
 `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`; the behavioral PointerArrayRange ranges a nil
@@ -7263,8 +7263,8 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 `slice<nint>([…])` builds a golib [slice](#slices-and-arrays), Go's `int` becomes `nint`, and
 `default!` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
-<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:420#c54fd4);
-the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:436#8ec6f5; golden
+<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:436#c54fd4);
+the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:452#8ec6f5; golden
 src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:49-52#d6f362, where the body only takes &i). -->
 **Loop variables are per-iteration.** Go gives each iteration of `for i := …` its own `i`. A C# `for`
 shares one variable across all iterations, so closures made in the loop would all see its last value.
@@ -7374,6 +7374,48 @@ internal static void g3() {
 `Ꮡi` is the box itself, Go's `&i`, and `i` is a C# `ref` to the value inside it. `.Value` reads through
 the box like Go's `*p`. A boxed `i` is always copied back, since code holding the pointer can change it
 ([Pointers](#pointers)).
+
+**A file older than Go 1.22 keeps one variable per loop.** Before Go 1.22, every loop had one shared variable,
+and a closure or a stored `&i` saw the last value. A file whose language version is older (its module's `go` line,
+or a `//go:build go1.N` line in the file) converts with that rule. A three-clause loop keeps the plain C# `for`,
+whose variable is already shared. A range loop declares its variables once, in a block around the `foreach`, and
+assigns them each iteration. In a `go 1.21` module this Go prints `range slice closure: 2c 2c 2c`, and so does the C#:
+
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.go:88-98 -->
+```go
+func rangeSliceClosure() {
+	var fs []func() string
+	for i, s := range []string{"a", "b", "c"} {
+		fs = append(fs, func() string { return fmt.Sprint(i, s) })
+	}
+	var r []string
+	for _, f := range fs {
+		r = append(r, f())
+	}
+	fmt.Println("range slice closure:", strings.Join(r, " "))
+}
+```
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:97-114 -->
+```csharp
+internal static void rangeSliceClosure() {
+    slice<Func<@string>> fs = default;
+    {
+        nint i = default;
+        @string s = default;
+        foreach (var (iᴛ1, vᴛ1) in range(slice<@string>(["a", "b", "c"]))) {
+            i = iᴛ1;
+            s = vᴛ1;
+
+            fs = append(fs, [GoFunc("rangeSliceClosure.func1")] () => fmt.Sprint(i, s));
+        }
+    }
+    slice<@string> r = default;
+    foreach (var (_, f) in range(fs)) {
+        r = append(r, f());
+    }
+    fmt.Println("range slice closure:", strings.Join(r, " "));
+}
+```
 
 <!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call", "A jump out of a range-over-func body stores a code and is finished after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
 **Range over a function becomes a call of the iterator.** In Go, an iterator is a function that takes a
@@ -8846,8 +8888,9 @@ internal static partial void main() {
 The goroutine may print 1 or 10, depending on when it runs, exactly as the Go program may. In other
 converted code you may see a captured variable read through a copy with a `ʗ` suffix, such as
 `outʗ1`. The converter makes that copy only where it behaves like Go's shared variable: the variable
-is not assigned again after the goroutine is created, or it is a loop variable, where the copy stands
-in for Go's per-iteration variable ([Function Values and Closures](#function-values-and-closures)).
+is not assigned again after the goroutine is created, or it is a loop variable not assigned again
+later in the same iteration, where the copy stands in for Go's per-iteration variable ([Function
+Values and Closures](#function-values-and-closures)).
 
 **An unrecovered panic in any goroutine ends the whole program**, as in Go. Go's `panic:` report goes
 to standard error and the process exits with code 2. golib's `panic` returns an exception, and the
@@ -10809,7 +10852,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1332, 1339#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1316-1318 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:2986-2995#4ff829); go/defer arms: escapeAnalysisOperations.go:1171, 1215#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2216-2221#e559e4. reference-shaped types: escapeAnalysisOperations.go:2371-2379, 2172-2186#89b684; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:154#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:198-203 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:397#ca6b44. heap overloads: src/core/golib/builtin.cs:2993#f029f1 (zero value) and :3037#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1332, 1339#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1316-1318 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3064-3073#4ff829); go/defer arms: escapeAnalysisOperations.go:1171, 1215#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2226-2232#ff4312. reference-shaped types: escapeAnalysisOperations.go:2371-2379, 2172-2186#89b684; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:154#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:198-203 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:397#ca6b44. heap overloads: src/core/golib/builtin.cs:2993#f029f1 (zero value) and :3037#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported

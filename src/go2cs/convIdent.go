@@ -269,8 +269,11 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// read `Ꮡtʗ1`, which nothing declares (CS0103): `defer t.show(); defer t.pshow()`, where the second defer binds
 	// the box, and a go or defer of a value method beside a closure that sees a later write. The copy is also Go's
 	// value there, because a value method's receiver is copied at the defer or go statement (lambdaTakesValueCopy).
+	//
+	// A per-iteration loop variable's clause ident names its plain carrier (forClauseIdents): the box
+	// is declared in the loop body, so a loop written inside a func literal reads the carrier too.
 	if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda && v.isLambdaBoxRefVar(v.info.ObjectOf(ident)) &&
-		!v.identIsCurrentFuncLitParam(ident) && !v.lambdaTakesValueCopy(ident) {
+		!v.identIsCurrentFuncLitParam(ident) && !v.lambdaTakesValueCopy(ident) && !v.forClauseIdents[ident] {
 		// The current method's REF receiver has NO box — a genuine closure capture would
 		// have promoted the method direct-ж (bodyCapturesReceiverInClosure); reaching here
 		// as a ref receiver means a PSEUDO-lambda conversion context (a method-value assign)
