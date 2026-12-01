@@ -322,14 +322,14 @@ internal static partial void deferGoReceivers() {
         var sʗ2 = s;
         defer((ᴛ0, ᴛ1) => ᴛ0.ShowAll(ᴛ1), sʗ2.ΔClone(), (@string)"defer variadic receiver:", ref ᒐ);
         var pvʗ1 = pv;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), (~pvʗ1).ΔClone(), (@string)"defer promoted through a pointer:", ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), pvʗ1.Value.A.ΔClone(), (@string)"defer promoted through a pointer:", ref ᒐ);
         var ch = new channel<array<nint>>(3, ChanCargo.Of(null, new nint[] { 2 }));
         var sʗ3 = s;
         goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), sʗ3.ΔClone(), ch);
         var sʗ4 = s;
         goǃ((ᴛ0, ᴛ1) => ᴛ0.SendAll(ᴛ1), sʗ4.ΔClone(), ch);
         var pvʗ2 = pv;
-        goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), (~pvʗ2).ΔClone(), ch);
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), pvʗ2.Value.A.ΔClone(), ch);
         s.Arr[0] = 9;
         pv.Arr[0] = 9;
         var got = new map<array<nint>, bool>{};
