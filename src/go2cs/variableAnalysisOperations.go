@@ -2206,8 +2206,9 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	// Read-only-after-capture variables keep the snapshot (observationally identical, zero churn).
 	// A loop-statement-defined variable also keeps it: its per-lambda copy approximates Go's
 	// per-iteration variable, which shared routing would break. In a file before go1.22 it is shared:
-	// there the loop has one variable, not one per iteration. The literal's OWN parameters,
-	// results, and locals (declared within its extent) are not captures at all — writes to them are
+	// there the loop has one variable, not one per iteration. A loop variable written after capture
+	// in the same iteration is shared too: its C# storage is per iteration already (writtenInIteration).
+	// The literal's OWN parameters, results, and locals (declared within its extent) are not captures at all — writes to them are
 	// the literal's private state — so they fall through to the recording path, whose conversion-
 	// time name filter drops them (convFuncLit); routing one box-ref would render a box that is
 	// never declared.
@@ -2219,8 +2220,11 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// In a file before go1.22 a loop-statement-defined variable is ONE variable for the whole loop, which the loop
 		// itself writes on every pass (loopVarVersion.go hoists its declaration), so it is shared like any variable
 		// written after capture: a snapshot would hand each closure its own iteration's value.
+		// A captured loop variable is per iteration in C# as well (a range variable and its box are declared inside the
+		// foreach body; a captured for-clause variable is redeclared from its carrier at the top of the body), so a write
+		// after capture in the same iteration shares it too: a snapshot would miss that write.
 		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
-			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) {
+			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration {
 			if escapesToHeap {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}
@@ -2465,6 +2469,15 @@ type captureShareFacts struct {
 	// per-iteration in Go (1.22+); the per-lambda snapshot approximates that, while shared routing
 	// (one box, or the shared C# for-loop control variable) would break it — it keeps the snapshot.
 	loopStmtDefined bool
+	// writtenInIteration: the variable is defined by a for-init or range clause, every referencing
+	// func literal is inside that loop's body, and some write to it can execute after one of them
+	// exists in the SAME iteration. It is writtenAfterCapture with the defining loop left out of the
+	// shared-loop test: a later pass writes the next iteration's variable, not this one. The emission
+	// gives such a variable per-iteration C# storage (a range variable and its box are declared in
+	// the foreach body; a for-clause variable captured in the body is redeclared from its carrier at
+	// the top of the body, visitForStmt.go), so shared routing keeps Go's semantics. A literal in a
+	// for clause is left out: the clause sees a box hoisted over the whole loop.
+	writtenInIteration bool
 }
 
 // closureBodyCaptureLit returns the func literal whose BODY the capture analysis is currently
@@ -2586,6 +2599,13 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 		nodeStack  []ast.Node
 	)
 
+	// definingLoop is the for or range statement whose clause defines the variable, if one does, and
+	// definingBody its body.
+	var (
+		definingLoop ast.Node
+		definingBody *ast.BlockStmt
+	)
+
 	// anytimeWrite short-circuits the whole position comparison: it means a write exists whose
 	// timing cannot be pinned down syntactically at all (it is inside a closure, or it happens
 	// through an alias created by `&t`). Nothing can prove such a write precedes every capture,
@@ -2649,6 +2669,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				for _, lhs := range init.Lhs {
 					if ident, ok := lhs.(*ast.Ident); ok && v.info.Defs[ident] == varObj {
 						facts.loopStmtDefined = true
+						definingLoop, definingBody = node, node.Body
 					}
 				}
 			}
@@ -2660,6 +2681,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				for _, expr := range []ast.Expr{node.Key, node.Value} {
 					if ident, ok := expr.(*ast.Ident); ok && v.info.Defs[ident] == varObj {
 						facts.loopStmtDefined = true
+						definingLoop, definingBody = node, node.Body
 					}
 				}
 			}
@@ -2747,18 +2769,29 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 		return facts
 	}
 
+	// perIteration: the variable is a loop variable and every referencing literal sits in the loop's
+	// body, so writtenInIteration can be asked at all.
+	perIteration := definingBody != nil
+
+	for _, lit := range litRefs {
+		if perIteration && (lit.pos < definingBody.Pos() || lit.pos >= definingBody.End()) {
+			perIteration = false
+		}
+	}
+
 	// A write with unpinnable timing exists, so no ordering argument can clear it.
 	if anytimeWrite {
 		facts.writtenAfterCapture = true
+		facts.writtenInIteration = perIteration
 		return facts
 	}
 
 	// sharesLoop reports whether two sites sit inside a common loop. Loop nodes are compared by
 	// IDENTITY (the same *ast.ForStmt pointer), so this asks "the same loop", not "a similar one".
-	sharesLoop := func(a, b []ast.Node) bool {
+	sharesLoop := func(a, b []ast.Node, skip ast.Node) bool {
 		for _, x := range a {
 			for _, y := range b {
-				if x == y {
+				if x == y && x != skip {
 					return true
 				}
 			}
@@ -2775,15 +2808,22 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	//	                                   of its right-hand side, so the write lands afterwards
 	//	they share a loop                  a later iteration's write follows an earlier
 	//	                                   iteration's capture
+	//
+	// writtenInIteration asks the same with the defining loop left out of the third test.
 	for _, w := range bodyWrites {
 		for _, lit := range litRefs {
 			// `w.pos < lit.pos < w.end` — the literal sits INSIDE the write, so the write lands
 			// after it exists: `check = func(…){ … check(…) … }`. Snapshotting there captured the
 			// still-nil delegate and every recursive call NREd (regexp's makeOnePass, which made
 			// `^.$` and most of the package's patterns uncompilable).
-			if w.pos > lit.pos || (lit.pos > w.pos && lit.pos < w.end) || sharesLoop(w.loops, lit.loops) {
+			ordered := w.pos > lit.pos || (lit.pos > w.pos && lit.pos < w.end)
+
+			if ordered || sharesLoop(w.loops, lit.loops, nil) {
 				facts.writtenAfterCapture = true
-				return facts
+			}
+
+			if perIteration && (ordered || sharesLoop(w.loops, lit.loops, definingLoop)) {
+				facts.writtenInIteration = true
 			}
 		}
 	}
