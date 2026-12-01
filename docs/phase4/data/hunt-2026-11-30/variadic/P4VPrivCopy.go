@@ -1,0 +1,96 @@
+package main
+
+import "fmt"
+
+var kept []int
+
+func keep(xs ...int)           { kept = xs }
+func ret(xs ...int) []int      { return xs }
+func capture(xs ...int) func() { return func() { xs[0] = 100 } }
+func appendIn(xs ...int)       { xs = append(xs[:1], 200) }
+func copyIn(xs ...int)         { copy(xs, []int{300, 301}) }
+func write(xs ...int)          { xs[1] = 400 }
+func addr(xs ...int)           { p := &xs[0]; *p = 500 }
+func forward(xs ...int)        { write(xs...) }
+
+type T struct{}
+
+func (T) mwrite(xs ...int) { kept = xs; xs[0] = 600 }
+
+func gwrite[E any](v E, xs ...E) { xs[0] = v }
+
+type W interface{ iwrite(xs ...int) }
+
+type P struct{}
+
+func (*P) iwrite(xs ...int) { kept = xs; xs[2] = 800 }
+
+func stackOnly(xs ...int) int { xs[0] = 900; return len(xs) }
+
+func main() {
+	s := []int{1, 2, 3}
+	keep(s...)
+	kept[0] = 10
+	fmt.Println("keep:", s)
+
+	s = []int{1, 2, 3}
+	r := ret(s...)
+	r[0] = 20
+	fmt.Println("return:", s, &r[0] == &s[0])
+
+	s = []int{1, 2, 3}
+	capture(s...)()
+	fmt.Println("capture:", s)
+
+	s = make([]int, 3, 5)
+	appendIn(s...)
+	fmt.Println("append within cap:", s)
+
+	s = []int{1, 2, 3}
+	copyIn(s...)
+	fmt.Println("copy:", s)
+
+	s = []int{1, 2, 3}
+	write(s...)
+	fmt.Println("write:", s)
+
+	s = []int{1, 2, 3}
+	addr(s...)
+	fmt.Println("addr:", s)
+
+	s = []int{1, 2, 3}
+	forward(s...)
+	fmt.Println("forward:", s)
+
+	s = []int{1, 2, 3}
+	T{}.mwrite(s...)
+	fmt.Println("method:", s, kept[0])
+
+	s = []int{1, 2, 3}
+	gwrite(700, s...)
+	fmt.Println("generic:", s)
+
+	f := write
+	s = []int{1, 2, 3}
+	f(s...)
+	fmt.Println("func value:", s)
+
+	var w W = &P{}
+	s = []int{1, 2, 3}
+	w.iwrite(s...)
+	fmt.Println("interface:", s, kept[2])
+
+	mv := T{}.mwrite
+	s = []int{1, 2, 3}
+	mv(s...)
+	fmt.Println("method value:", s)
+
+	s = []int{1, 2, 3}
+	n := stackOnly(s...)
+	fmt.Println("stack only:", s, n)
+
+	lit := []int{1, 2, 3}
+	keep(lit[0], lit[1])
+	kept[0] = 9
+	fmt.Println("literal pack is private:", lit)
+}
