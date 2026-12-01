@@ -44276,4 +44276,30 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-12-01 — P4 (pre-freeze M:N hunt items 5 and 4, COORD 223055Z seats 2 and 3): a go/defer spread and a select receive into a map element (CURED, claude/p4-go-defer-variadic)
+
+1. **`go f(xs...)` and `defer f(xs...)` did not compile.** The statement passed `xs.ꓸꓸꓸ` as the eager argument, a
+   `variadic<T>` pack, which is a ref struct and cannot be a type argument of `defer<…>`/`goǃ<…>` (CS9244). Now the
+   slice is the eager argument and the thunk spreads its own parameter: `defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), p, ss,
+   ref ᒐ)`. That is Go's evaluation: the slice header is read at the statement, the callee gets that slice itself.
+   Red at master 4e3850f0b8: GoDeferSpread fails CS9244 x12 and CS1503 x1. The nil spreads (`go sum(c, "b",
+   nil...)`, `defer show("...", nil...)`) are two of the twelve, so the 2026-11-28 `f(nil...)` row (CLOSED
+   2026-11-29 for plain calls) is now closed for go and defer too: both print Go's `0 0` and an empty list.
+2. **`case m[k] = <-ch:` did not compile.** The receive guard wrote `out m[k]`, and a C# indexer cannot take an out
+   argument (CS0206). Now the guard receives into a temp and the clause body stores it first:
+   `case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): { m["k"] = mᴛ1; …`. Go evaluates the target's operands only for the chosen
+   case, after the receive, which is where the store runs (the row prints one `key evaluated:` line). Red at
+   master: SelectRecvMapElement fails CS0206 x6.
+   Near misses in the row: with and without ok, a closed channel, a key that is a call, beside a field, a slice
+   element and a pointer target, which keep the out form.
+
+Census before the change, GOROOT/src outside cmd/ and testdata, tests included: no go/defer spread line, no
+func-literal spread, no select receive into an index target. Footprint: the four-target two-seeded -stdlib emission
+moved 0 files on linux/amd64, windows/amd64, darwin/amd64 and linux/arm64 (365/367/364/363 written per arm),
+as predicted before the run.
+Same emission site as C2's claude/c2-defer-spread-receiver (its thunkCallArgs and spreadLateOperand are gated on a
+multi-value spread, arity 2 or more, which an Ellipsis call never has) and P1's method-value work; no hunk shared.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
