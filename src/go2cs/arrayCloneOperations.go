@@ -949,6 +949,10 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 		return false
 	}
 
+	if v.genericLocalBoundShared(obj, v.currentFuncDecl.Body) {
+		return false
+	}
+
 	captured := false
 
 	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
@@ -974,6 +978,68 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 	})
 
 	return !captured
+}
+
+// genericLocalBoundShared reports whether a binding of obj takes no copy of its own and leaves it sharing the
+// source's array: a comma-ok map read (`v, ok := m[k]`), a type assertion (`v := a.(T)`, `v, ok := a.(T)`), or a type
+// switch clause variable (`case T v`). Concrete code clones such a value where it is handed on (`return v.Clone()`).
+func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) bool {
+	shared := false
+
+	sharesSource := func(rhs ast.Expr, commaOk bool) bool {
+		switch r := ast.Unparen(rhs).(type) {
+		case *ast.TypeAssertExpr:
+			return true
+		case *ast.IndexExpr:
+			_, isMap := v.getExprType(r.X).Underlying().(*types.Map)
+			return commaOk && isMap
+		}
+
+		return false
+	}
+
+	binds := func(lhs []ast.Expr, rhs []ast.Expr) {
+		for k, target := range lhs {
+			ident, isIdent := ast.Unparen(target).(*ast.Ident)
+
+			if !isIdent || v.info.ObjectOf(ident) != obj {
+				continue
+			}
+
+			if len(rhs) == 1 && len(lhs) == 2 && sharesSource(rhs[0], true) {
+				shared = true
+			} else if len(rhs) == len(lhs) && sharesSource(rhs[k], false) {
+				shared = true
+			}
+		}
+	}
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if shared {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.AssignStmt:
+			binds(node.Lhs, node.Rhs)
+		case *ast.ValueSpec:
+			lhs := make([]ast.Expr, len(node.Names))
+
+			for k, name := range node.Names {
+				lhs[k] = name
+			}
+
+			binds(lhs, node.Values)
+		case *ast.CaseClause:
+			if v.info.Implicits[node] == obj {
+				shared = true
+			}
+		}
+
+		return !shared
+	})
+
+	return shared
 }
 
 func typeIsTypeParam(t types.Type) bool {
@@ -1012,92 +1078,234 @@ func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
 
 // genericParamUnobservable reports whether nothing can write a parameter's array while body still reads it. The
 // parameter holds the caller's storage (the caller passes it as it is, since the callee copies), so code that writes
-// that storage before the last read would show through: Go reads its own copy. From entry to the last use (to the end
-// of a loop holding a use), a call that can run code, a goroutine start, a channel operation, or a store whose target
-// is not rooted in one of the body's own locals refuses. A call holding the last use as an argument runs after that
-// read, and an assignment holding it on its right-hand side stores after it, so neither does.
+// that storage before the last read would show through: Go reads its own copy. Within the read window
+// (genericReadWindow), a call that can run code, a goroutine start, a channel operation, or a store whose target is not
+// rooted in one of the body's own locals refuses. The call that takes the last read as an argument runs after that
+// read (when no later argument runs code), and the stores of an assignment holding it on its right-hand side happen
+// after it, so neither does.
 func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident) bool {
-	lastUse := token.NoPos
+	window, ok := v.genericReadWindow(body, uses, nil)
 
-	for _, use := range uses {
-		if use.Pos() > lastUse {
-			lastUse = use.Pos()
-		}
+	if !ok {
+		return false
 	}
 
-	if lastUse == token.NoPos {
+	if window.lastUse == token.NoPos {
 		return true
 	}
-
-	windowEnd := lastUse
-
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch node := n.(type) {
-		case *ast.ForStmt, *ast.RangeStmt:
-			for _, use := range uses {
-				if use.Pos() >= node.Pos() && use.Pos() < node.End() && node.End() > windowEnd {
-					windowEnd = node.End()
-				}
-			}
-		}
-
-		return true
-	})
 
 	observable := false
 
 	ast.Inspect(body, func(n ast.Node) bool {
-		if observable || n == nil || n.Pos() >= windowEnd {
+		if observable || n == nil || n.Pos() >= window.end {
 			return false
 		}
 
-		switch node := n.(type) {
-		case *ast.CallExpr:
-			if v.callCannotWrite(node) {
-				break
-			}
-
-			// The callee's body runs after its arguments are read; the last read may be one of them.
-			if windowEnd == lastUse && node.Fun.End() < lastUse && lastUse < node.End() {
-				break
-			}
-
-			observable = true
-		case *ast.SendStmt, *ast.SelectStmt, *ast.GoStmt:
-			observable = true
-		case *ast.UnaryExpr:
-			if node.Op == token.ARROW {
-				observable = true
-			}
-		case *ast.AssignStmt:
-			// The stores happen after the right-hand side is read; the last read may be there.
-			if windowEnd == lastUse && len(node.Rhs) > 0 && node.Rhs[0].Pos() <= lastUse && lastUse < node.Rhs[len(node.Rhs)-1].End() {
-				break
-			}
-
-			for _, target := range node.Lhs {
-				if !v.storeRootedInOwnLocal(target) {
-					observable = true
-				}
-			}
-		case *ast.IncDecStmt:
-			if !v.storeRootedInOwnLocal(node.X) {
-				observable = true
-			}
-		case *ast.RangeStmt:
-			if node.Tok == token.ASSIGN {
-				for _, target := range []ast.Expr{node.Key, node.Value} {
-					if target != nil && !v.storeRootedInOwnLocal(target) {
-						observable = true
-					}
-				}
-			}
-		}
+		observable = v.genericWindowNodeWrites(n, window, false)
 
 		return !observable
 	})
 
 	return !observable
+}
+
+// readWindow is the span of a generic body in which code can still change what a value's reads see.
+type readWindow struct {
+	lastUse  token.Pos
+	end      token.Pos
+	extended bool          // a loop around a use carries the window past the last use's statement
+	stmt     ast.Node      // the statement holding the last use
+	exempt   *ast.CallExpr // the call taking the last use as an argument, when no later argument runs code
+}
+
+// genericReadWindow returns the read window of a value with the given uses: from its binding (the caller's entry, for
+// a parameter) to the end of the statement holding its last use, and to the end of any loop holding a use (a loop
+// around bound, the binding, rebinds it, so it does not extend the window). The whole statement counts, not just the
+// code before the read: in `pick(x, mut())` the later argument runs before pick's body takes its entry copy, and in
+// `a, b = x, f()` the operand hoist evaluates f() first. An if, switch or case clause counts only its header. A body
+// holding a goto has no such span (ok false): control can come back to a read.
+func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, bound types.Object) (readWindow, bool) {
+	var window readWindow
+
+	for _, use := range uses {
+		if use.Pos() > window.lastUse {
+			window.lastUse = use.Pos()
+		}
+	}
+
+	if window.lastUse == token.NoPos {
+		return window, true
+	}
+
+	hasGoto := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if branch, isBranch := n.(*ast.BranchStmt); isBranch && branch.Tok == token.GOTO {
+			hasGoto = true
+		}
+
+		if n == nil || hasGoto || n.Pos() > window.lastUse || n.End() <= window.lastUse {
+			return !hasGoto
+		}
+
+		if stmt, isStmt := n.(ast.Stmt); isStmt {
+			if _, isBlock := stmt.(*ast.BlockStmt); !isBlock {
+				window.stmt = stmt
+			}
+		}
+
+		return true
+	})
+
+	if hasGoto || window.stmt == nil {
+		return window, false
+	}
+
+	switch stmt := window.stmt.(type) {
+	case *ast.IfStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.SwitchStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.TypeSwitchStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.CaseClause:
+		window.end = stmt.Colon
+	case *ast.CommClause:
+		window.end = stmt.Colon
+	default:
+		window.end = stmt.End()
+	}
+
+	stmtEnd := window.end
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt:
+			if bound != nil && node.Pos() <= bound.Pos() && bound.Pos() < node.End() {
+				return true
+			}
+
+			for _, use := range uses {
+				if use.Pos() >= node.Pos() && use.Pos() < node.End() && node.End() > window.end {
+					window.end = node.End()
+				}
+			}
+		}
+
+		return true
+	})
+
+	window.extended = window.end != stmtEnd
+
+	if _, isLoop := window.stmt.(*ast.ForStmt); isLoop {
+		window.extended = true
+	} else if _, isRange := window.stmt.(*ast.RangeStmt); isRange {
+		window.extended = true
+	}
+
+	if window.extended {
+		return window, true
+	}
+
+	ast.Inspect(window.stmt, func(n ast.Node) bool {
+		call, isCall := n.(*ast.CallExpr)
+
+		if window.exempt != nil || !isCall {
+			return window.exempt == nil
+		}
+
+		for k, arg := range call.Args {
+			if ident, isIdent := ast.Unparen(arg).(*ast.Ident); !isIdent || ident.Pos() != window.lastUse {
+				continue
+			}
+
+			runsCode := false
+
+			for _, later := range call.Args[k+1:] {
+				if exprRunsCode(later) {
+					runsCode = true
+				}
+			}
+
+			if !runsCode {
+				window.exempt = call
+			}
+		}
+
+		return window.exempt == nil
+	})
+
+	return window, true
+}
+
+// exprRunsCode reports whether evaluating expr can run code other than its own reads: a call (a conversion included,
+// to keep it simple) or a channel receive.
+func exprRunsCode(expr ast.Expr) bool {
+	runs := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.CallExpr:
+			runs = true
+		case *ast.UnaryExpr:
+			if node.Op == token.ARROW {
+				runs = true
+			}
+		}
+
+		return !runs
+	})
+
+	return runs
+}
+
+// genericWindowNodeWrites reports whether n, a node inside a read window, can write storage the value's reads see.
+// typeParamElements adds a bound local's own rule: an element write through a type parameter's array core may write
+// the very array the local was bound from, even when the store is rooted in a local.
+func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typeParamElements bool) bool {
+	storeWrites := func(target ast.Expr) bool {
+		if target == nil {
+			return false
+		}
+
+		if !v.storeRootedInOwnLocal(target) {
+			return true
+		}
+
+		if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); typeParamElements && isIndex && typeIsTypeParam(v.getExprType(index.X)) {
+			return true
+		}
+
+		return false
+	}
+
+	switch node := n.(type) {
+	case *ast.CallExpr:
+		return !v.callCannotWrite(node) && node != window.exempt
+	case *ast.SendStmt, *ast.SelectStmt, *ast.GoStmt:
+		return true
+	case *ast.UnaryExpr:
+		return node.Op == token.ARROW
+	case *ast.AssignStmt:
+		// The stores happen after the right-hand side is read; the last read may be there.
+		if !window.extended && len(node.Rhs) > 0 && node.Rhs[0].Pos() <= window.lastUse && window.lastUse < node.Rhs[len(node.Rhs)-1].End() {
+			return false
+		}
+
+		for _, target := range node.Lhs {
+			if storeWrites(target) {
+				return true
+			}
+		}
+	case *ast.IncDecStmt:
+		return storeWrites(node.X)
+	case *ast.RangeStmt:
+		if node.Tok == token.ASSIGN {
+			return storeWrites(node.Key) || storeWrites(node.Value)
+		}
+	}
+
+	return false
 }
 
 // hasArrayCore reports whether t is an array, or a type parameter whose constraint's core type is one.
@@ -1162,9 +1370,10 @@ func (v *Visitor) storeRootedInOwnLocal(target ast.Expr) bool {
 
 // genericBindUnobservable reports whether the copy a generic body's local binding would take (`x := s[i]`, a range
 // value) is unobservable: the local is bound exactly once, only read or compared afterwards, and nothing between the
-// binding and its last use can write its source (no call, channel operation or array-core-type element write, and no
-// loop around a use that the binding is outside of). bindEnd is where the binding has taken effect: the end of its
-// statement, or the opening brace of a range body.
+// binding and the end of its read window (genericReadWindow) can write its source: no call, channel operation, store
+// not rooted in an own local, or element write through a type parameter's array core, and no loop around a use that
+// the binding is outside of. bindEnd is where the binding has taken effect: the end of its statement, or the opening
+// brace of a range body.
 func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool {
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
@@ -1194,15 +1403,13 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 		return false
 	}
 
-	lastUse := token.NoPos
+	window, ok := v.genericReadWindow(body, uses, obj)
 
-	for _, use := range uses {
-		if use.Pos() > lastUse {
-			lastUse = use.Pos()
-		}
+	if !ok {
+		return false
 	}
 
-	if lastUse == token.NoPos {
+	if window.lastUse == token.NoPos {
 		return true
 	}
 
@@ -1225,31 +1432,12 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 			}
 		}
 
-		if n.Pos() < bindEnd || n.End() > lastUse {
-			return true
+		if n.Pos() < bindEnd || n.End() > window.end {
+			return !observable
 		}
 
-		switch node := n.(type) {
-		case *ast.CallExpr:
-			if !v.callCannotWrite(node) {
-				observable = true
-			}
-		case *ast.SendStmt, *ast.SelectStmt, *ast.GoStmt:
-			observable = true
-		case *ast.UnaryExpr:
-			if node.Op == token.ARROW {
-				observable = true
-			}
-		case *ast.AssignStmt:
-			for _, target := range node.Lhs {
-				if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); isIndex && typeIsTypeParam(v.getExprType(index.X)) {
-					observable = true
-				}
-			}
-		case *ast.IncDecStmt:
-			if index, isIndex := ast.Unparen(node.X).(*ast.IndexExpr); isIndex && typeIsTypeParam(v.getExprType(index.X)) {
-				observable = true
-			}
+		if !observable {
+			observable = v.genericWindowNodeWrites(n, window, true)
 		}
 
 		return !observable
