@@ -697,6 +697,13 @@ func (v *Visitor) identReadLiveInLambda(ident *ast.Ident) bool {
 		return !v.identEscapesHeap[varObj]
 	}
 
+	// A func-typed variable is copied only when it escapes (capturedLambdaVarRequiresCopy takes no func type), which a
+	// local does (an inherently-heap type) and a parameter, a receiver or a named result does not: `peek := v.Peek;
+	// v = g` on a parameter `v NF` called g.
+	if _, isFunc := varObj.Type().Underlying().(*types.Signature); isFunc {
+		return !v.identEscapesHeap[varObj]
+	}
+
 	return false
 }
 
