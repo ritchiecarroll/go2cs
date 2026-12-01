@@ -206,6 +206,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySwitchCases() => CheckTarget("ArraySwitchCases");
 
     [TestMethod]
+    public void CheckArrayTypeArgZeroRefusals() => CheckTarget("ArrayTypeArgZeroRefusals");
+
+    [TestMethod]
     public void CheckArrayValueCopySites() => CheckTarget("ArrayValueCopySites");
 
     [TestMethod]

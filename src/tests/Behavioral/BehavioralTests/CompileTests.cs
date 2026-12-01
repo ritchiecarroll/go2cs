@@ -208,6 +208,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArraySwitchCases() => CheckTarget("ArraySwitchCases");
 
     [TestMethod]
+    public void CheckArrayTypeArgZeroRefusals() => CheckTarget("ArrayTypeArgZeroRefusals");
+
+    [TestMethod]
     public void CheckArrayValueCopySites() => CheckTarget("ArrayValueCopySites");
 
     [TestMethod]

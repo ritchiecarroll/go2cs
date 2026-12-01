@@ -24,28 +24,28 @@ public static void Put<K, T>(this ref Table<K, T> t, K k, T v) {
 }
 
 public static T Zero<K, T>(this ref Table<K, T> t) {
-    T z = builtin.GoZero<T>();
+    T z = GoArrayZero.Unsized<T>();
     return z;
 }
 
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, ꟷ];
+    var (v, ok) = t.m[k, () => GoArrayZero.Unsized<T>(), ꟷ];
     return (v, ok);
 }
 
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {
-    var (c, ok) = t.cells[k, ꟷ];
+    var (c, ok) = t.cells[k, () => GoArrayZero.Unsized<Cell<T>, T>(), ꟷ];
     return (c.V, ok);
 }
 
 public static T /*v*/ Named<K, T>(this ref Table<K, T> t) {
-    T v = builtin.GoZero<T>();
+    T v = GoArrayZero.Unsized<T>();
 
     return v;
 }
 
 public static ж<T> New<K, T>(this ref Table<K, T> t) {
-    return @new<T>();
+    return GoArrayZero.UnsizedNew<T>();
 }
 
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
@@ -62,7 +62,7 @@ public static @string Lookup<K, T>(this ref Table<K, T> t, K k) {
 }
 
 internal static Cell<T> zeroCell<T>() {
-    Cell<T> c = default;
+    Cell<T> c = GoArrayZero.Unsized<Cell<T>, T>();
     return c;
 }
 
