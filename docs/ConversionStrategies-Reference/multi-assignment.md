@@ -206,7 +206,7 @@ fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
 
 An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
 
-**Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag; and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
+**Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 
 <!-- source: src/tests/Behavioral/OperandOrderLabels/main.go:19-28 -->
 ```go
@@ -243,6 +243,102 @@ The temps are numbered per function, never from the file's tuple counter, so a h
 **Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call or a comma-ok form among its moves (`x := g + sum(two())`); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
 
 (Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly` and `OperandOrderLabels`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
+
+## A spread call's callee or receiver runs before the spread
+
+Go evaluates a call's function value, and a method call's receiver, before its arguments. When the one argument is a multi-value call spread into the parameters, its results go into tuple temps ahead of the statement, so a callee or receiver that is itself a call is hoisted into the same prelude first:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:110-113 -->
+```go
+fmt.Println(pick()(g()))
+flush("callee call")
+
+fmt.Println(mk().add(g()))
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-125 -->
+```csharp
+var evalᴛ1 = pick();
+var (ᴛ1, ᴛ2) = g();
+fmt.Println(evalᴛ1(ᴛ1, ᴛ2));
+flush("callee call");
+
+var evalᴛ2 = mk();
+var (ᴛ3, ᴛ4) = g();
+fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
+```
+
+Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form. A package-level initializer keeps the order too: `var x = pick()(g())` makes the callee a hidden static field written ahead of the hidden tuple field, `internal static Func<nint, nint, nint> evalᴛ1ʗ = ppick();` then `internal static (nint, nint) tupleᴛ1ʗ = pg();`, since static field initializers run in textual order, and a var whose initializer runs in its init method hoists the callee as a statement there.
+
+A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:170 -->
+```go
+defer pickNote()(g())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:215-216 -->
+```csharp
+var evalᴛ14 = pickNote();
+defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
+```
+
+Without it, `pickNote()` sat inside the thunk and ran at unwind. (Guarded by the behavioral test `SpreadCalleeOrder`, output-compared against `go run`, and `TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst`; `hoistSpreadCallee` and `beginSpreadCalleeOrder` in `operandOrder.go` own the rule.)
+<!-- S4, 2026-11-30 (C2): 14 of SpreadCalleeOrder's 31 lines differed from go at master 4e3850f0b8, 0 on the seat.
+     Population at go1.26.11: 0 production sites in std on windows, linux and darwin; 172 test sites, all in
+     internal/sync's hashtriemap_test.go. -->
+
+A receiver or func value that is not a call is evaluated at the statement as well. Where the thunk would read it when it runs (a package-level variable, an element, a field), it becomes the thunk's first argument:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.go:37 -->
+```go
+defer tgv.m(tg())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:47 -->
+```csharp
+defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
+```
+
+A later `tgv = tval{9}` no longer reaches the deferred call, and `defer arr[tidx()].m(tg())` runs `tidx` at the statement, ahead of `tg`. A local variable is copied by the capture hoist already and keeps its form. A spread nested inside an argument, `defer use(h() == f(g()), k())`, spills its tuple into the same prelude, so the eager argument reads the temps. (Guarded by `SpreadCalleeOrder`'s thunk rows, `TestSpreadThunkSnapshotsItsReceiverAndFuncValue` and `TestSpreadInADeferArgumentSpillsAtTheStatement`; `spreadLateOperand` and `thunkCallArgs` in `visitDeferStmt.go` own the rule, for `go` too.)
+<!-- Item 3, 2026-11-30 (C2; P3's find on 368e8ef81b): at 8943ac9895 the rows printed m9, m2, pm9, gf2, fn1, h2, idx at
+     unwind, and gom9 for the go statement; 0 after. Population at go1.26.11: 0 production spread go/defer in std. -->
+
+The right operand of `&&` or `||` runs only when the left one lets it, and a `case` expression only when the cases before it did not match, so a spread there cannot move ahead of the statement. The operand is a bool, so the spread sequences inside it, with var patterns that always match:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.go:79-81 -->
+```go
+if ok && spick()(sg()) {
+	snote("then")
+}
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:78-80 -->
+```csharp
+if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
+    snote("then");
+}
+```
+
+With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted program. Before this form, `sg()` was hoisted ahead of the `if`, and so was `spick()`. A loop condition keeps its header, and a `case` takes the same form in its `when` clause. A spread in a left operand runs either way and keeps the statement's prelude. (Guarded by `SpreadCalleeOrder`'s short-circuit rows, output-compared against `go run`, and `TestShortCircuitSpreadStaysInsideItsOperand`; `convShortCircuitOperand` in `operandOrder.go` owns the rule.)
+<!-- S4 short-circuit, 2026-11-30 (C2): at master 4e3850f0b8 the probe for these shapes differed from go on 14 of 27
+     lines, and the case and defer-argument forms did not compile (CS7036); SpreadCalleeOrder 62 of 62 equal after.
+     Population: 0 such spreads in std or the behavioral corpus. -->
+
+Go runs a statement's calls in lexical order, so a call written to the left of a spread runs before the spread's argument call. The spread's results are evaluated ahead of the expression that holds them, so whatever Go runs before the spread moves ahead of it too, in order, as the operand order's own hoists (`evalᴛN`):
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:105 -->
+```go
+x := lh() == lf(lg())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:186-188 -->
+```csharp
+var evalᴛ1 = lh();
+var (ᴛ9, ᴛ10) = lg();
+var x = evalᴛ1 == lf(ᴛ9, ᴛ10);
+```
+
+Go runs `lh`, `lg`, `lf`; before this the converted program ran `lg` first. A call that runs before the spread moves as one unit, so `k(h()) + f(g())` hoists `k(h())` whole, and a call to the right of the spread (`k(f(g()), h())`) stays where it is. A receive or an early form (`len(s)`, a conversion that copies) to the left moves the same way, since gc orders them among the calls. In an `&&` or `||` operand or a `case` the moved call leads the sequencing prefix, `ok && ((lh()) is var evalᴛ12 && lg() is var (ᴛ31, ᴛ32) && evalᴛ12 == lf(ᴛ31, ᴛ32))`, parenthesized because C#'s `is` binds tighter than `==`, `&&` and `||`, and in a package-level initializer it becomes a hidden static field ahead of the tuple field, as a callee does. A call inside the spread itself, such as the receiver in `template.Must(template.New(n).Parse(t))`, runs as part of the spread and stays. A spread in the left operand of `&&` or `||`, or in a map literal, runs whenever they do, so the calls before it move the same way: `return lh() == lf(lg()) && p` hoists `lh()` and the spread ahead of the return, while the right operand stays where it is. A statement that also reads an operand a call in it can write, where the operand order already moves a call past the spread (`s[idx()] + f(g())`), takes the spread into those moves: `idx()` and `f(…)` become temps and `g()`'s results spill just ahead of `f`, so the element is read after every call, as in Go. A later spread after an opened `&&` or `||` whose right operand calls still keeps C#'s order ([Known issues](../KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). (Guarded by `SpreadCalleeOrder`'s left-call rows, output-compared against `go run`, `TestSpreadMovesTheCallsToItsLeftAheadOfIt`, `TestSpreadPrefixParenthesizesTheMovedUnit`, `TestSpreadKeepsACallInsideTheSpread`, `TestSpreadOpensALeftOperandAndAMapLiteral` and `TestSpreadJoinsTheReadTriggersHoists`; `operandOrderPlan` in `operandOrder.go` owns the rule.)
+<!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d the probe for these shapes differed from go on
+     24 of 30 lines and SpreadCalleeOrder's new rows on 23 of 90; 0 after. Population at go1.26.11: 0 production sites
+     in std on windows, linux and darwin; 2 test sites (html/template, text/template exec_test.go tVal); 5 behavioral
+     sites in PlainSendOperandOrder and SelectSendTupleSpread, already in Go's order through the send's channel pin. -->
 
 ## A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous
 
@@ -842,9 +938,11 @@ walk for each case clause's implicit var (body uses resolve to it through `info.
 arm matches by object identity), and the ref-lowering locals census tracks the same category, so
 a binding whose every address-connected use feeds a lowered position still REVERTS to a plain
 stack local — the fixture shapes that already aliased correctly through a lowered `ref Name`
-parameter emit byte-identically. The analysis is deliberately narrowed to non-inherently-heap
-bound types: a binding bound at an interface (multi-type and `default` arms always are) is
-already a reference, and its no-entry state is load-bearing for the capture analysis.
+parameter emit byte-identically. A binding of an inherently-heap type (slice, map, pointer, chan,
+func, interface, type parameter; a multi-type, `default` or `nil` arm binds at the guard's
+interface type) takes the analysis only when its address is needed: a bare `&v`, a pointer-method
+value, or a capture-mode pointer-method call. Any other such binding keeps the no-entry state the
+capture analysis reads.
 
 On the emission side a C# pattern variable cannot be a ref local, so an escaping binding binds
 the pattern to a uniquely-numbered temp and opens the clause with the entry-time box pattern
@@ -871,6 +969,51 @@ box is declared iff it is referenced, and a binding with no escaping use keeps t
 pattern binding byte for byte. (Guarded by `TypeSwitchBindingAddress` — the xml shape through a
 ж-parameter method, a held `p := &t1.n` pointer, the direct `&t1` form, and the already-correct
 slice-element control `&t1.attr[i]`, all output-compared vs Go.)
+
+**The same box serves a reference-shaped binding and a re-bind arm.** `&v` of a slice, map, pointer,
+chan, func, interface or type-parameter binding, and a pointer-method value on it, alias the binding
+itself, closure capture or not; so does `&v` in a multi-type, `default` or `nil` arm, whose re-bind
+is declared as the box:
+
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.go:74-81 -->
+```go
+case NS:
+	show := func() { fmt.Println("slice closure", v) }
+	p := &v
+	*p = append(*p, 7)
+	push := v.Push
+	push(8)
+	show()
+	fmt.Println("slice body", v)
+```
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:71-80 -->
+```csharp
+case NS vᴛ1: {
+    ref var v = ref heap(vᴛ1, out var Ꮡv);
+    [GoFunc("sliceArm.func1")] void show() {
+        fmt.Println("slice closure", Ꮡv.ValueSlot);
+    }
+    var p = Ꮡv;
+    p.ValueSlot = append(p.ValueSlot, (nint)7);
+    var push = Ꮡv.Push;
+    push(8);
+    show();
+```
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:170-174 -->
+```csharp
+default: {
+    ref var v = ref heap(x, out var Ꮡv);
+    var p = Ꮡv;
+    p.ValueSlot = (nint)7;
+    fmt.Println("default", v);
+```
+
+A captured binding of such a type whose address is never taken keeps its direct pattern binding.
+(Guarded by `TypeSwitchBindingAddress`, output-compared vs Go.)
+<!-- 2026-12-01, H (COORD 125748Z): G's closure hunt R7 (222 cells, claude/g-hunt-programs e84dfbf67f) and P3's
+re-bind FOUND (114131Z item 1). Before the cure each `&v` here was `var p = Ꮡ(v);`, a box of a copy, and the write
+was lost: Go printed `slice closure [1 7 8]`, `default 7`, C# `[1]`, `1.5` (RED 8a7e9e0974). Census before the cure,
+std production and tests on four flavours: one site, runtime/panic.go:710 (`efaceOf(&r)` in a default arm). -->
 
 ## A PACKAGE-LEVEL function literal's own locals are analyzed too
 Every heap-box rule above is decided by the escape-analysis pass, and that pass reached a variable

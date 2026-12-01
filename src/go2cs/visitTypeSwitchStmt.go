@@ -59,6 +59,30 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 	var guardIdent *ast.Ident
 	assign := typeSwitchStmt.Assign
 
+	// A multi-value spread in the guard's operand (`switch v := wrap(g()).(type)`) spills its results and evaluates the
+	// operand once into a temp ahead of the switch, as a switch tag does (hoistSpreadTag): every later rendering of the
+	// operand, the re-binding arms' included, reads the temp.
+	var guardOperand ast.Expr
+
+	if exprStmt, ok := assign.(*ast.ExprStmt); ok {
+		if typeAssert, ok := exprStmt.X.(*ast.TypeAssertExpr); ok {
+			guardOperand = typeAssert.X
+		}
+	} else if assignStmt, ok := assign.(*ast.AssignStmt); ok && len(assignStmt.Rhs) == 1 {
+		if typeAssert, ok := assignStmt.Rhs[0].(*ast.TypeAssertExpr); ok {
+			guardOperand = typeAssert.X
+		}
+	}
+
+	spreadGuard := false
+
+	if guardOperand != nil {
+		if endSpreadGuard := v.hoistSpreadTag(guardOperand); endSpreadGuard != nil {
+			defer endSpreadGuard()
+			spreadGuard = true
+		}
+	}
+
 	// Check if the assignment statement is a ExprStmt
 	if exprStmt, ok := assign.(*ast.ExprStmt); ok {
 		operandExpr = v.convExpr(exprStmt.X, nil)
@@ -80,7 +104,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 			// once per matched arm entry (`switch p := recover().(type)` re-probing recover).
 			// Hoist such a tag into a one-time temporary and dispatch/re-bind from it; pure
 			// tags keep the direct form (byte-identical output, no temp).
-			if tagHasSideEffects(typeAssert.X) && typeSwitchHasRebindArm(caseClauses, targetIdent) {
+			if !spreadGuard && tagHasSideEffects(typeAssert.X) && v.typeSwitchHasRebindArm(caseClauses, targetIdent) {
 				hoistVar := getGlobalTempVarName("switch")
 
 				v.outputBuilder.WriteString(v.newline)
@@ -153,19 +177,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 			if len(targetIdent) > 0 {
 				v.outputBuilder.WriteString(v.newline)
 
-				boundExpr := typeVar
-
-				if guardExpr != "" {
-					boundExpr = guardExpr
-				}
-
-				if v.options.preferVarDecl || guardExpr != "" {
-					v.writeOutput("var")
-				} else {
-					v.writeOutput("object")
-				}
-
-				v.outputBuilder.WriteString(fmt.Sprintf(" %s = %s;", targetIdent, boundExpr))
+				v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
 			}
 
 			v.visitStatementList(caseClause.Body, caseClause.Colon)
@@ -218,7 +230,9 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 			// type, which the escape-analysis narrowing never marks, so only this arm changes.
 			boxBindingDecl := ""
 
-			if !multiTypeCase && guardIdent != nil && len(bindIdent) > 0 && bindIdent != "_" {
+			// A lone `case nil:` binds nothing (`case null:`); its binding, when read, is the re-bind arm's
+			// (writeRebindBinding), which declares the box itself.
+			if !multiTypeCase && !isNilCaseLabel(caseClause) && guardIdent != nil && len(bindIdent) > 0 && bindIdent != "_" {
 				if implicitVar, ok := v.info.Implicits[caseClause].(*types.Var); ok && v.identHasHeapBox(implicitVar, implicitVar.Type()) {
 					rawName := v.getIdentName(guardIdent)
 					tempName := getGlobalTempVarName(rawName)
@@ -362,19 +376,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					if len(targetIdent) > 0 && targetIdent != "_" {
 						v.outputBuilder.WriteString(v.newline)
 
-						boundExpr := typeVar
-
-						if guardExpr != "" {
-							boundExpr = guardExpr
-						}
-
-						if v.options.preferVarDecl || guardExpr != "" {
-							v.writeOutput("var")
-						} else {
-							v.writeOutput("object")
-						}
-
-						v.outputBuilder.WriteString(fmt.Sprintf(" %s = %s;", targetIdent, boundExpr))
+						v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
 					}
 
 					// Reset (see the single-type arm below): an EMPTY Go case body must not
@@ -427,6 +429,16 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					v.outputBuilder.WriteString(strings.TrimRight(caseExpr, " "))
 					v.outputBuilder.WriteString(": {")
 					v.indentLevel++
+
+					// `case null:` binds nothing, so a nil arm whose body reads the case variable re-binds it at the
+					// guard's static (interface) type, as the default and multi-type arms do: Go's v there is that
+					// interface's nil (`switch v := x.(type) { case nil: use(v) }` was CS0103). An arm that never
+					// reads v writes nothing, so it emits as before.
+					if caseExpr == "null" && v.nilArmReadsBinding(caseClause) {
+						v.outputBuilder.WriteString(v.newline)
+
+						v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
+					}
 
 					// The escaping binding's identity box (see boxBindingDecl above): the pattern
 					// bound a temp; alias it into the heap box the body's `&name` sites reference.
@@ -593,9 +605,10 @@ func tagHasSideEffects(expr ast.Expr) bool {
 }
 
 // typeSwitchHasRebindArm reports whether any arm re-emits the guard expression to re-bind the
-// case variable: the default arm (any bound ident, including the blank one) or a multi-type
-// clause (non-blank ident) — the arms whose re-bind makes an impure tag evaluate twice.
-func typeSwitchHasRebindArm(caseClauses []*ast.CaseClause, targetIdent string) bool {
+// case variable: the default arm (any bound ident, including the blank one), a multi-type
+// clause (non-blank ident) or a lone `case nil:` whose body reads it (nilArmReadsBinding) — the
+// arms whose re-bind makes an impure tag evaluate twice.
+func (v *Visitor) typeSwitchHasRebindArm(caseClauses []*ast.CaseClause, targetIdent string) bool {
 	if len(targetIdent) == 0 {
 		return false
 	}
@@ -608,9 +621,45 @@ func typeSwitchHasRebindArm(caseClauses []*ast.CaseClause, targetIdent string) b
 		if len(caseClause.List) > 1 && targetIdent != "_" {
 			return true
 		}
+
+		if v.nilArmReadsBinding(caseClause) {
+			return true
+		}
 	}
 
 	return false
+}
+
+// nilArmReadsBinding reports whether a type-switch clause is a lone `case nil:` whose body refers to
+// the clause's implicit case variable (go/types records one object per clause in Info.Implicits).
+func (v *Visitor) nilArmReadsBinding(caseClause *ast.CaseClause) bool {
+	if len(caseClause.List) != 1 {
+		return false
+	}
+
+	if ident, ok := ast.Unparen(caseClause.List[0]).(*ast.Ident); !ok || ident.Name != "nil" {
+		return false
+	}
+
+	implicit, ok := v.info.Implicits[caseClause]
+
+	if !ok || implicit == nil {
+		return false
+	}
+
+	reads := false
+
+	for _, stmt := range caseClause.Body {
+		ast.Inspect(stmt, func(node ast.Node) bool {
+			if ident, ok := node.(*ast.Ident); ok && v.info.Uses[ident] == implicit {
+				reads = true
+			}
+
+			return !reads
+		})
+	}
+
+	return reads
 }
 
 // caseLabelType returns the C# type of an emitted case label, `<type>` or `<type> <binding>`. The
@@ -634,4 +683,42 @@ func caseLabelType(caseExpr string) string {
 	}
 
 	return caseExpr
+}
+
+// writeRebindBinding writes the binding a RE-BIND arm declares (default, multi-type, and a nil arm that reads it):
+// the case variable bound to the guard at the guard's static (interface) type, `var v = x;`. When the binding's
+// address is needed (identHasHeapBox: `&v`, a pointer-method value), it is declared as its heap box instead,
+// `ref var v = ref heap(x, out var Ꮡv);`, the box the body's `&v` sites reference; `var p = Ꮡ(v)` boxed a COPY
+// and the write was lost (P3's re-bind FOUND).
+func (v *Visitor) writeRebindBinding(caseClause *ast.CaseClause, guardIdent *ast.Ident, targetIdent, typeVar, guardExpr string) {
+	boundExpr := typeVar
+
+	if guardExpr != "" {
+		boundExpr = guardExpr
+	}
+
+	if implicitVar, ok := v.info.Implicits[caseClause].(*types.Var); ok && guardIdent != nil && v.identHasHeapBox(implicitVar, implicitVar.Type()) {
+		rawName := v.getIdentName(guardIdent)
+		v.writeOutput("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(rawName), v.heapIntrinsicName(), boundExpr, AddressPrefix, rawName)
+		return
+	}
+
+	if v.options.preferVarDecl || guardExpr != "" {
+		v.writeOutput("var")
+	} else {
+		v.writeOutput("object")
+	}
+
+	v.outputBuilder.WriteString(fmt.Sprintf(" %s = %s;", targetIdent, boundExpr))
+}
+
+// isNilCaseLabel reports whether a single-label clause is `case nil:` (parenthesized or not).
+func isNilCaseLabel(caseClause *ast.CaseClause) bool {
+	if len(caseClause.List) != 1 {
+		return false
+	}
+
+	ident, ok := ast.Unparen(caseClause.List[0]).(*ast.Ident)
+
+	return ok && ident.Name == "nil"
 }

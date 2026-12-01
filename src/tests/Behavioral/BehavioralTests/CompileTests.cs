@@ -2812,6 +2812,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
 
     [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
+
+    [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");
 
     [TestMethod]
@@ -3041,6 +3044,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeSwitchNamedInterfaceCase() => CheckTarget("TypeSwitchNamedInterfaceCase");
+
+    [TestMethod]
+    public void CheckTypeSwitchNilArm() => CheckTarget("TypeSwitchNilArm");
 
     [TestMethod]
     public void CheckTypeSwitchNilPointer() => CheckTarget("TypeSwitchNilPointer");
