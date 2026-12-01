@@ -297,7 +297,8 @@ named-channel wrapper implement them with their own public `Receive()` and `Rece
 through the untyped `ChanRecv`, and they are defaults rather than abstract members so the interface stays additive.
 The channel core is found by `typeParamChanCore`, the twin of `typeParamSliceCore` and `typeParamMapCore`, reading the
 type set through its named terms. (Guarded by `ApproxChanConstraint`: send, receive, comma-ok, `len`/`cap`, `close`
-through a named constraint, `range`, `make(C, n)` and a fan-in, over a defined channel type and `chan string`, values
+A comparison with `nil` takes golib's one nilness rule, `GoReflect.IsNilGoValue(c)`, as a pointer-term type parameter's
+does. A `select` over such a parameter and a conversion to the plain channel type do not convert ([Known issues](../KnownIssues.md#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
 

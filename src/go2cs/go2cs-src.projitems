@@ -173,6 +173,7 @@
     <None Include="$(MSBuildThisFileDirectory)chainedCallScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirComment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirectionCargo.go" />
+    <None Include="$(MSBuildThisFileDirectory)chanTypeParamGapsPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)childEnvGo2CSPath_test.go" />
     <None Include="$(MSBuildThisFileDirectory)classicPartialFlavours_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cpuStartupFlavours_test.go" />
