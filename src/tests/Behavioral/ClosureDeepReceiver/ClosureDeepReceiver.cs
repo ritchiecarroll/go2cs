@@ -238,6 +238,91 @@ internal static void rangeVariable() {
     fmt.Println("range variable:", total, hs[0].@in.n);
 }
 
+partial struct pbox {
+    internal counter c;
+}
+
+internal static void bump(this ref pbox p) {
+    p.c.inc();
+    fmt.Println("paren field:", p.c.n, p.c.n);
+}
+
+internal static void bumpValue(this ж<pbox> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var g = Ꮡp.Ꮡc.inc;
+    g();
+    fmt.Println("paren method value:", p.c.n);
+}
+
+partial struct pe {
+    internal counter e;
+}
+partial struct pembed {
+    /*embed*/ internal pe pe;
+}
+partial struct pembedPtr {
+    /*embed*/ internal ж<pe> pe;
+}
+
+internal static void bump(this ref pembed p) {
+    p.e.inc();
+    fmt.Println("paren embed:", p.e.n, p.e.n);
+}
+
+internal static void bump(this ref pembedPtr p) {
+    p.e.inc();
+    fmt.Println("paren pointer embed:", p.e.n, p.e.n);
+}
+
+internal static void parenPointerReceiver() {
+    ref var b = ref heap<pbox>(new pbox(c: new counter(n: 1)), out var Ꮡb);
+    b.bump();
+    Ꮡb.bumpValue();
+    var e = new pembed(new pe(e: new counter(n: 1)));
+    e.bump();
+    var ep = new pembedPtr(Ꮡ(new pe(e: new counter(n: 1))));
+    ep.bump();
+}
+
+partial struct tally /*num:nint*/;
+
+internal static void inc(this ref tally t) { t++; }
+
+partial struct getter {
+    internal counter x;
+    internal tally t;
+}
+
+internal static ж<counter> get(this ж<getter> Ꮡg) { return Ꮡg.Ꮡx; }
+internal static ж<tally> tget(this ж<getter> Ꮡg) { return Ꮡg.Ꮡt; }
+
+partial struct gmidE {
+    internal getter e;
+}
+partial struct gtop {
+    /*embed*/ internal ж<gmidE> gmidE;
+}
+
+internal static void deferThroughPointerEmbed() {
+    GoFrame ᒐ = default;
+    try {
+        ref var r = ref heap<gtop>(new gtop(Ꮡ(new gmidE(e: new getter(x: new counter(n: 1), t: 1)))), out var Ꮡr);
+        defer([GoFunc("deferThroughPointerEmbed.func1")] () => {
+            var evalᴛ1 = Ꮡr.of(gtop.Ꮡe).get();
+            var evalᴛ2 = Ꮡr.of(gtop.Ꮡe).tget();
+            fmt.Println("defer pointer embed after:", (evalᴛ1.Value).n, (nint)(evalᴛ2.Value));
+        }, ref ᒐ);
+        defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);
+        defer(Ꮡr.of(gtop.Ꮡe).tget().nilcheck().inc, ref ᒐ);
+        var evalᴛ3 = Ꮡr.of(gtop.Ꮡe).get();
+        var evalᴛ4 = Ꮡr.of(gtop.Ꮡe).tget();
+        fmt.Println("defer pointer embed body:", (evalᴛ3.Value).n, (nint)(evalᴛ4.Value));
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static void main() {
     goTwoFields();
     deferTwoFields();
@@ -254,6 +339,8 @@ internal static void main() {
     fmt.Println("named result:", paramAndResult(new holder()).@in.n);
     genericStruct();
     rangeVariable();
+    parenPointerReceiver();
+    deferThroughPointerEmbed();
 }
 
 } // end main_package
