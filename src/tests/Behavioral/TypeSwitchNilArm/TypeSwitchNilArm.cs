@@ -18,6 +18,7 @@ public static float64 Area(this Sq q) { return q.s * q.s; }
 internal static @string describe(any x) {
     switch (x.type()) {
     case null: {
+        var v = x;
         return fmt.Sprintf("nil %v %T %t"u8, v, v, v == nil);
     }
     case nint v: {
@@ -32,6 +33,7 @@ internal static @string describe(any x) {
 internal static @string shape(Shape s) {
     switch (s.type()) {
     case null: {
+        var v = s;
         Shape w = v;
         return fmt.Sprintf("nil shape %v %t"u8, w, w == nil);
     }
@@ -57,6 +59,7 @@ internal static @string mixed(any x) {
 internal static @string reassign(error err) {
     switch (err.type()) {
     case null: {
+        var v = err;
         v = errors.New("was nil");
         return v.Error();
     }
@@ -87,6 +90,25 @@ internal static void main() {
     }
     fmt.Println(reassign(default), reassign(errors.New("boom")));
     fmt.Println(quiet(default), quiet((nint)1), quiet(2.5D));
+    fmt.Println(impure(default));
+    fmt.Println(impure((nint)1));
+}
+
+internal static nint calls;
+
+internal static any next(any x) {
+    calls++;
+    return x;
+}
+
+internal static @string impure(any x) {
+    var switchᴛ1 = next(x);
+    switch (switchᴛ1.type()) {
+    case null: {
+        var v = switchᴛ1;
+        return fmt.Sprint("impure nil ", v, " calls ", calls);
+    }}
+    return fmt.Sprint("impure other calls ", calls);
 }
 
 } // end main_package

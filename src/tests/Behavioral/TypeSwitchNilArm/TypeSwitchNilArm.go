@@ -78,4 +78,22 @@ func main() {
 	}
 	fmt.Println(reassign(nil), reassign(errors.New("boom")))
 	fmt.Println(quiet(nil), quiet(1), quiet(2.5))
+	fmt.Println(impure(nil))
+	fmt.Println(impure(1))
+}
+
+var calls int
+
+func next(x any) any {
+	calls++
+	return x
+}
+
+// An impure guard is evaluated once, though the nil arm re-binds v from it.
+func impure(x any) string {
+	switch v := next(x).(type) {
+	case nil:
+		return fmt.Sprint("impure nil ", v, " calls ", calls)
+	}
+	return fmt.Sprint("impure other calls ", calls)
 }
