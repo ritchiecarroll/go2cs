@@ -330,6 +330,51 @@ func spreadConversions() {
 	fmt.Println("spread conversions body done")
 }
 
+// Sixteen arguments is the widest group form, and a callee a later literal writes still reads its box at the
+// statement. A receiver Go reaches by its address (`v[0].shut3`) reads the box of v the same way, at any arity.
+type wide func(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int)
+
+type conn struct{ n int }
+
+func (c *conn) shut16(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("receiver sixteen", c.n, a1+a16)
+}
+
+func (c *conn) shut3(a1, a2, a3 int) { fmt.Println("receiver three", c.n, a1+a3) }
+
+func wide1(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("wide before", a1+a16)
+}
+
+func wide2(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("wide after", a1+a16)
+}
+
+func boxedCallees() {
+	w := wide(wide1)
+	defer w(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	func() { w = wide2 }()
+
+	p := wide1
+	defer p(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	func() { p = wide2 }()
+
+	v := []conn{{7}}
+	defer v[0].shut16(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	defer v[0].shut3(1, 2, 3)
+	func() { v = []conn{{9}} }()
+
+	done := make(chan bool)
+	g := func(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+		fmt.Println("go wide before", a1+a16)
+		done <- true
+	}
+	go g(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	<-done
+	func() { g = nil }()
+	fmt.Println("boxed callees body done")
+}
+
 func main() {
 	goroutines()
 	deferred()
@@ -340,4 +385,5 @@ func main() {
 	deferredLocalCallees()
 	goLocalCallees()
 	spreadConversions()
+	boxedCallees()
 }
