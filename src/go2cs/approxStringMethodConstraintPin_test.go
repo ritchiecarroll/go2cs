@@ -62,8 +62,26 @@ type Lener interface {
 
 func first[T Lener](t T) int { return t[0] + t.Len() }
 
+type Pair [2]int
+
+func (p Pair) Equal(o Pair) bool { return p == o }
+
+func oneSelf[T interface {
+	~[2]int
+	Equal(T) bool
+}](a, b T) bool {
+	return a.Equal(b)
+}
+
+type equaler[T any] interface {
+	~[2]int
+	Equal(T) bool
+}
+
+func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
+
 func main() {
-	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}))
+	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}), oneSelf(Pair{}, Pair{}), namedSelf(Pair{}, Pair{}))
 }
 `)
 
@@ -103,6 +121,10 @@ func main() {
 		{"the record names it with its type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]"},
 		{"the inline spelling's record names its lift with the type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]"},
 		{"a slice term beside a method keeps its slice surface", main, "where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()"},
+		{"an inline constraint whose method names T takes no second <T>", main, "where T : oneSelf_T<T>, IArray<nint>, new()"},
+		{"a generic named constraint is spelled as C# and takes no second <T>", main, "where T : equaler<T>, IArray<nint>, new()"},
+		{"the inline self-naming constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, oneSelf_T<Pair>>]"},
+		{"the named generic constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, equaler<Pair>>]"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

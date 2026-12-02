@@ -128,7 +128,7 @@ internal partial interface oneSelf_T<T> /*dyn*/ {
 }
 
 internal static bool oneSelf<T>(T a, T b)
-    where T : oneSelf_T<T><T>, IArray<nint>, new()
+    where T : oneSelf_T<T>, IArray<nint>, new()
 {
     return a.Equal(b) && a[0] == b[0];
 }
@@ -140,7 +140,7 @@ partial interface equaler<T> {
 }
 
 internal static bool namedSelf<T>(T a, T b)
-    where T : equaler[T]<T>, IArray<nint>, new()
+    where T : equaler<T>, IArray<nint>, new()
 { return a.Equal(b); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

@@ -1548,8 +1548,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s", v.newline, v.indent(v.indentLevel), typeParamNames[i], convertToCSTypeName(constraintName)))
 					continue
 				} else {
-					// If interface has methods, can safely assume generic type must implement it directly
-					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					// If interface has methods, can safely assume generic type must implement it directly. A constraint
+					// that is generic itself (`equaler[T]`, or an inline one whose method names T and whose lift is
+					// `oneSelf_T<T>`) already names its type arguments, so it is spelled as C# and takes no `<T>` more.
+					if effective, _ := v.effectiveConstraint(typeParam); isGenericConstraintNamed(effective) {
+						constraintName = convertToCSTypeName(constraintName)
+					} else {
+						constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					}
 
 					// A type term beside the methods keeps the surface the same term takes without them: the
 					// lifted interface carries the operators and the methods, and the term's surface carries
@@ -1949,7 +1955,10 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 		return
 	}
 
-	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+	// A type term beside the methods (`equaler[T] interface{ ~[2]int; Equal(T) bool }`) is recorded the same way:
+	// the closed constraint's lift carries no static operators (a generic constraint interface takes none), so the
+	// generic attribute form holds it, and types.Implements below checks the term.
+	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 {
 		return
 	}
 
@@ -3101,4 +3110,11 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 	}
 
 	return true
+}
+
+// isGenericConstraintNamed reports whether a constraint is an instantiated generic interface, `equaler[T]` or the named
+// view of an inline constraint whose lift takes type parameters (`oneSelf_T<T>`).
+func isGenericConstraintNamed(constraint types.Type) bool {
+	named, ok := types.Unalias(constraint).(*types.Named)
+	return ok && named.TypeArgs().Len() > 0
 }

@@ -44,6 +44,8 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]
 [assembly: GoImplement(typeof(Table), typeof(Namer<Table>))]
 [assembly: GoImplement(typeof(Text), typeof(Texty<Text>))]
+[assembly: GoImplement<Pair, equaler<Pair>>]
+[assembly: GoImplement<Pair, oneSelf_T<Pair>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

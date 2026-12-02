@@ -1276,7 +1276,7 @@ internal static (nint, nint) sum<T>(T t)
 ```
 
 A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implementation record names the interface with that argument. The record is written in the `typeof` form, because C# refuses an interface with static abstract members as an attribute's generic type argument; go2cs-gen reads both forms the same way:
-<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:41-43 -->
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:42-44 -->
 ```csharp
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
@@ -1284,6 +1284,8 @@ A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implemen
 ```
 
 An inline constraint (`func inline[T interface{ ~string; String() string }]`) lifts to `inline_T<ΔT>` and is recorded the same way, as the last line shows.
+
+A constraint that is generic itself names its own type arguments, so it takes no implementer: a method naming the type parameter (`[T interface{ ~[2]int; Equal(T) bool }]`, lifted to `oneSelf_T<T>`) or a generic named constraint (`[T equaler[T]]`) is checked as `where T : oneSelf_T<T>, IArray<nint>, new()`, and each type argument is recorded with the constraint closed over it, `GoImplement<Pair, equaler<Pair>>`, the generic attribute form, since such an interface carries no static operators.
 
 A package that converts another package's type at that package's constraint (`lib.Show(lib.Kind("k"))`) writes no record of its own when the declaring package already records the pair: the record is read back in its `typeof` form and keyed on the interface without its type argument, which is the record's own target, so the importer's qualified spelling (`Stringer<go.lib_package.Kind>`) and the library's bare one (`Stringer<Kind>`) name one pair. A second record would make go2cs-gen compose a value adapter class in the importer, and an adapter class cannot implement the term's static operators.
 
