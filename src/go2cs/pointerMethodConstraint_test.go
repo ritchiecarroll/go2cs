@@ -110,17 +110,20 @@ type Embedded[T any] interface {
 	N()
 }
 
+type Ptr[T any] = *T
+
 func named[T any, PT Core[T]]()                     {}
 func inline[T any, PT interface{ *T; M() }]()        {}
 func embedded[T any, PT Embedded[T]]()              {}
 func methodless[T any, P *T]()                      {}
+func aliased[T any, PT interface{ Ptr[T]; M() }]()  {}
 func tilde[T any, PT interface{ ~*T; M() }]()        {}
 func twoTerms[T, U any, PT interface{ *T | *U; M() }]() {}
 func concrete[PT interface{ *int; M() }]()          {}
 func methodsOnly[T any, PT M]()                     {}
 `)
 
-	want := map[string]bool{"named": true, "inline": true, "embedded": true, "methodless": false, "tilde": false, "twoTerms": false, "concrete": false, "methodsOnly": false}
+	want := map[string]bool{"named": true, "inline": true, "embedded": true, "aliased": true, "methodless": false, "tilde": false, "twoTerms": false, "concrete": false, "methodsOnly": false}
 	scope := pkg.Types.Scope()
 
 	for name, expected := range want {

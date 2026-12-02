@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(thing))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoKmgoKCgpSCgoKUgpSClIKCloKWgoKWgpaWgoKCloKCgpaCgg==")]
+[assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgqaCgoKClIKkgpQ=", "36-36:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoKmgoKCgpSCgoKUgpSClIKCloKWgoKWgpaWgoKCloKCgpaCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +71,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct cell {}
     internal partial struct thing {}
     public partial interface PtrOf<T> {}
     // </TypeAccessibility>

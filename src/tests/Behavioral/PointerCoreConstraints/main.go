@@ -130,4 +130,6 @@ func main() {
 	pn1 := cloneNamed(&t1)
 	pn2 := cloneEmbedded(&t1)
 	fmt.Println(pn1.s, pn2.s)
+
+	erasedValues()
 }

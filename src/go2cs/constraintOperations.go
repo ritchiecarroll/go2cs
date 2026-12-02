@@ -761,13 +761,16 @@ func interfacePointerTermBesideMethods(iface *types.Interface, depth int) (*type
 	}
 
 	for i := range iface.NumEmbeddeds() {
-		switch embedded := iface.EmbeddedType(i).(type) {
+		// An embedded alias of the pointer (`interface{ Ptr[T]; M() }`, `type Ptr[T any] = *T`) is the pointer.
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
 		case *types.Union:
 			if embedded.Len() != 1 || embedded.Term(0).Tilde() {
 				return nil, false
 			}
 
-			pointer, ok := embedded.Term(0).Type().(*types.Pointer)
+			// An alias of the pointer (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`) is the pointer: go/types keeps
+			// the alias in the term.
+			pointer, ok := types.Unalias(embedded.Term(0).Type()).(*types.Pointer)
 
 			if !ok || !take(pointer) {
 				return nil, false

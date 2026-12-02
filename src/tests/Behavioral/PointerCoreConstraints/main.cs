@@ -152,6 +152,8 @@ internal static void main() {
     var pn1 = cloneNamed<thing>(Ꮡt1);
     var pn2 = cloneEmbedded<thing>(Ꮡt1);
     fmt.Println(pn1.s, pn2.s);
+
+    erasedValues();
 }
 
 } // end main_package
