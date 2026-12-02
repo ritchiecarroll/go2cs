@@ -1450,11 +1450,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && iface.NumMethods() == 0 && v.constraintTypeSetIsInexpressible(constraint) {
-						// METHOD-FREE only. A union beside methods (`~struct{ n int } | ~[2]int; Name() string`)
-						// has something to say after all, the interface itself, and the method arm after the
-						// chain says it (`where T : named<T>, new()`); the breadcrumb `/* named */ new()` this
-						// arm wrote left the body's `v.Name()` unbound (CS1929).
+					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint)) && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
+						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
+						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
+						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here.
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -2971,6 +2971,14 @@ func isPredeclaredComparable(t types.Type) bool {
 	obj := named.Obj()
 
 	return obj != nil && obj.Pkg() == nil && obj.Name() == "comparable"
+}
+
+// isGenericConstraintInstance reports whether a constraint names an instantiated generic
+// interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
+// form for such an instance, so the composite-union arm keeps it.
+func isGenericConstraintInstance(constraint types.Type) bool {
+	named, ok := types.Unalias(constraint).(*types.Named)
+	return ok && (named.TypeArgs().Len() > 0 || named.TypeParams().Len() > 0)
 }
 
 // isMethodSetWithPointerNamedUnion reports whether iface is a method set PLUS embedded unions whose
