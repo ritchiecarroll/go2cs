@@ -75,7 +75,7 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 **A tuple deconstruction into INTERFACE variables hoists the call when a component needs converting.** Reassigning a multi-value call into pre-declared interface locals (`c, err = sd.dialTCP(…)` with `var c Conn`) can require a per-component interface conversion C#'s tuple assignment cannot perform implicitly — a `ж<TCPConn>` component satisfies `Conn` only through its generated pointer adapter, an *explicit* conversion (CS0266 ×11 in net's dial.go). Mirroring the return-statement tuple arm, the call is hoisted into temp markers and each component converts in a tuple literal:
 
-<!-- source: src/core/net/darwin/dial.cs:890-891 -->
+<!-- source: src/core/net/darwin/dial.cs:884-885 -->
 ```csharp
 var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
 (c, err) = (new TCPConnжConn(ᴛ1), ᴛ2);
@@ -275,7 +275,7 @@ A `go` or `defer` statement whose own call is the spread evaluates its callee at
 ```go
 defer pickNote()(g())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:215-216 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:211-212 -->
 ```csharp
 var evalᴛ14 = pickNote();
 defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
@@ -292,7 +292,7 @@ A receiver or func value that is not a call is evaluated at the statement as wel
 ```go
 defer tgv.m(tg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:47 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:45 -->
 ```csharp
 defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
 ```
@@ -309,7 +309,7 @@ if ok && spick()(sg()) {
 	snote("then")
 }
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:83-85 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:85-87 -->
 ```csharp
 if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
     snote("then");
@@ -327,11 +327,11 @@ Go runs a statement's calls in lexical order, so a call written to the left of a
 ```go
 x := lh() == lf(lg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:186-188 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:194-196 -->
 ```csharp
 var evalᴛ1 = lh();
-var (ᴛ9, ᴛ10) = lg();
-var x = evalᴛ1 == lf(ᴛ9, ᴛ10);
+var (ᴛ15, ᴛ16) = lg();
+var x = evalᴛ1 == lf(ᴛ15, ᴛ16);
 ```
 
 Go runs `lh`, `lg`, `lf`; before this the converted program ran `lg` first. A call that runs before the spread moves as one unit, so `k(h()) + f(g())` hoists `k(h())` whole, and a call to the right of the spread (`k(f(g()), h())`) stays where it is. A receive or an early form (`len(s)`, a conversion that copies) to the left moves the same way, since gc orders them among the calls. In an `&&` or `||` operand or a `case` the moved call leads the sequencing prefix, `ok && ((lh()) is var evalᴛ12 && lg() is var (ᴛ31, ᴛ32) && evalᴛ12 == lf(ᴛ31, ᴛ32))`, parenthesized because C#'s `is` binds tighter than `==`, `&&` and `||`, and in a package-level initializer it becomes a hidden static field ahead of the tuple field, as a callee does. A call inside the spread itself, such as the receiver in `template.Must(template.New(n).Parse(t))`, runs as part of the spread and stays. A spread in the left operand of `&&` or `||`, or in a map literal, runs whenever they do, so the calls before it move the same way: `return lh() == lf(lg()) && p` hoists `lh()` and the spread ahead of the return, while the right operand stays where it is. A statement that also reads an operand a call in it can write, where the operand order already moves a call past the spread (`s[idx()] + f(g())`), takes the spread into those moves: `idx()` and `f(…)` become temps and `g()`'s results spill just ahead of `f`, so the element is read after every call, as in Go. A later spread after an opened `&&` or `||` whose right operand calls still keeps C#'s order ([Known issues](../KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). (Guarded by `SpreadCalleeOrder`'s left-call rows, output-compared against `go run`, `TestSpreadMovesTheCallsToItsLeftAheadOfIt`, `TestSpreadPrefixParenthesizesTheMovedUnit`, `TestSpreadKeepsACallInsideTheSpread`, `TestSpreadOpensALeftOperandAndAMapLiteral` and `TestSpreadJoinsTheReadTriggersHoists`; `operandOrderPlan` in `operandOrder.go` owns the rule.)
@@ -488,14 +488,6 @@ internal static error /*err*/ flush⁔(/*this*/ ж<Writer> Ꮡb) { heap<error>(o
     ref var b = ref Ꮡb.DerefOrNull();
     ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);   // the BOX is passed, not Ꮡ(copy)
-        b.flushNoDefers();
-        err = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡerr.ValueSlot;                                // reads the SAME slot the handler wrote
-}
     defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);
     b.flushNoDefers();
     err = default;
@@ -1008,7 +1000,7 @@ case NS vᴛ1: {
     push(8);
     show();
 ```
-<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:170-174 -->
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:172-176 -->
 ```csharp
 default: {
     ref var v = ref heap(x, out var Ꮡv);

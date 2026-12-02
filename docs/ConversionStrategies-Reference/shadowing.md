@@ -405,14 +405,18 @@ func (p Pair[K, V]) String() string { return fmt.Sprint(p.K, "=", p.V) }
 	o.K = "b"
 ```
 
-<!-- source: src/tests/Behavioral/GenericFieldNamedLikeTypeParam/main.cs.target:8-39 -->
+<!-- source: src/tests/Behavioral/GenericFieldNamedLikeTypeParam/main.cs.target:8-43 -->
 ```csharp
 partial struct Pair<K, V> {
     public K ΔK;
     public V ΔV;
 }
 …
-public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.ΔK).OrTypedNilOf(), "=", (p.ΔV).OrTypedNilOf()); }
+public static @string String<K, V>(this Pair<K, V> p) {
+    p = p.ΔClone();
+
+    return fmt.Sprint((p.ΔK.ΔCopy()).OrTypedNilOf(), "=", (p.ΔV.ΔCopy()).OrTypedNilOf());
+}
 …
     var p = new Pair<@string, nint>(ΔK: "a", ΔV: 1);
     fmt.Println(p.ΔK, p.ΔV);
@@ -1235,9 +1239,11 @@ func Kind[T any](x any, v T) string {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/TypeParamLocalShadow/main.cs.target:53-70 -->
+<!-- source: src/tests/Behavioral/TypeParamLocalShadow/main.cs.target:59-78 -->
 ```csharp
 public static @string Kind<T>(any x, T v) {
+    v = v.ΔCopy();
+
     switch (x.type()) {
     case nint TΔ1: {
         return fmt.Sprint("int ", TΔ1 + 1);

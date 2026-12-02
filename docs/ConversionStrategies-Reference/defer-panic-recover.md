@@ -409,7 +409,7 @@ tt[0] = "X"
 tt = append(tt, "z")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:91-98 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:89-96 -->
 ```csharp
 var ss = slice<@string>(["a", "b"]);
 defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
@@ -444,12 +444,12 @@ defer func(xs ...int) {
 goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:105 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:103 -->
 ```csharp
 defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:119-122 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:117-120 -->
 ```csharp
 defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
     var xs = xsʗp.slice();
@@ -475,7 +475,7 @@ defer getf("defer spread")("defer callee call spread:", ss...)
 defer getf("defer")("defer callee call:", "a", "b", "c")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:166-177 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:159-170 -->
 ```csharp
 var hʗ1 = h;
 defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
@@ -506,20 +506,20 @@ go getw("go spread")(c, ss...)
 fmt.Println("after go callee call")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-191 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:179-181 -->
 ```csharp
 var asʗ1 = @as;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
 @as[0] = new acc("as2");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:200-201 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:190-191 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
 fmt.Println("after go call receiver");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:204-205 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:194-195 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
 fmt.Println("after go callee call");
@@ -546,7 +546,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:242-252 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:230-240 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -561,7 +561,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:262-265 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:250-253 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -578,7 +578,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:279-281 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:264-266 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -686,7 +686,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:449 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:415 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
 ```
@@ -1420,19 +1420,6 @@ A blank result is a real result **slot** — only a `return` statement can write
 
 <!-- source: src/core/regexp/syntax/parse.cs:930-931, 942-943, 950, 957, 1180 -->
 ```csharp
-internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
-    ж<Regexp> _ᴛ1 = default;          // the BLANK slot
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => { … err = new Errorжerror(…); … }, ref ᒐ);   // recover assigns the named result
-        …
-        (_ᴛ1, err) = (literalRegexp(s, flags), default); goto ᒐdone;   // `return literalRegexp(s, flags), nil`
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, err);          // reads BOTH slots after the defers ran
-}
 internal static (ж<Regexp>, error err) parse(@string s, Flags flags) { ж<Regexp> _ᴛ1 = default; error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("parse.func1")] () => {
 …
@@ -1587,7 +1574,7 @@ receiver** or **basic-typed local** heap-boxes the variable exactly as the metho
 (`pointerMethodValueAddressTaken`), and the deferred call binds the box. Before, such a variable had no box: the
 call bound a copy (`var sʗ1 = s; defer(Ꮡ(sʗ1).Bump, …)`), so the method's writes were lost, and an array element's
 address (`defer v.arr[0].Add(3)`) named a box that was never declared (CS0103).
-<!-- source: src/tests/Behavioral/DeferPointerReceiver/main.cs.target:30-35 -->
+<!-- source: src/tests/Behavioral/DeferPointerReceiver/main.cs.target:28-33 -->
 ```csharp
 ref var s = ref heap(sʗp, out var Ꮡs);
 

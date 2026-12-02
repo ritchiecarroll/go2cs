@@ -531,7 +531,7 @@ func main() {
 	var up *T
 	var z any = up
 ```
-<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:113-122 -->
+<!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:101-110 -->
 ```csharp
     P p = default;
     any x = (p ?? (P)nil);
@@ -619,9 +619,9 @@ A name whose declaration has a different head starts a new run, so the merge nev
 a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
 anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
 wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
-<!-- The merge: src/go2cs/visitValueSpec.go:2033
+<!-- The merge: src/go2cs/visitValueSpec.go:2035
      `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {`;
-     the line it accepts: src/go2cs/visitValueSpec.go:1979
+     the line it accepts: src/go2cs/visitValueSpec.go:1981
      `func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {`.
      Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
 

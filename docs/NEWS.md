@@ -1109,7 +1109,7 @@ goroutine, nor for the deadlock report: those went to stderr alone. They now rea
      twice); behavioral DeadlockGoroutineBlocks; golib + hand-owned runtime only, 0 corpus lines; no platform named.
      Limitations.md and GoFeatureSupport.md stated it at this release (fingerprints #ab9ea8, #21160f). Amended
      2026-12-01 (G, claude/g-deadlock-detect): a Go program now reports the ordinary waits too, and those pages say so
-     at Limitations.md:135-138#4a3145 and GoFeatureSupport.md:117#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
+     at Limitations.md:159-162#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
      builtin.WriteFatalReport; GolibTests BackstopCrashOutputTests red with the crash file empty, green, linux. -->
 
 **A profiled program no longer hangs.** With the block or mutex profiler on, the first event on a stack the profiler

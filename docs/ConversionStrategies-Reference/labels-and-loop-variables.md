@@ -314,7 +314,7 @@ for t := (T{0}); t.n < 30; t.n++ {
 }
 fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]())   // 10 21 32
 ```
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:203-212 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:198-207 -->
 ```csharp
 internal static void clauseWrite() {
     slice<Func<nint>> fs = default;
@@ -333,7 +333,7 @@ nested inside the body, is inside a func literal, or goes through an alias (`&t`
 write in a later pass of the defining loop does not count: it writes the next iteration's variable. A write before the
 closure, in the same iteration, keeps the snapshot, which then reads the written value:
 
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:229-236 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:224-231 -->
 ```csharp
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -350,7 +350,7 @@ the variable does not capture it, since each call of the literal has its own var
 in a function body: only the closures nested in the loop body capture the variable, and a write at the literal's own
 level is ordered by position.
 
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:254-262 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:249-257 -->
 ```csharp
     func([GoFunc("inLiteral.func1")] () => {
         foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
@@ -440,7 +440,7 @@ func rangeSliceAddress() {
 	fmt.Println("range slice address:", *ps[0], *ps[1], *ps[2], ps[0] == ps[2])
 }
 ```
-<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:116-127 -->
+<!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:111-122 -->
 ```csharp
 internal static void rangeSliceAddress() {
     slice<ж<nint>> ps = default;
@@ -600,9 +600,9 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:874 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
+<!-- src/go2cs/visitRangeStmt.go:874 `} else if (isSlice || isArray) && valExpr == "_" {` and :946
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
-:2240 `public static nint len<T>(in sslice<T> slice)`, :2190 `public static nint len<T>(in array<T> array)`. -->
+:2322 `public static nint len<T>(in sslice<T> slice)`, :2272 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
 loads no element. The converter ranges the length, `foreach (var i in range(len(s)))`, when the operand is a
 slice, an array, a named slice or array type, a type parameter whose core type is one, or a variadic parameter
@@ -650,7 +650,7 @@ pointer and faults where Go ranges `N` times. Neither needs evaluating, because 
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
 <!-- src/go2cs/visitRangeStmt.go:931-932 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :911 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+`foreach (%s%s in range(%d))`, and :944 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -694,7 +694,7 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
 Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
 converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
 parameter, `(nint _) =>`, which the body may assign.
-<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:60 `for range count(1) {` -> main.cs.target:52
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:61 `for range count(1) {` -> main.cs.target:52
      `seqᴛ1([GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
 Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
@@ -995,7 +995,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2980-3005 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2737-2756 -->
 ```csharp
 internal static @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("g.func1")] () => {

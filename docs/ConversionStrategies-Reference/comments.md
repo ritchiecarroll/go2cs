@@ -731,7 +731,7 @@ After the last element, above the closing bracket:
 			}
 ```
 
-<!-- source: src/core/database/sql/sql.cs:3180-3184 -->
+<!-- source: src/core/database/sql/sql.cs:3054-3058 -->
 ```csharp
             Ꮡrows.ValueSlot = Ꮡ(new Rows(
                 dc: dc,
@@ -784,7 +784,7 @@ internal static slice<byte> appendLines(slice<byte> x, slice<byte> y) {
 		clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */)
 ```
 
-<!-- source: src/core/crypto/tls/handshake_client.cs:939 -->
+<!-- source: src/core/crypto/tls/handshake_client.cs:932 -->
 ```csharp
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
 ```

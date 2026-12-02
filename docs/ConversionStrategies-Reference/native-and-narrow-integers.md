@@ -135,7 +135,7 @@ operand. In these examples `a` is an `int8` holding 100 and `u` is a `uint8` hol
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:69 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:64 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -189,7 +189,7 @@ and width, so a guarded shift needs no cast of its own.
 ```go
 var x int8 = (a + a) >> n
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:169 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:164 -->
 ```csharp
 int8 x = (int8)(((int8)(a + a)).Rsh(n));
 ```

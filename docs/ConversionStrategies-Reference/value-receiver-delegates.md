@@ -352,7 +352,7 @@ func viaParam(n *node) { // Val has a value receiver
 	defer use("defer param", n.Val)
 	n.kind = 77 // neither call sees this write
 ```
-<!-- source: src/tests/Behavioral/DeferGoMethodValueArgs/main.cs.target:46-49 -->
+<!-- source: src/tests/Behavioral/DeferGoMethodValueArgs/main.cs.target:44-47 -->
 ```csharp
         var recvʗ1 = n;
         goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
@@ -411,7 +411,7 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:154-155, 198-199, 217-218 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:163-227 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
@@ -427,10 +427,13 @@ func main() {
 var gs = []node{{1}}
 var pkgIndex = gs[0].Val
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:60-61 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:60-64 -->
 ```csharp
-internal static node recvᴛ3ʗ = gs[0];
-internal static Func<nint> pkgIndex = () => recvᴛ3ʗ.Val();
+internal static Func<nint> pkgIndex;
+internal static void initᴛpkgIndex() {
+    var recvᴛ3 = gs[0];
+    pkgIndex = () => recvᴛ3.Val();
+}
 ```
 
 The receiver copy is declared ahead of the statement, so every call or receive written to its left in that
@@ -440,7 +443,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```go
 	r := useL(hl(), mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:407-409 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:396-398 -->
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -460,7 +463,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:531-534 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:515-518 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();

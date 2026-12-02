@@ -4060,7 +4060,7 @@ own address:
 ```go
 	sp := &(*lp.p)[1].f.f
 ```
-<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:231 -->
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:221 -->
 ```csharp
     var sp = Ꮡ((lp.p.ValueSlot), 1).Ꮡf.Ꮡf;
 ```
@@ -4190,7 +4190,7 @@ A pointer to an array is itself the box the chain roots on:
 ```go
 	p := &pr[1].cells[2]
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:261 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:251 -->
 ```csharp
     var p = pr.at<row>(1).at(row.Ꮡcells, 2);
 ```
@@ -4202,7 +4202,7 @@ serves as its receiver when the array has no box:
 ```go
 	f := r[0].Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:276 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:266 -->
 ```csharp
     var f = Ꮡ(r[0]).Bump;
 ```
@@ -4214,7 +4214,7 @@ pointer.
 ```go
 	f := r[0].in.Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:349 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:324 -->
 ```csharp
     var f = Ꮡ(r[0].@in).Bump;
 ```
@@ -4226,7 +4226,7 @@ it included:
 ```go
 		defer pss[i>>1][0].mids[1].inc()
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:293 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:281 -->
 ```csharp
             defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
 ```
@@ -4292,7 +4292,7 @@ so a parenthesized receiver converts as the plain one does:
 	((r)).get().Inc()
 	(r).bump()
 ```
-<!-- source: src/tests/Behavioral/ParenPointerMethodOperand/main.cs.target:66-68 -->
+<!-- source: src/tests/Behavioral/ParenPointerMethodOperand/main.cs.target:59-61 -->
 ```csharp
     Ꮡr.get().Inc();
     Ꮡr.get().Inc();

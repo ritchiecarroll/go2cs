@@ -223,9 +223,9 @@ public static T New<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
-    return v;
+    return v.ΔCopy();
 }
 ```
 
@@ -393,7 +393,7 @@ comma-ok receive `c.Receive(ꟷ)`, `close(c)` is `c.Close()`, and `range c` name
 (`foreach (E v in c)`), since `IChannel` enumerates as the non-generic `IEnumerable`. `len`, `cap` and `make(C, n)` bind
 golib's `IChannel` and `ISupportMake` overloads unchanged.
 
-<!-- source: src/tests/Behavioral/ApproxChanConstraint/ApproxChanConstraint.cs.target:19-28 -->
+<!-- source: src/tests/Behavioral/ApproxChanConstraint/ApproxChanConstraint.cs.target:23-32 -->
 ```csharp
 public static E Recv<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
@@ -878,9 +878,9 @@ func show[T interface{ String() string }](v T) string {
 internal static @string show<T>(T v)
     where T : show_T
 {
+    v = v.ΔCopy();
+
     fmt.Stringer s = ((any)(v).OrTypedNilOf())?._<fmt.Stringer>();
-    return s.String();
-}
 ```
 
 The explicit conversion takes the same route, so `fmt.Stringer(v)` and `var s fmt.Stringer = v` agree:
@@ -889,7 +889,7 @@ The explicit conversion takes the same route, so `fmt.Stringer(v)` and `var s fm
 ```go
 		b.WriteString(fmt.Stringer(v).String())
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:79 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:83 -->
 ```csharp
         Ꮡb.WriteString(((fmt.Stringer)((any)(v).OrTypedNilOf())?._<fmt.Stringer>()).String());
 ```
@@ -900,11 +900,15 @@ A constraint that embeds the interface keeps the plain conversion:
 ```go
 func control[T embeds](v T) namer { return v }
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:191-193 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:223-229 -->
 ```csharp
 internal static namer control<T>(T v)
     where T : embeds
-{ return v; }
+{
+    v = v.ΔCopy();
+
+    return v;
+}
 ```
 
 Why: no `[GoImplement]` record can serve, because the generic body never sees the dynamic type, and an
@@ -1577,7 +1581,7 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:339 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:387 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
      src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:642 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
@@ -1692,7 +1696,7 @@ type named interface {
 	Name() string
 }
 ```
-<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:80-82 -->
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:82-84 -->
 ```csharp
 internal static @string describe<T>(T v)
     where T : named<T>, new()
@@ -1712,7 +1716,7 @@ func twins[T interface {
 	return v.Same(v) && len(v) == 2 && v[0] == v[1]
 }
 ```
-<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:105-115 -->
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:107-119 -->
 ```csharp
 internal partial interface twins_T<T> /*dyn*/ {
     //  Type constraints: ~[2]int
@@ -1723,6 +1727,8 @@ internal partial interface twins_T<T> /*dyn*/ {
 internal static bool twins<T>(T v)
     where T : twins_T<T>, IArray<nint>, new()
 {
+    v = v.ΔCopy();
+
     return v.Same(v) && len(v) == 2 && v[0] == v[1];
 }
 ```
@@ -1740,7 +1746,7 @@ func keyOne[K comparable, T interface {
 	return v.Key(), len(v)
 }
 ```
-<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:157-167 -->
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:161-173 -->
 ```csharp
 internal partial interface keyOne_T<K> /*dyn*/ {
     //  Type constraints: ~[2]int
@@ -1751,6 +1757,8 @@ internal partial interface keyOne_T<K> /*dyn*/ {
 internal static (K, nint) keyOne<K, T>(T v)
     where T : keyOne_T<K>, IArray<nint>, new()
 {
+    v = v.ΔCopy();
+
     return (v.Key(), len(v));
 }
 ```
@@ -2055,7 +2063,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:28-89 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:31-87 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();
@@ -2064,12 +2072,12 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 …
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
     var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v, ok);
+    return (v.ΔCopy(), ok);
 }
 …
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {
     var (c, ok) = t.cells[k, builtin.GoZero<Cell<T>, T>, ꟷ];
-    return (c.V, ok);
+    return (c.V.ΔCopy(), ok);
 }
 …
 public static ж<T> New<K, T>(this ref Table<K, T> t) {
@@ -2077,6 +2085,8 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
 }
 
 public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
+    v = v.ΔCopy();
+
     var p = Ꮡ(v);
     return p;
 }
@@ -2084,7 +2094,7 @@ public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
 public static T AddrZero<K, T>(this ref Table<K, T> t) {
     ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
-    return p.ValueSlot;
+    return p.ValueSlot.ΔCopy();
 }
 …
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
