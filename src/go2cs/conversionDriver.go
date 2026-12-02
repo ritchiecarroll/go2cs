@@ -29,19 +29,27 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
 )
 
-// goModCache memoizes goModCacheDir's resolution (conversions run sequentially); tests pin it
-// directly to point the module-cache classification at a fixture root.
-var goModCache string
+// goModCache memoizes goModCacheDir's resolution; tests pin it directly to point the module-cache
+// classification at a fixture root. goModCacheMu guards the resolution: the per-file escape-analysis
+// workers reach goModCacheDir at once.
+var (
+	goModCache   string
+	goModCacheMu sync.Mutex
+)
 
 // goModCacheDir returns the Go module cache root (GOMODCACHE), resolved once: the environment
 // override first, then `go env`, falling back to Go's default (defaultGoModCache)
 // (main() has normalized the GOPATH environment variable by the time any conversion runs).
 func goModCacheDir() string {
+	goModCacheMu.Lock()
+	defer goModCacheMu.Unlock()
+
 	if goModCache != "" {
 		return goModCache
 	}

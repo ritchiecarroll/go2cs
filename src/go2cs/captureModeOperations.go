@@ -35,7 +35,25 @@ var packageCaptureModeMethods map[*types.Func]bool
 // those types (a struct like `atomic.Int32` is already boxed via the not-inherently-heap arm).
 // Written during escape analysis (which already computes the predicate), read in identHasHeapBox.
 // Keyed by the var's types.Object (package-unique); the escape pass fully precedes the visit pass.
+// The escape pass runs one worker per file at once, so a worker marks through markCaptureModeBoxIdent into its own
+// file's set, merged here when the pass ends (performEscapeAnalysis).
 var packageCaptureModeBoxIdents map[types.Object]bool
+
+// markCaptureModeBoxIdent records obj as boxed for a capture-mode method: in the visitor's own file set while the
+// per-file escape workers run, else in packageCaptureModeBoxIdents.
+func (v *Visitor) markCaptureModeBoxIdent(obj types.Object) {
+	if v.fileCaptureModeBoxIdents != nil {
+		v.fileCaptureModeBoxIdents[obj] = true
+		return
+	}
+
+	packageCaptureModeBoxIdents[obj] = true
+}
+
+// isCaptureModeBoxIdent reports a mark from either set; during the escape pass the package set is only read.
+func (v *Visitor) isCaptureModeBoxIdent(obj types.Object) bool {
+	return v.fileCaptureModeBoxIdents[obj] || packageCaptureModeBoxIdents[obj]
+}
 
 // packageDirectBoxReceiverMethods holds the field-address capture-mode methods that are
 // emitted with the box AS the receiver directly (`this ж<T> Ꮡx` + `ref var x = ref Ꮡx.Value;`),
