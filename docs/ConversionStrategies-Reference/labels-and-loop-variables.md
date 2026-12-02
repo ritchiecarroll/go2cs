@@ -166,7 +166,7 @@ for i := 0; i < 3; i++ {
 }
 fmt.Println(fs[0](), fs[1](), fs[2]())   // Go 1.22+: 0 1 2
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:21-24 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:23-26 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;
@@ -178,7 +178,7 @@ for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
 
 A variable the body (or a closure in it) *writes* adds the copy-backs:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:30-39 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:32-41 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
     var i = iᴛ1;
@@ -196,7 +196,7 @@ An unlabeled `continue` copies back at its own site, and the copy-back at the en
 
 A **heap-boxed** clause variable allocates a *fresh box* each pass — the same rule as the [per-iteration range-variable box](pointers.md#pointers): a stored `&i` must be a distinct pointer per iteration — and always copies back (writes through the pointer are not syntactically detectable):
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:48-53 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:50-55 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     ref var i = ref heap<nint>(out var Ꮡi);

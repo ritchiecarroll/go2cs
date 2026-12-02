@@ -7265,13 +7265,13 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 
 <!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:441#c54fd4);
 the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:457#8ec6f5; golden
-src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:49-52#d6f362, where the body only takes &i). -->
+src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:51-54#d6f362, where the body only takes &i). -->
 **Loop variables are per-iteration.** Go gives each iteration of `for i := …` its own `i`. A C# `for`
 shares one variable across all iterations, so closures made in the loop would all see its last value.
 When a closure captures `i`, the converted loop counts with a hidden `iᴛ1` and declares a fresh `i`
 from it at the top of each iteration. This Go prints `g1: 0 1 2`, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:18-24 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:20-26 -->
 ```go
 func g1() {
 	var fs []func() int
@@ -7281,7 +7281,7 @@ func g1() {
 	fmt.Println("g1:", fs[0](), fs[1](), fs[2]())
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:19-26 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:21-28 -->
 ```csharp
 internal static void g1() {
     slice<Func<nint>> fs = default;
@@ -7298,14 +7298,14 @@ becomes the lambda `() => i` ([Function Values and Closures](#function-values-an
 `"g1:"` stays a plain C# literal; [go2cs-gen](#source-generators) boxes it as a Go string for `fmt.Println`
 ([Strings](#strings-string-and-sstring)).
 
-<!-- The copy-back example: src/tests/Behavioral/ForLoopPerIterationVars/main.go:27#749ae0 (g2, a body that writes i and
-continues) -> main.cs.target:28-44#44ac00, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
+<!-- The copy-back example: src/tests/Behavioral/ForLoopPerIterationVars/main.go:29#749ae0 (g2, a body that writes i and
+continues) -> main.cs.target:30-46#44ac00, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
 Output: g2: 3, then g2v: 2, 4, 6. -->
 **A body that changes `i` copies it back.** If the body writes `i`, the change must also advance the
 loop. So the C# adds `iᴛ1 = i;` at the end of the body and before each `continue`. This Go prints
 `g2: 3`, then 2, 4 and 6, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:27-40 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:29-42 -->
 ```go
 func g2() {
 	var fs []func() int
@@ -7322,7 +7322,7 @@ func g2() {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:28-44 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:30-46 -->
 ```csharp
 internal static void g2() {
     slice<Func<nint>> fs = default;
@@ -7346,7 +7346,7 @@ internal static void g2() {
 **A body that takes `&i` gets a fresh heap box each iteration.** Go's `&i` needs `i` to live on the heap,
 so each iteration's `i` is stored in a golib heap box. This Go prints `g3: 0 1 2`, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:43-49 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:45-51 -->
 ```go
 func g3() {
 	var ps []*int
@@ -7356,7 +7356,7 @@ func g3() {
 	fmt.Println("g3:", *ps[0], *ps[1], *ps[2])
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:46-55 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:48-57 -->
 ```csharp
 internal static void g3() {
     slice<ж<nint>> ps = default;

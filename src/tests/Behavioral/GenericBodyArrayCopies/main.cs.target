@@ -325,9 +325,9 @@ internal static ж<T> switchAddress<T>(any x)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
     switch (x.type()) {
-    case T v: {
-        v = v.ΔCopy();
-        var p = Ꮡ(v);
+    case T vᴛ1: {
+        ref var v = ref heap(vᴛ1.ΔCopy(), out var Ꮡv);
+        var p = Ꮡv;
         (p.ValueSlot)[0] = 8;
         return p;
     }}

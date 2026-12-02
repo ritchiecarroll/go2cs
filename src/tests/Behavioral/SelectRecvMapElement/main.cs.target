@@ -17,6 +17,8 @@ internal static @string key(@string s) {
 internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
     where MM : /* ~map[K]V */ IMap<K, V>, ISupportMake<MM>, new()
 {
+    k = k.ΔCopy();
+
     var cᴛ1 = c;
     switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
     case 0 when cᴛ1.ꟷᐳ(out var mᴛ1): {

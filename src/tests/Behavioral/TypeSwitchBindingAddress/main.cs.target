@@ -137,7 +137,7 @@ internal static void typeParamArm<T>(any x, T next) {
 
     switch (x.type()) {
     case T vᴛ7: {
-        ref var v = ref heap(vᴛ7, out var Ꮡv);
+        ref var v = ref heap(vᴛ7.ΔCopy(), out var Ꮡv);
         var p = Ꮡv;
         p.ValueSlot = next.ΔCopy();
         fmt.Println("type param", (v.ΔCopy()).OrTypedNilOf());
