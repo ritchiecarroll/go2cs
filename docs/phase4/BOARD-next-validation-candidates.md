@@ -45424,6 +45424,33 @@ literal in std production code meets the shape. Regen committed; the package bui
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 080005Z FOUND 1 and 2, COORD 084154Z): a clause struct changed by a method never reached its carrier (CURED on claude/p4-clause-method-write); a condition literal's snapshot (Known issue)
+
+**Was.** A three-clause loop variable that a closure, `defer` or `go` in the body names is redeclared from its carrier
+each pass, and is copied back to the carrier only when loopVarWrittenIn sees a write. That test accepted the bare
+identifier as an assignment target. A struct variable changed by a pointer-receiver call (`t.Inc()`), or through a
+field while the post is such a call, never reached the carrier: `for c := (Counter{0}); c.n < 3; { ...; c.inc() }`
+never ends (the row's red at 7ff08ba8475 is an OutOfMemoryException from the endless append), and with a method post
+it runs 30 passes for Go's 3 (P3's reading of the emission; the red run stops at the first row). Silent; the same at master and in 1.26.11.1.
+
+**Fix.** loopVarWrittenIn roots each assignment target with writeTargetRootIdent (a field or element write counts) and
+counts a call for which callImpliesReceiverAddr holds (the pointer-receiver method), as P3's trial fix had it. The
+three new RangeVarWriteAfterCapture rows (method write, method post, deferred) read Go's `3 1 2 3`, `3 10 21 32` and
+`2 1`.
+
+**Footprint.** CNR: only RangeVarWriteAfterCapture (the three new functions, each with its `cᴛ1 = c;`). Std,
+two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
+arm): 0 files.
+
+**FOUND 2, not fixed.** A struct clause variable that a func literal in the CONDITION reads keeps the box hoisted over
+the loop, and the literal's snapshot is written ahead of the box's declaration (`var tʗ1 = t;` then
+`ref var t = ref heap<T>(out var Ꮡt);`): the C# does not compile. An `int` in the same place is right. Per COORD
+084154Z it is a Known issue (KnownIssues.md, "A loop condition that reads a struct loop variable inside a function
+literal does not compile", with the workaround), pinned by TestClauseConditionLiteralStructSnapshotPin, which fails
+when the order changes. The same emission at 1.26.11.1.
+
+— P4 (2026-12-01)
+
 ## 2026-12-01 — P4 (P3 105926Z FOUND A, COORD 113543Z): a closure that calls a pointer method deep in a local struct value worked on a copy (CURED on claude/p4-closure-deep-receiver)
 
 **Was.** The capture analysis shares a heap-boxed local with a closure, `defer` or `go` (box-ref, `Ꮡs.Value`) when
@@ -45466,6 +45493,35 @@ rule fires (5 `(*p)` sites where only the parentheses arm would, which the narro
 prediction was 0 files; for the array-element arm 0, since the std compiles and each such site is CS0103.
 Two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
 arm), for each of the two changes: 0 files. Both predictions met.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3 105926Z SHOULD-FIX 1, COORD 150506Z): a clause struct changed by a method deeper in it, or through parentheses, never reached its carrier (CURED on claude/p4-clause-method-write)
+
+**Was.** The clause seat (entry above, aaeb7bf95fb) copies a for-clause variable back to its carrier when the body
+calls a pointer method on it or on ONE value field of it. A method two value fields down (`t.mid.in.inc()`) or
+through parentheses (`(t.mid).in.inc()`, `(c).inc()`) counted as no write, so the carrier kept its start value: the
+condition never changed and the loop ran forever, or the next iteration started from a stale value.
+
+**Fix.** No new converter code: the seat merges the deep receiver (ac71d0c3267, entry above), whose
+receiverStorageRoot walk (value fields, array elements, parentheses) is what callImpliesReceiverAddr asks, and
+loopVarWrittenIn counts exactly that call. P2's 44-line patch for the same cells (P2 170338Z) is dropped (COORD
+171255Z).
+
+**Rows.** RangeVarWriteAfterCapture gains clauseDeepMethod (two value fields down, and the parenthesized form) and
+clauseParenMethod (`(c).inc()`); Go prints `2 2 4` and `2 1 2`, compared with go run. Red at aaeb7bf95fb: neither
+loop copies back, so neither ends. The deep row first carried an array element too; it printed `2 4 6` against
+Go's `2 3 6`, because the per-iteration copy shares the array with the carrier (R8, P2's S1), so the row dropped it.
+
+**G's closure grid** (e84dfbf67f, all eleven kinds, plain run on linux), against the deep-receiver tip: the `for`
+kind goes from 259 differing cells to 174, cured 85 (pmeth 43, pmeth1 21, pmeth2 21), and no cell in any kind is
+newly wrong; the ten other kinds are unchanged. Of the 174, 169 are in array-holding types (R8, which S1 clones)
+and 5 are the basic-type cells every kind shows. R1 across the grid: 3 cells, the depth-two defers 3610, 5217
+and 6824; P1 151227Z reads 3610 and 6824 as cured by P1 e36f85669b alone and 5217 as a union cell (P1 + P4).
+
+**Footprint.** CNR moves RangeVarWriteAfterCapture only. Std, two-seeded `-stdlib` (deep-receiver tip against the
+merge, seed at ac71d0c3267) on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356
+packages): 0 files, as predicted, since each side alone moved 0 std files and the merge adds no code of its own.
 
 — P4 (2026-12-01)
 
