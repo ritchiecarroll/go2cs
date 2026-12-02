@@ -556,7 +556,27 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 	written := false
 
 	markIfObj := func(expr ast.Expr) {
-		if ident, ok := expr.(*ast.Ident); ok && v.info.Uses[ident] == obj {
+		// An element write through a type-parameter variable with an array core type (`a[1] += 10`, with a of type T ~[2]int)
+		// writes the variable itself: its value is a struct over shared storage, not a box, so the write must flow back.
+		for {
+			index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
+
+			if !isIndex {
+				break
+			}
+
+			if t := v.getExprType(index.X); t == nil || !typeIsTypeParam(t) && !typeIsArrayValue(t) {
+				break
+			}
+
+			if root, isIdent := ast.Unparen(index.X).(*ast.Ident); isIdent && !typeIsTypeParam(v.getExprType(root)) {
+				break
+			}
+
+			expr = index.X
+		}
+
+		if ident, ok := ast.Unparen(expr).(*ast.Ident); ok && v.info.Uses[ident] == obj {
 			written = true
 		}
 	}

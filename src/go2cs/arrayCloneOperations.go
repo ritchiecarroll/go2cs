@@ -724,12 +724,12 @@ func (v *Visitor) pointerExprRendersAsBox(x ast.Expr) bool {
 }
 
 // typeSwitchBindingCopy appends Go's value copy to a single-type type-switch binding's rendered name when
-// the clause's implicit variable is clone-needing and the clause body reads it; every other binding is
-// returned as is.
+// the clause's implicit variable is clone-needing (a type parameter's value included: `case T:` takes `v.ΔCopy()`)
+// and the clause body reads it; every other binding is returned as is.
 func (v *Visitor) typeSwitchBindingCopy(caseClause *ast.CaseClause, bound string) string {
 	implicitVar, ok := v.info.Implicits[caseClause].(*types.Var)
 
-	if !ok || !typeNeedsValueClone(implicitVar.Type()) {
+	if !ok || valueCloneSuffix(implicitVar.Type()) == "" {
 		return bound
 	}
 
@@ -1023,8 +1023,9 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 }
 
 // genericLocalBoundShared reports whether a binding of obj takes no copy of its own and leaves it sharing the
-// source's array: a comma-ok map read (`v, ok := m[k]`), a type assertion (`v := a.(T)`, `v, ok := a.(T)`), or a type
-// switch clause variable (`case T v`). Concrete code clones such a value where it is handed on (`return v.Clone()`).
+// source's array: a comma-ok map read (`v, ok := m[k]`) or a type assertion (`v := a.(T)`, `v, ok := a.(T)`). Concrete
+// code clones such a value where it is handed on (`return v.Clone()`). A type switch clause variable is copied where
+// the clause binds it (typeSwitchBindingCopy), as concrete code copies it, so it is owned.
 func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) bool {
 	shared := false
 
@@ -1072,10 +1073,6 @@ func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) b
 			}
 
 			binds(lhs, node.Values)
-		case *ast.CaseClause:
-			if v.info.Implicits[node] == obj {
-				shared = true
-			}
 		}
 
 		return !shared
