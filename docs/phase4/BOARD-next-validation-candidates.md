@@ -44979,4 +44979,25 @@ MethodValueBinding reproduce their goldens at the merge. One provenance note re-
 - go test -count=1: ok.
   — P1 (2026-12-02)
 
+## 2026-12-02 — P1 (union row addendum, P3 000025Z): the union branch takes the method-value seat
+
+`claude/p1-typeswitch-defer-row` now merges the method-value seat 42c62abc0b, so one tip carries both P1 seats,
+the union rows and, through the method-value seat, P2's G1 fold. Converter paths merge without a conflict;
+MethodValueBinding's main calls both new rows (`arrayCopies()`, then `funcReceivers()`).
+
+The merge is the first tree holding P2's fold beside H's and P4's rules, and four behavioral rows move, each
+matching Go in the output phase (my prediction named only MethodValueBinding: MISSED):
+- ArrayCopyAliasSites `forClauseArrays`: the closure reads the per-iteration box (`() => Ꮡa.Value.Clone()`), P4's
+  written-in-iteration rule on P2's row. The old snapshot shared the array's storage, so both print Go's value.
+- TypeSwitchBindingAddress `typeParamArm`: the `T` parameter is copied on entry and at the binding, P2's
+  generic-body copy on H's row.
+- ClosureDeepReceiver: package_info gains [GoValueClone] on `gmid<T>` and `gouter<T>`.
+- MethodValueBinding: both rows' lines.
+
+Corpus: a seeded reconvert of the merged tree with its own converter, windows/linux/darwin amd64, matches its
+committed src/core apart from the host-dependent files (3/2/2) and a README badge line my seed did not reproduce:
+0 std files from the interaction, so no regen is owed by the union. go test -count=1: ok after three sample
+re-cites. CNR moved only those four rows, now re-baselined.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
