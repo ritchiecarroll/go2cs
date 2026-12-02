@@ -2782,6 +2782,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSliceBoundsRecover() => CheckTarget("SliceBoundsRecover");
 
     [TestMethod]
+    public void CheckSliceElementArrayAddress() => CheckTarget("SliceElementArrayAddress");
+
+    [TestMethod]
     public void CheckSliceElementFieldAddress() => CheckTarget("SliceElementFieldAddress");
 
     [TestMethod]

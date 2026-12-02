@@ -4044,6 +4044,128 @@ the first four over pages the kernel owns and then ccgo's own union spelling ove
 member stored, read, compound-assigned and incremented, a pointer-sized member, a second union, the
 address as a number, an atomic operation on it and a kept address.)
 
+## The address of an array element under a slice element, a pointer or a box is that box's element
+An array element's address roots on the nearest place in its chain that has a box of its own: a slice element
+(`Ꮡ(s, i)`), a field reached through a pointer, a heap-boxed local, or an addressed package variable. The chain's
+value fields and array elements below that place become `.of(T.Ꮡf)` and `.at<E>(i)` steps, so the pointer aliases
+the element and a write through it reads back through the root.
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:38 -->
+```go
+	p := &local[1].cells[2]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:50 -->
+```csharp
+    var p = Ꮡ(local, 1).at(row.Ꮡcells, 2);
+```
+
+Through a pointer parameter the slice field is read from the pointee, and the same form follows:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:54 -->
+```go
+	p := &t.rows[i].cells[j]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:68 -->
+```csharp
+    var p = Ꮡ(t.rows, i).at(row.Ꮡcells, j);
+```
+
+An array of arrays in an addressed package variable chains one `.at` per index on the variable's box:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:161 -->
+```go
+	p := &gg[1][1]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:183 -->
+```csharp
+    var p = Ꮡgg.at<Row>(1).at<S>(1);
+```
+
+A NAMED array field keeps the explicit `.of(field).at<E>(i)` steps, because the fused `at(field, i)` infers its
+element type from the field and a named array gives it none:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:117 -->
+```go
+	p := &r.f[1]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:132 -->
+```csharp
+    var p = Ꮡr.of(R.Ꮡf).at<S>(1);
+```
+
+A field behind an element's EMBEDDED POINTER, under an array that has no box, lives in the pointee, so a box of a
+copy of the element reaches it:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:192 -->
+```go
+		p := &r[1].e
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:221 -->
+```csharp
+        var p = Ꮡ(r[1]).of(Elp.Ꮡe);
+```
+
+A pointer to an array is itself the box the chain roots on:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:216 -->
+```go
+	p := &pr[1].cells[2]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:261 -->
+```csharp
+    var p = pr.at<row>(1).at(row.Ꮡcells, 2);
+```
+
+A pointer-method VALUE reached through an element's embedded pointer binds that pointer, so the element's copy box
+serves as its receiver when the array has no box:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:230 -->
+```go
+	f := r[0].Bump
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:276 -->
+```csharp
+    var f = Ꮡ(r[0]).Bump;
+```
+
+The same holds for a value field of the element, any number of fields down: the copy of the field holds the same
+pointer.
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:276 -->
+```go
+	f := r[0].in.Bump
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:349 -->
+```csharp
+    var f = Ꮡ(r[0].@in).Bump;
+```
+
+A deferred promoted method keeps the element box whatever the index holds, a shift or a string key with a bracket in
+it included:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:244 -->
+```go
+		defer pss[i>>1][0].mids[1].inc()
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:293 -->
+```csharp
+            defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+```
+
+(Guarded by the `SliceElementArrayAddress` behavioral test, output-compared against `go run`.)
+<!-- 2026-12-01, H (COORD 171241Z and 203717Z): P3's FOUND of 163403Z (`&slice[i].arr[j]`) and G's address-chain roots
+K3, K1, K4 and K7 (claude/g-hunt-programs 449e954fc5). Before the cure the chain fell to the naive prefix: `Ꮡlocal[1].cells.at<nint>(2)`
+(CS0103), `t.rows[i].cells.at<nint>(j)` (CS1061), `Ꮡr.at(R.Ꮡf, 1)` (CS0411), `Ꮡgg[1].at<S>(1)` (CS0021) (RED 51662e18f7,
+RED2 df5aec7e5c, RED3 ab4f4ed65e). arrayOperandRoutesThroughBox (convUnaryExpr.go) is the walk. G's grid at the cure: K1 464,
+K4 58, K7 10 and K3 236 of 261 cells match Go; no other cell moves. P3's early read of 08eea315ba (COORD 230557Z): the
+pointer-to-array root (was `Ꮡpr.Value[1].cells.at<nint>(2)`, CS0103), the method value through an embedded pointer (was
+`Ꮡr.at<Elp>(0).Bump`, CS0103) and a deferred promoted method, which keeps the element box as a method group
+(`defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ)`, was CS1113), RED4 8d1259dd47. P3's early read of b62a5bd050 (2026-12-02 002826Z): a shift in the outer index made the
+element box read as a copy box (`pssʗ2[(i >> 1)][0].mids[1].counter.inc`, CS1113), and a value field between the
+element and the embedded pointer named the array's missing box (`Ꮡr.at<wrap>(0).Ꮡin.Bump`, CS0103). P3's early read of 78af5ec62a (013917Z): a bracket
+inside a string key (`mss["a)b"][1].mids[0].counter.inc`, CS1113); the box scan skips string and character literals. P3 025707Z: a verbatim key opening with a quote (`@"""q"`) was taken for
+a raw string until verbatim was decided first. -->
+
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around
 the operand of every `&`, and around each base on the operand's selector and index path, where the file
