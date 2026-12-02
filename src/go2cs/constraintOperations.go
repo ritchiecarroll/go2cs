@@ -2027,7 +2027,7 @@ func (v *Visitor) constraintProxyArg(named *types.Named, i int) (string, bool) {
 	}
 
 	v.recordValueConstraintImplementation(typeParams.At(i), named.TypeArgs().At(i), nil, i)
-	v.recordInstantiatedInlineConstraint(typeParams, named.TypeArgs(), i)
+	v.recordInstantiatedConstraint(typeParams, named.TypeArgs(), i)
 
 	return v.constraintProxyFor(typeParams.At(i), named.TypeArgs().At(i))
 }
@@ -2105,32 +2105,28 @@ func (v *Visitor) recordNominalProductionConstraint(typeParam *types.TypeParam, 
 // (`type Adder[A Adder[A]] interface`), and it predates them: `Adder[A any]` failed identically.
 //
 // The constraint is closed over the argument where it names this type parameter. A constraint naming
-// any OTHER type parameter (`Linker[T, N]` at N) is left alone, since only the instantiation knows
-// what that one is; recordInstantiatedInlineConstraint closes an inline lift over such a parameter.
+// any OTHER type parameter (`Linker[T, N]` at N) is left alone here, since only the instantiation knows
+// what that one is; recordInstantiatedConstraint closes it there.
 func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypeParam, typeArg types.Type) {
 	v.recordClosedConstraint(typeParam, typeArg, nil)
 }
 
-// recordInstantiatedInlineConstraint closes an inline constraint whose lift names ANOTHER type parameter
-// (`[K comparable, T interface{ ~[2]int; Key() K }]` lifts to `keyOne_T<K>`) over the whole
-// instantiation: the method arm declares `where T : keyOne_T<K>`, which C# checks as
-// `Pair : keyOne_T<nint>`, and that record is written only here, where every argument is known.
-func (v *Visitor) recordInstantiatedInlineConstraint(typeParams *types.TypeParamList, typeArgs *types.TypeList, index int) {
+// recordInstantiatedConstraint closes a constraint naming ANOTHER type parameter over the whole
+// instantiation, where every argument is known. Two spellings reach it: an inline constraint whose lift
+// captures the other parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` lifts to
+// `keyOne_T<K>`), and a named generic method-set constraint given it as an argument
+// (`[K any, T into[K]]`). Either declares `where T : keyOne_T<K>` / `where T : into<K>`, which C#
+// checks as `Pair : keyOne_T<nint>` / `Name : into<nint>`, and that record is written only here.
+func (v *Visitor) recordInstantiatedConstraint(typeParams *types.TypeParamList, typeArgs *types.TypeList, index int) {
 	if typeParams == nil || typeArgs == nil || index >= typeParams.Len() || index >= typeArgs.Len() || typeParams.Len() != typeArgs.Len() {
 		return
 	}
 
 	typeParam := typeParams.At(index)
-	iface, inline := typeParam.Constraint().(*types.Interface)
-
-	if !inline {
-		return
-	}
-
 	namesAnother := false
 
-	for _, captured := range liftCapturedTypeParams(iface) {
-		if captured != typeParam {
+	for _, named := range constraintNamedTypeParams(typeParam) {
+		if named != typeParam {
 			namesAnother = true
 		}
 	}
@@ -2151,7 +2147,7 @@ func (v *Visitor) recordInstantiatedInlineConstraint(typeParams *types.TypeParam
 }
 
 // recordClosedConstraint is the closing both records share: siblings, when given, supplies the argument
-// of a type parameter other than typeParam, and only an inline lift consults it.
+// of a type parameter other than typeParam.
 func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
 	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) {
 		return
@@ -2176,8 +2172,6 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 	// the closed constraint's lift carries no static operators (a generic constraint interface takes none), so the
 	// generic attribute form holds it, and types.Implements below checks the term. An inline lift's named view
 	// (`oneSelf_T[T]` over `~[2]int; Equal(T) bool`) is one such constraint.
-	_, inline := typeParam.Constraint().(*types.Interface)
-
 	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 {
 		return
 	}
@@ -2189,7 +2183,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 
 		if tp, ok := arg.(*types.TypeParam); ok && tp == typeParam {
 			closedArgs[i] = typeArg
-		} else if sibling, found := closeSibling(arg, siblings, inline); found {
+		} else if sibling, found := closeSibling(arg, siblings); found {
 			closedArgs[i] = sibling
 		} else if typeContainsTypeParams(arg) {
 			return
@@ -2224,12 +2218,37 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 	v.convertToInterfaceType(closed, typeArg, "")
 }
 
-// closeSibling answers the argument an inline lift's OTHER type parameter takes in this instantiation,
-// when it is known and concrete.
-func closeSibling(arg types.Type, siblings func(*types.TypeParam) (types.Type, bool), inline bool) (types.Type, bool) {
+// constraintNamedTypeParams lists the type parameters typeParam's constraint names: those an inline
+// constraint's lift captures, or the bare type-parameter arguments of a named generic constraint
+// (`into[K]` names K). Any other constraint names none.
+func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
+	if iface, inline := typeParam.Constraint().(*types.Interface); inline {
+		return liftCapturedTypeParams(iface)
+	}
+
+	named, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+
+	if !ok {
+		return nil
+	}
+
+	var params []*types.TypeParam
+
+	for i := range named.TypeArgs().Len() {
+		if tp, ok := named.TypeArgs().At(i).(*types.TypeParam); ok {
+			params = append(params, tp)
+		}
+	}
+
+	return params
+}
+
+// closeSibling answers the argument a constraint's OTHER type parameter takes in this instantiation,
+// when it is known and concrete; siblings is given only by recordInstantiatedConstraint.
+func closeSibling(arg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) (types.Type, bool) {
 	tp, ok := arg.(*types.TypeParam)
 
-	if !ok || siblings == nil || !inline {
+	if !ok || siblings == nil {
 		return nil, false
 	}
 
@@ -2500,7 +2519,7 @@ func (v *Visitor) constraintProxySigArg(funIdent *ast.Ident, typeArgs *types.Typ
 		v.recordValueConstraintImplementation(typeParams.At(i), typeArgs.At(i), fn, i)
 	}
 
-	v.recordInstantiatedInlineConstraint(typeParams, typeArgs, i)
+	v.recordInstantiatedConstraint(typeParams, typeArgs, i)
 
 	if proxyName, ok := v.constraintProxyFor(typeParams.At(i), typeArgs.At(i)); ok {
 		return proxyName, true

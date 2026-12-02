@@ -914,6 +914,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericCompositeType() => CheckTarget("GenericCompositeType");
 
     [TestMethod]
+    public void CheckGenericConstraintRecord() => CheckTarget("GenericConstraintRecord");
+
+    [TestMethod]
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
