@@ -878,8 +878,10 @@ workaround below.
 - A type parameter passed from one generic function to another, when both spell the same inline constraint and its
   method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
   `inner[K](v)`), does not compile (CS0314): each function's constraint becomes its own interface, and the outer
-  function's `T` does not satisfy the inner one's. Keep the type term in the constraint and pass the method as a
-  function value, as in the workaround above.
+  function's `T` does not satisfy the inner one's. The constraint may have no type term at all
+  (`[K comparable, T interface{ Key() K }]`) and fails the same way. In either spelling, take the method as a function
+  value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
+  `T any` where there is no type term, called as `inner(v, Pair.Key)`.
 
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
@@ -887,7 +889,7 @@ workaround below.
      none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
 <!-- 2026-12-02 (P6, P3 EARLY READ 095549Z FOUND 2, COORD 104133Z: fold if small, else a Known issue with a pin). Measured on
      claude/p6-union-method-constraint: `return innerK<K, T>(v);` under `where T : outerK_T<K>` against `where T : innerK_T<K>`,
-     CS0314; the methods-only spelling reads the same lifts. A cure shares a capturing lift by text and captured parameters by
+     CS0314; the methods-only spelling reads the same lifts (P3 105808Z NIT, probe pi, at master too). A cure shares a capturing lift by text and captured parameters by
      position, which reaches lift publication across packages, so it is not folded. Pin:
      TestForwardedInlineLiftNamingAnotherParameterPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
 
