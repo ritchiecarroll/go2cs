@@ -745,7 +745,8 @@ comma-ok map read or a type assertion shares its source's array, so it is not ow
 (`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
 type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
 or its address leaves the interface's array alone. A pointer method called on the
-value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
+value keeps the entry copy, and so does a deferred method call (`defer a.Put(out)`), which reads its receiver when
+the function returns. A range over a type parameter's value copies it with `ΔCopy()`
 where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
 the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
