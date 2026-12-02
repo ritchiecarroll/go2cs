@@ -84,7 +84,7 @@ internal interface ISliceBacking
 
     ISlice<T> Append(params T[] elems);
 
-    ISlice<T> this[Range range] { get; }
+    new ISlice<T> this[Range range] { get; }
 
     ISlice<T> Slice(int start, int length);
 

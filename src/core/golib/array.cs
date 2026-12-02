@@ -39,7 +39,7 @@ namespace go;
 
 // The only generic sequence interface is IEnumerable<T>, so foreach and LINQ see the values. Go's range pairs come
 // from builtin.range (RangePairs.cs), as they do for slice<T> and array<T>.
-[EditorBrowsable(EditorBrowsableState.Never)] public interface IArray<T> : IArray, IEnumerable<T>, IGoReflectSequence
+[EditorBrowsable(EditorBrowsableState.Never)] public partial interface IArray<T> : IArray, IEnumerable<T>, IGoReflectSequence
 {
     new T[] Source { get; }
 
