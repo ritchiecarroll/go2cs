@@ -224,8 +224,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// ж<ΔType> (CS0266 both directions). Mirrors the direct-ident gate the parameter shortcut
 	// above already has; non-direct operands fall through to the tail deref. Object identity via
 	// identResolvesToReceiver, matching the other receiver-specific renders.
-	if pointerRecv && ident != nil {
-		if _, isDirectIdent := starExpr.X.(*ast.Ident); isDirectIdent && v.identResolvesToReceiver(ident, recvName) {
+	// A parenthesized receiver, `*(r)`, is the same operand: getIdentifier does not look through the
+	// parentheses, so `(*(r))[1].Inc()` missed the shortcut and read `.ValueSlot` off the `this ref`
+	// value (CS1061, the address-chain hunt's K5).
+	if pointerRecv {
+		if recvIdent, isDirectIdent := ast.Unparen(starExpr.X).(*ast.Ident); isDirectIdent && v.identResolvesToReceiver(recvIdent, recvName) {
 			return v.convExpr(starExpr.X, nil)
 		}
 	}

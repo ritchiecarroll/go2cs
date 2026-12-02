@@ -3972,6 +3972,80 @@ the first four over pages the kernel owns and then ccgo's own union spelling ove
 member stored, read, compound-assigned and incremented, a pointer-sized member, a second union, the
 address as a number, an atomic operation on it and a kept address.)
 
+## The address of a field whose base crosses a pointer is taken through that pointer
+`&r.e.f` where `e` is promoted through an embedded `*E`, `&m[k].f.g` over a map of pointers, and
+`&(*p)[i].f.g` over a slice behind a pointer each name memory the base does not hold: the field lives
+behind the pointer the chain crosses. The address is taken through that pointer. When the hop is the
+base's own embedded pointer, a copy of the base's base shares the pointer, so the address roots there
+and field-refs past it:
+
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.go:38 -->
+```go
+	p := &r.e.f
+```
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:45 -->
+```csharp
+    var p = Ꮡ(r).of(Outer.Ꮡe).Ꮡf;
+```
+A pointer value is the base itself, never a copy of it: a map of pointers whose element embeds a
+pointer is `mo["a"].of(Outer.Ꮡe).Ꮡf`, and an element of a slice behind a pointer is the element's
+own address:
+
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.go:156 -->
+```go
+	sp := &(*lp.p)[1].f.f
+```
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:173 -->
+```csharp
+    var sp = Ꮡ((lp.p.ValueSlot), 1).Ꮡf.Ꮡf;
+```
+A pointer method called through the same chains takes the same address (`Ꮡr.of(Outer.Ꮡe).Ꮡf.Inc()`),
+and so do a method value, a deferred call, a kept address and a pointer-returning call's field
+(`getBox().Ꮡm.Ꮡf.Ꮡf`).
+
+**Why.** The form this replaces was the struct arm's last resort, `Ꮡ(value).f`, which boxes a COPY of
+the base. Where the base crosses a pointer the copy holds a copy of the pointee's fields, so every write
+through the address, and every pointer method called through the chain, was lost: the program compiled
+and printed the value from before the write. The address-chain hunt found it in 259 of its 9,906
+cells: a promoted field of an embedded pointer, a map's pointer value, a pointer field or call result,
+and a slice element, under a value or pointer receiver, a parameter, a result, a global, a range
+variable and a deep embedding. Stopping at the embedded hop, instead of recursing to the root's own
+address, keeps the address off whatever holds the root: an array element of a local the source never
+addresses has no box to name. <!-- 2026-12-02, address-chain hunt (docs/phase4/data/hunt-2026-12-01/address-chains, root A1): 258 of the 259 A1 cells match Go with the fix, no OK cell moves; the 259th, `(r).e.f.Inc()` on a parenthesized pointer receiver, reduces to the paren-receiver shape of cell 1357 (U1). Std census, GO2CS_APH_CENSUS at the fallback on five flavours: 43 fallback sites per flavour, none crossing a pointer, so the standard library emits no A1 site and the fix moves no std file. -->
+(Guarded by the `AddressThroughPointerHop` behavioral output test: a local, pointer methods, each leaf
+type, a kept address, a value and a pointer receiver, a parameter, a named result, a global, a range
+variable and a loop, a two-level embedding, a map of pointers with and without an embedded pointer, a
+pointer-returning call, and a slice behind a pointer.)
+
+### A pointer receiver indexed through a parenthesized dereference is the receiver
+`(*(r))[i]` on a pointer receiver of a named slice, array or map type is `r`'s own element: the
+parentheses around the receiver no longer hide it, so the receiver's ref alias is indexed:
+
+<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.go:15 -->
+```go
+	(*(r))[1].Inc()
+```
+<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:15 -->
+```csharp
+    ((r))[1].Inc();
+```
+A pointer method called on an element of a pointer receiver of a named array type takes the element's
+address, `Ꮡ(r.Value, 0).bump()`, the same form `&r[0]` takes, and so does the receiver parenthesized
+without a dereference, `(r)[1].Inc()`:
+
+<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:29 -->
+```csharp
+    Ꮡ((r).Value, 1).Inc();
+```
+
+**Why.** A pointer receiver renders as `this ref T r`, a value with no box. The parenthesized
+dereference fell to the general dereference, `r.ValueSlot`, and the element call to the element box,
+`r.at<C>(0)`: members the ref alias does not have (CS1061 on both). <!-- 2026-12-02, address-chain hunt root K5: all 43 K5 cells compile and match Go with the fix (master: CS1061 on each). -->
+(Guarded by the `PointerReceiverIndexedElement` behavioral output test: a named slice, array and map,
+each dereferenced in parentheses and indexed; an array receiver parenthesized and indexed, called and
+taken as a method value; and an element of a named array of structs called through a pointer method,
+a method returning a field's address and a method value.)
+
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around
 the operand of every `&`, and around each base on the operand's selector and index path, where the file
