@@ -674,6 +674,15 @@ No new folder. Every program is one `main.go`.
 | generics/c1cc4-pa.go | 0, 3 | C1 `claude/c1-approx-string-method-constraint` 9965bfc6ca, post 20261202T111318Z; also read at 751d2ae0e4 and master 4e3850f0b8 | a constraint generic itself with a numeric or string term beside a method naming the type parameter, whose body uses the term's operators: named, inline, and on a generic type | the tip spells the constraint as C# and records each type argument, but the constraint carries no operators for the body (SHOULD-FIX 1 of the post; not built); the two older bases write a second type argument |
 | generics/c1cc4-pb.go | 0, 1 | the same tip | the controls: a methodless numeric term, and a non-generic constraint with the same term beside a method | both carry the term's operators, the first as an operator list and the second on the lifted interface |
 
+### Thirty-second batch, added 2026-12-02 (program written at 11:55Z)
+
+One program behind the read of the cure that gives a constraint generic itself its term's operators.
+No new folder. The program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/c1cc5-pc.go | 0, 5 | C1 `claude/c1-approx-string-method-constraint` 1d02a51c54 (no post: the read found nothing); also read at 9965bfc6ca | constraints generic themselves over a union of two numeric terms, a slice term and a string-or-bytes term, each beside a method naming the type parameter, with the methodless numeric union as a control | the tip gives the numeric union the operator list its methodless twin has; the slice and string-or-bytes forms keep their surface and take no operators, as their twins do; 9965bfc6ca wrote no operators for the numeric union (not built) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
