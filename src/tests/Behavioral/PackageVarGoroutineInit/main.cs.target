@@ -4,7 +4,8 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static nint answer = compute(6, 7);
+internal static nint answer;
+internal static void initᴛanswer() { answer = compute(6, 7); }
 
 internal static partial nint compute(nint a, nint b) {
     var done = new channel<nint>(0);

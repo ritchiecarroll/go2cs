@@ -1165,6 +1165,23 @@ initializes every package of the program in Go's order before `main`
 *Symptom.* `var ready = start()`, where `start` starts a goroutine that reads another variable of the package and
 waits for its answer, never returns. *Cause.* The initializer still runs as a C# static field initializer, inside the
 class's type initializer, and a second thread that reads a static field of the class waits until the type
+
+**A package variable whose initializer starts a goroutine indirectly, and waits for it, hangs.**
+*Symptom.* `var ready = start()`, where `start` reaches a goroutine only in one of the ways listed under Cause, and
+that goroutine reads another variable of the package while `start` waits for its answer, never returns.
+*Cause.* The converter moves an initializer out of the class's type initializer when it, or a function of the
+package it calls directly, holds a `go` statement, hands a function to a package outside the standard library, or
+hands one to a standard-library function that runs it on a goroutine (`sync.WaitGroup.Go`, `time.AfterFunc`,
+`context.AfterFunc`, `iter.Pull`, and a few more). It does not move an initializer that reaches the goroutine only
+through one of these:
+- a call through an interface method, or through a function variable;
+- a function handed to the other package inside another value: a struct field (`runner.Task{F: two}`), or a slice of
+  functions (`[]func() int{two}`);
+- a value of the package whose method the other package's goroutine calls (`runner.RunJob(job{})`);
+- a function that a call returns, called at once (`runner.Starter()(two)`).
+
+An initializer it does not move runs as a C# static field initializer,
+inside the type initializer, and a second thread that reads a static field of the class waits until the type
 initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
 `init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
 initializer. Or pass the goroutine the values it needs as arguments.
@@ -1172,8 +1189,9 @@ initializer. Or pass the goroutine the values it needs as arguments.
 *Symptom.* In a library used from C#, in a converted program run from a host other than its own entry point (a C#
 host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
 package still initializes before its importer, but two packages that do not import each other initialize in the
-order .NET loads them, where Go sorts them by import path. An `init` function that starts a goroutine which calls
-the package and waits for it hangs there. *Cause.* With no Go `main`, each package runs its initialization from its
+order .NET loads them, where Go sorts them by import path. An `init` function, or a package variable's
+initializer, that starts a goroutine which calls the package and waits for it hangs there. *Cause.* With no Go
+`main`, each package runs its initialization from its
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
@@ -1195,7 +1213,15 @@ called later, or declare the variable in the file that reads it.
      P3's depth-first note). The third is term 2's fallback (InitImportsGenerator). The fourth is P3's item 7.
      2026-12-01, P3 SHOULD-FIX 3: each limit's emitted shape is pinned. The first two by the converter test
      TestInitChainKnownLimitShapes, the third by GenTests InitImportsGeneratorTests, the fourth by
-     TestPackageInitIsIdenticalFromEitherMode. Since P3 MUST-FIX 1, a converted program's own test host and a C# host
+     TestPackageInitIsIdenticalFromEitherMode. 2026-12-01, m17 seat (claude/p5-m17-goroutine-init, COORD 123420Z): the
+     first limit narrowed to an indirect start; a direct one relocates (row PackageVarGoroutineWaitInit, rc 124 before).
+     P3 140035Z item 1, narrowed by COORD 141454Z: a function handed to a package outside GOROOT, or to a listed std
+     function (goroutineStartingStdFuncs, from a census of GOROOT 1.26.11), also relocates (row
+     PackageVarGoroutineForeignStart, rc 124 before); item 2: the interface-method start that stays is pinned in
+     TestInitChainKnownLimitShapes beside strings.Map and slices.SortFunc, which must not relocate. P3 153956Z NIT:
+     the four ways of handing code over inside another value (probe p3/p5m172/pa a-d) are named in the Cause; they
+     fall outside the rule as COORD ruled it (a function-valued argument), so the interface-method pin covers the class.
+     Since P3 MUST-FIX 1, a converted program's own test host and a C# host
      of a program run the program's initialization at once from its module initializer (initProgram), so the second
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}

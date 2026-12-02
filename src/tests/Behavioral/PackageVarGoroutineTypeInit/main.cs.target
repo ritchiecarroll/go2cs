@@ -11,7 +11,8 @@ partial struct entry {
     internal nint value;
 }
 
-internal static map<@string, nint> table = load(["a", "bb", "ccc"]);
+internal static map<@string, nint> table;
+internal static void initᴛtable() { table = load(["a", "bb", "ccc"]); }
 
 internal static partial map<@string, nint> load(slice<@string> keys) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);

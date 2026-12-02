@@ -2102,10 +2102,16 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
+
+    [TestMethod]
     public void CheckPackageVarGoroutineInit() => CheckTarget("PackageVarGoroutineInit");
 
     [TestMethod]
     public void CheckPackageVarGoroutineTypeInit() => CheckTarget("PackageVarGoroutineTypeInit");
+
+    [TestMethod]
+    public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
 
     [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");

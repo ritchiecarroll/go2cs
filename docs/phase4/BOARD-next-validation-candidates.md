@@ -46178,3 +46178,30 @@ provenance note.
 - **Limits.** docs/KnownIssues.md, "Package initialization outside the standard library: the limits".
 
 — P5 (2026-12-01)
+
+## 2026-12-01 — P5 (hunt program m17, COORD 20261201T123420Z): an initializer that waits for a goroutine no longer hangs a program — SEATED, claude/p5-m17-goroutine-init
+
+- **Shape.** `var ready = start()`, where `start` starts a goroutine that reads another package variable and waits for
+  it. The initializer was a static field initializer, so it ran inside the class's type initializer, and the
+  goroutine's read waited for that initializer to finish: the program never returned (row PackageVarGoroutineWaitInit,
+  rc 124 at bbad7f0788). A **HANG**.
+- **Cure.** Outside the standard library, an observable initializer whose calls start a goroutine (directly, or
+  through the functions it calls) relocates into `ᴛᴛinit`, which runs after the type initializer. Two more rows
+  relocate (PackageVarGoroutineInit, PackageVarGoroutineTypeInit); both still match Go.
+- **Left disclosed.** A goroutine started through an interface or a function value, and the library and test hosts,
+  where `ᴛᴛinit` runs inside the module initializer (docs/KnownIssues.md, package initialization limits).
+
+— P5 (2026-12-01)
+
+## 2026-12-01 — P5 (m17 seat, P3 140035Z + COORD 20261201T141454Z): a goroutine another package starts — FOLDED, claude/p5-m17-goroutine-init
+
+- **Shape.** The initializer hands a function to another package, which runs it on a goroutine while the
+  initializer waits: `sync.WaitGroup.Go`, `time.AfterFunc`, a module helper (row PackageVarGoroutineForeignStart,
+  rc 124 at 2fe85dd8dc). A **HANG** the first cure left.
+- **Cure.** A function value handed to a package outside GOROOT counts as a start, and so does one handed to a
+  standard-library function that runs it on a goroutine (`goroutineStartingStdFuncs`, 13 entries from a census of
+  GOROOT 1.26.11). `strings.Map` and `slices.SortFunc` do not relocate (pinned).
+- **Left disclosed.** A start through an interface method or a function variable, pinned in
+  `TestInitChainKnownLimitShapes`.
+
+— P5 (2026-12-01)
