@@ -200,12 +200,29 @@ public class CrashReportTests
     // Charter §7 lens (a): a panic DURING the crash print
     // ---------------------------------------------------------------------------------------
 
-    // A value whose rendering itself faults. Go answers "panic while printing panic value"; the
-    // printer must reach that answer rather than propagate, because the caller's next statement is
-    // Environment.Exit(2) and a throw here would skip it.
+    // A value whose rendering itself faults. Go's preprintpanics turns that into a FATAL error, "fatal error: panic while
+    // printing panic value: " and the inner panic's string, or "type T" for any other inner value; the printer must
+    // reach that answer rather than propagate, because the caller's next statement is Environment.Exit(2) and a throw
+    // here would skip it. A .NET exception from a .NET value is named by its .NET type.
     private sealed class HostileValue
     {
         public override string ToString() => throw new InvalidOperationException("value rendering faulted");
+    }
+
+    // A Go error whose Error() panics with a string: Go prints that string after the colon.
+    private sealed class BadError : error
+    {
+        public @string Error() => throw new PanicException((@string)"inside Error");
+    }
+
+    [TestMethod]
+    public void AnErrorWhoseErrorPanicsIsGosFatal()
+    {
+        CrashReport.TracebackRenderer = null;
+
+        PanicException panic = PanicWith(new BadError());
+
+        Assert.AreEqual("fatal error: panic while printing panic value: inside Error\n", CrashReport.Format(panic, panic));
     }
 
     [TestMethod]
@@ -215,7 +232,7 @@ public class CrashReportTests
 
         PanicException panic = PanicWith(new HostileValue());
 
-        Assert.AreEqual("panic: panic while printing panic value\n", CrashReport.Format(panic, panic));
+        Assert.AreEqual("fatal error: panic while printing panic value: type InvalidOperationException\n", CrashReport.Format(panic, panic));
     }
 
     [TestMethod]
@@ -244,7 +261,7 @@ public class CrashReportTests
         // Report must RETURN — the exit code is the caller's decision and is taken after this call
         // (golib's backstop does Environment.Exit(2), the test host returns 2). A printer that threw
         // here would skip both, turning a Go-faithful exit 2 into an unhandled .NET exception.
-        Assert.AreEqual("panic: panic while printing panic value\n", stderr);
+        Assert.AreEqual("fatal error: panic while printing panic value: type InvalidOperationException\n", stderr);
     }
 
     [TestMethod]

@@ -193,7 +193,8 @@ namespace go.golib;
     /// <para>
     /// The panic VALUE is <see cref="PanicException.Message"/>, which is Go's <c>preprintpanics</c>
     /// rule (an <c>error</c> prints its <c>Error()</c>, a <c>Stringer</c> its <c>String()</c>)
-    /// computed once, lazily, at exactly the moment Go computes it. It is read rather than
+    /// computed once, lazily, at exactly the moment Go computes it, and read here with the fault its
+    /// rendering raised (<c>PanicException.Rendered</c>), from the same one rendering. It is read rather than
     /// reimplemented, and it is read defensively: Go itself answers
     /// <c>"panic while printing panic value"</c> when the substitution faults, and a report about
     /// the reporter is worse than the divergence it would describe.
@@ -257,14 +258,12 @@ namespace go.golib;
                 continue;
             }
 
-            try
-            {
-                values[i] = chain[i].Message;
-            }
-            catch (Exception)
-            {
-                values[i] = "panic while printing panic value";
-            }
+            // Go's preprintpanics renders each value through Error()/String(); if that panics, the runtime throws
+            // instead of printing the panics: "fatal error: panic while printing panic value: " and the inner value.
+            values[i] = chain[i].Rendered(out Exception? fault);
+
+            if (fault is not null)
+                return $"fatal error: panic while printing panic value: {PanicException.PrintFaultValue(fault)}\n";
         }
 
         // printpanics, oldest first: a panic whose older neighbour it re-raised is not printed again.

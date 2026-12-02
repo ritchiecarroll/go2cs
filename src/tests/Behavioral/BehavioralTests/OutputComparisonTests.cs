@@ -176,6 +176,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayLiteralDeclaredLength() => CheckTarget("ArrayLiteralDeclaredLength");
 
     [TestMethod]
+    public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
+
+    [TestMethod]
     public void CheckArrayOfCrossPackageType() => CheckTarget("ArrayOfCrossPackageType");
 
     [TestMethod]
@@ -1187,6 +1190,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceKeyAdapterHash() => CheckTarget("InterfaceKeyAdapterHash");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
@@ -1892,6 +1898,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedUnhashableKey() => CheckTarget("NestedUnhashableKey");
+
+    [TestMethod]
     public void CheckNestedVarShadow() => CheckTarget("NestedVarShadow");
 
     [TestMethod]
@@ -2094,6 +2103,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPanicValueRendering() => CheckTarget("PanicValueRendering");
+
+    [TestMethod]
+    public void CheckPanicWhilePrintingPanic() => CheckTarget("PanicWhilePrintingPanic");
 
     [TestMethod]
     public void CheckParallelAssignmentHazard() => CheckTarget("ParallelAssignmentHazard");

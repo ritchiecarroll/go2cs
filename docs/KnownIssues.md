@@ -959,6 +959,40 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
+
+**Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
+concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
+time, but a race can also go unnoticed: the program finishes, and the map can be left missing entries or with a
+damaged table. Now and then the damaged table fails first, and the program prints .NET's
+`System.IndexOutOfRangeException` report instead of Go's text (still exit 2). A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
+concurrent map read and map write`, when the read notices it and its frame is still in the trace; with every
+frame inlined, it reads as two writers do.
+
+**Cause.** A Go map is a .NET `Dictionary` in the converted program, and golib reports Go's text when `Dictionary`
+notices the race, or when the table the race damaged fails on its next resize. Go checks a flag on every map write.
+That flag catches the race every time in our measurements, but it costs up to 5 percent on a map store under Native
+AOT, so go2cs does not carry it. Go's own check is best effort too: it notices a race when it sees one, and does not
+promise to see every one. Eight goroutines writing one map a million times each are reported in every run of a
+program built for the JIT, and in none of a Native AOT build of the same program, which finishes with the map
+damaged.
+<!-- Measured 2026-12-01 (G, claude/g-map-race-text), Windows x64, H3 `concmap` (8 goroutines x 1M writes): at
+     811b29ec79's classifier, Release JIT, 9 of 10 runs report Go's text, 1 completes; at the P3 033003Z fold, Release
+     JIT 20 of 20 report it, and Native AOT (dotnet publish -p:PublishAot=true) 0 of 20: Dictionary noticed nothing and
+     every run exited 0. GolibTests' shape (8 threads, distinct growing keys, 12 cores, Release JIT): 100 of 100 runs
+     caught in the first round; 97 report Go's text, 3 end in an IndexOutOfRangeException whose every map and
+     Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). At 8dd2f46c34's
+     classifier, the writer in a `_package` class as the GolibTests row has it: 13 of 300 runs end that way; the row
+     keeps only Dictionary's own report (G, 2026-12-01, scratch racecatch2; P3 093048Z). The same shape under Native
+     AOT with StackTraceSupport=false: 20 of 20 caught, every frame printed as `module!<BaseAddress>+0x...` (racecatch3),
+     so AOT's 0 of 20 above is H3's shape, not every race. With a hashWriting
+     flag on the store (an uncommitted arm), H3 10 of 10. RaceBench, best of 3, step a -> flag: JIT map[int]int store 6.52 -> 6.51 ns,
+     lookup 4.81 -> 4.83; AOT store 8.06 -> 8.49 (+5.3%), lookup 9.39 -> 9.62 (+2.4%), map[string]int store
+     35.6 -> 36.0 (+1.1%), lookup 35.8 -> 35.9. COORD's bar was 1 percent on JIT and AOT; the flag was not seated. -->
+
+**Workaround.** Guard a map that more than one goroutine writes with a `sync.Mutex`, or use `sync.Map`, as Go
+requires. To look for such races, run the Go program under `go run -race`.
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or

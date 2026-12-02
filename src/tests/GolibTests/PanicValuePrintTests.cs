@@ -3,6 +3,7 @@
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
 
@@ -29,6 +30,12 @@ public class PanicValuePrintTests
         [GoType("num:complex128")] public readonly struct myComplex(Complex value) { private readonly Complex m_value = value; public static implicit operator myComplex(Complex value) => new(value); }
         [GoType("bool")] public readonly struct myBool(bool value) { private readonly bool m_value = value; public static implicit operator myBool(bool value) => new(value); }
         [GoType("@string")] public readonly struct myStr(@string value) { private readonly @string m_value = value; public static implicit operator myStr(@string value) => new(value); }
+
+        // A struct with no Error or String method: printpanicval's default arm.
+        public struct pt { public nint X; public nint Y; }
+
+        // A named func type, as the converter declares `type fn func()`.
+        public delegate void fn();
     }
 #pragma warning restore CS8981
 
@@ -89,6 +96,39 @@ public class PanicValuePrintTests
         AssertText("main.myComplex(1-2i)", (main_package.myComplex)new Complex(1, -2), "myComplex");
         AssertText("main.myBool(true)", (main_package.myBool)true, "myBool");
         AssertText("main.myStr(\"a\n\tb\")", (main_package.myStr)(@string)"a\nb", "myStr");
+    }
+
+    // printpanicval's default arm (runtime/error.go): any other dynamic type prints as `(T) 0x<address>`, and the address
+    // is Go's own, so only the shape is pinned: the type, then 0x and hex digits. go1.26.11 prints `(main.pt) 0xc000012345`,
+    // `(*main.pt) 0x...`, `([]int) 0x...`, `(map[string]int) 0x...`, `([2]int) 0x...`, `(chan int) 0x...`.
+    private static void AssertTypeAndAddress(string type, object value, string name)
+    {
+        string text = PanicException.PanicText(value);
+        StringAssert.StartsWith(text, $"({type}) 0x", name + ": " + text);
+        StringAssert.Matches(text.Substring(type.Length + 5), new System.Text.RegularExpressions.Regex("^[0-9a-f]+$"), name + ": " + text);
+    }
+
+    [TestMethod]
+    public void AValueOfAnyOtherKindPrintsItsTypeAndAnAddress()
+    {
+        AssertTypeAndAddress("main.pt", new main_package.pt { X = 1, Y = 2 }, "struct");
+        AssertTypeAndAddress("*int", builtin.@new<nint>(), "pointer");
+        AssertTypeAndAddress("[]int", (slice<nint>)new nint[] { 1, 2 }, "slice");
+        AssertTypeAndAddress("map[string]int", new map<@string, nint> { [(@string)"a"] = 1 }, "map");
+        AssertTypeAndAddress("[2]int", (array<nint>)new nint[] { 1, 2 }, "array");
+        AssertTypeAndAddress("chan int", new channel<nint>(1), "chan");
+        AssertTypeAndAddress("func()", (System.Action)(() => { }), "func");
+        AssertTypeAndAddress("main.fn", (main_package.fn)(() => { }), "named func");
+        AssertTypeAndAddress("unsafe.Pointer", @unsafe.Pointer.FromBox(builtin.@new<nint>()), "unsafe.Pointer");
+    }
+
+    // Go prints a nil pointer or nil map as `(T) 0x0`: the interface's data word is nil. (A nil func or chan reaches
+    // PanicText as a null reference, the typed-nil carrier's limit, and prints "nil"; Go prints `(func()) 0x0`.)
+    [TestMethod]
+    public void ANilPointerOrMapPrintsAZeroAddress()
+    {
+        Assert.AreEqual("(*int) 0x0", PanicException.PanicText(global::go.ж<nint>.NilBox), "nil pointer");
+        Assert.AreEqual("(map[string]int) 0x0", PanicException.PanicText(default(map<@string, nint>)), "nil map");
     }
 
     [TestMethod]

@@ -7,7 +7,6 @@
 // ReSharper disable CheckNamespace
 // ReSharper disable StaticMemberInGenericType
 
-using System.Collections;
 using System.Collections.Generic;
 
 namespace go;
@@ -55,26 +54,5 @@ internal static class PointerNilIdentity<T>
     /// </summary>
     internal static bool IsNil(T? value) => value is null || ((INilPointer)value).IsNilPointer;
 
-    /// <summary>
-    /// The element comparer for <see cref="array{T}"/>'s structural equality and hash: for a pointer element type,
-    /// one that holds the two nils equal and hashes them alike; otherwise <see cref="EqualityComparer{T}.Default"/>,
-    /// exactly as before.
-    /// </summary>
-    internal static readonly IEqualityComparer ElementComparer = IsPointerType ? new NilNormalizingComparer() : EqualityComparer<T>.Default;
-
-    // IStructuralEquatable calls the non-generic surface, once per element, each side as object.
-    private sealed class NilNormalizingComparer : IEqualityComparer
-    {
-        public new bool Equals(object? x, object? y)
-        {
-            bool xNil = IsNil((T?)x), yNil = IsNil((T?)y);
-
-            if (xNil || yNil)
-                return xNil && yNil;
-
-            return EqualityComparer<T>.Default.Equals((T)x!, (T)y!);
-        }
-
-        public int GetHashCode(object obj) => IsNil((T?)obj) ? 0 : EqualityComparer<T>.Default.GetHashCode((T)obj);
-    }
+    // array<T>'s equality and hash keep this nil rule element by element: go.golib.ArrayElementEquality.
 }

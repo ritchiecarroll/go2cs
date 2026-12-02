@@ -2856,11 +2856,22 @@ internal class StructTypeTemplate : TemplateBase
             $"global::go.builtin.AreEqual(this.{member.memberName}, other.{member.memberName})" :
             $"this.{member.memberName} == other.{member.memberName}");
 
+    // One go.golib.HashCode.Combine call over the members, eight at most: past eight, nested calls of eight, so every
+    // member keeps its static type. golib's typed overloads hash an interface-typed member as Go's map hashes an
+    // interface part (unwrapped, an unhashable dynamic value refused), and every other member as itself; the params
+    // form cannot tell a slice FIELD from an `any` field holding a slice.
     public string HashCode => StructMembers.Count == 0 ? "base.GetHashCode()" : ComparedMembers.Count == 0 ? "0" :
-        $"""
-        global::go.golib.HashCode.Combine(
-                    {ParamList})
-        """;
+        ComparedMembers.Count <= 8 ?
+            $"""
+            global::go.golib.HashCode.Combine(
+                        {ParamList})
+            """ :
+            CombineNested([.. ComparedMembers.Select(member => member.memberName)]);
 
     private string ParamList => string.Join(",\r\n            ", ComparedMembers.Select(member => member.memberName));
+
+    private static string CombineNested(IReadOnlyList<string> parts) => parts.Count <= 8 ?
+        $"global::go.golib.HashCode.Combine({string.Join(", ", parts)})" :
+        CombineNested([.. parts.Select((part, index) => (part, index)).GroupBy(item => item.index / 8)
+            .Select(group => CombineNested([.. group.Select(item => item.part)]))]);
 }

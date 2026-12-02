@@ -356,6 +356,13 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // map, where Dictionary never hashes. A per-instantiation constant: no other key type pays.
     private static readonly bool s_hashMayPanic = typeof(TKey).IsInterface || typeof(TKey) == typeof(object);
 
+    // A CONCRETE key type with an interface part (`[1]any`, a struct with an `any` field) is refused the same way on
+    // an empty or nil map, where Dictionary never hashes: Go's hash follows the dynamic values inside the key and
+    // panics ("hash of unhashable type func()") even there. A store, and a lookup or delete on a populated map, hash
+    // the key, and the hash checks each interface part itself (array<T>.GetHashCode, go.golib.HashCode.Combine), with
+    // no box and no reflection. Decided once per key type; no other key type pays.
+    private static readonly bool s_refusalMayPanic = s_hashMayPanic || GoEqualityComparer.HasInterfaceParts(typeof(TKey));
+
     // Go REPLACES the stored key on an overwrite when == admits distinguishable keys (NeedKeyUpdate),
     // and for a Go program the observable case is a signed zero: `m[+0] = v; m[-0] = v` keeps -0.
     // Dictionary keeps the FIRST key and has no way to replace one. A per-instantiation constant.
@@ -573,7 +580,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
         // delete() on a nil map is a no-op in Go (no panic) -- but the key is hashed first, so an
         // unhashable one still panics there.
-        if (s_hashMayPanic && m_map is not { Count: > 0 })
+        if (s_refusalMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
         return m_map?.Remove(key) ?? false;
@@ -601,7 +608,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             return tryGetNilKey(out value);
 
         // A populated store hashes the key itself; an empty or nil one does not, and Go still does.
-        if (s_hashMayPanic && m_map is not { Count: > 0 })
+        if (s_refusalMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
         if (m_map is not null)
@@ -617,7 +624,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (isNilKey(key))
             return m_map is { HasNilKey: true };
 
-        if (s_hashMayPanic && m_map is not { Count: > 0 })
+        if (s_refusalMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
         // A nil map contains no keys.

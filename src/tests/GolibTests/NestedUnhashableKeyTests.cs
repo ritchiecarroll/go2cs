@@ -1,0 +1,99 @@
+// NestedUnhashableKeyTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using go;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace GolibTests;
+
+/// <summary>
+/// Go hashes a map key's dynamic value all the way down, and compares an array of interface values element by element
+/// with the interface ==. So a key unhashable only through a nested part (an array of interface values holding a slice)
+/// panics "hash of unhashable type", and comparing two arrays of interface values holding uncomparable values panics
+/// "comparing uncomparable type", each a runtime error that recover catches. golib checked a key's type only (an
+/// interface-typed part was not followed) and compared an interface element through .NET's structural comparer, which
+/// threw ArgumentException, a crash no recover sees. The behavioral row NestedUnhashableKey reads the same against go
+/// run, through a struct's interface field too. Hashable and comparable parts are the near misses.
+/// </summary>
+[TestClass]
+public class NestedUnhashableKeyTests
+{
+    private static array<object> HoldingASlice() => new object[] { (slice<nint>)new nint[] { 1 } };
+
+    // A struct of nine compared fields, as go2cs-gen writes one: field-wise ==, and a hash of nested typed
+    // go.golib.HashCode.Combine calls, eight members at most per call, so each field keeps its static type.
+    private readonly struct Wide(object x) : System.IEquatable<Wide>
+    {
+        private readonly nint A = 1, B = 2, C = 3, D = 4, E = 5, F = 6, G = 7, H = 8;
+        private readonly object X = x;
+
+        public bool Equals(Wide other) => A == other.A && B == other.B && C == other.C && D == other.D && E == other.E &&
+            F == other.F && G == other.G && H == other.H && builtin.AreEqual(X, other.X);
+
+        public override bool Equals(object? obj) => obj is Wide other && Equals(other);
+
+        public override int GetHashCode() => go.golib.HashCode.Combine(go.golib.HashCode.Combine(A, B, C, D, E, F, G, H), go.golib.HashCode.Combine(X));
+    }
+
+    // A C# consumer's (or a hand-owned file's) hash of nine values through the params form: a slice FIELD is not an
+    // interface part, and a struct holding one is not comparable in Go, so no Go map hashes it; the hash must answer.
+    [TestMethod]
+    public void TheParamsFormHashesASliceValueAsItself()
+    {
+        slice<nint> s = new nint[] { 1 };
+        object[] values = [(nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, s];
+        Assert.AreEqual(go.golib.HashCode.Combine(values), go.golib.HashCode.Combine(values), "answers, and stably");
+    }
+
+    [TestMethod]
+    public void AWideStructKeyWhoseInterfaceFieldHoldsASlicePanics()
+    {
+        map<Wide, nint> m = new();
+        m[new Wide((nint)1)] = 1;
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[new Wide(HoldingASlice()[0])] = 2).Message, "hash of unhashable type []int");
+        Assert.AreEqual(1, m.Count);
+    }
+
+    [TestMethod]
+    public void ComparingArraysOfInterfacesHoldingSlicesPanicsAsGo()
+    {
+        array<object> a = HoldingASlice(), b = HoldingASlice();
+        PanicException panic = Assert.ThrowsException<PanicException>(() => a == b);
+        StringAssert.Contains(panic.Message, "comparing uncomparable type []int");
+    }
+
+    [TestMethod]
+    public void AnArrayOfInterfacesKeyHoldingASlicePanicsOnEveryOperation()
+    {
+        map<array<object>, nint> m = new();
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[HoldingASlice()] = 1).Message, "hash of unhashable type []int", "store, empty");
+
+        m[new object[] { (nint)1 }] = 1;
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[HoldingASlice()] = 2).Message, "hash of unhashable type []int", "store, populated");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = m[HoldingASlice()]).Message, "hash of unhashable type []int", "lookup, populated");
+        Assert.AreEqual(1, m.Count);
+    }
+
+    [TestMethod]
+    public void AnInterfaceKeyHoldingAnArrayOfInterfacesHoldingASlicePanics()
+    {
+        map<object, nint> m = new();
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[HoldingASlice()] = 1).Message, "hash of unhashable type []int");
+    }
+
+    [TestMethod]
+    public void HashableAndComparablePartsAreUnchanged()
+    {
+        map<array<object>, nint> m = new();
+        m[new object[] { (nint)1, (@string)"x" }] = 1;
+        m[new object[] { (nint)1, (@string)"x" }] = 2;
+        Assert.AreEqual(1, m.Count);
+        Assert.AreEqual(2, m[new object[] { (nint)1, (@string)"x" }]);
+
+        Assert.IsTrue((array<object>)new object[] { (nint)1, (@string)"x" } == (array<object>)new object[] { (nint)1, (@string)"x" });
+        Assert.IsFalse((array<object>)new object[] { HoldingASlice()[0] } == (array<object>)new object[] { (nint)1 }, "different dynamic types: false, no panic");
+    }
+}

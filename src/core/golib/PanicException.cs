@@ -12,7 +12,8 @@
 //
 // PROVENANCE, part by part:
 // - PanicText: INSPIRED BY src/runtime/panic.go, Go 1.26.11, func preprintpanics. An error panic value prints its
-//   Error(), a Stringer its String().
+//   Error(), a Stringer its String(). Its last arm, INSPIRED BY src/runtime/error.go, func printpanicval's default
+//   case: any other value prints as `(type) address`.
 // - the exception type, throw-site capture and the rest: original go2cs code.
 
 using System;
@@ -48,6 +49,11 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private string? m_message;
 
+    // The exception rendering m_message raised, if one did (PanicText's fault), kept beside it so the value is rendered
+    // once, as Go's preprintpanics renders it once, whoever reads it first.
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private Exception? m_printFault;
+
     /// <summary>
     /// The panic value as Go's runtime reports it — <see cref="PanicText"/> of <see cref="State"/>.
     /// </summary>
@@ -58,7 +64,23 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <c>defer func(){ recover() }()</c> in the corpus — therefore never calls a user
     /// <c>Error()</c>/<c>String()</c> at all, exactly as in Go, and pays nothing for the rule.
     /// </remarks>
-    public override string Message => m_message ??= PanicText(State);
+    public override string Message => Rendered(out _);
+
+    /// <summary>
+    /// <see cref="Message"/>, and the exception its rendering raised, if one did, both computed once.
+    /// </summary>
+    internal string Rendered(out Exception? fault)
+    {
+        if (m_message is null)
+        {
+            string text = PanicText(State, out Exception? raised);
+            m_printFault = raised;
+            m_message = text;
+        }
+
+        fault = m_printFault;
+        return m_message;
+    }
 
     /// <summary>
     /// Renders a panic VALUE the way Go's runtime prints it.
@@ -95,10 +117,55 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <para>
     /// Go throws a fatal <c>"panic while printing panic value"</c> if that substitution itself
     /// panics. Reproducing the FATALITY from a <see cref="Exception.Message"/> getter would be
-    /// worse than the divergence it reports, so the text is returned instead of thrown.
+    /// worse than the divergence it reports, so the text is returned instead of thrown, and the
+    /// crash report (CrashReport, through <see cref="PanicText(object?, out Exception?)"/>) prints Go's
+    /// fatal form: <c>fatal error: panic while printing panic value: </c> and the inner value.
     /// </para>
     /// </remarks>
-    public static string PanicText(object? state)
+    public static string PanicText(object? state) => PanicText(state, out _);
+
+    /// <summary>
+    /// <see cref="PanicText(object?)"/>, and the exception that faulted the rendering, if one did: Go's preprintpanics
+    /// then throws a fatal error instead of printing the panic (CrashReport reports it, with
+    /// <see cref="PrintFaultValue"/>).
+    /// </summary>
+    internal static string PanicText(object? state, out Exception? fault)
+    {
+        fault = null;
+
+        try
+        {
+            return RenderPanicValue(state);
+        }
+        catch (Exception ex) when (ex is not GoexitException)
+        {
+            fault = ex;
+            return "panic while printing panic value";
+        }
+    }
+
+    /// <summary>
+    /// The text after Go's <c>fatal error: panic while printing panic value: </c> (runtime/panic.go preprintpanics): the
+    /// inner panic's value when it is a string, else <c>type T</c> with its dynamic type. A .NET exception that is not a
+    /// Go panic is named by its .NET type.
+    /// </summary>
+    internal static string PrintFaultValue(Exception fault)
+    {
+        if (CrashReport.TryUnwrapPanic(fault, out PanicException? panic, out _) && panic is not null)
+        {
+            return panic.State switch
+            {
+                @string text => text.ToString(),
+                string text => text,
+                null => "type <nil>",
+                object value => "type " + builtin.GetGoTypeName(value)
+            };
+        }
+
+        return "type " + fault.GetType().Name;
+    }
+
+    private static string RenderPanicValue(object? state)
     {
         switch (state)
         {
@@ -110,25 +177,18 @@ public class PanicException(object? state, Exception? innerException = null) :
                 return Indented(text.ToString());
         }
 
-        try
-        {
-            if (state is error goError)
-                return Indented(goError.Error().ToString());
+        if (state is error goError)
+            return Indented(goError.Error().ToString());
 
-            // The `error` arm above catches only what golib's own carrier holds. A CONVERTED Go
-            // error implements no managed interface at all — the converter emits a Go method as an
-            // extension method over its receiver — so the question has to be asked of the Go method
-            // set, exactly as Go's `case error:` asks it of the dynamic type's.
-            if (TryGoMethod(state, nameof(error.Error), out string errorText))
-                return Indented(errorText);
+        // The `error` arm above catches only what golib's own carrier holds. A CONVERTED Go
+        // error implements no managed interface at all — the converter emits a Go method as an
+        // extension method over its receiver — so the question has to be asked of the Go method
+        // set, exactly as Go's `case error:` asks it of the dynamic type's.
+        if (TryGoMethod(state, nameof(error.Error), out string errorText))
+            return Indented(errorText);
 
-            if (TryGoMethod(state, "String", out string stringer))
-                return Indented(stringer);
-        }
-        catch (Exception ex) when (ex is not GoexitException)
-        {
-            return "panic while printing panic value";
-        }
+        if (TryGoMethod(state, "String", out string stringer))
+            return Indented(stringer);
 
         // printpanicval's basic arms, then printanycustomtype's: a named basic type prints as T(v).
         if (BasicText(state) is { } basic)
@@ -149,7 +209,41 @@ public class PanicException(object? state, Exception? innerException = null) :
                 return underlying is System.Numerics.Complex or complex64 ? type + value : $"{type}({value})";
         }
 
+        // printpanicval's default arm (runtime/error.go): any other Go value prints as its dynamic type and its address,
+        // `(main.pt) 0xc000012345`. Go's address is not this process's, so the value's identity hash stands in: the text
+        // keeps Go's shape and its type, and no program could compare Go's address anyway. A value that is not a Go value
+        // (a .NET object handed to panic from hand-written code) keeps its own text, faults included.
+        object root = GoEqualityComparer.RootOf(state) ?? state;
+
+        if (IsGoValue(root.GetType()) && GoReflect.KindOf(root.GetType()) is GoReflect.Struct or GoReflect.Pointer or GoReflect.Slice or
+            GoReflect.Map or GoReflect.Array or GoReflect.Chan or GoReflect.Func or GoReflect.UnsafePointer)
+        {
+            string type = GoReflect.GoTypeName(root.GetType(), root is IArray ? GoReflect.ArrayDimsOfValue(root) : null);
+            // A nil pointer or nil map has a nil data word, which Go prints as 0x0.
+            bool nil = root is INilPointer { IsNilPointer: true } or IMap { IsNil: true };
+            return nil ? $"({type}) 0x0" : $"({type}) 0x{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root):x}";
+        }
+
         return state.ToString() ?? "nil";
+    }
+
+    // A Go value's type: one of golib's own Go types (slice, map, array, channel, the pointer boxes), a type a converted
+    // package declares (nested in its `<pkg>_package` class), or a func value.
+    private static bool IsGoValue(Type type)
+    {
+        if (typeof(Delegate).IsAssignableFrom(type))
+            return true;
+
+        if (type.Assembly == typeof(PanicException).Assembly && type.Namespace == "go")
+            return true;
+
+        for (Type? declaring = type.DeclaringType; declaring is not null; declaring = declaring.DeclaringType)
+        {
+            if (declaring.Name.EndsWith("_package", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     // runtime/print.go's text for a value of a basic kind, or null for any other.

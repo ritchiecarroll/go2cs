@@ -6,6 +6,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace go.golib;
@@ -122,6 +123,127 @@ namespace go.golib;
         }
 
         return report;
+    }
+
+    /// <summary>
+    /// Go's fatal text for an exception escaping converted code that is .NET's report of a <c>go.map</c> used by two
+    /// goroutines at once, or null for any other exception: <c>concurrent map writes</c>, or <c>concurrent map read and
+    /// map write</c> when the go.map operation that noticed it was a read. A go.map is a Dictionary underneath, and
+    /// Dictionary raises an InvalidOperationException when it notices an operation racing a write
+    /// (ThrowHelper.ThrowInvalidOperationException_ConcurrentOperationsNotSupported), on the writer's side or the
+    /// reader's (FindValue). It notices only sometimes, as Go's own check does, and a race it misses can leave the
+    /// table corrupt.
+    /// </summary>
+    /// <param name="exception">The exception the unhandled-exception backstop received.</param>
+    /// <remarks>
+    /// <para>
+    /// The InvalidOperationException's message is .NET's English text, or its resource key in a build that strips
+    /// resource strings. A race Dictionary does not notice can corrupt the table first, and the next resize or probe then
+    /// fails inside Dictionary itself: Array.Copy's "array was not long enough" (an ArgumentException) or an index
+    /// outside a bucket array. Measured on H3's eight-writer program, 2 runs of 5 ended that way.
+    /// </para>
+    /// <para>
+    /// Whose Dictionary it was is read from the first frame above the collection's own: a go.map's, or converted code's
+    /// (a frame in a package class, `_package.`). The second is the common case, not a fallback: under Release JIT the
+    /// go.map accessor and Dictionary's insert are inlined into the caller, and ThrowHelper hides its own frame, so the
+    /// trace of a real race is often the converted caller's frame alone (measured 2026-12-01: 83 of 100 caught races in
+    /// GolibTests' shape carried neither a go.map nor a Dictionary frame). Any other owner keeps .NET's own report: a
+    /// Dictionary golib keeps for itself, in go.golib or in namespace go (GoFuncCookie's, for one), whose race is
+    /// golib's defect and not the program's, and the BCL's. The cost of that line: a C# host's own code racing a go.map,
+    /// with every map frame inlined, keeps .NET's text too. A frame with no method name is nobody's: a Native AOT build
+    /// without stack-trace data (StackTraceSupport=false) prints each frame as `module!&lt;BaseAddress&gt;+0x...`
+    /// (measured 2026-12-01, P3 093048Z), so its InvalidOperationException is taken on its message alone, as one with no
+    /// stack text is. The corruption arms, an ArgumentException and an
+    /// IndexOutOfRangeException, count only with a Dictionary frame and then a go.map frame in the trace: either is an
+    /// ordinary exception anywhere else. So a corruption whose frames were all inlined keeps .NET's text (3 of 100 in
+    /// the measurement above, each an IndexOutOfRangeException).
+    /// </para>
+    /// <para>
+    /// A go.map frame decides read or write: TryGetValue, ContainsKey and the indexer's getter (every lookup form reaches
+    /// one) read, everything else writes. Without one it is a write, the common case. An exception that arrives wrapped by
+    /// machinery it travelled through (Task's AggregateException of one, reflection's TargetInvocationException) is read
+    /// through the wrapper.
+    /// </para>
+    /// </remarks>
+    internal static string? ConcurrentMapFault(Exception? exception)
+    {
+        while (exception is TargetInvocationException { InnerException: { } invoked })
+            exception = invoked;
+
+        while (exception is AggregateException { InnerExceptions.Count: 1 } aggregate)
+            exception = aggregate.InnerExceptions[0];
+
+        if (exception is null)
+            return null;
+
+        string? trace = exception.StackTrace;
+
+        // Whose collection it was, as "Namespace.Type.Method(...": the first frame after the collection's own frames, or,
+        // when none survived inlining, the first frame. Frames below the collection's (Array.Copy under a resize) are not
+        // its owner. Null with no trace.
+        string? first = null, owner = null;
+        bool collection = false;
+
+        foreach (string line in (trace ?? "").Split('\n'))
+        {
+            string frame = line.Trim();
+
+            if (!frame.StartsWith("at ", StringComparison.Ordinal))
+                continue;
+
+            frame = frame[3..];
+
+            // No method name (Native AOT without stack-trace data): not an owner, so the message decides.
+            if (frame.Contains("!<BaseAddress>+0x", StringComparison.Ordinal))
+                continue;
+
+            if (frame.StartsWith("System.Collections.Generic.", StringComparison.Ordinal) || frame.StartsWith("System.ThrowHelper.", StringComparison.Ordinal))
+            {
+                collection = true;
+                continue;
+            }
+
+            if (collection)
+            {
+                owner = frame;
+                break;
+            }
+
+            first ??= frame;
+        }
+
+        if (!collection)
+            owner = first;
+
+        bool goMap = owner?.StartsWith("go.map`2.", StringComparison.Ordinal) == true;
+
+        bool converted = owner?.Contains("_package.", StringComparison.Ordinal) == true;
+
+        bool isFault = exception switch
+        {
+            InvalidOperationException => (exception.Message.StartsWith("Operations that change non-concurrent collections", StringComparison.Ordinal) ||
+                                          exception.Message.Contains("ConcurrentOperationsNotSupported", StringComparison.Ordinal)) &&
+                                         (owner is null || goMap || converted),
+            ArgumentException => goMap && trace!.Contains("Dictionary`2", StringComparison.Ordinal) &&
+                                 exception.Message.Contains("array was not long enough", StringComparison.Ordinal),
+            IndexOutOfRangeException => goMap && trace!.Contains("Dictionary`2", StringComparison.Ordinal),
+            _ => false
+        };
+
+        if (!isFault)
+            return null;
+
+        if (goMap)
+        {
+            int name = "go.map`2.".Length;
+            int paren = owner!.IndexOf('(', name);
+            string method = paren < 0 ? "" : owner.Substring(name, paren - name);
+
+            if (method is "TryGetValue" or "ContainsKey" or "get_Item")
+                return "concurrent map read and map write";
+        }
+
+        return "concurrent map writes";
     }
 
     /// <summary>
