@@ -45,7 +45,7 @@ A published Go module works the same way. `github.com/google/uuid` is `nugetgo.g
 dotnet add package nugetgo.github.com.google.uuid
 ```
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:12, 23, 284-285 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:12, 23, 290-291 -->
 ```csharp
 using go.github.com.google;                 // the methods of github.com/google/uuid
 …
@@ -208,7 +208,7 @@ keeps its name beside `Time`'s `Second()` method.
 
 A Go interface is a C# interface, so a C# class can implement one and hand it to Go:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:318-328 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:324-334 -->
 ```csharp
 sealed class CollectingWriter : io.Writer
 {
@@ -425,7 +425,7 @@ The other way round, a C# exception thrown from C# code that Go calls (a C# `Str
 say) reaches your C# caller unchanged. Go's deferred calls still run on the way out, and Go's `recover()` does not
 catch it, so Go code cannot swallow it:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:331-334 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:337-340 -->
 ```csharp
 sealed class NotReady : fmt.Stringer
 {
@@ -467,7 +467,7 @@ cannot infer it through the type's conversion to `slice<T>`.
 
 A collection expression builds a slice where C# knows the target is a `slice<T>`, as Go's `[]int{2, 3, 5}` does:
 
-<!-- illustration: adapted, owed a real excerpt -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:193-194 -->
 ```csharp
 slice<nint> primes = [2, 3, 5];     // Go: primes := []int{2, 3, 5}
 slice<@string> none = [];           // an empty slice, not nil
@@ -489,7 +489,7 @@ A C# array converts to a slice implicitly, and the slice **shares** the array, a
 array: a write through either one shows in the other. Converting a slice back to `T[]` makes a copy. `ToSpan()`
 gives a `Span<T>` over the slice's elements without copying.
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:199-201, 203, 206 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:205-207, 209, 212 -->
 ```csharp
 int[] numbers = [1, 2, 3];
 slice<int> shared = numbers;        // wraps the same array: no copy
@@ -513,7 +513,7 @@ age, ok := ages["ann"]
 delete(ages, "bob")
 ```
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:211-212, 214, 216, 218-219 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:217-218, 220, 222, 224-225 -->
 ```csharp
 var ages = new map<@string, nint> { ["ann"] = 31, ["bob"] = 42 };
 nint unknown = ages["zed"];         // a missing key gives the zero value
@@ -530,7 +530,7 @@ The `ꟷ` in the comma-ok read comes from `go.builtin`; it picks the form that r
 a `foreach` over a map is randomised, as in Go, so do not depend on it. A Go map is also an `IDictionary<K,V>`, so
 it goes to C# code that takes one:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:221 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:227 -->
 ```csharp
 IDictionary<@string, nint> dict = ages;   // a Go map is an IDictionary<K, V>
 ```
@@ -540,7 +540,7 @@ IDictionary<@string, nint> dict = ages;   // a Go map is an IDictionary<K, V>
 A Go `*T` is `ж<T>`, a box holding a value on the heap. Go's `new(T)` is `@new<T>()`, and `var` holds the box
 without your writing its type:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:225-227 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:231-233 -->
 ```csharp
 var sb = @new<strings.Builder>();   // Go: sb := new(strings.Builder)
 sb.WriteString("go");
@@ -550,7 +550,7 @@ sb.WriteString("pher");
 `sb.String()` is then `"gopher"`. Every pointer method takes the box. Some, such as uuid's `UnmarshalText`, also take a plain local, passed by
 reference, so the method updates it:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:229-230 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:235-236 -->
 ```csharp
 var target = new uuid.UUID();
 error uerr = target.UnmarshalText("6ba7b810-9dad-11d1-80b4-00c04fd430c8"u8.ToArray());
@@ -559,7 +559,7 @@ error uerr = target.UnmarshalText("6ba7b810-9dad-11d1-80b4-00c04fd430c8"u8.ToArr
 `Ꮡ(value)` makes a new box holding a copy of the value, like Go's `&T{...}`, and `.Value` reads or writes what a
 box holds. For a value method, call it on `.Value`.
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:232-233, 235-237 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:238-239, 241-243 -->
 ```csharp
 ж<uuid.UUID> boxed = Ꮡ(new uuid.UUID());    // Go: boxed := &uuid.UUID{}
 boxed.UnmarshalText("6ba7b810-9dad-11d1-80b4-00c04fd430c8"u8.ToArray());
@@ -593,7 +593,7 @@ goǃ(() => results.Send(42));        // Go: go func() { results <- 42 }()
 `sync.WaitGroup` works as in Go. `Close` closes a channel, and `foreach` ranges over it until it is closed and
 drained:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:245-255 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:251-261 -->
 ```csharp
 var wg = @new<sync.WaitGroup>();
 var squares = new channel<nint>(3);
@@ -623,7 +623,7 @@ var mailbox = new channel<@string>(1);
 thread. They are the same channel operations, waiting in the channel's own queue with Go's rules, and they take a
 `CancellationToken`: a canceled receive takes no value, and a canceled send delivers nothing.
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:271-273 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:277-279 -->
 ```csharp
 var replies = new channel<nint>(0);
 Task<nint> reply = replies.ReceiveAsync();      // awaitable: no thread waits for the sender
@@ -647,7 +647,7 @@ A few things behave as Go's runtime does, so they are worth knowing from the C# 
 [`github.com/google/uuid`](https://github.com/google/uuid) shows most of these shapes at once. `uuid.UUID` is a Go
 `[16]byte`, a fixed-size array, and it indexes like one:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:284-285, 288, 290, 293 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:290-291, 294, 296, 299 -->
 ```csharp
 uuid.UUID id = uuid.New();
 @string text = id.String();
@@ -664,7 +664,7 @@ Span<byte> view = parsed.ToSpan();
 A Go array is a value: `copied := parsed` copies its 16 bytes. A C# assignment copies only the struct around
 them, so both variables would share the bytes; `Clone()` makes the copy Go makes:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:295 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:301 -->
 ```csharp
 uuid.UUID copied = parsed.Clone();  // Go: copied := parsed
 ```
@@ -672,7 +672,7 @@ uuid.UUID copied = parsed.Clone();  // Go: copied := parsed
 uuid's `Version` type keeps its Go name beside the `Version` method, because the method stands in the
 `UUID` type's method holder, not in the package class:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:298 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:304 -->
 ```csharp
 uuid.Version version = parsed.Version();    // the type and the method keep the name Version
 ```
@@ -686,7 +686,7 @@ uuid.Version version = parsed.Version();    // the type and the method keep the 
 and its generic functions and methods keep their type parameters. `hashset.NewHashSet<int>` is Go's
 `hashset.NewHashSet[int32]`:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:302, 306-307, 309 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:308, 312-313, 315 -->
 ```csharp
 var set = hashset.NewHashSet<int>(new[] { 1, 2, 3 });   // Go: hashset.NewHashSet[int32]
 …

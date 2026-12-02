@@ -35,7 +35,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $WorkRoot,
-    [int] $ExpectedChecks = 66,
+    [int] $ExpectedChecks = 69,
     [switch] $SkipBuild
 )
 
