@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e737472696e677d", "inline_T")]
+[assembly: GoInlineConstraintLift("oneSelf", 0, "oneSelf_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pD2qKqQlJCUkJSQuv6QlJC8/qKCgpTK/pC4/pDEgoKCgoKCkg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pD2qKqQlJCUkJSQuv6QlJC8/qKCgpTK/pC4/pC6sAAIBKgACBCQxIKCgoKCgpKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,7 +73,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface equaler<T> {}
     internal partial interface inline_T<ΔT> {}
+    internal partial interface oneSelf_T<T> {}
     public partial interface Lener<ΔT> {}
     public partial interface Leveler<ΔT> {}
     public partial interface Namer<ΔT> {}
@@ -81,6 +84,7 @@ public static partial class main_package
     public partial struct Ints {}
     public partial struct Level {}
     public partial struct Mode {}
+    public partial struct Pair {}
     public partial struct Table {}
     public partial struct Text {}
     // </TypeAccessibility>

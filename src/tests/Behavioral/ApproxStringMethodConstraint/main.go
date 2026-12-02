@@ -88,6 +88,25 @@ type Texty interface {
 
 func size[T Texty](t T) string { return fmt.Sprint(t.Kind(), len(t), t[0]) }
 
+// A constraint generic itself, whose method names the type parameter, beside an array term: inline and named.
+type Pair [2]int
+
+func (p Pair) Equal(o Pair) bool { return p == o }
+
+func oneSelf[T interface {
+	~[2]int
+	Equal(T) bool
+}](a, b T) bool {
+	return a.Equal(b) && a[0] == b[0]
+}
+
+type equaler[T any] interface {
+	~[2]int
+	Equal(T) bool
+}
+
+func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
+
 func main() {
 	fmt.Println(show(Mode("on")), inline(Mode("in")))
 	fmt.Println(join(Mode("a"), Mode("b")), less(Mode("a"), Mode("b")), less(Mode("b"), Mode("a")))
@@ -96,4 +115,5 @@ func main() {
 	fmt.Println(describe(Level(2)), next(Level(4)), next(Level(4)).String())
 	fmt.Println(sum(Ints{1, 2, 3}))
 	fmt.Println(get(Table{"a": 4}, "a"), size(Text("xyz")))
+	fmt.Println(oneSelf(Pair{1, 2}, Pair{1, 2}), namedSelf(Pair{1, 2}, Pair{3, 4}))
 }

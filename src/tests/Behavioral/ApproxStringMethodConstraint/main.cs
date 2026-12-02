@@ -112,6 +112,37 @@ internal static @string size<T>(T t)
     where T : Texty<T>, IByteSeq<T, byte>, new()
 { return fmt.Sprint(t.Kind(), len(t), t[0]); }
 
+partial struct Pair /*[2]nint*/;
+
+public static bool Equal(this Pair p, Pair o) {
+    p = p.Clone();
+    o = o.Clone();
+
+    return p == o;
+}
+
+internal partial interface oneSelf_T<T> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Equal(T _);
+}
+
+internal static bool oneSelf<T>(T a, T b)
+    where T : oneSelf_T<T><T>, IArray<nint>, new()
+{
+    return a.Equal(b) && a[0] == b[0];
+}
+
+partial interface equaler<T> {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Equal(T _);
+}
+
+internal static bool namedSelf<T>(T a, T b)
+    where T : equaler[T]<T>, IArray<nint>, new()
+{ return a.Equal(b); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string xyzˢ = "xyz"u8;
 
@@ -124,6 +155,7 @@ internal static void main() {
     var (ᴛ1, ᴛ2) = sum(new Ints(new nint[]{1, 2, 3}.slice()));
     fmt.Println(ᴛ1, ᴛ2);
     fmt.Println(get(new Table(new map<@string, nint>{["a"] = 4}), "a"), size((Text)(@string)xyzˢ));
+    fmt.Println(oneSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), namedSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{3, 4}.array())));
 }
 
 } // end main_package
