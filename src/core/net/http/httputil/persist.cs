@@ -11,7 +11,6 @@ using http = go.net.http_package;
 using textproto = go.net.textproto_package;
 using sync = sync_package;
 using go.net;
-using time = time_package;
 
 partial class httputil_package {
 

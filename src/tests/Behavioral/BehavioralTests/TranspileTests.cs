@@ -583,6 +583,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedFuncTypeIdentity() => CheckTarget("DefinedFuncTypeIdentity");
 
     [TestMethod]
+    public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]

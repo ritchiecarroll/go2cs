@@ -6,7 +6,6 @@ namespace go.log;
 
 using errors = errors_package;
 using net = net_package;
-using time = time_package;
 
 partial class syslog_package {
 

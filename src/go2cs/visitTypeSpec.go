@@ -72,6 +72,12 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			panic(fmt.Sprintf("@visitTypeSpec - Failed to get type for type alias %s", name))
 		}
 
+		// A target that is itself a defined type over a named interface is a `global using` alias, not a member of
+		// its package's class, so the RHS names what THAT alias names: `type escapeError breakoutError` over
+		// `type breakoutError error` is `global using escapeError = go.error;`. Rendered by its Go name it was
+		// `go.main_package.breakoutError`, a nested type that does not exist (CS0426).
+		typeSpecType = interfaceAliasTarget(typeSpecType)
+
 		// A Go 1.24 GENERIC alias (`type A[T any] = Box[T]`) has no C# form: a `using` directive
 		// cannot declare type parameters, and a closed one cannot take type arguments at a use. Every
 		// use renders the alias's TARGET instead (genericAliasTarget), so the declaration emits no

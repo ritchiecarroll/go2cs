@@ -1295,6 +1295,53 @@ through the publicized types' exported method signatures to a fixpoint (a newly 
 unexported parameter/result types get publicized in turn, or the public method would be CS0050).
 Unexported methods stay `internal` regardless.
 
+## A defined type over a named interface IS that interface: its conversions are the identity, through any chain
+A defined type over a named interface (`type breakoutError error`, `type source io.Reader`) is emitted as a
+`global using` alias of the interface, so in C# the two are one type. A conversion between them, either way, is the
+identity, with no adapter. A value converted to the defined type converts to the interface it names. A chain of
+defined types, or a Go alias of one, names the interface at the end of the chain.
+
+<!-- source: src/tests/Behavioral/DefinedInterfaceOverNamed/main.go:17, 20, 23, 25 -->
+```go
+type breakoutError error
+…
+type escapeError breakoutError
+…
+type aliasError = breakoutError
+…
+type source io.Reader
+```
+
+<!-- source: src/tests/Behavioral/DefinedInterfaceOverNamed/main.cs.target:1-4 -->
+```csharp
+global using breakoutError = go.error;
+global using escapeError = go.error;
+global using aliasError = go.error;
+global using source = go.io_package.Reader;
+```
+
+The conversions read as Go's do: `var back error = be` is `error back = be;`, `var r source =
+strings.NewReader("read me")` is `source r = new strings_ReaderжReader(strings.NewReader("read me"));`, built on
+`io.Reader`'s adapter, and `var plain io.Reader = r` is `Δio.Reader plain = r;`. A real interface that embeds
+`error` and adds a method is not one of these: it converts through the C# inheritance its declaration carries.
+The same holds over a package's own interface, through a chain of any length and a Go alias in it: with
+`type Shape interface{ Area() int }`, `type Solid Shape`, `type Brick Solid` and `type Block Brick`, `var bl Block =
+&Sq{3}` is `Block bl = new SqжShape(Ꮡ(new Sq(3)));`, and a `case Block:` in a type switch is a case on `Shape`.
+
+One C# type has two edges Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
+C# type where Go has two, so an assertion between them that Go refuses can succeed. And reflection reports the
+interface's name for a value of the defined type.
+(Guarded by the `DefinedInterfaceOverNamed` behavioral test, output-compared against `go run`.)
+<!-- 2026-12-01, wall 7 (moby/go-archive's breakoutError). Three sites named the defined type by its Go name:
+interfaceConversion recorded `GoImplement<breakoutError, error>` and wrapped the identity in `breakoutErrorᴠerror`,
+which go2cs-gen never writes for an interface source (CS0246); the cast to `source` named
+`strings_Readerжsource`; and visitTypeSpec aliased a chain to `go.main_package.breakoutError`, a nested type that
+does not exist (CS0426 at main.cs(2,44) on the RED commit, (3,43) for the alias on RED2). interfaceAliasTarget
+(interfaceConversion.go) follows the chain through usingAliasTargetType, the same reading the declaration and its
+descriptor carrier make. P3's early read of 33bb2d8d2a: the two edges named above are read from the
+emission's shape and not measured by a row (P3's NIT 2); the chain through a Go alias was read through on RED3
+65d3080096 (NIT 1). -->
+
 ## Structural interface satisfaction emits C# interface inheritance
 Go converts `fs.File` to `io.Reader` implicitly because the method set suffices; C# interfaces
 are nominal. When a declared interface's method set **strictly contains** an EXPORTED method

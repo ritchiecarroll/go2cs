@@ -583,6 +583,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedFuncTypeIdentity() => CheckTarget("DefinedFuncTypeIdentity");
 
     [TestMethod]
+    public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]

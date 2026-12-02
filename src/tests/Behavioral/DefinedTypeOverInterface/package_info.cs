@@ -38,7 +38,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<point, Named>]
 [assembly: GoImplement<point, Stringer>]
 // </InterfaceImplementations>
 
