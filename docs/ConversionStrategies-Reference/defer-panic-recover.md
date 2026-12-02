@@ -1563,11 +1563,16 @@ the receiver takes no capture copy: with one, the box method group named the cop
 (`Ꮡvʗ2.at<conn>(0).Reset`, CS0103). That holds when a func literal later in the function is what boxes the
 variable, after the statement: `defer v[0].shut3(1, 2, 3)` becomes `defer(Ꮡ(Ꮡv.ValueSlot, 0).shut3, …)`. Any other
 root keeps its copy, through which the address reaches the same storage.
+A receiver that takes a copy, a pointer variable (`defer p.shut0()`) or a value Go evaluates (`defer h.c.val0()`,
+`go g.shutGo(done)`), is read through that copy even when a func literal later in the function boxes the variable:
+`defer(pʗ1.shut0, ref ᒐ)`, `goǃ(gʗ1.shutGo, done)`. The copy holds the value Go evaluates at the statement, and it
+has no box; before, the call named one (`Ꮡpʗ1.ValueSlot.shut0`, CS0103).
 A pointer method PROMOTED to a value through an embedded field, and another package's variable (whose address
 binds a copy, a documented limitation), keep their earlier emission.
 
 Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `GoDeferSpread` behavioral test's `boxedCallees`, a slice receiver a later literal writes, and by
+panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `GoDeferSpread` behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
+`lateReceivers`, seven receivers whose variable a later literal replaces, and by
 the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
