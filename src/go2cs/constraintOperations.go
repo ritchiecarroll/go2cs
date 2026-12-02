@@ -386,6 +386,16 @@ func (v *Visitor) isTypeConstraint(expr ast.Expr) (bool, int) {
 
 // exprIsTypeConstraint determines if a expression represents a type constraint
 func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
+	// An alias of a pointer type (`Ptr[T]` under `type Ptr[T any] = *T`, an instantiated generic alias the cases
+	// below do not see) is the pointer term itself, as the StarExpr case.
+	if termType := v.info.TypeOf(expr); termType != nil {
+		if _, isAlias := termType.(*types.Alias); isAlias {
+			if _, isPointer := types.Unalias(termType).(*types.Pointer); isPointer {
+				return true, 0
+			}
+		}
+	}
+
 	switch t := expr.(type) {
 	case *ast.UnaryExpr:
 		// Check for the ~ operator, an approximate type constraint
@@ -813,13 +823,14 @@ func interfacePointerTerm(iface *types.Interface, depth int) (*types.Pointer, bo
 
 	// The single embedded element is the term type directly, a one-term union (go/types wraps
 	// explicit terms in a Union; both shapes appear in practice), or a named constraint interface.
-	switch embedded := iface.EmbeddedType(0).(type) {
+	// An alias of the pointer (`[P Ptr[T]]` under `type Ptr[T any] = *T`) is the pointer: go/types keeps the alias.
+	switch embedded := types.Unalias(iface.EmbeddedType(0)).(type) {
 	case *types.Union:
 		if embedded.Len() != 1 || embedded.Term(0).Tilde() {
 			return nil, false
 		}
 
-		pointer, ok := embedded.Term(0).Type().(*types.Pointer)
+		pointer, ok := types.Unalias(embedded.Term(0).Type()).(*types.Pointer)
 		return pointer, ok
 
 	case *types.Pointer:

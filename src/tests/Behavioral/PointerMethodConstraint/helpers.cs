@@ -95,9 +95,9 @@ public static @string FromClosure<T, PTΔSetGetter>(nint n, ж<T> p)
 }
 // type Ptr[T any] = *T
 
-partial interface AliasSetter<T> :
-    Ptr.Value<T>
-{
+partial interface AliasSetter<T> {
+    //  Type constraints: Ptr[T]
+    // Derived operators: none
     void Set(@string _);
     @string Get();
 }
@@ -110,9 +110,9 @@ public static @string ViaAlias<T, PTΔAliasSetter>(ж<T> v, @string s)
     return PTΔAliasSetter.Get(v);
 }
 
-public partial interface ViaInlineAlias_PT<T> /*dyn*/ :
-    Ptr.Value<T>
-{
+public partial interface ViaInlineAlias_PT<T> /*dyn*/ {
+    //  Type constraints: Ptr[T]
+    // Derived operators: none
     void Set(@string _);
 }
 

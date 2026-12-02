@@ -52,9 +52,13 @@ internal static ж<T> countDown<T>(nint n, ж<T> p)
 }
 // type ptrTo[T any] = *T
 
-internal static void storeVia<T, P>(P p, T v)
-    where P : /* go2cs/PointerCoreConstraints.ptrTo[T] */ new()
-{ p.ValueSlot = v; }
+internal static void storeVia<T>(ж<T> Ꮡp, T v)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p = v;
+}
 
 internal static void erasedValues() {
     ref var c = ref heap<cell>(new cell(v: 1), out var Ꮡc);

@@ -197,7 +197,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:116,127 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:120,133 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -215,7 +215,8 @@ A `PT` value is the box, so every place that wants a pointer takes the identifie
 to `PT` (`PT(v)` emits `v`, and the parameter needs no deref alias), a `PT` local passed to another generic, compared
 (`AreEqual(q, r)`), boxed into an interface or asserted back (`x._<ж<T>>()`), and a `PT` parameter passed on with
 explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same holds for any erased parameter, such as
-`[P *T]`.
+`[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
+or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
 Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
 taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not

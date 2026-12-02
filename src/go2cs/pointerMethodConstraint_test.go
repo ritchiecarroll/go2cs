@@ -242,6 +242,17 @@ func Compare[T any, PT SetGetter[T]]() (bool, bool) {
 	return q == r, back == q
 }
 
+type Ptr[T any] = *T
+
+type AliasSetter[T any] interface {
+	Ptr[T]
+	Set(string)
+}
+
+func ViaAlias[T any, PT AliasSetter[T]](v *T) { PT(v).Set("a") }
+
+func storeVia[T any, P Ptr[T]](p P, v T) { *p = v }
+
 func FromClosure[T any, PT SetGetter[T]](n int, p PT) string {
 	if n == 0 {
 		return p.Get()
@@ -257,6 +268,8 @@ func main() {
 	Inferred[Tally]("c")
 	Compare[Tally]()
 	FromClosure[Tally](1, &t)
+	ViaAlias[Tally](&t)
+	storeVia(&t, Tally{})
 }
 `)
 
@@ -294,13 +307,15 @@ func main() {
 		{"a PT local boxes as itself", "any x = (q).OrTypedNilOf();"},
 		{"an assertion to PT asserts the pointer", "x._<ж<T>>()"},
 		{"a PT parameter passed on from a closure is the box", "FromClosure<T, PTΔSetGetter>(n - 1, p);"},
+		{"an aliased pointer term is a type-set term, not a base", "//  Type constraints: Ptr[T]"},
+		{"an aliased methodless pointer term erases", "storeVia<T>(ж<T> Ꮡp, T v)"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
 		}
 	}
 
-	for _, wrong := range []string{"Ꮡq", "Ꮡp,", "_<PT>", "p.Value", "v.Value.Set", "ref var v = ref Ꮡv"} {
+	for _, wrong := range []string{"Ꮡq", "(Ꮡp, s)", "_<PT>", "p.Value", "v.Value.Set", "ref var v = ref Ꮡv", "Ptr.Value<T>"} {
 		if strings.Contains(main, wrong) {
 			t.Errorf("the emission still holds %s", wrong)
 		}
