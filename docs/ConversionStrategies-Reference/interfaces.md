@@ -2202,7 +2202,7 @@ generated constructor bare. net `ip_test`'s `[]*struct{ in IP; str string; byt [
 
 <!-- illustration: not converter output -->
 ```csharp
-Ꮡ(new ipStringTestsᴛ1(new IP(…), "?0123456789abcdef"u8, default!,
+Ꮡ(new ipStringTestsᴛ1(new IP(…), "?0123456789abcdef"u8, default,
     new global::go.net_package.AddrErrorжerror(Ꮡ(new AddrError(Err: …, Addr: …)))))
 ```
 

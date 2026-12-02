@@ -48,7 +48,8 @@ The interface is deliberately parallel:
 
 - Go, at the release `src/go2cs/go.mod` names. With no `go` on `PATH`, the start scripts use the Go the
   go2cs dotnet tool downloads (`go2cs toolchain env`), so installing the tool is enough
-- The .NET 10 SDK, the one the repository's `global.json` pins
+- A .NET SDK at or above the .NET 10 version the repository's `global.json` names; a newer SDK, a newer major
+  included, is used when one is installed
 - A local clone of this `go2cs` repository
 - For the NuGet runtime, the go2cs dotnet tool of the release whose packages it restores
   (`dotnet tool install -g go2cs`; see *Which converter each runtime uses*)
@@ -64,6 +65,13 @@ From the repository root:
 
 ```powershell
 .\src\tour\scripts\start.ps1 -Runtime nuget
+```
+
+If PowerShell reports that running scripts is disabled, run the script with the execution policy bypassed for that
+one run. The same form starts any script on this page, `deploy-core.ps1` included:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\tour\scripts\start.ps1 -Runtime nuget
 ```
 
 The bootstrap script verifies Go and .NET, installs
@@ -203,6 +211,8 @@ standard library at `$GOPATH/src/go2cs`, produced by:
 ```powershell
 .\src\deploy-core.ps1
 ```
+
+If running scripts is disabled, start it as `powershell -ExecutionPolicy Bypass -File .\src\deploy-core.ps1`.
 
 Override the root with `-deployed-root` or `GO2CS_DEPLOYED_ROOT`. A root only
 counts if it has `core/VERSION`, `core/golib/golib.csproj`, and

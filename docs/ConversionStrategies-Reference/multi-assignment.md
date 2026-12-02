@@ -394,7 +394,7 @@ internal static error /*err*/ flush(this ж<Writer> Ꮡb) {
 
         defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);   // the BOX is passed, not Ꮡ(copy)
         b.flushNoDefers();
-        err = default!;
+        err = default;
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }

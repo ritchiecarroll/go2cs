@@ -440,11 +440,11 @@ is right" from "the guard always fails". Without this arm the capacity reads `0`
 A bare **`var x T`** zero-value declaration (no initializer) calls none of those, so the *converter*
 closes the remaining gap on its side: when `T` needs construction it emits `T x = new();` — the generated
 parameterless constructor, which runs the same field initializers + `AppendZeroValueInitializers` — rather
-than `T x = default!;`, which would leave an array field's backing null (an NRE on the first index/`len`). The
+than `T x = default;`, which would leave an array field's backing null (an NRE on the first index/`len`). The
 converter mirrors `StructTypeNeedsConstruction` with the Go-side `structZeroValueNeedsConstruction` (promoted
 embed / fixed-array field / nested needy struct, recursively; a reference field keeps its correct nil zero
 value). A promoted-embed `var` keeps its existing `new(nil)` (the NilType ctor) and a scalar-only struct
-keeps `default!`, so only genuinely-needy structs take `new()` (`PublicizedFieldType`'s `var cr CaseRange`,
+keeps `default`, so only genuinely-needy structs take `new()` (`PublicizedFieldType`'s `var cr CaseRange`,
 with its `[3]rune` `Delta` field, is one). A needy struct
 **global** likewise gets `new()` in place of the bare `static T x;`. This `var`/global path is guarded by the
 `ZeroValueStructVar` output-compared test (`var z holder` with a `[8]int` field, a nested `wrapper`, and a
@@ -457,18 +457,18 @@ array written and printed against Go).
 
 The `var x T` path above and the named-result prologue are the same question asked at two syntactic
 sites — *what does a declaration with no initializer put in the slot?* — and both take the same answer.
-A named result declared `T name = default!;` at function entry would give a `[N]T` result **length 0**
+A named result declared `T name = default;` at function entry would give a `[N]T` result **length 0**
 and an array-bearing struct result a null backing, so both shapes emit their construction:
 
 <!-- illustration: not converter output -->
 ```csharp
 // src/core/net/netip/netip.cs — func (ip Addr) As16() (a16 [16]byte)
 array<byte> a16 = new(16);
-byteorder.BEPutUint64(a16[..8], ip.addr.hi);   // with default!: length 0, a slice-bounds panic
+byteorder.BEPutUint64(a16[..8], ip.addr.hi);   // with default: length 0, a slice-bounds panic
 
 // src/core/crypto/tls/common.cs — func (c *Config) ticketKeyFromBytes(b [32]byte) (key ticketKey)
 ticketKey key = new();                          // runs `aesKey = new(16)`, `hmacKey = new(16)`
-copy(key.aesKey[..], hashed[(int)(legacyTicketKeyNameLen)..]);   // with default!: copies 0 bytes
+copy(key.aesKey[..], hashed[(int)(legacyTicketKeyNameLen)..]);   // with default: copies 0 bytes
 ```
 <!-- history: both were shipped with `default!` and measured live in crypto/tls ("aes: invalid key size 0"). -->
 
@@ -477,9 +477,9 @@ Both come from a single shared helper, `zeroValueInitializer`, which the three n
 function literal and the deferred-named-return lowering) and the `var`/global paths all read. Its
 rungs, in order: an **unnamed** fixed-size array → `new(N)` plus `arrayZeroValueArgs`' element
 factory; a promoted-embed struct → `new(nil)`; a struct carrying a fixed array at any depth →
-`new()`; everything else → `default!`. A **named** array type is deliberately excluded — go2cs-gen's
+`new()`; everything else → `default`. A **named** array type is deliberately excluded — go2cs-gen's
 array wrapper allocates its backing lazily from its own known size, so its `default` is already
-usable — and a scalar-only result still stays `default!`, which is what keeps the change confined
+usable — and a scalar-only result still stays `default`, which is what keeps the change confined
 to types whose Go zero value genuinely is not all-bits-zero.
 
 Guarded by the `ZeroValueArrayNamedResult` output-compared test, which pins all five emission sites
@@ -490,9 +490,9 @@ control proving the ladder does not over-fire.
 
 Two sites of the same class are knowingly **not** changed, because the corpus does not exercise
 either and an unexercised emission change is an unmeasured one: the tuple element a *blank* named
-result contributes to an explicit return (`visitReturnStmt`), and the zero-results `return default!;`
+result contributes to an explicit return (`visitReturnStmt`), and the zero-results `return default;`
 that closes a value-returning function's recovered-panic catch arm (`visitFuncDecl`/`convFuncLit`).
-Censused at zero — no `return default!;` in the corpus sits in a function whose return type mentions
+Censused at zero — no `return default;` in the corpus sits in a function whose return type mentions
 `array<`, and GOROOT declares no blank named result of array type. A third gap, a **map miss** on an
 array-valued map, is closed: the read site supplies the zeroed `[N]T` (see *A map READ of a
 shape-carrying element supplies the zero from the CALL SITE* below).
@@ -1465,7 +1465,7 @@ All **three** routes to the padding carry it: the positional projection above (g
 `(nint, Func<T>)` constructor), and the `SparseArray` projection for a key that is constant but not
 a literal. The sparse one is not simply the first with a different receiver: a sparse literal's zero
 values are its **gaps**, which can sit anywhere rather than only in a tail, and enumerating a
-`SparseArray` renders a gap as `default!` — indistinguishable afterwards from an element the literal
+`SparseArray` renders a gap as `default` — indistinguishable afterwards from an element the literal
 genuinely wrote. So that overload asks the sparse array which indices were SET
 (`SparseArray<T>.TryGetItem`) and constructs the rest. An element whose `default(T)` is already the
 Go zero value — every scalar, and every NAMED array element, whose generated wrapper allocates its
@@ -1841,7 +1841,7 @@ if h != sum(nil) { … }           // func sum([]byte) [4]byte
 
 <!-- illustration: not converter output -->
 ```csharp
-if (h != ((Hash)(sum(default!)))) { … }
+if (h != ((Hash)(sum(default)))) { … }
 ```
 
 Only a type written DIRECTLY over an unnamed array takes the cast (`writtenRHSIsUnnamedArray`): a
@@ -1924,10 +1924,10 @@ time). It was the fourth zero-value-construction instance in a fourth emission p
 
 ## `clear` rebuilds each element through golib's `GoZero` — the RUN-TIME half of zero-value construction
 
-`clear` is the run-time half of the same rule. Assigning `default!` to every element would replace each
+`clear` is the run-time half of the same rule. Assigning `default` to every element would replace each
 element of a `[][4]int32` with a **length-zero** array, where Go's `clear` leaves four zeroed `int32`s
 (`image/draw`'s Floyd–Steinberg dither calls `clear(quantErrorNext)` once per scan line and then indexes
-the next row). The same holds one level in for a struct element carrying a fixed-array field: `default!`
+the next row). The same holds one level in for a struct element carrying a fixed-array field: `default`
 skips the generated parameterless constructor that runs its field initializers.
 
 The converter cannot help here — a `clear` call site has no Go type shape to thread a factory
@@ -2104,7 +2104,7 @@ anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));
 Guarded by `InterfaceCasting` (non-empty interface) and `AppendUntypedConst` (the empty-interface `[]byte`-into-`[]any` and scalar-into-`[]any` cases).
 
 ## A `nil` element appended to a slice casts to the element type
-A bare `nil` appended as a single element -- `append(b.lines, nil)` on `[][]cell` -- renders `nil` as `default!`, which
+A bare `nil` appended as a single element -- `append(b.lines, nil)` on `[][]cell` -- renders `nil` as `default`, which
 C# overload resolution would bind to `append`'s `params` parameter as the **whole null array** (a non-expanded params
 call), appending **ZERO** elements rather than one nil element. That would silently no-op the grow: text/tabwriter's
 `addLine` would never extend `b.lines`, and every `terminateCell` indexing `b.lines[len(b.lines)-1]` would panic with

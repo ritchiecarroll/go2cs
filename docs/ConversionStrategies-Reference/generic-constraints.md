@@ -516,13 +516,20 @@ at each of their parameters, and the mapping the type's own methods validate is 
 `go run`, and GenTests `GenericPointerInterfaceReopenTests`, red at the old generator with CS0102 and
 CS0029, and for the equal arguments with CS0695.)
 
-Two pointer shapes keep the closed interface and do not build. A type whose interface methods are all
+Three pointer shapes keep the closed interface and do not build. A type whose interface methods are all
 PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`): the promoted
 methods are written by the struct-embedding generator, whose output this generator cannot see, so the
 re-open finds no method of the type's own and two records mint one adapter twice (CS0102). And a type
 whose methods all come from an embedded interface over its own parameters (`gy[T]{ Source[T] }`): the
 converter cannot record that promotion and warns by name, and the value partial forwards to methods
-the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029).
+the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029). And an interface that
+needs its one argument at two of the type's parameters at once (`Pair[T]` with `First() T` and `Second() T`, met
+by `both[K, V]`, whose `First` returns `K` and whose `Second` returns `V`, at `both[int, int]`): every mapping
+fails one of the two methods, so the adapter forwards a result it cannot convert (CS0029). C# has no constraint
+that says `K` equals `V`, so this shape needs an adapter per instantiation, not another mapping.
+<!-- 2026-11-30 (visitor docs fixes; P3's NIT 1 on the gen seat, COORD inbox 20261129T185254Z-P3.md): built at
+     bf079ea94a, the open adapter bothжPair<K, V> fails CS0029 twice (K to nint, V to nint). Recorded on the BOARD,
+     "one interface argument met at two type parameters" (2026-11-29, P6). -->
 
 One shape remains. A constraint with type TERMS beside its methods
 (`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its

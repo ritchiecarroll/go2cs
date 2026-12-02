@@ -246,7 +246,7 @@ a = append(a, 7, 8)
 ```
 <!-- illustration: adapted, owed a real excerpt -->
 ```csharp
-slice<uint16> a = default!;
+slice<uint16> a = default;
 a = append(a, (uint16)(replacementChar));
 a = append(a, (uint16)7, (uint16)8);
 ```

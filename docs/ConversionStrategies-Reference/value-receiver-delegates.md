@@ -306,7 +306,7 @@ for state != nil {
 <!-- illustration: not converter output -->
 ```csharp
 stateFn state = lexText;
-while (state != default!) {
+while (state != nil) {
     state = state(l);
 }
 ```
@@ -341,7 +341,7 @@ Routing the named-type case through the *declaration* branch instead would be wo
 ## Two `unsafe.Pointer`s compare as BOXES, not as addresses
 `unsafe.Pointer` is the one Go pointer that *carries* an address rather than *being* one, and its C# form says so: golib's `Pointer : ж<uintptr>`, whose `Value` **is** the address. That makes it the one type where the box and its value are both plausible comparands, and Go's rule picks the box — `p == q` is pointer identity.
 
-The box is also the only one that works. `Pointer` overrides `ж<T>.Equals` to compare `PointerOrderToken` (`IsNull ? 0 : Value.Value`), so equality, hashing and ordering are one fact about the address; the base `==`/`!=` operators route through it, and it is nil-safe by construction. Comparing `.Value` instead bypasses all of that: it is right by accident for two non-nil pointers, and it **throws** on a nil one, because a nil `unsafe.Pointer` local is `default!` — a C# null reference.
+The box is also the only one that works. `Pointer` overrides `ж<T>.Equals` to compare `PointerOrderToken` (`IsNull ? 0 : Value.Value`), so equality, hashing and ordering are one fact about the address; the base `==`/`!=` operators route through it, and it is nil-safe by construction. Comparing `.Value` instead bypasses all of that: it is right by accident for two non-nil pointers, and it **throws** on a nil one, because a nil `unsafe.Pointer` local is `default` — a C# null reference.
 
 ```go
 k := LoadPointer(&x.i)

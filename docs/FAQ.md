@@ -63,12 +63,13 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 
 ## What does not convert?
 
-- **Parts of cgo.** `go2cs -cgo` converts a package whose C uses are calls of C library functions, on
-  a machine with a C compiler. It was measured on linux/amd64, darwin/amd64, darwin/arm64 and
-  windows/amd64.
-  Other C uses are refused, by name, with the phase that covers them: Go memory handed to C, C code
-  written inline in the Go file, and callbacks into Go. Without `-cgo`, a package that imports `"C"`
-  stops the run ([what converts, and what comes next](Roadmap.md#cgo)).
+- **Parts of cgo.** `go2cs -cgo`, on a machine with a C compiler, converts a package that calls C library
+  functions. On the master branch it also converts C the package defines itself (in its preamble or its own C
+  files) and C variables of a scalar or struct type, and lets C call an `//export` back through a function pointer
+  Go handed it.
+  Other C uses are refused, by name: among them unions, a package's own C++ or Objective-C files, a callback on a
+  thread the C library made, and Go memory that holds Go pointers handed to C ([cgo](Limitations.md#cgo)). Without
+  `-cgo`, a package that imports `"C"` stops the run ([what comes next](Roadmap.md#cgo)).
   <!-- Heading was "Most of cgo" until 2026-11-20: true before `-cgo` converted anything, stale once it did (owner,
        first post-.4 docs batch, COORD 07:19Z). The README's FAQ list reads "Parts of cgo" to match. -->
 - **Hand-written assembly.** A function whose body lives in a `.s` file becomes a stub that throws when
@@ -80,6 +81,12 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
   under `Walk[N Tree[N]]`, where `Children()` returns `[]N`, is refused with `GO2CS2002`, naming the site
   and the method. The same code over a value element converts. Two related shapes are refused as
   `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
+- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a method value taken through
+  a type parameter, refused with `GO2CS2013`, each site named.
+- **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
+  generates), refused with `GO2CS2015`.
+- **Another package's unexported interface method met only through an embedded struct**, in the shapes a C#
+  adapter cannot keep apart, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 
@@ -174,8 +181,18 @@ Converting uses a Go toolchain, which the go2cs dotnet tool downloads on first u
 
 ## Do I need Go installed to build or run converted code?
 
-No. Go is needed only to convert; building and running the converted C# need .NET alone. The
-[dotnet tool guide](DotnetTool.md#the-go-it-converts-with) names the two conversion steps that need more.
+No. Building and running the converted C# need .NET alone. Converting needs Go, and you don't install that either:
+when no Go of the release it converts with is set up, the [go2cs dotnet tool](DotnetTool.md) downloads that release
+the first time it needs it, verifies it, and keeps it in its own cache, apart from any Go already on your machine. A
+machine with no network access installs it from a copied file with
+[`go2cs toolchain install -from`](DotnetTool.md#go2cs-toolchain). The
+[dotnet tool guide](DotnetTool.md#the-go-it-converts-with) says which Go it uses first, and names the two conversion
+steps that need more.
+<!-- Owner wording via COORD 2026-12-01 01:41Z. Order read at the tree: GO2CS_GOROOT, a set GOROOT, a matching go
+     on PATH, then the cached copy, downloaded if absent (DotnetTool.md "The Go it converts with",
+     src/go2cs/toolchainProvision.go); `toolchain install -from` takes a release archive or module zip checked
+     against the same hashes. -->
+
 
 ## What license covers the code go2cs generates?
 

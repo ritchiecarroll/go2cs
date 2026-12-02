@@ -138,8 +138,13 @@ Where Go's own semantics draw a C# warning in one file (a local whose every use 
 package variable nothing writes), an `.editorconfig` beside that `.csproj` turns it off for that file only
 ([Conversion Strategies](ConversionStrategies.md#package-conversion)).
 
-_Code converted from `main.go` should look like the following in `main.cs`:_
-<!-- illustration: adapted, owed a real excerpt -->
+On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
+warning. They are expected: the program still builds and runs as Go's does
+([diagnostic codes](DiagnosticCodes.md)).
+
+_Code converted from `main.go` looks like the following in `main.cs`:_
+<!-- source (not checked): the walkthrough's colordemo converted by go2cs, csharp/src/example.com/colordemo/main.cs,
+     the whole file (R and P6, 2026-11-29; a -recurse conversion and a single-package one emit it byte for byte) -->
 ```c#
 namespace go.example.com;
 
@@ -148,12 +153,18 @@ using github.com.fatih;
 
 partial class main_package {
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object helloFromFatihColorˢ = (@string)"hello from fatih/color"u8;
+
 internal static void main() {
-    color.New(color.FgGreen, color.Bold).Println("hello from fatih/color");
+    color.New(color.FgGreen, color.Bold).Println(helloFromFatihColorˢ);
 }
 
 } // end main_package
 ```
+
+`Println` takes `...interface{}`, so the string goes to an `any` parameter: go2cs boxes it once, in a static field,
+rather than at every call. A call whose parameter is a `string` uses the literal directly.
 
 > **NOTE — platforms:** _all four steps run on **Windows** (`windows/amd64`), **Linux** (`linux/amd64` and
 > `linux/arm64`) and **macOS** (Intel and Apple silicon); the release check runs this walkthrough on every
@@ -267,7 +278,7 @@ keeps the NuGet references the walkthrough uses:
 
 ```shell
 cd path/to/colordemo
-go2cs -recurse=module,nuget . csharp
+go2cs "-recurse=module,nuget" . csharp
 ```
 
 Every package under the module's own `go.mod` converts, in dependency order, exactly as it would under
@@ -306,6 +317,9 @@ the "deploy root" a converted project resolves through `$(go2csPath)`, where `<g
 cd path/to/go2cs/src
 ./deploy-core.ps1
 ```
+
+If Windows PowerShell reports that running scripts is disabled, start it with the execution policy bypassed for that
+one run: `powershell -ExecutionPolicy Bypass -File ./deploy-core.ps1`.
 
 Staging is **per-machine**, not per-app; redo it when you pull a new go2cs version. Then convert with plain
 `-recurse`, pointing at the deploy root:

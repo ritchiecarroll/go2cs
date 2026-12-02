@@ -69,12 +69,12 @@ func TestHelpPrintsTheCommonOptions(t *testing.T) {
 	}
 }
 
-// -help all lists every option.
+// -help all lists every option on stdout and exits 0, with nothing on stderr.
 func TestHelpAllListsEveryOption(t *testing.T) {
-	stdout, _, code := runCLIStatus(t, "-help", "all")
+	stdout, stderr, code := runCLIStatus(t, "-help", "all")
 
-	if code != 0 {
-		t.Fatalf("go2cs -help all: exit %d", code)
+	if code != 0 || stderr != "" {
+		t.Fatalf("go2cs -help all: exit %d\nstderr:\n%s", code, stderr)
 	}
 
 	for _, option := range clihelp.Options() {
@@ -84,13 +84,14 @@ func TestHelpAllListsEveryOption(t *testing.T) {
 	}
 }
 
-// -help <option> prints that option's entry, with the flag's default, in either spelling of the topic.
+// -help <option> prints that option's entry, with the flag's default, in either spelling of the topic, and exits 0
+// with nothing on stderr.
 func TestHelpExplainsOneOption(t *testing.T) {
 	for _, args := range [][]string{{"-help", "indent"}, {"-help=indent"}, {"-help=-indent"}, {"-help", "-indent"}} {
-		stdout, _, code := runCLIStatus(t, args...)
+		stdout, stderr, code := runCLIStatus(t, args...)
 
-		if code != 0 || !strings.HasPrefix(stdout, "-indent <n>\n") || !strings.Contains(stdout, "Default: 4") {
-			t.Fatalf("go2cs %s: exit %d\n%s", strings.Join(args, " "), code, stdout)
+		if code != 0 || stderr != "" || !strings.HasPrefix(stdout, "-indent <n>\n") || !strings.Contains(stdout, "Default: 4") {
+			t.Fatalf("go2cs %s: exit %d\nstdout:\n%s\nstderr:\n%s", strings.Join(args, " "), code, stdout, stderr)
 		}
 	}
 }

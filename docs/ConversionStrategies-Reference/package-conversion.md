@@ -598,10 +598,12 @@ a plain project file.
 several targets' *emissions*, and it is emphatically not derivable from Go file sets: some packages emit
 different C# from identical Go source (constant folding, escape analysis, cross-file collision renaming,
 dead-branch folding), and others emit identical C# from differing Go source. <!-- the design's census: four and three
---> So the layout is produced by a
-multi-target run — `go2cs -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64` — which
-converts once per target into a seeded staging root, classifies every emitted artifact (shared / variant /
+--> So the layout is produced by a multi-target run —
+`go2cs -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64` —
+which converts once per target into a seeded staging root, classifies every emitted artifact (shared / variant /
 partial / exclusive), and merges the result into one tree.
+<!-- 2026-11-30 (visitor docs fixes): darwin/arm64 added; the list must equal platformUniverse
+     (src/go2cs/platformLattice.go:48 `platformUniverse`), which the merge checks (platformTargetsMatchUniverse). -->
 
 A **single**-target conversion instead *honors* a layout the output tree already carries: if the package
 directory holds `<goos>/<name>.cs`, that is where `<name>.cs` is written, and a package directory holding

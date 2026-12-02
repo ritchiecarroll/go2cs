@@ -140,8 +140,8 @@ What to notice:
 - **An `if` with an init statement reads as Go writes it.** The init and the `if` stay on one line. Nothing
   else in `main` uses the name `ok4`, so the init is simply a statement of `main`; an init whose names
   would collide keeps a block of its own ([Shadowing](#short-variable-redeclaration-shadowing)).
-- **`default!` is the zero value.** `var w int` becomes `nint w = default!;`. The `!` is C#'s
-  null-forgiving operator; it only silences a nullable warning ([Nil and Zero Values](#nil-and-zero-values)).
+- **`default` is the zero value.** `var w int` becomes `nint w = default;`
+  ([Nil and Zero Values](#nil-and-zero-values)).
 - **Go comments are dropped by default.** This conversion ran without the `-comments` option, which keeps
   them ([Comments](#comments)).
 
@@ -266,7 +266,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
 | [Integers](#integer-types-and-arithmetic) | `int32` · `rune` · `float64` · … | same-named C# aliases declared in each project file, such as `rune` for `System.Int32` | converter |
 | [Named numbers](#named-numeric-types-and-constant-contexts) | `type Float float64` | `public partial struct Float /*num:float64*/;` | TypeGenerator |
 | [Floating point](#floating-point-values) | `float64` · `complex128` · `complex64` | `double` · .NET's `Complex`, each under its Go name as an alias · golib's `complex64` struct | converter · golib |
-| [Nil and zero](#nil-and-zero-values) | `nil` | `default!`, or golib's `nil` in a pointer comparison or pointer argument | golib |
+| [Nil and zero](#nil-and-zero-values) | `nil` | `default`, or golib's `nil` in a comparison or a pointer argument | golib |
 | [Built-ins](#built-in-functions) | `len(s)` · `append(s, x)` · `make([]uint32, 6)` | `len(s)` · `append(s, x)` · `new slice<uint32>(6)`, the first two from golib's `builtin` class | golib |
 | [`any`](#empty-interface-any) | `any` · `interface{}` | `any`, an alias for `object` declared in each project file | converter |
 | [Multi-assignment](#multi-assignment-and-evaluation-order) | `a, b = b, a` | `(a, b) = (b, a);` | converter |
@@ -417,7 +417,7 @@ fmt.Println("accum total:", acc.total) // 12
 ```
 
 `new accum()` is the empty literal `accum{}`. It calls the generated parameterless constructor, which
-builds the zero value. Go's `nil` usually becomes C#'s `default!`
+builds the zero value. Go's `nil` usually becomes C#'s `default`
 ([Nil and Zero Values](#nil-and-zero-values)).
 
 `Ꮡ(…)` is Go's `&`: it puts the value in a `ж<accum>` box. `acc.total` reads the field through the pointer as
@@ -455,7 +455,7 @@ code, and the section that explains it in full.
 | `ᒐ` | The `GoFrame` local that runs a function's deferred calls; names that start with `ᒐ`, such as the label `ᒐdone`, belong to the same frame | `GoFrame ᒐ = default;`, `ᒐdone: return (@out, label);` | [Defer / Panic / Recover](#defer--panic--recover) |
 | `break_L`, `continue_L` | `goto` targets for Go's labeled `break L` and `continue L` | `goto break_scan;`, `continue_scan:;` | [Loops, Range and Labels](#loops-range-and-labels) |
 | `XжI`, `XᴠI` | An adapter class: pointer `*X` (`ж`) or value `X` (`ᴠ`) as interface `I` | `new joinErrorжerror(e)`, `new HandlerᴠIface(…)` | [Interfaces](#interfaces) |
-| `default!` | Go `nil` (golib `nil` in pointer contexts), and the zero value of a variable declared without a value | `return (n, default!);` | [Nil and Zero Values](#nil-and-zero-values) |
+| `default` | Go `nil` (golib `nil` in a comparison or a pointer argument), and the zero value of a variable declared without a value | `return (n, default);` | [Nil and Zero Values](#nil-and-zero-values) |
 | `partial struct`, `this ref` | A converted Go type, and a pointer-receiver method; a source generator completes each | `partial struct accum`, `internal static nint len(this ref box b)` | [Source Generators](#source-generators) |
 | `nint`, `nuint` | Go `int`, `uint` | `internal nint total;` | [Integer Types and Arithmetic](#integer-types-and-arithmetic) |
 | `@name` | A C# keyword used as a name | `@in`, `@unsafe`, `@string` | The naming rules in this section |
@@ -1050,11 +1050,13 @@ which can be a local path:
 
 **Build constraints pick each target's Go files.** The converter selects Go files by their build
 constraints and file-name suffixes, as `go build` does. The standard library is converted for Windows,
-Linux and macOS on amd64, and for Linux on arm64. Files whose C# differs between them go into `windows/`,
-`linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders such as
-`amd64/`, `linux-amd64/` and `linux-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
+Linux and macOS on amd64, and for Linux and macOS on arm64. Files whose C# differs between them go into
+`windows/`, `linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders
+such as `amd64/`, `linux-amd64/`, `linux-arm64/` and `darwin-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`) -->
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
+     2026-11-30 (visitor docs fixes, Reviewer C): darwin/arm64 joined the universe (src/go2cs/platformLattice.go:48
+     `platformUniverse`; src/core/runtime/darwin-arm64, src/core/syscall/darwin-arm64). -->
 
 The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. It
 defaults to `windows`; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
@@ -1797,8 +1799,8 @@ internal static void main() {
 Reading the C#:
 
 - `@out` is Go's `out`, escaped with `@` because `out` is a C# keyword.
-- `uint64 total = default!;` is Go's `var total uint64`: `default` is the zero value, and the `!` only
-  silences C# nullable warnings ([Nil and Zero Values](#nil-and-zero-values)).
+- `uint64 total = default;` is Go's `var total uint64`: `default` is the zero value
+  ([Nil and Zero Values](#nil-and-zero-values)).
 - `"total:"` stays a plain C# literal. `fmt.Println` takes Go's `...any`, so go2cs-gen intercepts the call
   and passes the literal as golib's Go string type `@string`, a byte string
   ([Strings](#strings-string-and-sstring), [Empty Interface](#empty-interface-any)).
@@ -2879,19 +2881,20 @@ Both programs print `100000 1e+06 1e+06 999999`. A `float32` value formats at si
 ## Nil and Zero Values
 
 In Go, every variable starts at its type's zero value. `nil` is the zero value of pointers, slices, maps,
-channels, functions and interfaces. Converted C# writes most zero values, and most `nil`s, as `default!`.
+channels, functions and interfaces. Converted C# writes most zero values, and most `nil`s, as `default`.
 
-`default!` is C#'s default value for the target type. The `!` tells the compiler that a null here is
-intended. The [golib runtime library](#the-golib-runtime-library) types give that default value Go's nil
-behavior, so reading a nil map, or taking `len` of a nil slice, works as it does in Go.
+`default` is C#'s default value for the target type. The [golib runtime library](#the-golib-runtime-library)
+types give that default value Go's nil behavior, so reading a nil map, or taking `len` of a nil slice, works as it
+does in Go. A comparison with `nil` keeps Go's spelling, `x == nil`, through golib's `nil` (an `unsafe.Pointer`
+compares with `default`).
 
-A few Go forms need something other than `default!`. Each one has its own rule in this section. In the table,
+A few Go forms need something other than `default`. Each one has its own rule in this section. In the table,
 `ж<T>` is golib's heap box for a Go pointer `*T`, and the `Ꮡ` prefix marks the box of a pointer parameter whose
 body also reads through it ([glyph table](#reading-converted-code-names-and-glyphs)):
 
 | Go | C# | Why |
 |---|---|---|
-| `var s []byte`, a returned `nil` | `default!` | golib types treat C#'s default as Go's nil. |
+| `var s []byte`, a returned `nil` | `default` | golib types treat C#'s default as Go's nil. |
 | `p == nil`, or `nil` passed to a pointer parameter | `p == nil` (`Ꮡp == nil` where the body also reads through `p`), `f(nil)` | golib's `nil` matches both forms of a nil pointer. |
 | `var x any = (*int)(nil)` | `any x = ((ж<nint>)nil);` | The interface keeps the type `*int`. |
 | `var dpi any = dp`, for a pointer `dp` | `any dpi = dp.OrTypedNil();` | The same, for a pointer variable. |
@@ -3001,13 +3004,13 @@ and `Ꮡ(…)` boxes it and takes its address. A
 [source generator](#source-generators) completes the `partial struct`. `"nil"` and `"set"` are plain C# literals,
 returned as Go strings ([Strings](#strings-string-and-sstring)).
 
-golib has two forms of a nil pointer. `default!` gives a C# `null`. Converting golib's `nil` to a pointer
+golib has two forms of a nil pointer. `default` gives a C# `null`. Converting golib's `nil` to a pointer
 type gives one shared nil box for that type. Go sees no difference, and comparing with golib's `nil` treats
 both as nil, so pointer comparisons use it.
 
-So a nil pointer that is declared, assigned or returned stays `default!`: `var nilNode *node` becomes
-`ж<node> nilNode = default!;`. A `nil` passed to a pointer parameter stays golib's `nil`, which hands the
-function the shared nil box. A returned `nil` error is an interface, so it is also `default!`.
+So a nil pointer that is declared, assigned or returned stays `default`: `var nilNode *node` becomes
+`ж<node> nilNode = default;`. A `nil` passed to a pointer parameter stays golib's `nil`, which hands the
+function the shared nil box. A returned `nil` error is an interface, so it is also `default`.
 
 **A nil pointer stored in an interface keeps its type.** In Go, `any((*int)(nil))` is not nil, and `%T`
 prints `*int`. A C# `null` carries no type, so the converter stores the shared nil box instead. Converting
@@ -3034,7 +3037,7 @@ call and passes it as a boxed Go string
 ([Empty Interface](#empty-interface-any)). The `"%T\n"u8` format string is a C# UTF-8 literal
 ([Strings](#strings-string-and-sstring)).
 
-A pointer variable holds a plain `default!`, which carries no type. So a pointer variable entering an
+A pointer variable holds a plain `default`, which carries no type. So a pointer variable entering an
 interface passes through golib's `OrTypedNil()`, which swaps a C# `null` for the shared nil box:
 
 <!-- source: src/tests/Behavioral/TypedNilInterface/TypedNilInterface.go:79,88-90 -->
@@ -3055,7 +3058,7 @@ interface passes through golib's `OrTypedNil()`, which swaps a C# `null` for the
 ```
 
 Go and C# both print `dpi==nil false dpi==x true`. Here `x` is the interface from the previous example. An
-interface is a C# `object`, so `dpi == default!` asks whether it holds nothing at all. C#'s `==` between two
+interface is a C# `object`, so `dpi == nil` asks whether it holds nothing at all. C#'s `==` between two
 objects compares only references, so two interface values are compared with golib's `AreEqual`, which
 compares type and value as Go does ([Interfaces](#interfaces)).
 
@@ -3069,7 +3072,7 @@ first-read detail; it belongs on the reference page. -->
 `array<nint> a = new(5);`, and a struct field `tbl [8]int` gets the field initializer `= new(8)`.
 
 C#'s `default` runs no constructor and skips field initializers. So a struct holding an array becomes
-`new()`, which runs them. A struct of plain fields stays `default!`:
+`new()`, which runs them. A struct of plain fields stays `default`:
 
 <!-- source: src/tests/Behavioral/ZeroValueStructVar/main.go:16-31,34-35,48,54 -->
 ```go
@@ -3131,7 +3134,7 @@ its type, marked `/*embed*/` ([Struct Type Embedding](#struct-type-embedding)). 
 a constructor that takes golib's `nil` and builds the zero value. That constructor builds each embedded field: a
 value embed by its own `new T(nil)`, and a pointer embed as a nil `ж<T>` box rather than a C# `null`, so a
 promoted access through it panics as Go does. `new(nil)` calls it. Here `Padded` is a struct of plain fields, so
-it stays `default!`, and `Embedded` embeds it:
+it stays `default`, and `Embedded` embeds it:
 <!-- src/go2cs/visitValueSpec.go:508-513 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
      embed is declared as a field: src/go2cs/visitStructType.go:1101#2c5c9d (commit 814ff707c7). -->
 
@@ -3194,7 +3197,7 @@ receive-only channel, and `channel<T>.SendOnly` is a nil send-only one
 ```
 
 `@as` is `as` with C#'s `@` prefix, because `as` is a C# keyword. A struct field of directional channel type
-gets the same value as its field initializer. A plain `chan T` stays `default!`.
+gets the same value as its field initializer. A plain `chan T` stays `default`.
 
 **Full detail:** [Reference → Nil and Zero Values](ConversionStrategies-Reference/nil-and-zero-values.md#nil-and-zero-values) — how each golib type treats its nil value, how a typed nil is kept at every point where a pointer enters an interface, and how reflection reads it.
 
@@ -3526,8 +3529,8 @@ The right-hand `42` is also an untyped constant compared with an `any`. Go gives
 `int`, so it becomes `(nint)42`. As a bare `Int32`, it would never equal the `nint` inside `x`.
 
 Like Go, comparing two interfaces that hold the same uncomparable type, such as two slices or two maps,
-panics at run time. A test against `nil` stays a plain `x == default!`. `default!` is C#'s null for
-`object`; the `!` tells the compiler the null is intended ([Nil and Zero Values](#nil-and-zero-values)).
+panics at run time. A test against `nil` stays `x == nil`, through golib's `nil`, which is true when the interface
+holds nothing ([Nil and Zero Values](#nil-and-zero-values)).
 
 **A pointer keeps its box.** Go stores the pointer itself in an interface, not a copy of the value it
 points to. A Go pointer `*pp` is golib's `ж<pp>` (read "zhe"), a heap box ([Pointers](#pointers)). This
@@ -3798,7 +3801,7 @@ internal static (nint, nint) readThenBump() {
 
 Go's `readThenBump` returns `1 1`. Without the temporary, `return (c.n, c.bump())` would copy `c.n` while it is still `0` and return `0 1`. The same shape in a real parser would return an empty result beside a nil error.
 
-In the C#, a pointer-receiver method becomes an extension method on `ref counter`; the `ref` is what lets `bump` change the caller's `c` ([Functions and Methods](#functions-and-methods)). `default!` is C#'s default value, here Go's zero `counter`. The `!` matters only for reference types, where it tells the compiler a null is intended; the converter writes it everywhere ([Nil and Zero Values](#nil-and-zero-values)).
+In the C#, a pointer-receiver method becomes an extension method on `ref counter`; the `ref` is what lets `bump` change the caller's `c` ([Functions and Methods](#functions-and-methods)). `default` is C#'s default value, here Go's zero `counter` ([Nil and Zero Values](#nil-and-zero-values)).
 
 **Most returns stay one tuple, as written in Go.** The converter moves a call only when the `return` statement itself shows that the call can reach an earlier operand: through a pointer-receiver method on it, an `&x` argument, or a pointer the operand is read through. A call that changes the operand some other way, such as through a package-level variable or a variable captured by a closure, is not detected. When the call works on something else, as here, nothing moves.
 
@@ -3915,9 +3918,8 @@ internal static nint f(nint x) {
 }
 ```
 
-The Go `var z int` starts at its zero value. C# writes that as `default!`: the type's default value,
-with `!` telling the compiler a null is intended. The converter writes it for every type, including
-`nint` (see [Nil and Zero Values](#nil-and-zero-values)).
+The Go `var z int` starts at its zero value. C# writes that as `default`, the type's default value
+(see [Nil and Zero Values](#nil-and-zero-values)).
 
 **Each further shadow of the same name takes the next number.** The numbers count the renames of one
 name within one function, in source order. Here `v` and `ok` are declared three times: at function level,
@@ -4081,7 +4083,7 @@ forms, such as `v, ok := m[k]`, call a second [golib](#the-golib-runtime-library
 a `(value, ok)` tuple.
 
 In the examples, `nint` is Go's `int` ([Integer Types](#integer-types-and-arithmetic)) and `@string` is
-Go's `string` ([Strings](#strings-string-and-sstring)). `default!` is C#'s default value, which golib
+Go's `string` ([Strings](#strings-string-and-sstring)). `default` is C#'s default value, which golib
 uses for Go's zero value and for `nil` ([Nil and Zero Values](#nil-and-zero-values)).
 
 **A multi-result function returns a value tuple.** `return a, b` becomes `return (a, b);`, and
@@ -4115,7 +4117,7 @@ internal static (nint, nint) match(nint x, nint y) {
 
 **Named results keep their names.** The C# tuple names its elements as Go does. When the body uses a
 named result, or has a bare `return`, that result is also a local, declared at the top of the function
-with its zero value, `default!`. A result that is named only for documentation keeps its name on the
+with its zero value, `default`. A result that is named only for documentation keeps its name on the
 tuple type and gets no local. A bare `return` returns the locals' current values. Here is the whole of
 `io.ReadAtLeast`:
 
@@ -4167,7 +4169,7 @@ public static (nint n, error err) ReadAtLeast(Reader r, slice<byte> buf, nint mi
 
 The other names come from other sections. `slice<byte>` is Go's `[]byte`, and `buf.slice(n)` is Go's
 `buf[n:]`: a bound that is not a constant goes to golib's `.slice` method ([Slices and Arrays](#slices-and-arrays)).
-`err == default!` is Go's `err == nil`. Comparing two
+`err == nil` keeps Go's spelling, through golib's `nil`. Comparing two
 interface values, as in `err == EOF`, goes through golib's `AreEqual`, which follows Go's `==` rules
 ([Interfaces](#interfaces)).
 
@@ -4468,9 +4470,9 @@ of the C# types. `uintptr` is golib's own `uintptr` struct
 <!-- uintptr is a golib struct, not a project alias: src/core/golib/uintptr.cs:39#d446ed; project aliases such as `<Using Include="System.UInt32" Alias="uint32" />` (src/core/bufio/bufio.csproj:161#1a4b9a). -->
 
 **Literals and `make`.** A slice literal is golib's `slice<T>` builtin over a C# collection expression, an
-array literal a plain C# array turned into a Go value with `.array()`, and `make` calls a constructor. So
+array literal golib's `array<T>` builtin over one, and `make` calls a constructor. So
 `[]uint32{7, 8, 9}` becomes `slice<uint32>([7, 8, 9])`, `[6]int{0, 10, 20, 30, 40, 50}` becomes
-`new nint[]{0, 10, 20, 30, 40, 50}.array()`, and `make([]int, 3, 10)` becomes `new slice<nint>(3, 10)`.
+`array<nint>([0, 10, 20, 30, 40, 50])`, and `make([]int, 3, 10)` becomes `new slice<nint>(3, 10)`.
 Where C# already knows the slice type, such as a package var, an assignment, a return or a field, the literal is
 the bare collection expression: `var names = []string{"stdin", "stdout"}` becomes
 `internal static slice<@string> names = ["stdin", "stdout"];`
@@ -5338,8 +5340,8 @@ entry point is generated ([Package Conversion](#package-conversion)). `"insert v
 every call ([Strings](#strings-string-and-sstring), [Empty Interface](#empty-interface-any)).
 
 **A nil map reads as empty and panics on write.** `var m map[string]int` declares a nil map. The converter
-writes Go's `nil` as `default!` ([Nil and Zero Values](#nil-and-zero-values) explains the `!`). For a map,
-`default!` is the `map<K, V>` struct's default value, which holds no `Dictionary`:
+writes Go's `nil` as `default` ([Nil and Zero Values](#nil-and-zero-values)). For a map,
+`default` is the `map<K, V>` struct's default value, which holds no `Dictionary`:
 
 <!-- source: src/tests/Behavioral/NilMapOperations/main.go:33-72 -->
 ```go
@@ -5596,7 +5598,7 @@ internal static float64 totalArea<S>(slice<S> shapes)
 
 A [source generator](#source-generators) completes each converted Go type. Go's `[]S`
 is golib's [`slice<S>`](#slices-and-arrays), `@string` is Go's string
-([Strings](#strings-string-and-sstring)), and `float64` is C# `double` under its Go name. `default!` is
+([Strings](#strings-string-and-sstring)), and `float64` is C# `double` under its Go name. `default` is
 the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop becomes a `foreach` over
 `(index, value)` pairs ([Loops, Range and Labels](#loops-range-and-labels)).
 
@@ -6625,7 +6627,7 @@ a type is emitted `public` itself.
 <!-- source: src/tests/Behavioral/PublicizedFieldType/main.go:52-55 (type tally int; func (cr CaseRange) Tally() tally) -> main.cs.target:29 (public partial struct tally /*num:nint*/;) and :33 (public static tally Tally(this CaseRange cr)); receiver clamp with the publicized exception: src/go2cs/visitFuncDecl.go:1266-1275 and :1937-1943 -->
 
 **A single named result stays on the signature as a comment.** The body declares it as a local, set to its
-zero value, and a bare `return` returns it. `default!` is C#'s zero value
+zero value, and a bare `return` returns it. `default` is C#'s zero value
 ([Nil and Zero Values](#nil-and-zero-values)). Several results, named or not, become a C# tuple
 ([Multi-Result Values](#multi-result-values-and-comma-ok-forms)).
 
@@ -7261,7 +7263,7 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 ```
 
 `slice<nint>([…])` builds a golib [slice](#slices-and-arrays), Go's `int` becomes `nint`, and
-`default!` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
+`default` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
 <!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:419#c54fd4);
 the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:435#8ec6f5; golden
@@ -7505,7 +7507,7 @@ A function with named results needs no `retᴛ` variables: the body assigns the 
 The lambda cannot jump out of itself, so the body stores a number for the jump in `nextᴛ1` and calls
 `Break()` to stop the iterator. After the call, a test of that number finishes the jump. Here the inner body
 continues the outer loop: code 1 is `continue` of the outermost loop, and code 2 is its `break`. `count(n)`
-yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮟseen`
+yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮡseen`
 ([Pointers](#pointers)):
 
 <!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:45-58 -->
@@ -7570,7 +7572,9 @@ function. A body can block when it sends or receives on a channel, runs a `selec
 ranges over a channel, or calls `time.Sleep`, `runtime.Gosched` or a wait such as `sync.WaitGroup.Wait`,
 directly or through a function of its own package. A program built with [async twins](AsyncTwins.md)
 compiles blocking code a second time as C# `async` code, and an iterator received as a plain function value
-cannot await an `async` body. A comment above the loop names which of the two reasons applies:
+cannot await an `async` body. A comment above the loop names which of the two reasons applies. A few rarer loops
+stay a `foreach` too, such as one whose body calls `recover()`
+([the full list](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)):
 
 <!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:216-221 -->
 ```go
@@ -8119,8 +8123,8 @@ type names, so a C# `nint` prints as `int`. A few names in the C# need a word of
 - `(nint)1` boxes the untyped constant `1` at Go's default type `int`, which is C#
   [`nint`](#integer-types-and-arithmetic). A bare C# `1` would box as a 32-bit `int` instead
   ([Empty Interface](#empty-interface-any)).
-- `default!` is Go's `nil`. It is C#'s default value, here `null`; the `!` only silences a nullable
-  warning ([Nil and Zero Values](#nil-and-zero-values)).
+- `default` is Go's `nil`. It is C#'s default value, here `null`
+  ([Nil and Zero Values](#nil-and-zero-values)).
 
 **`case nil:` becomes `case null:`.** A nil interface is a C# `null`. No C# type pattern matches `null`,
 so only this arm catches it.
@@ -8496,7 +8500,7 @@ marked there, so its `recover` returns `nil`.
      Reference page's direct-call section lists its arms and the stated limits). -->
 
 `recover()` returns Go's `any`, a C# `object?` that is `null` when no panic is in flight. Converted code
-spells Go's `nil` and zero values as `default!`, so `r != default!` is Go's `r != nil`
+compares with Go's `nil` through golib's `nil`, so `r != nil` reads as Go writes it
 ([Nil and Zero Values](#nil-and-zero-values)). Go's `if r := …; r != nil` is written on one line, as Go
 writes it: nothing else in the deferred literal is named `r`, so the init needs no block of its own
 ([Shadowing](#short-variable-redeclaration-shadowing)).
@@ -8563,7 +8567,7 @@ same test that returns `n * 2`. `(@out, label) = (-1, "neg")` is Go's `out, labe
 ([Multi-Assignment](#multi-assignment-and-evaluation-order)).
 
 **A function whose results are unnamed returns zero values after a recovered panic.** Its `catch` ends with
-`return default!;`, which is Go's rule. A function with no results needs no `return` there. Here `pick`
+`return default;`, which is Go's rule. A function with no results needs no `return` there. Here `pick`
 recovers any panic its body raises:
 
 <!-- source: src/tests/Behavioral/DeferInterfaceReturn/main.go:24-30 -->
@@ -8600,7 +8604,7 @@ inside the `try`.
 
 If the body panicked, the `catch` would set the result to `nil`, the zero `Shape`. The `finally` would
 then run the deferred `recover()`, and `pick` would return `nil`. If no deferred call recovers,
-`ᒐ.Run()` throws the panic again, and that `return default!` never completes.
+`ᒐ.Run()` throws the panic again, and that `return default` never completes.
 
 **A panic travels up through callers until a deferred `recover()` stops it.** When no deferred call in a
 frame recovers, `ᒐ.Run()` throws the panic again after the deferred calls finish. The caller's frame then
@@ -9074,7 +9078,7 @@ fmt.Println(v, ok);
 
 <!-- source for the nil-channel lines: src/tests/Behavioral/ChannelCapLen/main.go:27-28#5e7713 -> main.cs.target:24-25 (`channel<nint> n = default;`) -->
 **Blocking and nil match Go.** `make(chan int)` becomes `new channel<nint>(0)`: an unbuffered channel,
-so a send waits for a receiver. A nil channel is the C# `default!`, the zero value of `channel<T>`
+so a send waits for a receiver. A nil channel is the C# `default`, the zero value of `channel<T>`
 ([Nil and Zero Values](#nil-and-zero-values)). `len` and `cap` of a nil channel are 0. A send or
 receive on a nil channel blocks forever, as in Go.
 
@@ -9213,7 +9217,7 @@ A comma-ok case adds a second `out` variable: `case v1, ok := <-ch3:` becomes
 is used again in the same function ([Shadowing](#short-variable-redeclaration-shadowing)).
 
 When every case returns, Go needs no `return` after the `select`. C# cannot prove the `switch` always
-returns, so an unreachable `return default!;` follows it. The `"a:"u8` literal stays inline, because a
+returns, so an unreachable `return default;` follows it. The `"a:"u8` literal stays inline, because a
 literal in a concatenation is not hoisted ([Strings](#strings-string-and-sstring)):
 
 <!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:189-196 -->
@@ -9432,9 +9436,8 @@ internal static nint plainFunc() {
 }
 ```
 
-**A declared zero value is `default!` when C#'s default already equals Go's zero.** `default!` is C#'s
-all-zero value. The converter spells it with the `!` for every type; on a struct, the `!` has no effect
-([Nil and Zero Values](#nil-and-zero-values)).
+**A declared zero value is `default` when C#'s default already equals Go's zero.** `default` is C#'s
+all-zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
 A struct with a fixed-size array field is built with `new()` instead. Golib's `array<T>` is Go's `[N]T`,
 and its field initializer `new(8)` gives it Go's length 8, but C#'s `default` skips field initializers.
@@ -10320,8 +10323,8 @@ Reading the C#, line by line:
   below. It returns that same box, so `back == c` is true.
 
 **Calls, nil and assertions read as ordinary C#.** A call through an interface is a plain C# interface
-call, such as `inc.Inc()`. A nil interface is `default!`, a null reference, so `return nil` becomes
-`return default!;` ([Nil and Zero Values](#nil-and-zero-values)). The assertion `x.(T)` becomes golib's
+call, such as `inc.Inc()`. A nil interface is `default`, a null reference, so `return nil` becomes
+`return default;` ([Nil and Zero Values](#nil-and-zero-values)). The assertion `x.(T)` becomes golib's
 [`x._<T>()`](../src/core/golib/builtin.cs), which panics if the dynamic type is not `T`. When `T` is a
 named interface, the check runs at run time against the dynamic type's Go methods, and golib's
 `AdapterBinder` builds the adapter, so a type from a package compiled later still matches
@@ -10741,7 +10744,7 @@ that `recover` can catch.
 
 Go's `*T` becomes golib [`ж<T>`](../src/core/golib/%D0%B6.cs) (read "zhe"): a small heap object, a box, that
 holds or points at one `T`. [golib](#the-golib-runtime-library) is the hand-written C# runtime library that
-converted code uses. A pointer that points nowhere is written `nil` when code compares with it, and `default!`
+converted code uses. A pointer that points nowhere is written `nil` when code compares with it, and `default`
 when it is a zero value, as in a declaration or a `return nil` ([Nil and Zero Values](#nil-and-zero-values)).
 
 The glyph `Ꮡ` (the Cherokee letter "su", U+13D1) marks an address. `Ꮡ(…)` makes a pointer, and a name such
@@ -10803,7 +10806,7 @@ address that only feeds a `ref T` parameter, comes later in this section.
 starting value, and `heap<T>(out var Ꮡptr)` boxes the zero value of `T`. Both forms give the same pair of
 names.
 
-`ppptr` never has its address taken, so it stays a plain local, and `default!` is its nil zero value. A pointer
+`ppptr` never has its address taken, so it stays a plain local, and `default` is its nil zero value. A pointer
 to a pointer is a box that holds a box. Go's `int` is `nint`
 ([Integer Types and Arithmetic](#integer-types-and-arithmetic)).
 
@@ -10999,7 +11002,7 @@ internal static @string readName(ж<node> Ꮡp) {
 ```
 
 `node` is a struct with a `name` field. `checkArg` never dereferences `p`, so it binds no alias, its box keeps the Go name `p`, and its
-`return nil` is the zero value `default!`. `"readname"` is a plain C# literal passed to a `string`
+`return nil` is the zero value `default`. `"readname"` is a plain C# literal passed to a `string`
 parameter ([Strings](#strings-string-and-sstring)).
 
 For a nil box, `DerefOrNull()` returns an empty C# `ref` instead of failing. So `readName(nil)` still runs
@@ -11402,8 +11405,7 @@ internal static void main() {
 }
 ```
 
-`iter u = default!;` is Go's zero value for `var u iter` ([Nil and Zero Values](#nil-and-zero-values)).
-The `!` only silences C# nullable warnings.
+`iter u = default;` is Go's zero value for `var u iter` ([Nil and Zero Values](#nil-and-zero-values)).
 <!-- source: src/tests/Behavioral/EmbeddedValuePointerMethod/main.go:90-91 and main.cs.target:80-81 (c := chunk{}; c.alloc(5) stays c.alloc(5)); src/tests/Behavioral/EmbeddedValuePointerMethod/main.go:51; main.cs.target:48 (internal static void alloc(this ref chunk c, uint16 n) {) -->
 <!-- Moved to the reference (pointers.md): a method that keeps its receiver as a pointer takes this ж<T>, and a variable used as its receiver lives in a heap box, so b.Grow(n) becomes Ꮡb.Grow(n) (src/core/strings/strings.cs:523-524#aa42c9; src/core/strings/builder.cs:77#a07fdf). -->
 
@@ -11521,7 +11523,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ```
 
 `main_x` is the C# struct declared for the anonymous `struct { … }` type
-([Struct Types](#struct-types)), and `default!` is its zero value
+([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
 <!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4144-4165#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:143#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
@@ -12836,7 +12838,7 @@ func P256OrdInverse(k []byte) ([]byte, error) {
 In the C#, the import becomes a `using` alias ([Package Conversion](#package-conversion)). The string
 literal is hoisted into a static field whose name ends in `ˢ`. Its type `@string` is golib's Go string,
 built from `"…"u8`, a C# UTF-8 byte literal ([Strings](#strings-string-and-sstring)). The two results
-become a C# tuple ([Multi-Result Values](#multi-result-values-and-comma-ok-forms)), and `default!` is Go's
+become a C# tuple ([Multi-Result Values](#multi-result-values-and-comma-ok-forms)), and `default` is Go's
 `nil` ([Nil and Zero Values](#nil-and-zero-values)):
 
 <!-- source: src/core/crypto/internal/fips140/nistec/p256_ordinv_noasm.cs:4-19 -->
@@ -12989,7 +12991,7 @@ internal static @string joinPair(@string s, error err) {
 }
 ```
 
-`@string` is golib's Go string type, an immutable string of UTF-8 bytes. `"err"` is a plain C# literal that golib converts once, and `"got:"u8` is a C# UTF-8 string literal, whose bytes the concatenation reads in place. RODATA is the read-only data section of a compiled Go program, where Go keeps its literals. `default!` is Go's `nil` ([Nil and Zero Values](#nil-and-zero-values)). Which literals are plain and which are hoisted is explained in [Strings](#strings-string-and-sstring).
+`@string` is golib's Go string type, an immutable string of UTF-8 bytes. `"err"` is a plain C# literal that golib converts once, and `"got:"u8` is a C# UTF-8 string literal, whose bytes the concatenation reads in place. RODATA is the read-only data section of a compiled Go program, where Go keeps its literals. `default` is Go's `nil` ([Nil and Zero Values](#nil-and-zero-values)). Which literals are plain and which are hoisted is explained in [Strings](#strings-string-and-sstring).
 
 **With `-comments`, doc comments stay above their declarations.** They stay plain `//` lines rather than becoming C# XML documentation comments. That keeps Go's doc links, like `[RuneError]`, reading exactly as in Go. A comment on its own line inside a function also keeps its line, indented with its block:
 
@@ -13270,10 +13272,9 @@ carries on without it.
 
 **A missing type is written as `invalid type`.** Where a type is missing, the converter writes the
 literal text `invalid type`. That is how Go's type checker prints a type it could not resolve. So
-`var u UndefinedType` emits `invalid type u = default!`.
+`var u UndefinedType` emits `invalid type u = default;`.
 
-`default!` is C#'s `default` (the zero value) with the null-forgiving `!`, as converted code writes it
-everywhere ([Nil and Zero Values](#nil-and-zero-values)). The rest of the code that uses a missing
+`default` is C#'s zero value ([Nil and Zero Values](#nil-and-zero-values)). The rest of the code that uses a missing
 name is written as close to the Go as the converter can manage.
 
 **The C# build stops at those lines.** `invalid type` contains a space, so it is not valid C#.
