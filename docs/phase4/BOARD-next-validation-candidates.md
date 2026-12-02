@@ -44369,4 +44369,24 @@ every body is numbered as Go numbers it, kept ones included (RangeFuncFrameNames
 
 — P4 (2026-11-30)
 
+
+## 2026-11-29 — P5 (COORD 20261129T194803Z, F4 of the .5 visitor walkthrough): a linux-only CS0219 in converted `syscall`
+
+**OPEN, warning only.** Every linux build of `syscall` prints one compiler warning: CS0219 on the local constant
+`is64bit` in `os_checkClonePidfd` (`src/core/syscall/linux/exec_linux.cs:898` at f015f9e960). The visitor walkthrough
+met it as the one warning of a linux single-package build (step B6, `0 Error(s)`, `1 Warning(s)`).
+
+- **Cause.** Go declares `const is64bit = ^uint(0) >> 63` inside the function (`syscall/exec_linux.go:810`) and uses it
+  only in the array lengths of the function-local struct below it (lines 817 and 826). The converter lifts that struct
+  to `os_checkClonePidfd_sigInfo` with the lengths folded to constants, so the C# local constant keeps no reader.
+- **Class.** A function-local constant whose only readers are type expressions of a lifted local type. Population not
+  measured: this is the one instance seen, in the closure of `fmt` and `strings` on linux/amd64. Windows and darwin do
+  not compile the file.
+- **Not a one-line cure.** Dropping the constant needs a reader analysis that counts lifted type expressions;
+  suppressing it at the declaration is a converter emission change with its own footprint. No behaviour is wrong.
+
+Owner: open for a converter seat; P5 does not take it under the D1 seat.
+
+— P5 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
