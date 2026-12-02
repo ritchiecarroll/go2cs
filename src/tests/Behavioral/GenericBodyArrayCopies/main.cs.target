@@ -461,6 +461,33 @@ internal static void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
     finally { ᒐ.Run(); }
 }
 
+internal static T clausePrev<T, Tᴀ>(T start)
+    where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
+{
+    start = start.ΔCopy();
+
+    T prev = GoArrayZero.Of<T, Tᴀ>();
+    for (var b = start.ΔCopy(); b[0] < 3; b[0]++) {
+        prev = b.ΔCopy();
+    }
+    return prev;
+}
+
+internal static slice<any> keep(slice<any> kept, any x) { return append(kept, x); }
+
+internal static slice<any> clauseKeepAny<T>(T start)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    start = start.ΔCopy();
+
+    slice<any> kept = default;
+    for (var b = start.ΔCopy(); b[0] < 3; b[0]++) {
+        kept = keep(kept, b.ΔCopy());
+    }
+    return kept;
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
@@ -749,6 +776,7 @@ internal static void main() {
         dsʗ1[0][0] = 99;
     }, Ꮡbout);
     fmt.Println("deferred receiver, bound deferred receiver:", dout, bout);
+    fmt.Println("for clause handed on, kept as any:", clausePrev<array<nint>, ᴀ2>(array<nint>([0, 1])), clauseKeepAny(array<nint>([0, 1])));
 }
 
 } // end main_package
