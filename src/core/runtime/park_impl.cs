@@ -79,10 +79,15 @@ partial class runtime_package
 
     // gopark puts the current goroutine into a waiting state and calls unlockf; if unlockf returns
     // false, the goroutine is resumed (Go's park_m). Otherwise it waits until a ready of its g.
+    // The refusal gopark throws on a thread with no goroutine identity. Windows' console-control thread is one, and
+    // ctrlHandler's block() reaches gopark there on purpose, so ᴛConsoleCtrlRoutine (signal_windows_impl.cs) recognises
+    // this exact value and parks the thread instead.
+    internal const string GoparkWithoutGoroutine = "runtime: gopark on a thread with no goroutine identity -- nothing could ever ready it";
+
     internal static void gopark(Func<ж<g>, @unsafe.Pointer, bool> unlockf, @unsafe.Pointer @lock, waitReason reason, traceBlockReason traceReason, nint traceskip)
     {
         if (Goroutine.Current is null)
-            throw new PanicException("runtime: gopark on a thread with no goroutine identity -- nothing could ever ready it");
+            throw new PanicException(GoparkWithoutGoroutine);
 
         WaitReason parkReason = golibWaitReasonOf(reason);
         ж<g> gp = getg();

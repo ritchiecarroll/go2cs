@@ -1525,6 +1525,25 @@ the `wanted` bit was unset, `sigsend` correctly returned false, the default hand
 its buffered stdout went with it. That is the machinery working exactly as specified. Wait for the
 child to announce readiness rather than sleeping on a timer.
 
+**A close, logoff or shutdown event that the program asked for parks the console-control thread, as Go
+does.** For `CTRL_CLOSE_EVENT`, `CTRL_LOGOFF_EVENT` and `CTRL_SHUTDOWN_EVENT`, Go's `ctrlHandler` queues
+`SIGTERM` and, if it was wanted, calls `block()` so the program's signal handlers get Windows' grace
+period before the process ends. `block()` is `gopark`, and `gopark` refuses a thread with no goroutine
+identity, which the console-control thread is (`runtime/park_impl.cs`). The callback in
+`runtime/windows/signal_windows_impl.cs` recognises that one refusal and parks the thread itself
+(`Thread.Sleep(Timeout.Infinite)`), so the event counts as handled and the queued `SIGTERM` reaches
+`signal_recv`. (An older arm parks the same way on a `NotImplementedException` from that call.) Any other
+exception in the handler is reported on stderr and declines the event. An interrupt (`CTRL_C`,
+`CTRL_BREAK`) never reaches `block()` and returns at once, and a close nobody asked for is declined, so
+Windows ends the process as it would a Go program. (Guarded by `ConsoleCtrlCloseGraceTests`: a close with
+`SIGTERM` wanted keeps the thread and delivers `SIGTERM`; an interrupt is handled without parking; an
+unwanted close is declined. Windows only.)
+<!-- 2026-12-01, i9 (claude/i9-ctrl-close-grace, the CTRL_CLOSE item for READY). Before the fix the gopark refusal
+     (a PanicException) fell to the generic catch, which DECLINED the event, so Windows ended the process at once.
+     Red at 4e3850f0b8 with only the new PanicException arm removed (seam kept): the parking test failed, the other
+     two passed; green 3/3 with it. -->
+
+
 **`net.newUnixFile` — the row where the precondition was ALREADY true, and where the tempting substitution is
 the wrong answer**.<!-- history: 2026-08-28 --> `os/file_unix.go` pushes a hidden `*os.File` constructor into `net`:
 
