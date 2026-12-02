@@ -1211,6 +1211,59 @@ Note this is the **opposite** direction from a method named like a built-in (see
 built-in and the method shadows the C# `using static go.builtin` inside its own holder, so a call there
 is emitted **qualified** as `builtin.<name>(…)`. Here the call is not a built-in at all. (Guarded by the `BuiltinShadowLocal` behavioral test.)
 
+## A local named like a type parameter is renamed
+
+Go lets a nested block, a func literal or a type switch declare a local that reuses a type parameter's name; the
+local shadows the type parameter there. A C# local may not share a name with a type parameter of its method, so the
+local takes the `Δ` rename (`TΔ1`) and the type parameter keeps its name. Every declaration form takes it: a block
+local or constant, a range key or value, a loop variable, a comma-ok, a func literal's parameter or named result, a
+boxed local, and a type switch binding, in every arm that declares it.
+
+Go:
+```go
+func Kind[T any](x any, v T) string {
+	switch T := x.(type) {
+	case int:
+		return fmt.Sprint("int ", T+1)
+	case string, bool:
+		return fmt.Sprint("string or bool ", T)
+	case nil:
+		return "nil"
+	default:
+		return fmt.Sprint("other ", T, v)
+	}
+}
+```
+C# emitted today:
+<!-- source: src/tests/Behavioral/TypeParamLocalShadow/main.cs.target:53-70 -->
+```csharp
+public static @string Kind<T>(any x, T v) {
+    switch (x.type()) {
+    case nint TΔ1: {
+        return fmt.Sprint("int ", TΔ1 + 1);
+    }
+    case @string _:
+    case bool _: {
+        var TΔ1 = x;
+        return fmt.Sprint("string or bool ", TΔ1);
+    }
+    case null: {
+        return "nil";
+    }
+    default: {
+        var TΔ1 = x;
+        return fmt.Sprint("other ", TΔ1, (v).OrTypedNilOf());
+    }}
+}
+```
+<!-- 2026-12-01, P6 seat claude/p6-typeparam-local-rename; the type switch binding from P3's review 080527Z. Code:
+     src/go2cs/variableAnalysisOperations.go (typeParamNames, used by declareVar, the block-const arm and the type
+     switch guard). -->
+
+Guarded by: `TypeParamLocalShadow` (a block local, a receiver's parameter, a const, a func literal's local, a type
+switch binding in a single-type arm, a multi-type arm and default, a range key and value, a loop variable, a comma-ok,
+a func literal's parameter and named result, and a boxed local; stdout compared against `go run`).
+
 ## A declaration named `heap` qualifies the boxing intrinsic
 
 Every collision above is between two things the *Go source* names. This one the converter **invents**:

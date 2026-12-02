@@ -335,6 +335,20 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	// package var keeps the simple name.
 	usedPackageVarNames := hashset.HashSet[string]{}
 
+	// TYPE PARAMETER names of this function and of its receiver. Go lets a local reuse one —
+	// `T := 3` in a block of `func F[T any]` shadows the type parameter there — but a C# local
+	// may not share a name with a type parameter of its method (CS0412), so declareVar (and the
+	// block-const arm) shadow-rename such locals; the type parameter keeps its name.
+	typeParamNames := hashset.HashSet[string]{}
+
+	if signature != nil {
+		for _, tparams := range []*types.TypeParamList{signature.TypeParams(), signature.RecvTypeParams()} {
+			for i := range tparams.Len() {
+				typeParamNames.Add(tparams.At(i).Obj().Name())
+			}
+		}
+	}
+
 	// Every variable DECLARED anywhere in this function — receiver, parameters, results and locals
 	// at every nesting depth (func literals included). The emitter spells bare package-level TYPE
 	// names on its own (the `Type.Ꮡfield` box accessor); C# binds such a bare name to a same-named
@@ -742,6 +756,9 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// But in C# the built-in is a `using static go.builtin` method, so a same-named
 			// local shadows it and the call `len(...)` binds to the (non-invocable) local
 			// (CS0149 / CS0841). Rename the local so the built-in call stays valid.
+			adjustedName = getShadowedVarName(varName)
+		} else if typeParamNames.Contains(varName) {
+			// A local reusing a TYPE PARAMETER's name (typeParamNames above): CS0412 in C#.
 			adjustedName = getShadowedVarName(varName)
 		} else if usedPackageNames.Contains(varName) {
 			// A local sharing an IMPORTED PACKAGE name this function references: C#'s
@@ -1169,7 +1186,8 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 					// function that has a parameter `ns` (runtime notetsleep_internal). C# forbids the
 					// shadow (CS0136); the shadow check is by NAME, so the enclosing `ns` is detected even
 					// though it lives in the *types.Var scope stack. Rename the const decl + its uses.
-					if isDeclaredInOuterScopes(varName, false) || isForwardDeclaredInOuterBlocks(varName) {
+					// A const reusing a TYPE PARAMETER's name is renamed the same way (CS0412).
+					if typeParamNames.Contains(varName) || isDeclaredInOuterScopes(varName, false) || isForwardDeclaredInOuterBlocks(varName) {
 						adjustedName := getShadowedVarName(varName)
 						constShadowNames[obj] = adjustedName
 						v.identNames[ident] = adjustedName
@@ -1593,7 +1611,9 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 					if lhsIdent, ok := assign.Lhs[0].(*ast.Ident); ok && !isDiscardedVar(lhsIdent.Name) {
 						guardName := lhsIdent.Name
 
-						if v.isFunctionNameInScope(guardName) || v.shadowsCalledBuiltin(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
+						// A guard named like a TYPE PARAMETER (typeParamNames above) is renamed the same way:
+						// each arm declares it as a C# local, CS0412.
+						if v.isFunctionNameInScope(guardName) || v.shadowsCalledBuiltin(guardName) || typeParamNames.Contains(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
 							adjustedName := getShadowedVarName(guardName)
 							v.identNames[lhsIdent] = adjustedName
 
