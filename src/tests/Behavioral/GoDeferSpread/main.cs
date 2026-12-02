@@ -514,6 +514,68 @@ internal static partial void boxedCallees() {
     finally { ᒐ.Run(); }
 }
 
+internal static void shut0(this ref conn c) { fmt.Println("late shut0", c.n); }
+internal static void val0(this conn c) { fmt.Println("late val0", c.n); }
+internal static void val3(this conn c, nint a, nint b, nint d) { fmt.Println("late val3", c.n, a + b + d); }
+internal static void shutGo(this ref conn c, channel<bool> done) {
+    fmt.Println("late go", c.n);
+    done.ᐸꟷ(true);
+}
+
+partial struct hold {
+    internal conn c;
+    internal ж<conn> p;
+}
+
+internal static partial void lateReceivers() {
+    GoFrame ᒐ = default;
+    try {
+        ref var p = ref heap<ж<conn>>(Ꮡ(new conn(8)), out var Ꮡp);
+        var pʗ1 = p;
+        defer(pʗ1.shut0, ref ᒐ);
+        var pʗ2 = p;
+        defer(ᴛ0 => ᴛ0.val0(), (~pʗ2), ref ᒐ);
+        func([GoFunc("lateReceivers.func1")] () => {
+            Ꮡp.ValueSlot = Ꮡ(new conn(80));
+        })();
+
+        ref var v = ref heap<slice<conn>>(slice<conn>([new(6)]), out var Ꮡv);
+        var vʗ1 = v;
+        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.val3(ᴛ1, ᴛ2, ᴛ3), vʗ1[0], 1, 2, 3, ref ᒐ);
+        func([GoFunc("lateReceivers.func2")] () => {
+            Ꮡv.ValueSlot = [new(60)];
+        })();
+
+        ref var h = ref heap<hold>(new hold(c: new conn(5), p: Ꮡ(new conn(4))), out var Ꮡh);
+        var hʗ1 = h;
+        defer(ᴛ0 => ᴛ0.val0(), hʗ1.c, ref ᒐ);
+        var hʗ2 = h;
+        defer(hʗ2.p.shut0, ref ᒐ);
+        func([GoFunc("lateReceivers.func3")] () => {
+            Ꮡh.Value = new hold(c: new conn(50), p: Ꮡ(new conn(40)));
+        })();
+
+        ref var m = ref heap<map<@string, ж<conn>>>(new map<@string, ж<conn>>{["a"] = Ꮡ(new conn(3))}, out var Ꮡm);
+        var mʗ1 = m;
+        defer(mʗ1["a"].shut0, ref ᒐ);
+        func([GoFunc("lateReceivers.func4")] () => {
+            Ꮡm.ValueSlot = new map<@string, ж<conn>>{["a"] = Ꮡ(new conn(30))};
+        })();
+
+        var done = new channel<bool>(0);
+        ref var g = ref heap<ж<conn>>(Ꮡ(new conn(2)), out var Ꮡg);
+        var gʗ1 = g;
+        goǃ(gʗ1.shutGo, done);
+        func([GoFunc("lateReceivers.func5")] () => {
+            Ꮡg.ValueSlot = Ꮡ(new conn(20));
+        })();
+        ᐸꟷ(done);
+        fmt.Println("late receivers body done", p.n, v[0].n, h.c.n, m["a"].n, g.n);
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static void main() {
     goroutines();
     deferred();
@@ -525,6 +587,7 @@ internal static void main() {
     goLocalCallees();
     spreadConversions();
     boxedCallees();
+    lateReceivers();
 }
 
 } // end main_package

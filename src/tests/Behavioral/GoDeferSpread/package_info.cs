@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(conn))]
 [assembly: GoFieldAccess(typeof(fns))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmooKCloKCgpSClIKSlIKkgqSClJKmoqqiAAgSgoKmgoKmgoKQtqKCgoKSgpKCkoKCgoKipIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaigoKSgpKCgpKCgpKCgoKSgoKCgoKipIKCgpCSkpCSlJCSkpCSlIKSgqCApIIABBCygoKCgoKCgoCSgICSgJLmooKSooCipIKAkoKClIKygqKkgoKAkqKkgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUooKCkoKCgoKiAAgQgqaUgqaCpqKCgoCkgoKApIKCgoCkgpKClIKCgJKipIKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;236-239:5;238-238:5.1;257-257:1;258-258:2;259-259:3;266-266:1;267-267:2;268-268:3;271-271:4;277-280:5;284-284:6;291-291:1;292-292:2;295-295:3;314-314:1;356-356:1;360-360:2;365-365:3;368-371:4;374-374:5", "", "369=Invoke/1/1/3", "57:25,60:25,64:25,72:15,92:27,93:27,96:27,101:27,105:21,110:21,114:27,117:21,119:21,167:27,170:27,173:27,175:27,176:31,177:39,190:25,196:25,200:25,204:25,244:31,247:39,251:31,255:31,260:31,262:31,264:31,265:21,280:25,292:25,301:15,321:31,322:31,323:21,324:21,325:21,365:31,373:39,381:31,402:25,444:21,447:21,448:19,450:19")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmooKCloKCgpSClIKSlIKkgqSClJKmoqqiAAgSgoKmgoKmgoKQtqKCgoKSgpKCkoKCgoKipIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaigoKSgpKCgpKCgpKCgoKSgoKCgoKipIKCgpCSkpCSlJCSkpCSlIKSgqCApIIABBCygoKCgoKCgoCSgICSgJLmooKSooCipIKAkoKClIKygqKkgoKAkqKkgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUooKCkoKCgoKiAAgQgqaUgqaCpqKCgoCkgoKApIKCgoCkgpKClIKCgJKirIKCgoKCAAcQooKSkoCkgpKApIKSkoCkgpKApIKCkoCSgqKkgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;236-239:5;238-238:5.1;257-257:1;258-258:2;259-259:3;266-266:1;267-267:2;268-268:3;271-271:4;277-280:5;284-284:6;291-291:1;292-292:2;295-295:3;314-314:1;356-356:1;360-360:2;365-365:3;368-371:4;374-374:5;399-399:1;403-403:2;408-408:3;412-412:4;417-417:5", "", "369=Invoke/1/1/3", "57:25,60:25,64:25,72:15,92:27,93:27,96:27,101:27,105:21,110:21,114:27,117:21,119:21,167:27,170:27,173:27,175:27,176:31,177:39,190:25,196:25,200:25,204:25,244:31,247:39,251:31,255:31,260:31,262:31,264:31,265:21,280:25,292:25,301:15,321:31,322:31,323:21,324:21,325:21,365:31,373:39,381:31,402:25,444:21,447:21,448:19,450:19,537:21,544:35,551:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +79,7 @@ public static partial class main_package
     internal partial struct acc {}
     internal partial struct conn {}
     internal partial struct fns {}
+    internal partial struct hold {}
     internal partial struct holder {}
     internal partial struct user {}
     // </TypeAccessibility>
