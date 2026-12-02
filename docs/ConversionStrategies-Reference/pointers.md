@@ -4056,6 +4056,29 @@ serves as its receiver when the array has no box:
     var f = Ꮡ(r[0]).Bump;
 ```
 
+The same holds for a value field of the element, any number of fields down: the copy of the field holds the same
+pointer.
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:256 -->
+```go
+	f := r[0].in.Bump
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:312 -->
+```csharp
+    var f = Ꮡ(r[0].@in).Bump;
+```
+
+A deferred promoted method keeps the element box whatever the index holds, a shift included:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:244 -->
+```go
+		defer pss[i>>1][0].mids[1].inc()
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:293 -->
+```csharp
+            defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+```
+
 (Guarded by the `SliceElementArrayAddress` behavioral test, output-compared against `go run`.)
 <!-- 2026-12-01, H (COORD 171241Z and 203717Z): P3's FOUND of 163403Z (`&slice[i].arr[j]`) and G's address-chain roots
 K3, K1, K4 and K7 (claude/g-hunt-programs 449e954fc5). Before the cure the chain fell to the naive prefix: `Ꮡlocal[1].cells.at<nint>(2)`
@@ -4064,7 +4087,9 @@ RED2 df5aec7e5c, RED3 ab4f4ed65e). arrayOperandRoutesThroughBox (convUnaryExpr.g
 K4 58, K7 10 and K3 236 of 261 cells match Go; no other cell moves. P3's early read of 08eea315ba (COORD 230557Z): the
 pointer-to-array root (was `Ꮡpr.Value[1].cells.at<nint>(2)`, CS0103), the method value through an embedded pointer (was
 `Ꮡr.at<Elp>(0).Bump`, CS0103) and a deferred promoted method, which keeps the element box as a method group
-(`defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ)`, was CS1113), RED4 8d1259dd47. -->
+(`defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ)`, was CS1113), RED4 8d1259dd47. P3's early read of b62a5bd050 (2026-12-02 002826Z): a shift in the outer index made the
+element box read as a copy box (`pssʗ2[(i >> 1)][0].mids[1].counter.inc`, CS1113), and a value field between the
+element and the embedded pointer named the array's missing box (`Ꮡr.at<wrap>(0).Ꮡin.Bump`, CS0103). -->
 
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around

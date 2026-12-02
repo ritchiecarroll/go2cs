@@ -15,6 +15,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // convExprInLambdaContext renders expr with conversionInLambda forced on, so a deref-aliased
@@ -3224,32 +3225,53 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 
 // isElementAliasBox reports whether an address the &-machinery rendered is the two-argument ELEMENT box `Ꮡ(x, i)` (a
 // real alias of a slice or array element), as opposed to the one-argument COPY box `Ꮡ(value)`. Both begin `Ꮡ(`; the
-// element box has a comma at the top level of that first group.
+// element box has a comma at the top level of that first group. A `<` opens a group only as a generic argument list
+// (`at<row>`: directly after a name, not followed by a space, `<` or `=`), and a `>` closes one only when the innermost
+// open group is such a list, so the shift and comparison operators the converter spaces (`i >> 1`, `a < b`) and a
+// lambda's `=>` are not read as brackets: `Ꮡ(pss[(i >> 1)], 0)` is an element box.
 func isElementAliasBox(addr string) bool {
 	if !strings.HasPrefix(addr, AddressPrefix+"(") {
 		return false
 	}
 
-	depth := 0
+	runes := []rune(addr[len(AddressPrefix):])
+	var open []rune
 
-	for _, r := range addr[len(AddressPrefix):] {
+	for i, r := range runes {
 		switch r {
-		case '(', '[', '<', '{':
-			depth++
-		case ')', ']', '>', '}':
-			depth--
+		case '(', '[', '{':
+			open = append(open, r)
+		case '<':
+			if i > 0 && i+1 < len(runes) && isGenericNameRune(runes[i-1]) && !strings.ContainsRune(" <=", runes[i+1]) {
+				open = append(open, r)
+			}
+		case '>':
+			if len(open) == 0 || open[len(open)-1] != '<' {
+				continue
+			}
 
-			if depth == 0 {
+			open = open[:len(open)-1]
+		case ')', ']', '}':
+			if len(open) > 0 {
+				open = open[:len(open)-1]
+			}
+
+			if len(open) == 0 {
 				return false
 			}
 		case ',':
-			if depth == 1 {
+			if len(open) == 1 {
 				return true
 			}
 		}
 	}
 
 	return false
+}
+
+// isGenericNameRune reports whether r can end the name a generic argument list follows (`at<`, `array<`, `ж<`).
+func isGenericNameRune(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // receiverAddressIsCopyBox reports whether a promoted-method receiver address should take the plain member chain
@@ -3270,10 +3292,11 @@ func receiverAddressIsCopyBox(addr string, isCallExpr bool) bool {
 // through an EMBEDDED POINTER (the selection is indirect) binds the pointer the receiver holds, so when the receiver is
 // an element of an array that has no box of its own (`r[0].Bump`, `r` a local `[2]Elp`, Elp embedding `*Ep`) a box
 // of the element's copy carries the same pointer: `Ꮡ(r[0]).Bump`. The element's own address named a box the array
-// does not have (`Ꮡr.at<Elp>(0).Bump`, CS0103).
+// does not have (`Ꮡr.at<Elp>(0).Bump`, CS0103). The receiver may be a value field of that element, any number of
+// fields down (`r[0].in.Bump`, `in` an Elp): the copy of the field holds the same pointer, `Ꮡ(r[0].@in).Bump`.
 func (v *Visitor) methodValueReceiverAddress(selectorExpr *ast.SelectorExpr) string {
 	if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() {
-		if indexExpr, ok := ast.Unparen(selectorExpr.X).(*ast.IndexExpr); ok && !v.arrayOperandRoutesThroughBox(indexExpr) {
+		if indexExpr, ok := v.valueFieldsDownToIndex(selectorExpr.X); ok && !v.arrayOperandRoutesThroughBox(indexExpr) {
 			if baseType := v.info.TypeOf(indexExpr.X); baseType != nil {
 				if _, isArray := baseType.Underlying().(*types.Array); isArray {
 					return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(selectorExpr.X, nil))
@@ -3283,4 +3306,25 @@ func (v *Visitor) methodValueReceiverAddress(selectorExpr *ast.SelectorExpr) str
 	}
 
 	return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+}
+
+// valueFieldsDownToIndex walks expr through direct value-field selections (no pointer on the way) to the index
+// expression it is a field of, if it is one: `r[0].in.w` reaches `r[0]`.
+func (v *Visitor) valueFieldsDownToIndex(expr ast.Expr) (*ast.IndexExpr, bool) {
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.IndexExpr:
+			return x, true
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[x]
+
+			if selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+				return nil, false
+			}
+
+			expr = x.X
+		default:
+			return nil, false
+		}
+	}
 }

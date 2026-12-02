@@ -237,6 +237,32 @@ func methodValueEmbedPtr() {
 	fmt.Println("method value embedptr", r[0].e.n, h.a[1].e.n)
 }
 
+// P3's SHOULD-FIX of 2026-12-02: a shift in the outer index of the deferred receiver (the element box is read past it).
+func shiftIndexDefer(i int) {
+	pss := [][]pouter{{{}, {}}, {{}, {}}}
+	func() {
+		defer pss[i>>1][0].mids[1].inc()
+		defer pss[(i>>1)<<0][1].mids[0].inc()
+	}()
+	fmt.Println("shift index defer", pss[1][0].mids[1].n, pss[1][1].mids[0].n)
+}
+
+// P3's FOUND of 2026-12-02: the method value through a value FIELD of the unboxed array element.
+type wrap struct{ in Elp }
+type wrap2 struct{ w wrap }
+
+func methodValueFieldHop() {
+	r := [2]wrap{{Elp{&Ep{}}}, {Elp{&Ep{}}}}
+	f := r[0].in.Bump
+	f()
+	f()
+	var q [2]wrap2
+	q[1].w.in = Elp{&Ep{}}
+	g := q[1].w.in.Bump
+	g()
+	fmt.Println("method value field hop", r[0].in.e.n, q[1].w.in.e.n)
+}
+
 // Near misses: the whole array of a slice element, and an element of a local array (no slice on the chain).
 func nearMisses() {
 	s := []outer{{}, {}}
@@ -272,5 +298,7 @@ func main() {
 	deferGoPromoted()
 	pointerToArrayRoot()
 	methodValueEmbedPtr()
+	shiftIndexDefer(2)
+	methodValueFieldHop()
 	nearMisses()
 }

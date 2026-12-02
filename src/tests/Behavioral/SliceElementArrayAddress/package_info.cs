@@ -61,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKyspKCwpCSspKCqIKCgoKolNiCgoKCgoKCgoKogoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "201-203:1;205-208:2;206-206:2.1", "", "229=Invoke/1/1/2", "", "246:61,247:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKyspKCwpCSspKCqIKCgoKolNiCgoKCgoKCgoKogoKykrKSAAkOgoKCgoKCgoKCqIKCgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "201-203:1;205-208:2;206-206:2.1;243-246:1", "", "229=Invoke/1/1/2;288=Invoke/1/1/3", "", "246:61,247:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -86,6 +86,8 @@ public static partial class main_package
     [GoValueClone("cells")] internal partial struct row {}
     internal partial struct sh {}
     [GoValueClone("Δslots")] internal partial struct slots {}
+    internal partial struct wrap {}
+    internal partial struct wrap2 {}
     public partial struct A1 {}
     public partial struct A2 {}
     public partial struct A3 {}

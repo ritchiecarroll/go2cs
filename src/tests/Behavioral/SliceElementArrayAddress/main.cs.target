@@ -283,6 +283,42 @@ internal static void methodValueEmbedPtr() {
     fmt.Println("method value embedptr", r[0].e.n, h.a[1].e.n);
 }
 
+internal static void shiftIndexDefer(nint i) {
+    var pss = slice<slice<pouter>>([[new(), new()], [new(), new()]]);
+    var pssʗ1 = pss;
+    func([GoFunc("shiftIndexDefer.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var pssʗ2 = pssʗ1;
+            defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+            var pssʗ3 = pssʗ1;
+            defer(Ꮡ(pssʗ3[((i >> 1) << 0)], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    fmt.Println("shift index defer", pss[1][0].mids[1].n, pss[1][1].mids[0].n);
+}
+
+partial struct wrap {
+    internal Elp @in;
+}
+partial struct wrap2 {
+    internal wrap w;
+}
+
+internal static void methodValueFieldHop() {
+    var r = array<wrap>([new(new Elp(Ꮡ(new Ep()))), new(new Elp(Ꮡ(new Ep())))]);
+    var f = Ꮡ(r[0].@in).Bump;
+    f();
+    f();
+    array<wrap2> q = new(2, () => new());
+    q[1].w.@in = new Elp(Ꮡ(new Ep()));
+    var g = Ꮡ(q[1].w.@in).Bump;
+    g();
+    fmt.Println("method value field hop", r[0].@in.e.n, q[1].w.@in.e.n);
+}
+
 internal static void nearMisses() {
     var s = slice<outer>([new(), new()]);
     var pm = Ꮡ(s, 1).Ꮡmids;
@@ -317,6 +353,8 @@ internal static void main() {
     deferGoPromoted();
     pointerToArrayRoot();
     methodValueEmbedPtr();
+    shiftIndexDefer(2);
+    methodValueFieldHop();
     nearMisses();
 }
 
