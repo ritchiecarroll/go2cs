@@ -25,6 +25,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAddCleanupClosesOverPtr() => CheckTarget("AddCleanupClosesOverPtr");
 
     [TestMethod]
+    public void CheckAddressOfFieldOffExplicitDeref() => CheckTarget("AddressOfFieldOffExplicitDeref");
+
+    [TestMethod]
     public void CheckAddressOfFieldThroughConversion() => CheckTarget("AddressOfFieldThroughConversion");
 
     [TestMethod]
@@ -476,6 +479,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
+
+    [TestMethod]
+    public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
     public void CheckCrossPackagePointerReceiverVar() => CheckTarget("CrossPackagePointerReceiverVar");

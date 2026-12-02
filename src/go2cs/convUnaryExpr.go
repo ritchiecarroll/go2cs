@@ -534,35 +534,6 @@ func (v *Visitor) copyExprFacts(original, rebuilt ast.Expr) {
 	}
 }
 
-// addressSelectsOffParenRecvDeref reports whether an address operand's selector and index path selects a field off a
-// parenthesized dereference of the current method's pointer receiver: `(*(r)).c`, `(*(r)).a[1]`.
-func (v *Visitor) addressSelectsOffParenRecvDeref(operand ast.Expr) bool {
-	isPtrRecv, recvName := v.isPointerReceiver()
-
-	if !isPtrRecv {
-		return false
-	}
-
-	for expr := ast.Unparen(operand); ; {
-		switch x := expr.(type) {
-		case *ast.SelectorExpr:
-			if star, isStar := ast.Unparen(x.X).(*ast.StarExpr); isStar {
-				if _, isParen := star.X.(*ast.ParenExpr); isParen {
-					if ident, isIdent := ast.Unparen(star.X).(*ast.Ident); isIdent && v.identResolvesToReceiver(ident, recvName) {
-						return true
-					}
-				}
-			}
-
-			expr = ast.Unparen(x.X)
-		case *ast.IndexExpr:
-			expr = ast.Unparen(x.X)
-		default:
-			return false
-		}
-	}
-}
-
 // pointerToStruct reports whether t is a pointer -- plain or a named pointer type -- to a struct.
 func pointerToStruct(t types.Type) bool {
 	if t == nil {
@@ -590,16 +561,6 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			rebuilt := &ast.UnaryExpr{OpPos: unaryExpr.OpPos, Op: token.AND, X: operand}
 			v.copyExprFacts(unaryExpr, rebuilt)
 			unaryExpr = rebuilt
-		}
-
-		// A field selected off a PARENTHESIZED dereference of the pointer receiver, `&(*(r)).c`, has no address
-		// arm: it falls to the `Ꮡ(value)` box. There the receiver-deref shortcut would render `*(r)` as the
-		// `this ref` value, a box over a COPY of `*r` that compiles and drops the write; without it the base
-		// stays `(r).Value`, the loud CS1061 `&(*r).c` and `&(*(r)).c` both had before. A cure must not turn a
-		// loud form silent (P3, 2026-12-02 050322Z).
-		if !v.addressOperandSelectsOffParenRecvDeref && v.addressSelectsOffParenRecvDeref(unaryExpr.X) {
-			v.addressOperandSelectsOffParenRecvDeref = true
-			defer func() { v.addressOperandSelectsOffParenRecvDeref = false }()
 		}
 
 		// The address of an element of `(*A)(p)`, p an unsafe.Pointer, is the element door's pointer

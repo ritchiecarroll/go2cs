@@ -175,10 +175,6 @@ type Visitor struct {
 	// render used to be a copy box, the call goes on the plain ref chain, which writes through the hop already.
 	addressPointerHopNode *ast.SelectorExpr
 
-	// Set while convUnaryExprCore renders an address operand that selects a field off a parenthesized dereference of
-	// the pointer receiver (`&(*(r)).c`): convStarExpr then keeps that dereference general, never the `this ref` value.
-	addressOperandSelectsOffParenRecvDeref bool
-
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info

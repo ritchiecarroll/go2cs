@@ -1,0 +1,160 @@
+// AddressOfFieldOffExplicitDeref: a field selected off an explicit dereference, `&(*x).f`, on an address
+// operand's path is Go's implicit `&x.f`. Before the fix only the one-field form through a parameter or a
+// local converted: a pointer receiver's `&(*r).c` failed to compile, a parenthesized `*(r)` and an element
+// `&(*q).a[0]` too, and `&(*q).in.x` compiled to a box over a copy, so the write was lost.
+package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func (c *C) Inc() { c.n++ }
+
+type In struct{ x C }
+
+type St struct {
+	c  C
+	a  [2]C
+	in In
+}
+
+// A pointer receiver.
+func (r *St) rStar()       { p := &(*r).c; p.Inc() }
+func (r *St) rStarParen()  { p := &(*(r)).c; p.Inc() }
+func (r *St) rStarNested() { p := &(*r).in.x; p.Inc() }
+func (r *St) rStarElem()   { p := &(*(r)).a[1]; p.Inc() }
+func (r *St) rStarElemN()  { p := &(*r).a[1].n; *p += 10 }
+
+// A pointer parameter.
+func qStar(q *St)       { p := &(*q).c; p.Inc() }
+func qStarParen(q *St)  { p := &(*(q)).c; p.Inc() }
+func qStarNested(q *St) { p := &(*q).in.x; p.Inc() }
+func qStarElem(q *St)   { p := &(*q).a[0]; p.Inc() }
+
+// A pointer field, a package variable, a named pointer type and a generic receiver.
+type Holder struct{ p *St }
+
+func viaField(o Holder) { p := &(*o.p).in.x; p.Inc() }
+
+var g = &St{}
+
+func viaGlobal() { p := &(*g).in.x; p.Inc() }
+
+type PS *St
+
+func viaNamed(q PS) { p := &(*q).c; p.Inc() }
+
+type G[T any] struct {
+	v  T
+	in In
+}
+
+func (r *G[T]) gStar() { p := &(*r).in.x; p.Inc() }
+
+// A double pointer keeps its dereference: `(*pp).c` is not `pp.c`.
+func ptrptr(pp **St) { p := &(*pp).c; p.Inc() }
+
+// A struct with a field named Value: the explicit form's general dereference, `(r).Value`, named that field
+// and compiled to a box over a copy of it, so both writes were lost (P3's probe pk).
+type V struct{ c C }
+
+type TV struct {
+	Value V
+	c     C
+}
+
+func (r *TV) tvStar()  { p := &(*(r)).c; p.Inc() }
+func (r *TV) tvValue() { p := &(*r).Value.c; p.Inc() }
+
+// A named pointer type two fields deep, implicit and explicit: its chain was not routed through the wrapper,
+// so the address boxed a copy of `q.in` and the call ran on one.
+func namedDeep(q PS)     { p := &q.in.x; p.Inc() }
+func namedStarDeep(q PS) { p := &(*q).in.x; p.Inc() }
+func namedCall(q PS)     { q.in.x.Inc() }
+
+// A named pointer's element address: the wrapper did not declare the box's field-element `at`, so
+// `&q.a[1]` was CS1501.
+func namedElem(q PS)     { p := &q.a[1]; p.Inc() }
+func namedStarElem(q PS) { p := &(*q).a[0]; p.Inc() }
+
+// A base that is not a variable named by identifiers: a field reached through another dereference, a dereferenced
+// double pointer, a call (as an address and as an argument), an index, an element off a call, a dereferenced
+// address, and an explicit address, `(&s).in.x`. Each boxed a copy, so the write was lost.
+var cs = &St{}
+
+func cur() *St { return cs }
+
+func bump(c *C) { c.n += 10 }
+
+func viaDerefField(o *Holder) { p := &(*(*o).p).in.x; p.Inc() }
+func viaPtrPtr(pp **St)       { p := &(**pp).in.x; p.Inc() }
+func viaCall()                { p := &(*cur()).in.x; p.Inc(); bump(&(*cur()).in.x) }
+func viaIndex(ps []*St)       { p := &(*ps[0]).in.x; p.Inc() }
+func viaCallElem()            { p := &(*cur()).a[0]; p.Inc() }
+func viaAddr() int            { s := St{}; p := &(*&s).in.x; p.Inc(); return s.in.x.n }
+func viaAddrParen() int       { s := St{}; p := &(&s).in.x; p.Inc(); return s.in.x.n }
+
+func main() {
+	s := &St{}
+	s.rStar()
+	s.rStarParen()
+	s.rStarNested()
+	s.rStarElem()
+	s.rStarElemN()
+	fmt.Println("receiver", s.c.n, s.in.x.n, s.a[1].n)
+
+	t := &St{}
+	qStar(t)
+	qStarParen(t)
+	qStarNested(t)
+	qStarElem(t)
+	fmt.Println("parameter", t.c.n, t.in.x.n, t.a[0].n)
+
+	l := &St{}
+	lp := &(*l).in.x
+	lp.Inc()
+	le := &(*(l)).a[1]
+	le.Inc()
+	fmt.Println("local", l.in.x.n, l.a[1].n)
+
+	h := Holder{p: &St{}}
+	viaField(h)
+	viaGlobal()
+	n := &St{}
+	viaNamed(n)
+	gr := &G[string]{v: "g"}
+	gr.gStar()
+	fmt.Println("field", h.p.in.x.n, "global", g.in.x.n, "named", n.c.n, "generic", gr.in.x.n)
+
+	ptrptr(&s)
+	fmt.Println("double pointer", s.c.n)
+
+	tv := &TV{}
+	tv.tvStar()
+	tv.tvValue()
+	fmt.Println("field named Value", tv.c.n, tv.Value.c.n)
+
+	nd := &St{}
+	namedDeep(nd)
+	namedStarDeep(nd)
+	namedCall(nd)
+	var nl PS = &St{}
+	nlp := &nl.in.x
+	nlp.Inc()
+	fmt.Println("named pointer chain", nd.in.x.n, nl.in.x.n)
+
+	ne := &St{}
+	namedElem(ne)
+	namedStarElem(ne)
+	fmt.Println("named pointer element", ne.a[0].n, ne.a[1].n)
+
+	ho := &Holder{p: &St{}}
+	viaDerefField(ho)
+	pps := &St{}
+	viaPtrPtr(&pps)
+	viaCall()
+	ps := []*St{{}}
+	viaIndex(ps)
+	viaCallElem()
+	fmt.Println("other bases", ho.p.in.x.n, pps.in.x.n, cs.in.x.n, ps[0].in.x.n, cs.a[0].n, viaAddr(), viaAddrParen())
+}

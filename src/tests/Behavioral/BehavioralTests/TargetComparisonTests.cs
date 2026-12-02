@@ -28,6 +28,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAddCleanupClosesOverPtr() => CheckTarget("AddCleanupClosesOverPtr");
 
     [TestMethod]
+    public void CheckAddressOfFieldOffExplicitDeref() => CheckTarget("AddressOfFieldOffExplicitDeref");
+
+    [TestMethod]
     public void CheckAddressOfFieldThroughConversion() => CheckTarget("AddressOfFieldThroughConversion");
 
     [TestMethod]
@@ -479,6 +482,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
+
+    [TestMethod]
+    public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
     public void CheckCrossPackagePointerReceiverVar() => CheckTarget("CrossPackagePointerReceiverVar");

@@ -841,12 +841,38 @@ Call sites are untouched (`Ꮡf.of(File.Ꮡpfd)` still): golib gains a `FieldPtr
 plus matching `of`/`at` overloads, and C# picks the overload by the accessor's return type. The form
 composes for a multi-level embed (`fileWithoutReadFrom` → `*File` → `*file`) because the inner
 accessor may itself be this shape. **Value embeds keep the plain `ref` form** — their promoted fields
-live in the enclosing allocation, so the existing rooting is already right — and so does a
-**cross-package** embed, whose declaration syntax is unavailable to the generator: there the member
-list comes from metadata and can surface public fields the inner declaration never had (the reflect
-bridge's hand-added `abi.Type.sysType`/`arrayDims`, promoted into `runtime.rtype`), for which no inner
-accessor exists to name. That fallback is fail-loud, not silent — naming a missing accessor is CS0117
-at the corpus build.
+live in the enclosing allocation, so the existing rooting is already right.
+
+A **cross-package** pointer embed takes the same form wherever the inner type DECLARES the accessor
+in its metadata. Its declaration syntax is unavailable to the generator, and the member list comes
+from metadata, which can surface public fields the inner declaration never had (the reflect bridge's
+hand-added `abi.Type.sysType`/`arrayDims`, promoted into `runtime.rtype`); so the generator names the
+inner `Ꮡ<member>` only where the inner type has a public static one, and a field without one keeps the
+plain `ref` form (naming a missing accessor would be CS0117):
+
+<!-- illustration: not converter output -->
+```csharp
+// type Outer struct{ *hoplib.EI }: the hop is taken once
+public static ж<global::go.CrossPackagePointerEmbedHop.hoplib_package.Emb> ᏑIn(ref Outer instance) =>
+    instance.EI.of(global::go.CrossPackagePointerEmbedHop.hoplib_package.EI.ᏑIn);
+```
+
+The plain form is not only a different identity. `of()` runs a `ref` accessor at each use of the
+field reference, so `ref instance.EI.Value.In` follows a later replacement of the embedded pointer:
+`p := &o.In.S; o.EI = &lib.EI{}; p.Inc()` incremented the NEW pointee's field, where Go increments the
+one the address was taken through, and so did a method value `f := o.In.S.Inc` and a deferred
+`defer mo["a"].In.S.Inc()`. <!-- 2026-12-02, P3 081238Z FOUND 1 (probe pj), COORD 085837Z: Go `1 0`,
+the plain form `0 1`, in all three; the deferred form was a compile error at master and the A1/K5 fold
+tip b7847f0bea routed it through the accessor. Std census over go1.26.11: three types embed a pointer
+to another package's struct with exported fields, runtime.rtype and internal/reflectlite.rtype
+(*abi.Type, 11 each) and text/template.Template (*parse.Tree, 4). -->
+(Guarded by the `CrossPackagePointerEmbedHop` behavioral output test, an address, a method value and a
+deferred call each taken before the embedded pointer is replaced; and by `PromotedMetadataEmbedTests`'
+`CrossPackagePointerEmbedTakesItsHopOnceWhereTheInnerTypeDeclaresTheAccessor`, which pins the
+re-rooted accessor and the plain form for a metadata field with no accessor.) A white-box `-tests`
+conversion still takes the plain `ref` accessor for this shape, so there it reads `0 1` where Go reads
+`1 0`. <!-- 2026-12-02, the account A review of c7c20458cb, NIT 2, relayed by COORD 140508Z; recorded
+as the review measured it, not re-measured in this seat. -->
 
 Two identity fixes in `golib` sit underneath it, both in `ж<T>`. A field reference's SOURCE is
 compared by **pointer identity**, not object reference, because an `of()` chain mints a fresh

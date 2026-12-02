@@ -288,6 +288,7 @@
   </Folder>
   <Folder Name="/tests/behavioral/target-projects/">
     <Project Path="tests/Behavioral/AddCleanupClosesOverPtr/AddCleanupClosesOverPtr.csproj" />
+    <Project Path="tests/Behavioral/AddressOfFieldOffExplicitDeref/AddressOfFieldOffExplicitDeref.csproj" />
     <Project Path="tests/Behavioral/AddressOfFieldThroughConversion/AddressOfFieldThroughConversion.csproj" />
     <Project Path="tests/Behavioral/AddressOfParamWrite/AddressOfParamWrite.csproj" />
     <Project Path="tests/Behavioral/AddressOfParenthesizedOperand/AddressOfParenthesizedOperand.csproj" />
@@ -522,6 +523,8 @@
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/bufpkg/CrossPackageArrayZeroValue.bufpkg.csproj" />
     <Project Path="tests/Behavioral/CrossPackageExportedVarAddress/CrossPackageExportedVarAddress.csproj" />
     <Project Path="tests/Behavioral/CrossPackageExportedVarAddress/xpkgvarlib/go.xpkgvar.csproj" />
+    <Project Path="tests/Behavioral/CrossPackagePointerEmbedHop/CrossPackagePointerEmbedHop.csproj" />
+    <Project Path="tests/Behavioral/CrossPackagePointerEmbedHop/hoplib/CrossPackagePointerEmbedHop.hoplib.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePointerReceiverVar/CrossPackagePointerReceiverVar.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePointerReceiverVar/xpkgmulib/go.xpkgmu.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePromotedValueMethod/CrossPackagePromotedValueMethod.csproj" />

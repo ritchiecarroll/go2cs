@@ -76,6 +76,12 @@ public class PromotedMetadataEmbedTests
                 {
                     public int Port;
                     internal int secret;
+
+                    // Backlog has no field-reference accessor, as a field the declaration never had (the reflect
+                    // bridge's hand-added abi.Type fields); Port's is the one Server's own generator declares.
+                    public int Backlog;
+
+                    public static ref int ᏑPort(ref Server instance) => ref instance.Port;
                 }
 
                 internal static void init(this ж<resolverConfig> Ꮡconf) { }
@@ -276,5 +282,23 @@ public class PromotedMetadataEmbedTests
             "the full-trim keep names the sibling class");
         Assert.IsFalse(generated.Contains("serveInternal"),
             "an unexported cross-package method is not observable across Go packages and gains no forwarder, friend grant or not");
+    }
+
+    [TestMethod]
+    public void CrossPackagePointerEmbedTakesItsHopOnceWhereTheInnerTypeDeclaresTheAccessor()
+    {
+        string generated = GeneratedFor(RunTypeGeneratorOverFriendShape(), "serverProbe");
+
+        // The plain `ref instance.Server.Value.Port` runs the hop at each use of the field reference, so an address taken
+        // through it follows a later replacement of the embedded pointer (P3's probe pj: Go `1 0`, the plain form `0 1`).
+        // Server declares ᏑPort in metadata, so the promoted reference takes the hop once, as a same-package embed's does.
+        StringAssert.Contains(generated, "instance.Server.of(global::go.net_package.Server.ᏑPort)",
+            "a cross-package pointer embed whose inner type declares the accessor re-roots at it:\n" + generated);
+        Assert.IsFalse(generated.Contains("ref instance.Server.Value.Port"),
+            "the plain form, which follows a replaced pointer, must not remain for Port:\n" + generated);
+
+        // No accessor to name: the plain form stays (naming one would be CS0117).
+        StringAssert.Contains(generated, "ref instance.Server.Value.Backlog",
+            "a metadata field with no declared accessor keeps the plain form:\n" + generated);
     }
 }
