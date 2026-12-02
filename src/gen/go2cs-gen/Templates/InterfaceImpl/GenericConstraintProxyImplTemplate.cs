@@ -55,7 +55,8 @@ internal class GenericConstraintProxyImplTemplate : TemplateBase
 
                  // The dependency registers this proxy for trimming (golib's GoTypeRegistry) whenever it is constructed.
                  {{string.Format(AdapterRegistration, $"{ProxyName}<>")}}
-                 public {{ProxyName}}(ж<E> box) => m_box = box;
+                 // A nil pointer is held as its canonical typed nil, as ConstraintProxyImplTemplate holds it.
+                 public {{ProxyName}}(ж<E> box) => m_box = box ?? ж<E>.NilBox;
 
                  public object? Box => m_box;
 

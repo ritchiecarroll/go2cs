@@ -46,7 +46,10 @@ internal class ConstraintProxyImplTemplate : TemplateBase
 
                  // The dependency registers this proxy for trimming (golib's GoTypeRegistry) whenever it is constructed.
                  {{string.Format(AdapterRegistration, ProxyName)}}
-                 public {{ProxyName}}(ж<{{ElementName}}> box) => m_box = box;
+                 // A nil pointer is held as its canonical typed nil, as AdapterImplTemplate holds it, so the
+                 // proxy keeps the dynamic type *T: asserted to an interface the constraint does not name
+                 // (`any(v).(namer)`) it re-derives from the box, where a null box read as Go's nil interface.
+                 public {{ProxyName}}(ж<{{ElementName}}> box) => m_box = box ?? ж<{{ElementName}}>.NilBox;
 
                  public object? Box => m_box;
 
