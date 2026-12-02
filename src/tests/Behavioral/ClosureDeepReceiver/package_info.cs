@@ -81,9 +81,9 @@ public static partial class main_package
     internal partial struct app {}
     internal partial struct counter {}
     internal partial struct getter {}
-    internal partial struct gmid<T> {}
+    [GoValueClone("t")] internal partial struct gmid<T> {}
     internal partial struct gmidE {}
-    internal partial struct gouter<T> {}
+    [GoValueClone("b")] internal partial struct gouter<T> {}
     internal partial struct gtop {}
     internal partial struct holder {}
     internal partial struct inner {}
