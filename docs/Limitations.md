@@ -748,15 +748,18 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   architecture alone has no such fallback, and the conversion names each stub it leaves
   (`warning GO2CS2012`). Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
-  every input over 240 bytes, run its own `accumScalar` and `accumBlockScalar`. Plain xxh3 still stops
-  earlier, on every architecture, at its `unsafe` string views ([below](#unsafe-header-views)); use the
-  repository's copy of it named there. An explicit `-tags` replaces every default, so include
-  `safe,purego,noasm` with yours, and under `-tests` include `math_big_pure_go` too.
+  every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3
+  builds and hashes as Go does on arm64 too ([below](#unsafe-header-views)). An explicit `-tags` replaces every
+  default, so include `safe,purego,noasm` with yours, and under `-tests` include `math_big_pure_go` too.
   <!-- The sibling rows: src/go2cs/asmForwardBodies.go, guarded by TestAsmSiblingForwardEmission and
        TestAsmSiblingForwardIsRefusedBySite. The earlier text here said hashing works because the converted
        klauspost/cpuid never reports AVX2/SSE2 under noasm; that held for the amd64 vector stubs and missed both
        the header views (every architecture) and arm64, where accum_stubs_arm64.go sets hasNEON = true as a
        constant. -->
+  <!-- 2026-11-30 (i9): until claude/i9-asm-forward-ref (4af8a7203b) the forward did not compile on arm64, CS1620
+       x2, because ref lowering takes accumScalar's and accumBlockScalar's non-escaping pointer as `ref array<u64>`
+       while the bodyless stub keeps its box; the forward now passes `ref (acc).DerefOrNull()` there. Readings beside
+       the xxh3 bullet below. -->
 * **A test suite that imports testify depends on the `safe` tag.** Its bundled go-spew does pointer
   arithmetic into `reflect.Value` at load, which the runtime library refuses by design, and go-spew's
   `safe` tag selects its fallback. Drop the tag, with `-module-safe-tag=false` or an explicit `-tags` that
@@ -778,13 +781,36 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
   `.cs` and mark the file `[module: go.GoManualConversion]` so the next conversion leaves it alone. New
   ones still turn up: [tell me](#when-you-hit-a-seam).
-* <a id="unsafe-header-views"></a>**`unsafe` views of a string's or a slice's bytes are not supported yet.** Go code can read a string or a
-  `[]byte` through its header, `*(*struct{ p unsafe.Pointer; n uint })(unsafe.Pointer(&s))`, and then read bytes at
-  `unsafe.Pointer(uintptr(p) + i)` or through `(*[8]byte)(p)`. Converted, these stop with a named runtime panic,
-  because the string or slice lives in .NET-managed memory with no fixed address to offset. github.com/zeebo/xxh3
-  is the common case; the repository carries an `unsafe`-free copy of it that computes the same hashes, for a
-  `replace github.com/zeebo/xxh3 => <go2cs clone>/src/forks/github.com/zeebo/xxh3@v1.1.0`. go2cs has no general
-  fix for these views yet.
+* <a id="unsafe-header-views"></a>**github.com/zeebo/xxh3 converts as is, including the two things that used to stop
+  it: its `unsafe` header views and, on arm64, its NEON assembly.** The views of a string's or a slice's bytes run as
+  Go's do: a string or a `[]byte` read through its header,
+  `*(*struct{ p unsafe.Pointer; n uint })(unsafe.Pointer(&s))`, then bytes read or written at
+  `unsafe.Pointer(uintptr(p) + i)` or through `(*[8]byte)(p)`. It computes the same hashes as Go on windows/amd64,
+  linux/amd64, linux/arm64 and macOS on Intel and Apple silicon, with no `replace`. The
+  repository's copy of xxh3 at `src/forks/github.com/zeebo/xxh3@v1.1.0`, which has no `unsafe` views, is no longer
+  needed for it.
+  <!-- 2026-11-30 (i9, COORD 20261130T091434Z and 100159Z): TestXxh3LongInputsHashAsGoDoes on the union of
+       claude/i9-asm-forward-ref 4af8a7203b and this branch (a17e2053fc, not for merge), os-matrix cgo-e2e: PASS on
+       linux-arm64 and linux-x64 (run 46394410319), win-x64 (46394420521), osx-arm64 and osx-x64 (46396121903), each
+       "go printed 6 lines; the converted program printed 6 lines". This bullet is true only with that seat landed
+       beside it. The fork stays in the repository for .5 because ritchiecarroll/typescript-go-cs's published
+       conversion consumes it (COORD 084023Z); nothing else needs it. Before this the bullet read "does not build on
+       arm64 yet" and pointed arm64 users at the fork. -->
+  <!-- The comment below holds the readings the earlier "does not build on arm64" bullet was written from. -->
+
+  <!-- 2026-11-30 (i9 seat claude/i9-xxh3-closeout, COORD 20261130T081413Z and 084023Z): TestXxh3LongInputsHashAsGoDoes
+       (src/go2cs/asmForwardBodies_test.go, plain zeebo/xxh3 v1.1.0 with no replace) at master 4e3850f0b8 plus the
+       test, os-matrix cgo-e2e at d08a3c2694: PASS on linux-x64 (run 46383135944), win-x64 (46383140015) and osx-x64
+       (46383132007; that job's only red was an artifact upload), each "go printed 6 lines; the converted program
+       printed 6 lines"; the same PASS on the i9 (win-x64). FAIL on linux-arm64 and osx-arm64: CS1620 x2 at
+       accum_stubs_arm64.cs:13 and :17, the forwarders pass the pointer box `acc` where accumScalar and
+       accumBlockScalar take `ref array<u64>`. The header-view cure is train 10's C45 (3063d7e7cc). The fork stays for
+       .5: typescript-go-cs's published conversion consumes it (COORD 084023Z), and arm64 needs it until the forward
+       compiles. BOARD 2026-11-30, i9. -->
+  <!-- Before 2026-11-30 this bullet read "`unsafe` views of a string's or a slice's bytes are not supported yet",
+       said they stop with a named runtime panic, and that go2cs had no general fix for them; the cure had landed in
+       train 10 and the bullet was not updated. -->
+
   <!-- 2026-11-23 .5 docs pass (P1), UX-8: was "The general fix is planned." No header-view change landed in trains 1
        to 7 (no matching merge in `git log --first-parent nuget-1.26.11.1..97cca467a2`), so the bullet states the
        present state. -->

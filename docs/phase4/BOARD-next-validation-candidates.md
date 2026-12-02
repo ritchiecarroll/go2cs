@@ -44604,4 +44604,76 @@ analyzer could be told so by `go.lib`'s build targets, which already run in ever
 
 — R (2026-11-29)
 
+
+## 2026-11-30 — i9 (xxh3 close-out, COORD 20261130T081413Z and 084023Z): plain zeebo/xxh3 builds and hashes as Go on amd64, not on arm64; the fork stays; a symlinked build path is MSBuild's (three items, OPEN)
+
+TestXxh3LongInputsHashAsGoDoes (src/go2cs/asmForwardBodies_test.go, from claude/i9-xxh3-e2e 599387dd18, ported to
+claude/i9-xxh3-closeout) converts plain github.com/zeebo/xxh3 v1.1.0 with `-recurse` and no `replace`, builds it and
+compares its output with `go run` over Hash, Hash128, HashSeed, HashString and a streaming Hasher on both sides of the
+240-byte line. os-matrix cgo-e2e at d08a3c2694 (master 4e3850f0b8 plus the test):
+
+| RID | Reading |
+|:--|:--|
+| linux-x64 | PASS, 6 lines equal (run 46383135944) |
+| win-x64 | PASS, 6 lines equal (run 46383140015; also PASS on the i9) |
+| osx-x64 | PASS, 6 lines equal (run 46383132007; the job's only red was an artifact upload, ENOTFOUND) |
+| linux-arm64 | does not build: CS1620 x2 (run 46383135944) |
+| osx-arm64 | does not build: CS1620 x2 (run 46383132007) |
+
+1. **OPEN, owner i9, a converter seat when COORD rules it: the arm64 sibling forward does not compile.** The forwarders
+   the converter writes for `accumNEON` and `accumBlockNEON` (asmForwardBodies.go) keep the stub's parameter as the
+   pointer box, `ж<array<u64>> acc`, and pass it as is, while `accumScalar` and `accumBlockScalar` were converted with
+   `ref array<u64> accs` (the pointer does not escape there): `accum_stubs_arm64.cs:13` and `:17`, CS1620 "Argument 1
+   must be passed with the 'ref' keyword". Reproduced on the i9 with `-recurse -platforms linux/arm64`. Loud (the
+   package does not build), so nothing runs wrong silently. It was never built before: until train 10's header views
+   (3063d7e7cc) plain xxh3 stopped earlier, at its `unsafe` string views, on every architecture. Limitations now says
+   arm64 does not build and points arm64 users at the fork.
+2. **OPEN, owner COORD: retire src/forks/github.com/zeebo/xxh3@v1.1.0.** It stays in .5 (COORD 084023Z):
+   ritchiecarroll/typescript-go-cs's published conversion consumes it (pkg/github.com/zeebo/xxh3 converted from it,
+   README.md:37, TESTS.md:48), and item 1 keeps arm64 on it. Retirement goes with that repository's post-.5
+   regeneration, after item 1 is cured.
+3. **OPEN, Known issues line, no converter seat: a converted project built by a path through a symbolic link fails
+   MSB3202.** MSBuild reaches `$(go2csPath)` from the project by a relative path counted from the path it was given
+   and walked from the real directory, one level short when that path runs through a link (macOS `/tmp` and `$TMPDIR`
+   under `/var`). Measured: the first darwin legs of the arm above (d99ba2f176) built by the `/var` spelling and read
+   58 MSB3202; built by the resolved path (d08a3c2694) they got past every reference. The converter's `$(go2csPath)`
+   pin is absolute (moduleConverter.go recurseGo2CSPathPin), so resolving any path inside the converter does not reach
+   the relative path MSBuild forms; cgoBuild_test.go's cgoBuildDir already records the mechanism for the converter's
+   own build tests. Known issues: "Building a converted project by a path that runs through a symbolic link can fail
+   with MSB3202".
+
+— i9 (2026-11-30)
+
+## 2026-11-30 — i9 (asm forward ref, COORD 20261130T091434Z and 100159Z): the xxh3 close-out's item 1 CLOSED; plain zeebo/xxh3 builds and hashes as Go on all five RIDs; item 2 narrowed
+
+Item 1 of the entry above (the arm64 sibling forward does not compile) is cured by claude/i9-asm-forward-ref 4af8a7203b
+on 4e3850f0b8. The forward passes `ref (acc).DerefOrNull()` at each position where ref lowering took the sibling's
+pointer. The positions are read from the same verdicts call sites read (refLoweredPositionsOf). Ref at the forward was
+chosen over lowering the stub's parameter: the stub is bodyless, so ref lowering never lowers it, and its declaration
+is the partial its callers and go2cs-gen bind to. Only the forward body sees both signatures. COORD accepted the choice
+(100159Z).
+
+TestXxh3LongInputsHashAsGoDoes on the union a17e2053fc (the seat plus claude/i9-xxh3-closeout 24b1d4e69f, for these
+legs only, not for merge), os-matrix cgo-e2e:
+
+| RID | Reading |
+|:--|:--|
+| linux-arm64 | PASS, 6 lines equal (run 46394410319) |
+| linux-x64 | PASS, 6 lines equal (run 46394410319) |
+| win-x64 | PASS, 6 lines equal (run 46394420521) |
+| osx-arm64 | PASS, 6 lines equal (run 46396121903) |
+| osx-x64 | PASS, 6 lines equal (run 46396121903) |
+
+The red is the entry above: the same test at d08a3c2694, CS1620 x2 on both arm64 legs. The row a non-arm64 host
+reads is TestAsmSiblingForwardEmission (windows/amd64). It is red at 4e3850f0b8 on the ref-taking sibling's
+assertion alone, and green at the seat; accumBlockScalar's escaping pointer is its control.
+
+1. **CLOSED: item 1**, by the seat above. It lands with this branch's words, which are true only beside it.
+2. **OPEN, owner COORD: item 2, narrowed.** Nothing needs src/forks/github.com/zeebo/xxh3@v1.1.0 now except
+   ritchiecarroll/typescript-go-cs's published conversion. Retirement still goes with that repository's post-.5
+   regeneration. Limitations and the news draft now say plain xxh3 converts as is.
+3. Item 3 (the symlinked build path) is unchanged.
+
+— i9 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
