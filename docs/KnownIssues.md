@@ -843,6 +843,42 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A constraint that mixes a numeric type with methods does not build {#a-constraint-that-mixes-a-numeric-type-with-methods-does-not-build}
+
+**Symptom.** A package whose constraint lists a numeric type beside a method, such as
+
+```go
+type scored interface {
+	~int
+	Put(*string)
+}
+
+func double[T scored](v T) string { … v + v … }
+```
+
+converts, and the C# build fails: CS8920 (`The interface 'scored<Score>' cannot be used as type argument`) on the
+generated `GoImplement` attribute for each type that instantiates it, and CS0535 on the generated `жscored<E>`, once
+for each operator the numeric type allows.
+
+**Cause.** The constraint becomes a C# interface that carries the numeric type's operators, which are static abstract
+members (`IAdditionOperators<ΔT, ΔT, ΔT>` and the like). C# does not allow such an interface as a type argument, so
+no attribute can name `scored<Score>`, and `Score` is never declared to implement it. The constraint proxy that go2cs
+generates for every self-referential constraint cannot implement static operators either.
+
+**Workaround.** Move the operation behind a method, and keep the constraint to methods: declare `Double() T` (or
+`Add(T) T`) in `scored`, drop the `~int` line, and call `v.Double()` where the body wrote `v + v`. A constraint whose
+type is an array (`~[3]int`), a slice (`~[]int`) or a union of struct and array types builds on the master branch.
+
+go2cs 1.26.11.1 fails the same way, with CS0305 in place of CS8920, and also fails for the array, slice and union
+forms.
+<!-- 2026-12-02 (P6, COORD 20261202T045711Z): pinned by GenTests TypeTermMethodConstraintPinTests
+     (AnOperatorBearingTypeTermConstraintMeetsBothWalls asserts the error set CS0535 CS8920; made red once by
+     suppressing the proxy for interfaces with static abstract members in ImplementGenerator, which leaves CS8920
+     alone). The array, slice and composite-union arms are guarded by the behavioral row UnionMethodConstraint
+     (compared with go run). Std census at go1.26.11 on the four flavours: two constraints mix type terms with
+     methods (crypto/internal/fips140/ecdh and ecdsa Point[P]), both a generic pointer-named union handled by the
+     pointer arm; none is numeric. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

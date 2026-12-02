@@ -20,7 +20,7 @@ public static void Put(this Tri t, ж<@string> Ꮡs) {
 }
 
 internal static @string sumArray<T>(T v)
-    where T : triple<T>, new()
+    where T : triple<T>, IArray<nint>, new()
 {
     ref var s = ref heap(new @string(), out var Ꮡs);
     v.Put(Ꮡs);
@@ -46,7 +46,7 @@ public static void Put(this Ints l, ж<@string> Ꮡs) {
 }
 
 internal static @string sumSlice<T>(T v)
-    where T : /* list */ new()
+    where T : list<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     ref var s = ref heap(new @string(), out var Ꮡs);
     v.Put(Ꮡs);
@@ -78,7 +78,7 @@ partial struct Box {
 public static @string Name(this Box b) { return fmt.Sprint("box", b.n); }
 
 internal static @string describe<T>(T v)
-    where T : /* named */ new()
+    where T : named<T>, new()
 { return "<"u8 + v.Name() + ">"u8; }
 
 internal static void main() {

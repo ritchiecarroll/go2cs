@@ -36,10 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Box, named>]
-[assembly: GoImplement<Ints, list>]
-[assembly: GoImplement<Pair, named>]
-[assembly: GoImplement<Tri, triple>]
+[assembly: GoImplement<Box, named<Box>>]
+[assembly: GoImplement<Ints, list<Ints>>]
+[assembly: GoImplement<Pair, named<Pair>>]
+[assembly: GoImplement<Tri, triple<Tri>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

@@ -524,11 +524,111 @@ whose methods all come from an embedded interface over its own parameters (`gy[T
 converter cannot record that promotion and warns by name, and the value partial forwards to methods
 the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029).
 
-One shape remains. A constraint with type TERMS beside its methods
-(`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its
-closed form `Str_T<myint>`: an interface with static abstract members cannot be a type argument, not
-even an attribute's (CS8920), so `myint` never implements it (CS0535, named or inline). (Guarded by
-`InlineConstraintLift`, output-compared vs Go.)
+One shape remains: a constraint with a NUMERIC type term beside its methods. See
+[A constraint with type terms beside its methods](#a-constraint-with-type-terms-beside-its-methods-binds-the-crtp-interface-and-the-terms-surface).
+
+## A constraint with type terms beside its methods binds the CRTP interface and the term's surface
+
+A constraint interface that lists type terms as well as methods (`interface{ ~[3]int; Put(*string) }`)
+emits in the self-referential CRTP form `triple<ΔT>`, because its type set is not a method set alone. A
+type parameter it constrains is bound to that interface over itself, `where T : triple<T>`, followed by
+the golib surface the term gives the body: `IArray<E>` for an array term (indexing and ranging), and
+`ISlice<E>, ISupportMake<T>, ISliceWrap<T, E>` for a slice term (indexing and `len`). A term with no
+shared surface (a union of struct and array types) adds nothing, and the body calls the methods only.
+The cast record for each type that meets the constraint names the closed interface,
+`GoImplement<Tri, triple<Tri>>`, so the type implements `triple<Tri>` and satisfies the clause.
+
+```go
+type triple interface {
+	~[3]int
+	Put(*string)
+}
+
+type Tri [3]int
+
+func sumArray[T triple](v T) string {
+	var s string
+	v.Put(&s)
+	total := 0
+	for _, e := range v {
+		total += e
+	}
+	return fmt.Sprint(s, " len=", len(v), " mid=", v[1], " total=", total)
+}
+```
+
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:7-32 -->
+```csharp
+partial interface triple<ΔT> {
+    //  Type constraints: ~[3]int
+    // Derived operators: none
+    void Put(ж<@string> _);
+}
+
+partial struct Tri /*[3]nint*/;
+
+public static void Put(this Tri t, ж<@string> Ꮡs) {
+    t = t.Clone();
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    s = fmt.Sprint("tri:", t[0] + t[1] + t[2]);
+}
+
+internal static @string sumArray<T>(T v)
+    where T : triple<T>, IArray<nint>, new()
+{
+    ref var s = ref heap(new @string(), out var Ꮡs);
+    v.Put(Ꮡs);
+    nint total = 0;
+    foreach (var (_, e) in range(v)) {
+        total += e;
+    }
+    return fmt.Sprint(s, " len=", len(v), " mid=", v[1], " total=", total);
+}
+```
+
+The slice term and the term with no shared surface:
+
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:48-49 -->
+```csharp
+internal static @string sumSlice<T>(T v)
+    where T : list<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
+```
+
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:80-81 -->
+```csharp
+internal static @string describe<T>(T v)
+    where T : named<T>, new()
+```
+
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/package_info.cs:39-42 -->
+```csharp
+[assembly: GoImplement<Box, named<Box>>]
+[assembly: GoImplement<Ints, list<Ints>>]
+[assembly: GoImplement<Pair, named<Pair>>]
+[assembly: GoImplement<Tri, triple<Tri>>]
+```
+
+A pointer type argument keeps the open interface name in its record: a value term admits no pointer
+type, and a pointer term takes the [single-term pointer rule](#a-single-term-pointer-constraint-p-t-erases-the-parameter-to-жt).
+
+**Limit: a numeric term does not build.** A numeric term brings the operators it allows
+(`interface{ ~int; Put(*string) }` emits `scored<ΔT> /*operators = Sum, …*/`, implementing
+`IAdditionOperators<ΔT, ΔT, ΔT>` and the rest), and those are static abstract members. C# refuses such
+an interface as a type argument, an attribute's included (CS8920), so the record `GoImplement<Score,
+scored<Score>>` fails and `Score` never implements the constraint. The generic constraint proxy the
+self-referential rule below publishes for every `where T : X<T>` clause fails too: a box-forwarding class
+cannot implement static abstract operators (CS0535). The workaround and the pin are in
+[Known issues](../KnownIssues.md#a-constraint-that-mixes-a-numeric-type-with-methods-does-not-build).
+<!-- The array, slice and inexpressible arms of getGenericDefinition (constraintOperations.go) skip a constraint
+     with methods into the method arm, which appends the term's surface after `X<T>`; isTypeTermConstraintInterface
+     decides the closed record name (interfaceConversion.go, convertToInterfaceTypeSlot). Std census at go1.26.11,
+     four flavours: two constraints mix type terms with methods (crypto/internal/fips140/ecdh and ecdsa Point[P]),
+     both generic with a pointer-named union, handled by the pointer arm; reconvert footprint predicted 0. -->
+
+Guarded by: `UnionMethodConstraint` (array, slice and composite-union terms, output-compared vs `go run`)
+and GenTests `TypeTermMethodConstraintPinTests` (the numeric term's two errors, pinned; the method-only
+control still publishes its proxy).
 
 ## A SELF-REFERENTIAL generic method-set constraint uses a box-wrapping proxy as the type argument
 

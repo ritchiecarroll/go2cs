@@ -1202,6 +1202,38 @@ func (v *Visitor) getArrayConstraintElem(iface *types.Interface) (types.Type, bo
 	return elem, true
 }
 
+// getSliceConstraintElem is getArrayConstraintElem for a slice core: the constraint's type set is one or
+// more slice terms (`~[]E` / `[]E`) sharing one element type, which it returns.
+func (v *Visitor) getSliceConstraintElem(iface *types.Interface) (types.Type, bool) {
+	if iface == nil {
+		return nil, false
+	}
+
+	constraints := v.getConstraintsFromType(iface)
+
+	if len(constraints) == 0 {
+		return nil, false
+	}
+
+	var elem types.Type
+
+	for _, constraint := range constraints {
+		slice, ok := constraint.Underlying().(*types.Slice)
+
+		if !ok {
+			return nil, false
+		}
+
+		if elem == nil {
+			elem = slice.Elem()
+		} else if !types.Identical(elem, slice.Elem()) {
+			return nil, false
+		}
+	}
+
+	return elem, true
+}
+
 // ---- Generic definitions and constraint proxies ----
 //
 // getGenericDefinition renders a Go generic type's C# definition — its type parameter list plus
@@ -1356,6 +1388,16 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// semantics), which golib's subslice<S, T>/append<S, T> realize through S.Wrap.
 					elemType := convertToCSTypeName(constraintName[2:])
 					typeConstraint = fmt.Sprintf("ISlice<%s>, ISupportMake<%s>, ISliceWrap<%s, %s>", elemType, typeParamNames[i], typeParamNames[i], elemType)
+				} else if sliceElem, isSliceCore := v.getSliceConstraintElem(iface); isSliceCore && iface.NumMethods() > 0 {
+					// A slice core beside METHODS (`interface{ ~[]int; Put(*string) }`). The text test above
+					// reads `[]` only in an inline constraint's own spelling, so a NAMED one reached the
+					// inexpressible arm below and lost both its slice surface and its methods: the body's
+					// `v.Put(…)` was CS1929 and its `v[i]` CS0021. Decided from the type set, as the array
+					// core below is, and given the same ISlice set the inline spelling gets; the method arm
+					// after the chain adds the interface itself. A method-free named slice constraint keeps
+					// the route it had.
+					elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceElem, false))
+					typeConstraint = fmt.Sprintf("ISlice<%s>, ISupportMake<%s>, ISliceWrap<%s, %s>", elemType, typeParamNames[i], typeParamNames[i], elemType)
 				} else if arrayElem, isArrayCore := v.getArrayConstraintElem(iface); isArrayCore {
 					// Handle an array-core constraint `~[N]E` (ML-KEM's `~[256]fieldElement`) via the
 					// IArray interface. The named-array [GoType] wrapper (ringElement, nttElement)
@@ -1435,7 +1477,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && v.constraintTypeSetIsInexpressible(constraint) {
+					} else if !isMethodSetWithPointerNamedUnion(iface) && iface.NumMethods() == 0 && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE only. A union beside methods (`~struct{ n int } | ~[2]int; Name() string`)
+						// has something to say after all, the interface itself, and the method arm after the
+						// chain says it (`where T : named<T>, new()`); the breadcrumb `/* named */ new()` this
+						// arm wrote left the body's `v.Name()` unbound (CS1929).
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -1535,6 +1581,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else {
 					// If interface has methods, can safely assume generic type must implement it directly
 					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+
+					// The type set's own surface rides beside the interface: an array core's IArray<E> or a
+					// slice core's ISlice set (the chain above computed it). Dropped, the interface alone
+					// carried the methods and the body's `len(v)`, `v[i]` and `range v` had nothing to bind
+					// to (CS0314, CS0021).
+					if typeConstraint != "" {
+						constraintName = fmt.Sprintf("%s, %s", constraintName, typeConstraint)
+					}
 				}
 
 				constraintName = fmt.Sprintf("%s, new()", constraintName)
@@ -3034,6 +3088,27 @@ func isMethodSetBeyondComparable(iface *types.Interface) bool {
 	}
 
 	return sawComparable
+}
+
+// isTypeTermConstraintInterface reports whether t is a NON-GENERIC named interface whose type set carries
+// type terms beyond an embedded `comparable` (`interface{ ~[3]int; Put(*string) }`). visitInterfaceType
+// declares such an interface in the CRTP form, `summer<ΔT>`, and getGenericDefinition constrains against
+// it closed over the type parameter, `where T : summer<T>`. So a value type argument's implementation
+// record must close it over that argument too: `GoImplement<Tri, summer<Tri>>`, the instance the clause
+// checks. The bare `GoImplement<Tri, summer>` named the open generic and ImplementGenerator emitted
+// `summer<ΔT>` into Tri's base list (CS0246 x3, CS0305). A NUMERIC term still does not build: its
+// interface carries static abstract operators, and C# refuses it as a type argument (CS8920), the known
+// issue GenTests' TypeTermMethodConstraintPinTests pins.
+func isTypeTermConstraintInterface(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
+
+	return ok && !isMethodSetBeyondComparable(iface)
 }
 
 // typeParamPointerTerms reports whether every term of the type parameter's type set is a plain (non-tilde)

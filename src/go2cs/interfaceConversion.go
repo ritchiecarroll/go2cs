@@ -201,6 +201,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 
+	// A type-term constraint interface is declared in the CRTP form (`summer<ΔT>`), so the pair a value
+	// type argument satisfies is the instance closed over it (isTypeTermConstraintInterface). Such an
+	// interface reaches here only as a type parameter's constraint, since Go allows it nowhere else. A
+	// POINTER argument keeps the open name: the box is ConstraintProxyGenerator's, not this record's.
+	if _, isPointer := targetType.(*types.Pointer); !isPointer && targetTypeName != "" && isTypeTermConstraintInterface(interfaceType) {
+		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+	}
+
 	// Register the interface's DECLARED embeds so the inheritance PRUNE sees CROSS-ASSEMBLY
 	// relations too — elf's errorReader records both io.ReadSeeker and io.Reader; C#'s
 	// ReadSeeker : Reader (structural inheritance emitted at io's own declaration) makes the
