@@ -480,6 +480,60 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 	return v.narrowArithmeticSelfCast(unaryExpr, core)
 }
 
+// unparenAddressChain returns expr with the parentheses removed from its chain of field selections and index
+// expressions (`(s.st).hits` becomes `s.st.hits`, `(s).hits` becomes `s.hits`), or expr itself when the chain has none.
+// Parentheses around any other operand, such as the `(*p)` of `(*p).f`, stay.
+// A rebuilt node takes the original's type facts, so every later lookup reads it as the expression it replaces.
+func (v *Visitor) unparenAddressChain(expr ast.Expr) ast.Expr {
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		// Only parentheses around a part of the chain itself: `(*p).f` keeps its own, which other arms read.
+		switch inner := v.unparenAddressChain(e.X).(type) {
+		case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr:
+			return inner
+		}
+
+		return expr
+	case *ast.SelectorExpr:
+		inner := v.unparenAddressChain(e.X)
+
+		if inner == e.X {
+			return e
+		}
+
+		rebuilt := &ast.SelectorExpr{X: inner, Sel: e.Sel}
+		v.copyExprFacts(e, rebuilt)
+
+		return rebuilt
+	case *ast.IndexExpr:
+		inner := v.unparenAddressChain(e.X)
+
+		if inner == e.X {
+			return e
+		}
+
+		rebuilt := &ast.IndexExpr{X: inner, Lbrack: e.Lbrack, Index: e.Index, Rbrack: e.Rbrack}
+		v.copyExprFacts(e, rebuilt)
+
+		return rebuilt
+	}
+
+	return expr
+}
+
+// copyExprFacts records for a rebuilt expression node the type and selection facts of the node it replaces.
+func (v *Visitor) copyExprFacts(original, rebuilt ast.Expr) {
+	if tv, ok := v.info.Types[original]; ok {
+		v.info.Types[rebuilt] = tv
+	}
+
+	if original, ok := original.(*ast.SelectorExpr); ok {
+		if selection, ok := v.info.Selections[original]; ok {
+			v.info.Selections[rebuilt.(*ast.SelectorExpr)] = selection
+		}
+	}
+}
+
 // pointerToStruct reports whether t is a pointer -- plain or a named pointer type -- to a struct.
 func pointerToStruct(t types.Type) bool {
 	if t == nil {
@@ -500,6 +554,15 @@ func pointerToStruct(t types.Type) bool {
 func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprContext) string {
 	// Check if the unary expression is a pointer dereference
 	if unaryExpr.Op == token.AND {
+		// `&(s.st).hits` and `&(s).hits` name the same storage as `&s.st.hits` and `&s.hits`: the arms below walk a
+		// field or element chain without parentheses, and a parenthesized hop fell to the last line's `Ꮡ(…)`,
+		// which boxes a COPY, so a write through the address (a pointer method, `(s.st).hits.Add(1)`) was lost.
+		if operand := v.unparenAddressChain(unaryExpr.X); operand != unaryExpr.X {
+			rebuilt := &ast.UnaryExpr{OpPos: unaryExpr.OpPos, Op: token.AND, X: operand}
+			v.copyExprFacts(unaryExpr, rebuilt)
+			unaryExpr = rebuilt
+		}
+
 		// The address of an element of `(*A)(p)`, p an unsafe.Pointer, is the element door's pointer
 		// (arrayPointerElementDoor.go).
 		if door, ok := v.arrayPointerElementAddressDoor(unaryExpr); ok {

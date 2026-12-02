@@ -347,6 +347,42 @@ func (v *Visitor) identBoxExpr(ident *ast.Ident) string {
 	return AddressPrefix + recvExpr
 }
 
+// unboxedArrayElementReceiver reports whether a method receiver is an element of an array (at any depth of value
+// fields and array elements, receiverStorageRoot's walk) whose root variable has no heap box, so no box spelling of
+// the element's address resolves.
+func (v *Visitor) unboxedArrayElementReceiver(expr ast.Expr) bool {
+	if _, isPtr := v.info.TypeOf(expr).Underlying().(*types.Pointer); isPtr {
+		return false
+	}
+
+	hasIndex := false
+
+	for e := expr; ; {
+		switch x := e.(type) {
+		case *ast.ParenExpr:
+			e = x.X
+			continue
+		case *ast.SelectorExpr:
+			e = x.X
+			continue
+		case *ast.IndexExpr:
+			hasIndex = true
+			e = x.X
+			continue
+		}
+
+		break
+	}
+
+	if !hasIndex {
+		return false
+	}
+
+	root := v.receiverStorageRoot(expr)
+
+	return root != nil && !v.isHeapBoxedExpr(root)
+}
+
 // selectorTargetIsDirectBoxMethod reports whether the method a selector names is emitted with the
 // BOX as its receiver (`this ж<T>`) rather than as a `[GoRecv] ref` extension. Such a target binds
 // only a real `ж<T>`, so a caller that would otherwise prefer a plain addressable member chain must
@@ -2714,6 +2750,22 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 							}
 
+							// An ARRAY ELEMENT of a variable that has no box (`var arr [2]mid; arr[1].inc()`, a value parameter, a
+							// value receiver's field `h.mids[0]`): the &-machinery spells the element's address through the root's
+							// box (`Ꮡarr.at<mid>(1)`), which was never declared (CS0103). An array element is a C# ref, and every
+							// hop accessor is an `[UnscopedRef] ref` property, so the member chain binds the promoted method's
+							// `[GoRecv] ref` overload in place, as the copy-box fallback below does. A boxed root keeps its path.
+							if !foreignUnexportedHop && !v.selectorTargetIsDirectBoxMethod(selectorExpr) && v.unboxedArrayElementReceiver(selectorExpr.X) {
+								hopPath := make([]string, 0, len(hopFields))
+
+								for _, hop := range hopFields {
+									hopPath = append(hopPath, v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, selectorExpr.X))
+								}
+
+								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, nil),
+									strings.Join(hopPath, "."), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+							}
+
 							// First hop through the &-machinery (box-vs-param distinction), then one
 							// `.of(<Owner>.Ꮡ<field>)` view per additional hop — the ж<T> field view
 							// composes, landing on the ж<> box of the method's receiver type.
@@ -2900,7 +2952,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// emits `Ꮡctrl.of(controller.Ꮡtotal)` / `Ꮡtrace.of(…ᏑstackTab).at<T>(i)`. Naively prefixing
 		// `Ꮡ` to `ctrl.total` / `trace.stackTab[i]` would instead bind to the box variable `Ꮡctrl` /
 		// `Ꮡtrace` (whose value type has no such member) → CS1061.
-		switch selectorExpr.X.(type) {
+		// Parentheses around the base do not change the storage it names (see unparenAddressChain).
+		switch v.unparenAddressChain(selectorExpr.X).(type) {
 		case *ast.SelectorExpr, *ast.IndexExpr:
 			fieldAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", fieldAddr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
