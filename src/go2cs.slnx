@@ -1018,6 +1018,7 @@
     <Project Path="tests/Behavioral/NamedCompositeGenericArg/NamedCompositeGenericArg.csproj" />
     <Project Path="tests/Behavioral/NamedConstConversionPrecedence/NamedConstConversionPrecedence.csproj" />
     <Project Path="tests/Behavioral/NamedConstFloatFold/NamedConstFloatFold.csproj" />
+    <Project Path="tests/Behavioral/NamedContextUntypedShift/NamedContextUntypedShift.csproj" />
     <Project Path="tests/Behavioral/NamedEmptyInterface/NamedEmptyInterface.csproj" />
     <Project Path="tests/Behavioral/NamedDelegateStructuralParam/NamedDelegateStructuralParam.csproj" />
     <Project Path="tests/Behavioral/NamedForeignBasicBase/NamedForeignBasicBase.csproj" />

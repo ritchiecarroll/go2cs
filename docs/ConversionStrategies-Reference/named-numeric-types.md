@@ -100,6 +100,33 @@ A type written over a named numeric type takes these operators whether that base
 
 **Named-numeric wrappers carry the full INTEGER operator surface.** The generated `/*num:…*/` wrapper defines `+ - * / % ++ --` returning the wrapper; integer underlyings additionally define `~`, the shifts `<< >>`, and the binary bitwise `& | ^` — all returning the WRAPPER type, exactly Go's typing (`Word >> ŝ` IS a `Word`). Without them C# resolved compound expressions through the implicit-to-underlying conversion and the whole expression degraded to the raw numeric (math/big's Word arithmetic, CS0266 ×45). Floats/complex omit the integer-only operators. The shifts route through golib's `GoShift` guards, so they give Go's answer at any count: a count at or past the width gives 0 (or the sign, for a signed right shift), and a negative signed count panics with "negative shift amount". A literal or provably in-range count binds the `int` overload. Any other count is passed widened and binds the `uint64` or `int64` overload: `w <<= s` for a `uint` count, `x << (int64)(n)` for an `int` one. (Guarded by the `GoShiftSemantics` behavioral test.)<!-- 2026-10-26, Go 1.26.10 on linux/amd64: the earlier text read "the shifts `<< >>` (int count)". NumericTypeTemplate.cs:186-196#6567fa declares int, uint64 and int64 counts; GoShiftSemantics/main.cs.target:53 (`hc <<= far[1];`) and :64 (`(uint32)(x << (int64)(n))`). -->
 
+**An untyped constant shifted into a named integer type takes golib's guard of the underlying type.** Go gives an
+untyped constant shifted by a count that is not constant the type its context names. When that type is a named
+integer type, the constant has no wrapper value to carry the wrapper's operator, so the converter writes it as the
+underlying integer type, shifts it through golib's guard for that type, and converts the result to the named type. A
+count at or past the width gives 0 and a negative count panics, as in Go. A computed constant over untyped named
+constants takes the same route.
+
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:33-55 -->
+```go
+var b U32 = 1 << s33
+…
+var o U32 = (bias + 1) << s33
+```
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:47-66 -->
+```csharp
+U32 b = (U32)(((uint32)1).Lsh(s33));
+…
+U32 o = (U32)(((uint32)(bias + 1)).Lsh(s33));
+```
+
+A count the converter can prove is below the width keeps C#'s own shift. The constant written with the named type,
+`U32(1) << s`, is a typed operand, so it shifts through the wrapper's operator above instead. (Guarded by the
+`NamedContextUntypedShift` behavioral test and `TestUntypedShiftInANamedContextTakesTheGuard`.)<!-- 2026-12-02 (R,
+claude/r-named-shift): before this rule the converter wrote `(U32)((uint32)1 << (int)(s33))`, C#'s count-masking
+shift, so U32 1 << 33 read 2 where Go reads 0, and the computed form did not compile (CS0019); KnownIssues.md keeps
+the entry for go2cs 1.26.11.1 and earlier. -->
+
 **Named SLICE types keep the named type when sliced.** The generated slice wrapper's Range indexer and `Slice()` overloads return the wrapper (`nat[a:b]` IS a `nat` — a fresh wrapper sharing the same backing window), so a method call directly on a slice expression binds the named type's extensions (`u[s:].norm()` bound the raw `slice<Word>` instead, math/big CS1929 ×21). The explicit `ISlice<T>` implementations keep the raw slice type.
 
 A conversion **between two named slice types** sharing an identical underlying (tar's `sparseElem(s[i*24:])`, both `[]byte`) hops through the shared underlying slice — `((sparseElem)(slice<byte>)(…))` — since the wrapper-returning slicing makes the argument the NAMED wrapper and a direct cast would chain two user-defined operators (CS0030). (Guarded by `SortArrayType`'s `Roster(byAge[0:2])`.) The same hop covers the map and array underlyings (net/mail's `textproto.MIMEHeader(h)`, where `Header` and `MIMEHeader` are both written over `map[string][]string`).

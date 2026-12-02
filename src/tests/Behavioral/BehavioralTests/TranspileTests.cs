@@ -1795,6 +1795,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedConstFloatFold() => CheckTarget("NamedConstFloatFold");
 
     [TestMethod]
+    public void CheckNamedContextUntypedShift() => CheckTarget("NamedContextUntypedShift");
+
+    [TestMethod]
     public void CheckNamedDelegateStructuralParam() => CheckTarget("NamedDelegateStructuralParam");
 
     [TestMethod]

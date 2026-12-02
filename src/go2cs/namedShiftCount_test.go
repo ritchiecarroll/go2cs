@@ -10,9 +10,10 @@
 // WIDENED, as the unnamed guard's count is (shiftCountUint64Operand), never narrowed by an `(int)` cast. An unsigned
 // count keeps its full magnitude (Go's `w << (1 << 32)` is 0) and a signed one widens to int64, whose overload
 // raises Go's negative-shift panic, in the binary and the compound form alike. The controls keep their emission: a
-// literal count, a count masked into range, an unnamed operand, which takes golib's guard, and an UNTYPED
-// constant left operand with a named result (io/fs's `m&(1<<uint(31-i))`), which shifts through the underlying
-// basic's native operator and so keeps its `int` count.
+// literal count, a count masked into range, and an unnamed operand, which takes golib's guard. An UNTYPED constant
+// left operand with a named result (io/fs's `m&(1<<uint(31-i))`) shifted through the underlying basic's native,
+// count-masking operator until Limitations L21's cure; it now takes the underlying basic's guard (namedUntypedConst-
+// ShiftWidth), and its pin asserts the guard and the masking form's absence.
 
 package main
 
@@ -71,10 +72,13 @@ func main() {
 		{"literalCount(", "w << 3"},
 		{"maskedCount(", "w << (int)(s & 31)"},
 		{"unnamed(", "u.Lsh(s)"},
-		{"constLeft(", "(uint32)1 << (int)("},
 	} {
 		if body := funcBody(t, cs, kept.fn); !strings.Contains(body, kept.form) {
 			t.Errorf("a control left its emission in %s (want %q):\n%s", kept.fn, kept.form, body)
 		}
+	}
+
+	if body := funcBody(t, cs, "constLeft("); !strings.Contains(body, "((uint32)1).Lsh(") || strings.Contains(body, "<< (int)(") {
+		t.Errorf("an untyped constant shifted into a named type does not take the underlying basic's guard (L21):\n%s", body)
 	}
 }
