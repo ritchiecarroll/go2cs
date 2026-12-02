@@ -75,7 +75,7 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 **A tuple deconstruction into INTERFACE variables hoists the call when a component needs converting.** Reassigning a multi-value call into pre-declared interface locals (`c, err = sd.dialTCP(…)` with `var c Conn`) can require a per-component interface conversion C#'s tuple assignment cannot perform implicitly — a `ж<TCPConn>` component satisfies `Conn` only through its generated pointer adapter, an *explicit* conversion (CS0266 ×11 in net's dial.go). Mirroring the return-statement tuple arm, the call is hoisted into temp markers and each component converts in a tuple literal:
 
-<!-- source: src/core/net/darwin/dial.cs:929-930 -->
+<!-- source: src/core/net/darwin/dial.cs:890-891 -->
 ```csharp
 var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
 (c, err) = (new TCPConnжConn(ᴛ1), ᴛ2);
@@ -479,14 +479,14 @@ one slot:
 ```go
 func (b *Writer) flush() (err error) { defer b.handlePanic(&err, "Flush"); … }   // handlePanic: *err = e
 ```
-<!-- illustration: adapted, owed a real excerpt -->
+<!-- source: src/core/text/tabwriter/tabwriter.cs:513-514, 518-525 -->
 ```csharp
-internal static error /*err*/ flush(this ж<Writer> Ꮡb) {
-    heap<error>(out var Ꮡerr);                            // box declared before the try
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;                 // value alias inside
+private static ref readonly @string flushˢ => ref flushˢᵇ;
+private static readonly @string flushˢᵇ = "Flush"u8;
+…
+internal static error /*err*/ flush⁔(/*this*/ ж<Writer> Ꮡb) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
         defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);   // the BOX is passed, not Ꮡ(copy)
         b.flushNoDefers();
@@ -496,7 +496,16 @@ internal static error /*err*/ flush(this ж<Writer> Ꮡb) {
     finally { ᒐ.Run(); }
     return Ꮡerr.ValueSlot;                                // reads the SAME slot the handler wrote
 }
+    defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);
+    b.flushNoDefers();
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡerr.ValueSlot; }
 ```
+The box `Ꮡerr` is declared before the `try`, and `err` is an alias of its slot inside it. The deferred
+handler is given the box itself, not a box of a copy, and the final `return` reads the slot the handler
+wrote. `flushˢ` is the hoisted `"Flush"` literal, and `flush⁔` is the method's body (a `⁔` name; the
+Go-named `flush` forwards to it).
+
 The trigger is address-taken **specifically** — a named result merely referenced or written inside a
 closure is not boxed (a C# closure already captures the outer local by reference), so a common
 `defer func(){ err = wrap(err) }()` result keeps its plain declaration (no churn). The verdict is

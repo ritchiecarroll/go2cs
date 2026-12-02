@@ -733,11 +733,11 @@ After the last element, above the closing bracket:
 
 <!-- source: src/core/database/sql/sql.cs:3180-3184 -->
 ```csharp
-                Ꮡrows.ValueSlot = Ꮡ(new Rows(
-                    dc: dc,
-                    rowsi: Ꮡrowsi.ValueSlot
-                    // releaseConn set below
-                ));
+            Ꮡrows.ValueSlot = Ꮡ(new Rows(
+                dc: dc,
+                rowsi: Ꮡrowsi.ValueSlot
+                // releaseConn set below
+            ));
 ```
 
 `Ꮡ(…)` is golib's address-of, Go's `&`. The sample sits in a closure that `Stmt.QueryContext` passes to

@@ -454,7 +454,7 @@ check = func(pc uint32, m []bool) (ok bool) {
 
 The assignment statement's position is that of `check` on its left, which precedes the literal on its right — yet the RHS is evaluated *first*, so the store to `check` unambiguously happens after the literal exists. Scored as read-only-after-capture, the capture would take the snapshot path (`var checkʗ1 = check;` hoisted **above** the assignment) and every recursive call would invoke the still-**null** delegate: a `NullReferenceException` on the first recursion. In regexp's `makeOnePass` that is the entire ambiguity check, so `^.$` — and most of the package — would fail to compile. So the scan also counts a write whose syntactic extent *contains* a referencing literal (`w.pos < lit.pos < w.end`), which routes the capture to shared storage; `check` escapes, so it takes the by-box form and the recursion resolves against the box the assignment fills:
 
-<!-- source: src/core/regexp/onepass.cs:331-481 -->
+<!-- source: src/core/regexp/onepass.cs:326-476 -->
 ```csharp
 ref var check = ref heap<Func<uint32, slice<bool>, bool>>(out var Ꮡcheck);
 …
@@ -623,26 +623,19 @@ Roslyn compiles a local function that is never converted to a delegate with a **
 
 A literal that **defers or recovers** is no bar: its frame is an ordinary local of the local function, declared in the local function's own body like any other, so the whole shape stays allocation-free —
 
-<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:77-94 -->
+<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:77-87 -->
 ```csharp
-[GoFunc("p6.func1")] nint /*r*/ guard(nint n) {
-    nint r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("p6.func1.1")] () => {
-            var e = recover(); if (e != nil) {
-                r = -1;
-            }
-        }, ref ᒐ);
-        if (n < 0) {
-            throw panic("negative");
+[GoFunc("p6.func1")] nint /*r*/ guard(nint n) { nint r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("p6.func1.1")] () => {
+        var e = recover(); if (e != nil) {
+            r = -1;
         }
-        r = n * 2; goto ᒐdone;
+    }, ref ᒐ);
+    if (n < 0) {
+        throw panic("negative");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return r;
-}
+    r = n * 2; goto ᒐdone;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return r; }
 ```
 
 Go's two-step recursion idiom (`var f func(int) int; f = func(int) int {…}`) is an ASSIGN, not a DEFINE, so it is not this shape at all and keeps the lambda — correctly, since the recursive reference reads `f` as a value. (Guarded by the `LocalFunctionEmission` behavioral test: the `parseUint` shape with a named result and a mutated capture, the expression-bodied collapse, a struct-and-array capture mutated through the local function, two nested levels, and the deferring/recovering literal above — plus four negative controls, one per disqualifying reason: value use, reassignment, the recursion two-step, and argument position. The golden pins the emitted form; the stdout comparison against `go run` pins the capture semantics.)
@@ -4001,7 +3994,7 @@ the assignment forms do:
 ```go
 	*(*int32)(unsafe.Pointer(&(*rec)(gp).cnt))++
 ```
-<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:111 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:104 -->
 ```csharp
     (@unsafe.Pointer.To<rec>(gp).Ꮡcnt).Value++;
 ```
@@ -4021,7 +4014,7 @@ conversion followed by the field-address accessor, the same form a pointer-retur
 ```go
 	atomic.StoreInt32(&(*rec)(gp).id, 3)
 ```
-<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:56 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:49 -->
 ```csharp
     atomic.StoreInt32(@unsafe.Pointer.To<rec>(gp).Ꮡid, 3);
 ```
@@ -4332,7 +4325,7 @@ panic for a nil pointer and otherwise returns the same box:
 ```go
 	s := &*r
 ```
-<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:91 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldThroughConversion/main.cs.target:84 -->
 ```csharp
     var s = r.nilcheck();
 ```

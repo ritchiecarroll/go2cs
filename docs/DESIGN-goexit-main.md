@@ -60,8 +60,13 @@ Every converted function that defers already has such a frame. Its emitted shape
 by `GoFrame.IsPanic` and whose `finally` ends in `ᒐ.Run()`, the call that runs the frame's deferred calls. A deferred
 receiver-field call that the converter lowers into plain code sits in that same `finally`, so it is covered too.
 
-<!-- src/tests/Behavioral/DeferFinallyLowering/main.cs.target:37 (`catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }`),
-:38 (`finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }`). -->
+<!-- src/tests/Behavioral/DeferFinallyLowering/main.cs.target:32 (`catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); }`,
+`finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }`). -->
+<!-- 2026-11-30, the defer layout: when this was written the frame's catch read
+`catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }` on its own line,
+with the `finally` on the next. The frame now opens on the signature line and its whole tail is one line, cited
+above. `ᒐ.Is` calls `GoFrame.IsPanic` and keeps the panic in the frame for `ᒐ.Capture()`, so the filter and the
+design below are unchanged. -->
 
 The design uses those frames as the chain of catch points:
 

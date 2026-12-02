@@ -46257,3 +46257,26 @@ the same grep also lists the two test review siblings named above (`exec_windows
 `registry_test.cs.auto`, nine frames), which the `-stdlib` regen does not reach.
 
 — P5 (2026-11-30)
+
+## 2026-11-30 — P6 (defer layout docs): `docsamples -write` flattens a sample whose source moved shallower — OPEN, P6, post-.5
+
+**What happens.** `docsamples -write` re-takes a recited sample from its source and keeps the page's indentation by
+reusing the page's OLD offset: the page column of a line minus that line's column in the source at the base ref. A
+line whose new column is smaller than that offset is clamped to column 0. The defer layout moved every frame body
+four columns to the left, so on claude/p6-defer-layout-docs three samples came back with their nesting gone: the
+`switch` in `PanicRecover.cs.target`, the `trySelect` in `os/signal/signal.cs` and the deferred literal in
+`FuncLitArgCapture/main.cs`. Every line of each landed at column 0.
+
+**Why the gate misses it.** `-check` computes the offset again from the rewritten page, so a flattened sample reads as
+consistent with its source and reports "0 page(s) would change".
+
+**How it was found and fixed.** A scan over every changed sample matched each page line to its source line by content
+and compared the column difference within each run (the lines between two `…` lines); a run whose difference varies
+has lost its shape. The three were restored by hand in 6d04e780a7 and the scan finds none left.
+
+**Cure, owed post-.5.** Take the offset from the new source (the run's first line, page column minus new source
+column) rather than from the base ref, or refuse the run when the clamp fires, as the tool already refuses a run that
+begins inside a stretch that changed size. A test pair: a nested sample whose source loses four columns, red before
+the cure on the flattened output, green after.
+
+— P6 (2026-11-30)

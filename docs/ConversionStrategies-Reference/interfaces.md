@@ -1563,7 +1563,7 @@ Go lets a MULTI-VALUE call fill the parameters of an enclosing call — `r := t.
 where `parseControl` returns five values feeding `newRange`'s five parameters. C# has no splat, so the inner
 call is deconstructed into markers and passed expanded (`rangeˢ` is the hoisted `"range"` literal):
 
-<!-- source: src/core/text/template/parse/parse.cs:759-760 -->
+<!-- source: src/core/text/template/parse/parse.cs:729-730 -->
 ```csharp
     var (ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10) = Ꮡt.parseControl(rangeˢ);
     var r = Ꮡt.newRange(ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10);
@@ -2359,7 +2359,7 @@ lp := lib.Pitch(o)
 op := other.Pitch(p)
 ```
 
-<!-- source: src/tests/Behavioral/ForeignPairStructConversion/main.cs:44-45 -->
+<!-- source: src/tests/Behavioral/ForeignPairStructConversion/main.cs:42-43 -->
 ```csharp
 var lp = libꓸPitch(o);
 var op = otherꓸPitch(p);
