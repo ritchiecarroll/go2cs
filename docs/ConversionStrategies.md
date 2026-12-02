@@ -9216,7 +9216,7 @@ When every case returns, Go needs no `return` after the `select`. C# cannot prov
 returns, so an unreachable `return default!;` follows it. The `"a:"u8` literal stays inline, because a
 literal in a concatenation is not hoisted ([Strings](#strings-string-and-sstring)):
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:193-200 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:189-196 -->
 ```go
 func firstMsg(a, b chan string) string {
 	select {
@@ -9248,7 +9248,7 @@ without waiting and returns -1 when no case is ready. The C# `default:` label th
 would. Go's `struct{}` is golib's [`EmptyStruct`](../src/core/golib/EmptyStruct.cs), a struct with no
 fields:
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:222-229 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:200-207 -->
 ```go
 func poll(done chan struct{}) string {
 	select {
@@ -12353,7 +12353,7 @@ A target on the list can be converted Go, as here, or hand-written C#: `testing/
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
 <!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2559 (`"time.registerLoadFromEmbeddedTZData": true`),
      :2567 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
-     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1032
+     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1051
      (`public static void checkParallel(ж<T> t)`). -->
 
 The target in `time` is ordinary Go, marked with the one-argument directive. Each converted package is its

@@ -809,6 +809,14 @@ func (v *Visitor) whiteboxProductionNamedType(named *types.Named) (string, bool)
 		name += "[" + strings.Join(args, ", ") + "]"
 	}
 
+	// A C type cmd/cgo declared is a member of production's C pseudo-package class, not of its package class: the name
+	// reads `C.<member>` through the file's alias, so it is qualified by that class (go-sqlite3's test host wall 2, the
+	// row TestACgoTestHostReachesProductionsCPseudoPackage, which read `cgot6_package.C.struct_go2cs_t6pt`, CS0426).
+	if _, isCgo := cgoPseudoPackageNames[obj.Name()]; isCgo && strings.HasPrefix(name, cgoPseudoPackageAlias+".") {
+		return "global::" + packageNamespace + "." + getSanitizedImport(cgoPseudoPackageClass(v.options.testProductionName)) + "." +
+			strings.TrimPrefix(name, cgoPseudoPackageAlias+"."), true
+	}
+
 	return "global::" + packageNamespace + "." + getSanitizedImport(v.options.testProductionName+PackageSuffix) + "." + name, true
 }
 
