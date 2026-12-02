@@ -72,6 +72,42 @@ type L1 struct{ f L2 }
 type LS []L1
 type LP struct{ p *LS }
 
+// A generic owner of the embedded pointer: the embed's view names the instance in C#, GO<T>.
+type GV[T any] struct{ v T }
+type GE[T any] struct{ e GV[T] }
+type GO[T any] struct{ *GE[T] }
+
+func genericOwner[T any](o GO[T], set func(*T)) {
+	p := &o.e.v
+	set(p)
+}
+
+// An array field promoted through the embedded pointer, its element addressed on a value receiver.
+type EA struct{ ea [2]Inner }
+type OuterA struct{ *EA }
+
+func (r OuterA) elemAddr() {
+	p := &r.ea[1].f
+	p.Inc()
+}
+
+// A deferred promoted method whose receiver is behind the hop.
+type Emb struct{ S }
+type EI struct{ in Emb }
+type OuterI struct{ *EI }
+
+func deferHop(mo map[string]*OuterI) {
+	defer mo["a"].in.Inc()
+}
+
+// A hop taken inside an index of a promoted method call's receiver.
+type MF struct{ f Emb }
+
+func pick(p *S) int {
+	p.n++
+	return 1
+}
+
 func main() {
 	// embedded pointer: local, address then write
 	r := newOuter()
@@ -157,4 +193,18 @@ func main() {
 	sp.n += 5
 	(*lp.p)[0].f.f.Inc()
 	fmt.Println("slice", ls[0].f.f.n, ls[1].f.f.n)
+	gown := GO[int]{&GE[int]{e: GV[int]{v: 1}}}
+	genericOwner(gown, func(p *int) { *p += 6 })
+	fmt.Println("generic owner", gown.e.v)
+	ra := OuterA{&EA{}}
+	ra.elemAddr()
+	fmt.Println("array elem", ra.ea[1].f.n)
+	mi := map[string]*OuterI{"a": {&EI{}}}
+	deferHop(mi)
+	fmt.Println("defer hop", mi["a"].in.n)
+	mf := map[string]*MF{"a": {}}
+	var arr [2]Emb
+	pa := &arr
+	arr[pick(&mf["a"].f.S)].Inc()
+	fmt.Println("index hop", mf["a"].f.n, pa[1].n)
 }

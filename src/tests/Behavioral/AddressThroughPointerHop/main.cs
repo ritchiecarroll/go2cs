@@ -90,6 +90,64 @@ partial struct LP {
     internal ж<LS> p;
 }
 
+partial struct GV<T> {
+    internal T v;
+}
+partial struct GE<T> {
+    internal GV<T> e;
+}
+partial struct GO<T> {
+    /*embed*/ public ж<GE<T>> GE;
+}
+
+internal static void genericOwner<T>(GO<T> o, Action<ж<T>> set) {
+    var p = Ꮡ(o).of(GO<T>.Ꮡe).Ꮡv;
+    set(p);
+}
+
+partial struct EA {
+    internal array<Inner> ea = new(2);
+}
+partial struct OuterA {
+    /*embed*/ public ж<EA> EA;
+}
+
+internal static void elemAddr(this OuterA r) {
+    var p = Ꮡ(r).at(OuterA.Ꮡea, 1).Ꮡf;
+    p.Inc();
+}
+
+partial struct Emb {
+    /*embed*/ public S S;
+}
+partial struct EI {
+    internal Emb @in;
+}
+partial struct OuterI {
+    /*embed*/ public ж<EI> EI;
+}
+
+internal static void deferHop(map<@string, ж<OuterI>> mo) {
+    GoFrame ᒐ = default;
+    try {
+        var moʗ1 = mo;
+        defer(moʗ1["a"].of(OuterI.Ꮡin).of(Emb.ᏑS).Inc, ref ᒐ);
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+partial struct MF {
+    internal Emb f;
+}
+
+internal static nint pick(ж<S> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return 1;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string setˢ = "set"u8;
 
@@ -174,6 +232,22 @@ internal static void main() {
     sp.n += 5;
     (lp.p.ValueSlot)[0].f.f.Inc();
     fmt.Println("slice", ls[0].f.f.n, ls[1].f.f.n);
+    var gown = new GO<nint>(Ꮡ(new GE<nint>(e: new GV<nint>(v: 1))));
+    genericOwner(gown, [GoFunc("main.func2")] (ж<nint> pΔ1) => {
+        pΔ1.Value += 6;
+    });
+    fmt.Println("generic owner", gown.e.v);
+    var ra = new OuterA(Ꮡ(new EA()));
+    ra.elemAddr();
+    fmt.Println("array elem", ra.ea[1].f.n);
+    var mi = new map<@string, ж<OuterI>>{["a"] = Ꮡ(new OuterI(Ꮡ(new EI())))};
+    deferHop(mi);
+    fmt.Println("defer hop", mi["a"].@in.n);
+    var mf = new map<@string, ж<MF>>{["a"] = Ꮡ(new MF())};
+    ref var arr = ref heap(new array<Emb>(2, () => new(nil)), out var Ꮡarr);
+    var pa = Ꮡarr;
+    Ꮡarr.at<Emb>(pick(mf["a"].Ꮡf.ᏑS)).of(Emb.ᏑS).Inc();
+    fmt.Println("index hop", mf["a"].f.n, pa.Value[1].n);
 }
 
 } // end main_package

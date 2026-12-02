@@ -44,12 +44,16 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Box))]
+[assembly: GoFieldAccess(typeof(Emb))]
+[assembly: GoFieldAccess(typeof(GV<>))]
 [assembly: GoFieldAccess(typeof(Inner))]
 [assembly: GoFieldAccess(typeof(L1))]
 [assembly: GoFieldAccess(typeof(L2))]
 [assembly: GoFieldAccess(typeof(M1))]
 [assembly: GoFieldAccess(typeof(M2))]
+[assembly: GoFieldAccess(typeof(MF))]
 [assembly: GoFieldAccess(typeof(Outer))]
+[assembly: GoFieldAccess(typeof(OuterI))]
 [assembly: GoFieldAccess(typeof(S))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -60,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAPEISCgoKWgoKCoqKSloKCgoKCgpaCgpaCgoKCgoKCloKilIKCgpSWgoKCloKCgoKWgoKCgpaCgoKWgoKCgoI=", "86-88:1", "", "105=Invoke/1/1/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAWGoKCAAkOgoIADBCisuqigtaEgoKCloKCgqKikpaCgoKCgoKWgoKWgoKCgoKCgpaCopSCgoKUloKCgpaCgoKCloKCgoKWgoKCloKCgoKCgoKAkoKCgoKCgoKCgoKC", "122-124:1;197-197:2", "", "163=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,7 +83,13 @@ public static partial class main_package
     public partial struct Box {}
     public partial struct Deep {}
     public partial struct E {}
+    [GoValueClone("ea")] public partial struct EA {}
+    public partial struct EI {}
+    public partial struct Emb {}
     public partial struct G<T> {}
+    public partial struct GE<T> {}
+    public partial struct GO<T> {}
+    public partial struct GV<T> {}
     public partial struct Inner {}
     public partial struct L1 {}
     public partial struct L2 {}
@@ -87,8 +97,11 @@ public static partial class main_package
     public partial struct LS {}
     public partial struct M1 {}
     public partial struct M2 {}
+    public partial struct MF {}
     public partial struct N {}
     public partial struct Outer {}
+    public partial struct OuterA {}
+    public partial struct OuterI {}
     public partial struct S {}
     // </TypeAccessibility>
 

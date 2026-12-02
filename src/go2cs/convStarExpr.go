@@ -227,7 +227,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// A parenthesized receiver, `*(r)`, is the same operand: getIdentifier does not look through the
 	// parentheses, so `(*(r))[1].Inc()` missed the shortcut and read `.ValueSlot` off the `this ref`
 	// value (CS1061, the address-chain hunt's K5).
-	if pointerRecv {
+	// Inside an address operand that selects a field off it (`&(*(r)).c`) the parenthesized form keeps the general
+	// dereference: the address falls to a copy box there (addressSelectsOffParenRecvDeref).
+	_, isParenOperand := starExpr.X.(*ast.ParenExpr)
+
+	if pointerRecv && !(isParenOperand && v.addressOperandSelectsOffParenRecvDeref) {
 		if recvIdent, isDirectIdent := ast.Unparen(starExpr.X).(*ast.Ident); isDirectIdent && v.identResolvesToReceiver(recvIdent, recvName) {
 			return v.convExpr(starExpr.X, nil)
 		}
