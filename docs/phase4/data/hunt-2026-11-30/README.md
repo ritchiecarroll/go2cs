@@ -18,7 +18,7 @@ go2cs -go2cspath <repo>/src . .       # the converter built at the base named be
 Exceptions to the `go 1.26` line: `loopvar/p4lv-probe.go`, `p4lv-probe2.go` and `p4lv-probe3.go` are
 pre-1.22 loop variable programs and need `go 1.21`; `operand-order/opord.go` was written under `go 1.24`.
 The two programs in `package-init/`, the folders `package-init/p5m17-pa/` and `package-init/p5m172-pa/`, the two folders
-`generics/c1cc-pd/` and `generics/c1cc-pe/` and the folder `struct-literal/p5ke-pa/` are several packages each: copy the folder as it is, add the
+`generics/c1cc-pd/` and `generics/c1cc-pe/` and the folders `struct-literal/p5ke-pa/` and `address-of/gaph2-pj/` are several packages each: copy the folder as it is, add the
 same `go.mod` at its root, and run it in place (the module path `go2cs/probe` is what their imports
 name).
 
@@ -587,6 +587,19 @@ is one `main.go`.
 | generics/p6um-pe.go | 0, 5 | the same tip and post; also read at 751d2ae0e4 and master | constraints whose method names the type parameter: a union beside it inline, the named generic twin, a method that returns the type parameter, one term beside it, and the methods-only inline and named twins | the inline union form reads with a doubled type-argument list at the tip and as a comment before (the NIT of the post); the one-term form reads doubled at master too (FOUND 2); the methods-only twins read right |
 | generics/c1pt4-pa.go | 0, 2 | C1 `claude/c1-pointer-method-constraint` 3ef355fae6, post 20261202T074124Z; also read at eb96e15c6a | the pointer-method idiom with the pointer term spelled through `type Ptr[T any] = *T`: inline, in a named constraint, the plain spelling beside them, and a methodless alias parameter | the inline form is refused at eb96e15c6a and converts at the tip with the witness form, but its lifted interface names the alias as a base (the SHOULD-FIX of the post); the methodless alias parameter is not erased |
 | generics/c1pt4-pb.go | 0, 3 | the same tip and post; also read at eb96e15c6a and master | the named alias constraint, the methodless alias parameter and the plain methodless parameter | the named form writes the alias as a base at all three bases and takes the witness form only at the tip; the methodless alias is unerased at all three; the plain form is erased |
+
+### Twenty-fifth batch, added 2026-12-02 (programs written from 07:50Z to 08:10Z)
+
+Three programs behind the closing read of G's address-through-a-pointer-hop seat: an embedded pointer that is
+replaced while an address, a method value or a deferred call taken through it is still held, in one package and
+across two, and the parenthesized receiver dereference in a struct that has a field named `Value`. No new folder.
+`address-of/gaph2-pj/` is two packages (see Command); the other two are one `main.go` each.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| address-of/gaph2-pi.go | 0, 6 | G `claude/g-address-pointer-hop` b7847f0bea, post 20261202T081238Z; also read at c5e4410644 and master 4e3850f0b8 | a field promoted through an embedded pointer of the same package, with the embedded pointer replaced after a defer statement, a method value, a go statement and an address took the field; a value receiver's array element behind the hop; a deferred call in a loop | the deferred calls and the array element read through the hop at the tip, where master names a method group over a value; the accessor for a same-package embed takes the pointee at once, so each form keeps the old pointee as Go does (read from the generator's text, not run) |
+| address-of/gaph2-pj/ | 0, 3 | the same tip and post; also read at master | the same replacement with the embedded pointer's type declared in another package: a deferred call, a method value and an address | the call sites read as in the one-package program, but the accessor for a foreign embed is the plain reference form, a view that is read at each use, so all three would follow the replaced pointer (FOUND 1 of the post, at master for the method value and the address; not confirmed by a build) |
+| address-of/gaph2-pk.go | 0, 1 | the same tip and post; also read at c5e4410644 and master | `&(*(r)).c` in a pointer-receiver method of a struct that has a field named `Value` whose type also has a field `c`, beside the plain `&(*r).c` | the tip and master emit the dereference as `(r).Value`, which here names the field and would compile to a box over a copy (FOUND 2 of the post, not confirmed by a build); c5e4410644 emits the copy box for any struct, which the tip's fold removes |
 
 ## Notes
 
