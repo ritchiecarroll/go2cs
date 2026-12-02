@@ -259,6 +259,22 @@ func clauseCapture[T ~[2]int](start T) []T {
 	return out
 }
 
+func addTen(p *int) { *p += 10 }
+
+// The same clause variable written only through the address of its element also flows back.
+func clauseAddressWrite[T ~[2]int](start T) []T {
+	var fs []func() T
+	for a := start; a[0] < 3; a[0]++ {
+		fs = append(fs, func() T { return a })
+		addTen(&a[1])
+	}
+	var out []T
+	for _, f := range fs {
+		out = append(out, f())
+	}
+	return out
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -521,4 +537,5 @@ func main() {
 	sp := switchAddress[[2]int](swa)
 	fmt.Println("type switch write, address:", sw, *sp, swa)
 	fmt.Println("for clause captured, element write:", clauseCapture([2]int{0, 5}))
+	fmt.Println("for clause captured, address write:", clauseAddressWrite([2]int{0, 5}))
 }
