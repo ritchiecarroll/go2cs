@@ -300,10 +300,58 @@ internal static T viaSwitch<T, Tᴀ>(any a)
 {
     switch (a.type()) {
     case T v: {
-        return v.ΔCopy();
+        v = v.ΔCopy();
+        return v;
     }}
     T z = GoArrayZero.Of<T, Tᴀ>();
     return z;
+}
+
+internal static T switchWrite<T, Tᴀ>(any x)
+    where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
+{
+    switch (x.type()) {
+    case T v: {
+        v = v.ΔCopy();
+        v[0] = 9;
+        return v;
+    }}
+    T zero = GoArrayZero.Of<T, Tᴀ>();
+    return zero;
+}
+
+internal static ж<T> switchAddress<T>(any x)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    switch (x.type()) {
+    case T v: {
+        v = v.ΔCopy();
+        var p = Ꮡ(v);
+        (p.ValueSlot)[0] = 8;
+        return p;
+    }}
+    return default;
+}
+
+internal static slice<T> clauseCapture<T>(T start)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    start = start.ΔCopy();
+
+    slice<Func<T>> fs = default;
+    for (var aᴛ1 = start.ΔCopy(); aᴛ1[0] < 3; aᴛ1[0]++) {
+        var a = aᴛ1.ΔCopy();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("clauseCapture[...].func1")] T () => aʗ1.ΔCopy());
+        a[1] += 10;
+        aᴛ1 = a.ΔCopy();
+    }
+    slice<T> @out = default;
+    foreach (var (_, f) in range(fs)) {
+        @out = append(@out, f());
+    }
+    return @out;
 }
 
 internal static void main() {
@@ -573,6 +621,12 @@ internal static void main() {
     var r4 = viaSwitch<array<nint>, ᴀ2>(ia);
     r4[0] = 9;
     fmt.Println("comma-ok, assertion and switch binds returned:", vm["a", () => new array<nint>(2)].Clone(), ia, r1.Clone(), r2.Clone(), r3.Clone(), r4.Clone());
+
+    any swa = array<nint>([1, 2]);
+    var sw = switchWrite<array<nint>, ᴀ2>(swa);
+    var sp = switchAddress<array<nint>>(swa);
+    fmt.Println("type switch write, address:", sw.Clone(), sp.Value.Clone(), swa);
+    fmt.Println("for clause captured, element write:", clauseCapture(array<nint>([0, 5])));
 }
 
 } // end main_package
