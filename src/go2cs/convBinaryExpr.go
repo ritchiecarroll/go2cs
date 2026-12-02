@@ -89,8 +89,9 @@ func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) b
 		return false
 	}
 
-	// A bare constant under a sign (`-1 << s`) takes the existing retype through isUntypedNumericConstArg.
-	if v.isUntypedNumericConstArg(left) {
+	// A bare literal under a sign (`-1 << s`) takes the existing retype through isUntypedNumericConstArg; a NAMED
+	// constant under a sign (`-bias << s`) renders as the wrapper, so it stays here.
+	if v.isUntypedNumericConstArg(left) && !v.containsUntypedNamedConstRef(left) {
 		return false
 	}
 

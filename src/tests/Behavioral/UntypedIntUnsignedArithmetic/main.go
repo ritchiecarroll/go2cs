@@ -55,6 +55,11 @@ func main() {
 	const bigc = 1 << 40
 	plus := +bigc
 	fmt.Println((4-1)<<s, (1<<4-1)<<(s&63), uint64(bias)<<wide, plus)
+	// a named constant under a sign, shifted past int64
+	t := 54
+	var k interface{} = -bias << t
+	_, isInt = k.(int)
+	fmt.Println(+bias<<t, +bias<<t < 0, -bias<<t, isInt)
 
 	fmt.Println(m|1 > half, m&top > 0, (m|1)%1000 == 493, addOrMod[int64](0), addAndNot[int64](0))
 }

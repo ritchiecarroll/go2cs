@@ -55,6 +55,10 @@ internal static void main() {
     UntypedInt bigc = /* 1 << 40 */ 1099511627776;
     nint plus = +bigc;
     fmt.Println(((nint)(4 - 1)).Lsh((int64)(s)), (nint)((1 << 4) - 1) << (int)(s & 63), ((uint64)bias).Lsh((int64)(wide)), plus);
+    nint t = 54;
+    any k = ((nint)(-bias)).Lsh((int64)(t));
+    (_, isInt) = k._<nint>(ᐧ);
+    fmt.Println(((nint)(+bias)).Lsh((int64)(t)), ((nint)(+bias)).Lsh((int64)(t)) < 0, ((nint)(-bias)).Lsh((int64)(t)), isInt);
 
     fmt.Println((UntypedInt)(m | 1) > half, (UntypedInt)(m & top) > 0, ((UntypedInt)(m | 1)) % 1000 == 493, addOrMod<int64>(0), addAndNot<int64>(0));
 }
