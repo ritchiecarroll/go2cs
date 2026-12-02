@@ -76,20 +76,15 @@ internal static void Do⁔(/*this*/ ж<Once> Ꮡo, Action f) {
     }
 }
 
-internal static void doSlow⁔(/*this*/ ж<Once> Ꮡo, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var o = ref Ꮡo.DerefOrNull();
+internal static void doSlow⁔(/*this*/ ж<Once> Ꮡo, Action f) { GoFrame ᒐ = default; try {
+    ref var o = ref Ꮡo.DerefOrNull();
 
-        o.m.Lock();
-        defer(Ꮡo.of(Once.Ꮡm).Unlock, ref ᒐ);
-        if (!Ꮡo.of(Once.Ꮡdone).Load()) {
-            defer(Ꮡo.of(Once.Ꮡdone).Store, (bool)true, ref ᒐ);
-            f();
-        }
+    o.m.Lock();
+    defer(Ꮡo.of(Once.Ꮡm).Unlock, ref ᒐ);
+    if (!Ꮡo.of(Once.Ꮡdone).Load()) {
+        defer(Ꮡo.of(Once.Ꮡdone).Store, (bool)true, ref ᒐ);
+        f();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end sync_package

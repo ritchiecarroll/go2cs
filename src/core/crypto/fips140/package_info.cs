@@ -55,7 +55,7 @@ using static go.crypto.fips140_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/fips140/enforcement.go", "enforcement.cs", "AAsqAAsCgoKUgoKipJqyqMbG")]
+[assembly: GoPositionMap("crypto/fips140/enforcement.go", "enforcement.cs", "AAsqAAkCgoKUgoKClJqyqMbG")]
 [assembly: GoPositionMap("crypto/fips140/fips140.go", "fips140.cs", "ABM0AAgCgpQAAhwACwI=")]
 // </GoSourcePositionMaps>
 

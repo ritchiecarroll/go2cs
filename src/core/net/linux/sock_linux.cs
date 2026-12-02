@@ -34,32 +34,27 @@ internal static nint maxAckBacklog(nint n) {
 internal static ref readonly @string procSysNetCoreSomaxconnˢ => ref procSysNetCoreSomaxconnˢᵇ;
 private static readonly @string procSysNetCoreSomaxconnˢᵇ = "/proc/sys/net/core/somaxconn"u8;
 
-internal static nint maxListenerBacklog() {
-    GoFrame ᒐ = default;
-    try {
-        var (fd, err) = open(procSysNetCoreSomaxconnˢ);
-        if (err != nil) {
-            return syscall.SOMAXCONN;
-        }
-        var fdʗ1 = fd;
-        defer(fdʗ1.close, ref ᒐ);
-        var (l, ok) = fd.readLine();
-        if (!ok) {
-            return syscall.SOMAXCONN;
-        }
-        var f = getFields(l);
-        (var n, _, ok) = dtoi(f[0]);
-        if (n == 0 || !ok) {
-            return syscall.SOMAXCONN;
-        }
-
-        if (n > (1 << 16) - 1) {
-            return maxAckBacklog(n);
-        }
-        return n;
+internal static nint maxListenerBacklog() { GoFrame ᒐ = default; try {
+    var (fd, err) = open(procSysNetCoreSomaxconnˢ);
+    if (err != nil) {
+        return syscall.SOMAXCONN;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fdʗ1 = fd;
+    defer(fdʗ1.close, ref ᒐ);
+    var (l, ok) = fd.readLine();
+    if (!ok) {
+        return syscall.SOMAXCONN;
+    }
+    var f = getFields(l);
+    (var n, _, ok) = dtoi(f[0]);
+    if (n == 0 || !ok) {
+        return syscall.SOMAXCONN;
+    }
+
+    if (n > (1 << 16) - 1) {
+        return maxAckBacklog(n);
+    }
+    return n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end net_package

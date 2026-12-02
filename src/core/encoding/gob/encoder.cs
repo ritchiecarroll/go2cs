@@ -254,54 +254,48 @@ private static readonly @string gobCannotEncodeNilValueˢᵇ = "gob: cannot enco
 // EncodeValue transmits the data item represented by the reflection value,
 // guaranteeing that all necessary type information has been transmitted first.
 // Passing a nil pointer to EncodeValue will panic, as they cannot be transmitted by gob.
-internal static error EncodeValue⁔(/*this*/ ж<Encoder> Ꮡenc, reflect.Value value) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var enc = ref Ꮡenc.DerefOrNull();
+internal static error EncodeValue⁔(/*this*/ ж<Encoder> Ꮡenc, reflect.Value value) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var enc = ref Ꮡenc.DerefOrNull();
 
-        if (value.Kind() == reflect.Invalid) {
-            return errors.New(gobCannotEncodeNilValueˢ);
-        }
-        if (value.Kind() == reflect.Pointer && value.IsNil()) {
-            throw panic("gob: cannot encode nil pointer of type " + value.Type().String());
-        }
+    if (value.Kind() == reflect.Invalid) {
+        return errors.New(gobCannotEncodeNilValueˢ);
+    }
+    if (value.Kind() == reflect.Pointer && value.IsNil()) {
+        throw panic("gob: cannot encode nil pointer of type " + value.Type().String());
+    }
 
-        // Make sure we're single-threaded through here, so multiple
-        // goroutines can share an encoder.
-        enc.mutex.Lock();
-        ᒐd1 = true;
+    // Make sure we're single-threaded through here, so multiple
+    // goroutines can share an encoder.
+    enc.mutex.Lock();
+    /* defer enc.mutex.Unlock() */ ᒐd1 = true;
 
-        // Remove any nested writers remaining due to previous errors.
-        enc.w = enc.w[0..1];
+    // Remove any nested writers remaining due to previous errors.
+    enc.w = enc.w[0..1];
 
-        var (ut, err) = validUserType(value.Type());
-        if (err != nil) {
-            return err;
-        }
+    var (ut, err) = validUserType(value.Type());
+    if (err != nil) {
+        return err;
+    }
 
-        enc.err = default;
-        enc.byteBuf.Reset();
-        enc.byteBuf.Write(spaceForLength);
-        var state = Ꮡenc.newEncoderState(Ꮡenc.ᏑbyteBuf);
+    enc.err = default;
+    enc.byteBuf.Reset();
+    enc.byteBuf.Write(spaceForLength);
+    var state = Ꮡenc.newEncoderState(Ꮡenc.ᏑbyteBuf);
 
-        Ꮡenc.sendTypeDescriptor(enc.writer(), state, ut);
-        enc.sendTypeId(state, ut);
-        if (enc.err != nil) {
-            return enc.err;
-        }
-
-        // Encode the object.
-        Ꮡenc.encode(state.b, value, ut);
-        if (enc.err == nil) {
-            enc.writeMessage(enc.writer(), state.b);
-        }
-
-        enc.freeEncoderState(state);
+    Ꮡenc.sendTypeDescriptor(enc.writer(), state, ut);
+    enc.sendTypeId(state, ut);
+    if (enc.err != nil) {
         return enc.err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡenc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+
+    // Encode the object.
+    Ꮡenc.encode(state.b, value, ut);
+    if (enc.err == nil) {
+        enc.writeMessage(enc.writer(), state.b);
+    }
+
+    enc.freeEncoderState(state);
+    return enc.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡenc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 } // end gob_package

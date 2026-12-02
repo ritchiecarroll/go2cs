@@ -18,26 +18,21 @@ internal static nint key() {
     return 1;
 }
 
-internal static void arm(@string @class, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(os.Args) > 1 && os.Args[1] != @class) {
-            return;
-        }
-
-        defer([GoFunc("arm.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
-                fmt.Println(@class + ": panic:", r, isRuntimeError);
-            }
-        }, ref ᒐ);
-
-        var evalᴛ1 = f();
-        fmt.Println(@class + ":", evalᴛ1);
+internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+    if (len(os.Args) > 1 && os.Args[1] != @class) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer([GoFunc("arm.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
+            fmt.Println(@class + ": panic:", r, isRuntimeError);
+        }
+    }, ref ᒐ);
+
+    var evalᴛ1 = f();
+    fmt.Println(@class + ":", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static T shl<T>(T x, nuint n)
     where T : /* ~uint8 | ~uint32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()

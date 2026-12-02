@@ -185,20 +185,15 @@ public static ж<HMAC> New<H>(Func<H> h, slice<byte> key)
     hm.inner = evalᴛ2;
     var unique = true;
     var hmʗ1 = hm;
-    func([GoFunc("New[...].func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("New[...].func1.1")] () => {
-                // The comparison might panic if the underlying types are not comparable.
-                _ = recover();
-            }, ref ᒐ);
-            if (AreEqual(hmʗ1.outer, hmʗ1.inner)) {
-                unique = false;
-            }
+    func([GoFunc("New[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("New[...].func1.1")] () => {
+            // The comparison might panic if the underlying types are not comparable.
+            _ = recover();
+        }, ref ᒐ);
+        if (AreEqual(hmʗ1.outer, hmʗ1.inner)) {
+            unique = false;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     if (!unique) {
         throw panic("crypto/hmac: hash generation function does not produce unique values");
     }

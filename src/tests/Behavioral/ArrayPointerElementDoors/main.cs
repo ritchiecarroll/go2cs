@@ -305,49 +305,34 @@ internal static void lengths() {
     fmt.Println("range pointer, native   :", rounds, sum);
 }
 
-internal static void pastTheEnd() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("pastTheEnd.func1")] () => {
-            fmt.Println("index past the length   :", recover());
-        }, ref ᒐ);
+internal static void pastTheEnd() { GoFrame ᒐ = default; try {
+    defer([GoFunc("pastTheEnd.func1")] () => {
+        fmt.Println("index past the length   :", recover());
+    }, ref ᒐ);
 
-        var p = native("");
-        nint i = 4;
-        @unsafe.Pointer.ElementRef<int32>(ptr(p), i, 4) = 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var p = native("");
+    nint i = 4;
+    @unsafe.Pointer.ElementRef<int32>(ptr(p), i, 4) = 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void negative() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("negative.func1")] () => {
-            fmt.Println("negative index          :", recover());
-        }, ref ᒐ);
+internal static void negative() { GoFrame ᒐ = default; try {
+    defer([GoFunc("negative.func1")] () => {
+        fmt.Println("negative index          :", recover());
+    }, ref ᒐ);
 
-        var p = native("");
-        nint i = -1;
-        _ = @unsafe.Pointer.ElementRef<int32>(ptr(p), i, 4);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var p = native("");
+    nint i = -1;
+    _ = @unsafe.Pointer.ElementRef<int32>(ptr(p), i, 4);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void nilPointer() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilPointer.func1")] () => {
-            fmt.Println("nil pointer             :", recover());
-        }, ref ᒐ);
+internal static void nilPointer() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilPointer.func1")] () => {
+        fmt.Println("nil pointer             :", recover());
+    }, ref ᒐ);
 
-        @unsafe.Pointer p = default;
-        @unsafe.Pointer.ElementRef<int32>(p, 1, 4) = 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @unsafe.Pointer p = default;
+    @unsafe.Pointer.ElementRef<int32>(p, 1, 4) = 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     nativeMemory();

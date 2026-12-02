@@ -19,70 +19,46 @@ internal static error eofError⁔(/*this*/ ref FD fd, nint n, error err) {
 }
 
 // Shutdown wraps syscall.Shutdown.
-internal static error Shutdown⁔(/*this*/ ж<FD> Ꮡfd, nint how) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error Shutdown⁔(/*this*/ ж<FD> Ꮡfd, nint how) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return Δsyscall.Shutdown(fd.Sysfd, how);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return Δsyscall.Shutdown(fd.Sysfd, how);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // Fchown wraps syscall.Fchown.
-internal static error Fchown⁔(/*this*/ ж<FD> Ꮡfd, nint uid, nint gid) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Fchown.func1")] () => Δsyscall.Fchown(Ꮡfd.Value.Sysfd, uid, gid));
+internal static error Fchown⁔(/*this*/ ж<FD> Ꮡfd, nint uid, nint gid) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Fchown.func1")] () => Δsyscall.Fchown(Ꮡfd.Value.Sysfd, uid, gid));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // Ftruncate wraps syscall.Ftruncate.
-internal static error Ftruncate⁔(/*this*/ ж<FD> Ꮡfd, int64 size) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Ftruncate.func1")] () => Δsyscall.Ftruncate(Ꮡfd.Value.Sysfd, size));
+internal static error Ftruncate⁔(/*this*/ ж<FD> Ꮡfd, int64 size) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Ftruncate.func1")] () => Δsyscall.Ftruncate(Ꮡfd.Value.Sysfd, size));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // RawControl invokes the user-defined function f for a non-IO
 // operation.
-internal static error RawControl⁔(/*this*/ ж<FD> Ꮡfd, Action<uintptr> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error RawControl⁔(/*this*/ ж<FD> Ꮡfd, Action<uintptr> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        f((uintptr)fd.Sysfd);
-        return default;
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    f((uintptr)fd.Sysfd);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // ignoringEINTR makes a function call and repeats it if it returns
 // an EINTR error. This appears to be required even though we install all

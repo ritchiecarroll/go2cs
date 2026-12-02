@@ -69,33 +69,25 @@ internal static UntypedInt buildInfoHeaderSize => 32;
 // ReadFile returns build information embedded in a Go binary
 // file at the given path. Most information is only available for binaries built
 // with module support.
-public static (ж<BuildInfo> info, error err) ReadFile(@string name) {
-    ж<BuildInfo> info = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+public static (ж<BuildInfo> info, error err) ReadFile(@string name) { ж<BuildInfo> info = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer([GoFunc("ReadFile.func1")] () => {
-            var (_, ok) = errors.AsType<ж<fs.PathError>>(Ꮡerr.ValueSlot); if (ok) {
-                Ꮡerr.ValueSlot = fmt.Errorf("could not read Go build info: %w"u8, Ꮡerr.ValueSlot);
-            } else if (Ꮡerr.ValueSlot != nil) {
-                Ꮡerr.ValueSlot = fmt.Errorf("could not read Go build info from %s: %w"u8, name, Ꮡerr.ValueSlot);
-            }
-        }, ref ᒐ);
-
-        (var f, err) = os.Open(name);
-        if (err != nil) {
-            (info, err) = (default, err); goto ᒐdone;
+    defer([GoFunc("ReadFile.func1")] () => {
+        var (_, ok) = errors.AsType<ж<fs.PathError>>(Ꮡerr.ValueSlot); if (ok) {
+            Ꮡerr.ValueSlot = fmt.Errorf("could not read Go build info: %w"u8, Ꮡerr.ValueSlot);
+        } else if (Ꮡerr.ValueSlot != nil) {
+            Ꮡerr.ValueSlot = fmt.Errorf("could not read Go build info from %s: %w"u8, name, Ꮡerr.ValueSlot);
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (info, err) = Read(new os_FileжReaderAt(f));
+    }, ref ᒐ);
+
+    (var f, err) = os.Open(name);
+    if (err != nil) {
+        (info, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (info, Ꮡerr.ValueSlot);
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (info, err) = Read(new os_FileжReaderAt(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (info, Ꮡerr.ValueSlot); }
 
 // Read returns build information embedded in a Go binary file
 // accessed through the given ReaderAt. Most information is only available for

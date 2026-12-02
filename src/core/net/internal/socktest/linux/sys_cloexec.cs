@@ -9,47 +9,38 @@ using syscall = syscall_package;
 partial class socktest_package {
 
 // Accept4 wraps syscall.Accept4.
-internal static (nint ns, syscall.Sockaddr sa, error err) Accept4⁔(/*this*/ ж<Switch> Ꮡsw, nint s, nint flags) {
-    nint ns = default;
-    syscall.Sockaddr sa = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static (nint ns, syscall.Sockaddr sa, error err) Accept4⁔(/*this*/ ж<Switch> Ꮡsw, nint s, nint flags) { nint ns = default; syscall.Sockaddr sa = default; error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        var so = Ꮡsw.sockso(s);
-        if (so == nil) {
-            (ns, sa, err) = syscall.Accept4(s, flags); goto ᒐdone;
-        }
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterAccept];
-        Ꮡsw.Ꮡfmu.RUnlock();
-
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            (ns, sa, err) = (-1, default, err); goto ᒐdone;
-        }
-        (ns, sa, so.Err) = syscall.Accept4(s, flags);
-        err = af.apply(so); if (err != nil) {
-            if (so.Err == nil) {
-                syscall.Close(ns);
-            }
-            (ns, sa, err) = (-1, default, err); goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).AcceptFailed++;
-            (ns, sa, err) = (-1, default, so.Err); goto ᒐdone;
-        }
-        var nso = Ꮡsw.addLocked(ns, so.Cookie.Family(), so.Cookie.Type(), so.Cookie.Protocol());
-        sw.stats.getLocked(nso.Cookie).Accepted++;
-        (ns, sa, err) = (ns, sa, default);
+    var so = Ꮡsw.sockso(s);
+    if (so == nil) {
+        (ns, sa, err) = syscall.Accept4(s, flags); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (ns, sa, err);
-}
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterAccept];
+    Ꮡsw.Ꮡfmu.RUnlock();
+
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        (ns, sa, err) = (-1, default, err); goto ᒐdone;
+    }
+    (ns, sa, so.Err) = syscall.Accept4(s, flags);
+    err = af.apply(so); if (err != nil) {
+        if (so.Err == nil) {
+            syscall.Close(ns);
+        }
+        (ns, sa, err) = (-1, default, err); goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).AcceptFailed++;
+        (ns, sa, err) = (-1, default, so.Err); goto ᒐdone;
+    }
+    var nso = Ꮡsw.addLocked(ns, so.Cookie.Family(), so.Cookie.Type(), so.Cookie.Protocol());
+    sw.stats.getLocked(nso.Cookie).Accepted++;
+    (ns, sa, err) = (ns, sa, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ns, sa, err); }
 
 } // end socktest_package

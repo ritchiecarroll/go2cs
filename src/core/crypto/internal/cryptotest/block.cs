@@ -290,24 +290,19 @@ internal static void testCipher(ж<testing.T> t, Action<slice<byte>, slice<byte>
     });
 }
 
-internal static void mustPanic(ж<testing.T> t, @string msg, Action f) {
-    GoFrame ᒐ = default;
-    try {
+internal static void mustPanic(ж<testing.T> t, @string msg, Action f) { GoFrame ᒐ = default; try {
+    t.Helper();
+
+    defer([GoFunc("mustPanic.func1")] () => {
         t.Helper();
 
-        defer([GoFunc("mustPanic.func1")] () => {
-            t.Helper();
+        var err = recover();
 
-            var err = recover();
-
-            if (err == nil) {
-                t.Errorf("function did not panic for %q", msg);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        if (err == nil) {
+            t.Errorf("function did not panic for %q", msg);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end cryptotest_package

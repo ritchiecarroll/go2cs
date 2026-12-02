@@ -161,36 +161,31 @@ internal static void AddUint32LengthPrefixed⁔(/*this*/ ж<Builder> Ꮡb, Build
     Ꮡb.addLengthPrefixed(4, false, f);
 }
 
-internal static void callContinuation⁔(/*this*/ ж<Builder> Ꮡb, BuilderContinuation f, ж<Builder> arg) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static void callContinuation⁔(/*this*/ ж<Builder> Ꮡb, BuilderContinuation f, ж<Builder> arg) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (!b.inContinuation.Value) {
-            b.inContinuation.Value = true;
+    if (!b.inContinuation.Value) {
+        b.inContinuation.Value = true;
 
-            defer([GoFunc("(*Builder).callContinuation.func1")] () => {
-                Ꮡb.Value.inContinuation.Value = false;
+        defer([GoFunc("(*Builder).callContinuation.func1")] () => {
+            Ꮡb.Value.inContinuation.Value = false;
 
-                var r = recover();
-                if (r == nil) {
-                    return;
-                }
+            var r = recover();
+            if (r == nil) {
+                return;
+            }
 
-                ref var buildError = ref heap<BuildError>(out var ᏑbuildError);
-                (buildError, var ok) = r._<BuildError>(ᐧ); if (ok) {
-                    Ꮡb.Value.err = buildError.Err;
-                } else {
-                    throw panic(r);
-                }
-            }, ref ᒐ);
-        }
-
-        f(arg);
+            ref var buildError = ref heap<BuildError>(out var ᏑbuildError);
+            (buildError, var ok) = r._<BuildError>(ᐧ); if (ok) {
+                Ꮡb.Value.err = buildError.Err;
+            } else {
+                throw panic(r);
+            }
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    f(arg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void addLengthPrefixed⁔(/*this*/ ж<Builder> Ꮡb, nint lenLen, bool isASN1, BuilderContinuation f) {
     ref var b = ref Ꮡb.DerefOrNull();

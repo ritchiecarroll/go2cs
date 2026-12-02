@@ -69,55 +69,50 @@ private static readonly @string goCgrouptestˢᵇ = "go-cgrouptest"u8;
 // If a new cgroup cannot be created, the test is skipped.
 //
 // This must not be used in parallel tests, as it affects the entire process.
-public static void InCgroupV2(ж<testing.T> t, Action<ж<CgroupV2>> fn) {
-    GoFrame ᒐ = default;
-    try {
-        ref var orig = ref heap<@string>(findCurrent(t), out var Ꮡorig);
-        @string parent = findOwnedParent(t, orig);
+public static void InCgroupV2(ж<testing.T> t, Action<ж<CgroupV2>> fn) { GoFrame ᒐ = default; try {
+    ref var orig = ref heap<@string>(findCurrent(t), out var Ꮡorig);
+    @string parent = findOwnedParent(t, orig);
 
-        // Make sure the parent allows children to control cpu.
-        var (b, err) = os.ReadFile(filepath.Join(parent, cgroupSubtreeControlˢ));
-        if (err != nil) {
-            t.Skipf("unable to read cgroup.subtree_control: %v", err);
-        }
-        if (!slices.Contains(strings.Fields((@string)b), cpuˢ)) {
-            // N.B. We should have permission to add cpu to
-            // subtree_control, but it seems like a bad idea to change this
-            // on a high-level cgroup that probably has lots of existing
-            // children.
-            t.Skipf("Parent cgroup %s does not allow children to control cpu, only %q", parent, (@string)b);
-        }
-
-        ref var path = ref heap<@string>(out var Ꮡpath);
-        (path, err) = os.MkdirTemp(parent, goCgrouptestˢ);
-        if (err != nil) {
-            t.Skipf("unable to create cgroup directory: %v", err);
-        }
-        // Important: defer cleanups so they run even in the event of panic.
-        //
-        // TODO(prattmic): Consider running everything in a subprocess just so
-        // we can clean up if it throws or otherwise doesn't run the defers.
-        var pathʗ1 = path;
-        defer([GoFunc("InCgroupV2.func1")] () => {
-            var errΔ1 = os.Remove(pathʗ1); if (errΔ1 != nil) {
-                // Not much we can do, but at least inform of the
-                // problem.
-                t.Errorf("Error removing cgroup directory: %v", errΔ1);
-            }
-        }, ref ᒐ);
-
-        migrateTo(t, path);
-        defer(migrateTo, t, orig, ref ᒐ);
-
-        var c = Ꮡ(new CgroupV2(
-            orig: orig,
-            path: path
-        ));
-        fn(c);
+    // Make sure the parent allows children to control cpu.
+    var (b, err) = os.ReadFile(filepath.Join(parent, cgroupSubtreeControlˢ));
+    if (err != nil) {
+        t.Skipf("unable to read cgroup.subtree_control: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!slices.Contains(strings.Fields((@string)b), cpuˢ)) {
+        // N.B. We should have permission to add cpu to
+        // subtree_control, but it seems like a bad idea to change this
+        // on a high-level cgroup that probably has lots of existing
+        // children.
+        t.Skipf("Parent cgroup %s does not allow children to control cpu, only %q", parent, (@string)b);
+    }
+
+    ref var path = ref heap<@string>(out var Ꮡpath);
+    (path, err) = os.MkdirTemp(parent, goCgrouptestˢ);
+    if (err != nil) {
+        t.Skipf("unable to create cgroup directory: %v", err);
+    }
+    // Important: defer cleanups so they run even in the event of panic.
+    //
+    // TODO(prattmic): Consider running everything in a subprocess just so
+    // we can clean up if it throws or otherwise doesn't run the defers.
+    var pathʗ1 = path;
+    defer([GoFunc("InCgroupV2.func1")] () => {
+        var errΔ1 = os.Remove(pathʗ1); if (errΔ1 != nil) {
+            // Not much we can do, but at least inform of the
+            // problem.
+            t.Errorf("Error removing cgroup directory: %v", errΔ1);
+        }
+    }, ref ᒐ);
+
+    migrateTo(t, path);
+    defer(migrateTo, t, orig, ref ᒐ);
+
+    var c = Ꮡ(new CgroupV2(
+        orig: orig,
+        path: path
+    ));
+    fn(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Returns the filesystem path to the current cgroup the process is in.
 internal static @string findCurrent(ж<testing.T> t) {

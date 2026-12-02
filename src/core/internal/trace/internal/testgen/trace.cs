@@ -24,31 +24,26 @@ using ꓸꓸꓸuint64 = variadic<uint64>;
 
 partial class testgen_package {
 
-public static void ΔMain(version.Version ver, Action<ж<Trace>> f) {
-    GoFrame ᒐ = default;
-    try {
-        // Create an output file.
-        var (@out, err) = os.Create(os.Args[1]);
-        if (err != nil) {
-            throw panic(err.Error());
-        }
-        var outʗ1 = @out;
-        defer(() => outʗ1.Close(), ref ᒐ);
-
-        // Create a new trace.
-        var trace = NewTrace(ver);
-
-        // Call the generator.
-        f(trace);
-
-        // Write out the generator's state.
-        var (_, errΔ1) = @out.Write(trace.Generate()); if (errΔ1 != nil) {
-            throw panic(errΔ1.Error());
-        }
+public static void ΔMain(version.Version ver, Action<ж<Trace>> f) { GoFrame ᒐ = default; try {
+    // Create an output file.
+    var (@out, err) = os.Create(os.Args[1]);
+    if (err != nil) {
+        throw panic(err.Error());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var outʗ1 = @out;
+    defer(() => outʗ1.Close(), ref ᒐ);
+
+    // Create a new trace.
+    var trace = NewTrace(ver);
+
+    // Call the generator.
+    f(trace);
+
+    // Write out the generator's state.
+    var (_, errΔ1) = @out.Write(trace.Generate()); if (errΔ1 != nil) {
+        throw panic(errΔ1.Error());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Trace represents an execution trace for testing.
 //

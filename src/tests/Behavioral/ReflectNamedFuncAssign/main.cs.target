@@ -33,18 +33,13 @@ internal static void main() {
     fmt.Println("unnamed into named:", b());
 
     var aʗ1 = a;
-    func([GoFunc("main.func3")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func3.1")] () => {
-                fmt.Println("named into other named:", recover());
-            }, ref ᒐ);
-            ref var o = ref heap<Other>(out var Ꮡo);
-            reflect.ValueOf(Ꮡo).Elem().Set(reflect.ValueOf((aʗ1).OrTypedNilFunc()));
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func3.1")] () => {
+            fmt.Println("named into other named:", recover());
+        }, ref ᒐ);
+        ref var o = ref heap<Other>(out var Ꮡo);
+        reflect.ValueOf(Ꮡo).Elem().Set(reflect.ValueOf((aʗ1).OrTypedNilFunc()));
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

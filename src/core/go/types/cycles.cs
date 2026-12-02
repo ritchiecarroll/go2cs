@@ -122,57 +122,52 @@ internal static void directCycle⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> 
 // TODO(markfreeman): Can the value cached on Named be used in validType / hasVarSize?
 
 // finiteSize returns whether a type has finite size.
-internal static bool finiteSize⁔(/*this*/ ж<Checker> Ꮡcheck, Type t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static bool finiteSize⁔(/*this*/ ж<Checker> Ꮡcheck, Type t) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        switch (Unalias(t).type()) {
-        case ж<Named> tΔ1: {
-            if (tΔ1.stateHas(hasFinite)) {
-                return tΔ1.finite;
-            }
+    switch (Unalias(t).type()) {
+    case ж<Named> tΔ1: {
+        if (tΔ1.stateHas(hasFinite)) {
+            return tΔ1.finite;
+        }
 
-            var (i, ok) = check.objPathIdx[new TypeNameжObject(tΔ1.obj), ꟷ]; if (ok) {
-                var cycle = check.objPath.slice(i);
-                Ꮡcheck.cycleError(cycle, firstInSrc(cycle));
+        var (i, ok) = check.objPathIdx[new TypeNameжObject(tΔ1.obj), ꟷ]; if (ok) {
+            var cycle = check.objPath.slice(i);
+            Ꮡcheck.cycleError(cycle, firstInSrc(cycle));
+            return false;
+        }
+        check.push(new TypeNameжObject(tΔ1.obj));
+        defer(Ꮡcheck.pop, ref ᒐ);
+
+        var isFinite = Ꮡcheck.finiteSize(tΔ1.fromRHS);
+
+        tΔ1.Ꮡmu.Lock();
+        defer(tΔ1.Ꮡmu.Unlock, ref ᒐ);
+        // Careful, t.finite has lock-free readers. Since we might be racing
+        // another call to finiteSize, we have to avoid overwriting t.finite.
+        // Otherwise, the race detector will be tripped.
+        if (!tΔ1.stateHas(hasFinite)) {
+            tΔ1.finite = isFinite;
+            tΔ1.setState(hasFinite);
+        }
+
+        return isFinite;
+    }
+    case ж<Array> tΔ1: {
+        // The array length is already computed. If it was a valid length, it
+        // is finite; else, an error was reported in the computation.
+        return Ꮡcheck.finiteSize(tΔ1.elem);
+    }
+    case ж<Struct> tΔ1: {
+        foreach (var (_, f) in range(tΔ1.fields)) {
+            if (!Ꮡcheck.finiteSize(f.typ)) {
                 return false;
             }
-            check.push(new TypeNameжObject(tΔ1.obj));
-            defer(Ꮡcheck.pop, ref ᒐ);
-
-            var isFinite = Ꮡcheck.finiteSize(tΔ1.fromRHS);
-
-            tΔ1.Ꮡmu.Lock();
-            defer(tΔ1.Ꮡmu.Unlock, ref ᒐ);
-            // Careful, t.finite has lock-free readers. Since we might be racing
-            // another call to finiteSize, we have to avoid overwriting t.finite.
-            // Otherwise, the race detector will be tripped.
-            if (!tΔ1.stateHas(hasFinite)) {
-                tΔ1.finite = isFinite;
-                tΔ1.setState(hasFinite);
-            }
-
-            return isFinite;
         }
-        case ж<Array> tΔ1: {
-            // The array length is already computed. If it was a valid length, it
-            // is finite; else, an error was reported in the computation.
-            return Ꮡcheck.finiteSize(tΔ1.elem);
-        }
-        case ж<Struct> tΔ1: {
-            foreach (var (_, f) in range(tΔ1.fields)) {
-                if (!Ꮡcheck.finiteSize(f.typ)) {
-                    return false;
-                }
-            }
-            break;
-        }}
+        break;
+    }}
 
-        return true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end types_package

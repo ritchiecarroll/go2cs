@@ -10,24 +10,18 @@ partial class socktest_package {
 // Sockets maps a socket descriptor to the status of socket.
 partial struct Sockets /*map[syscall.Handle, Status]*/;
 
-internal static ж<Status> sockso⁔(/*this*/ ж<Switch> Ꮡsw, syscall.Handle s) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static ж<Status> sockso⁔(/*this*/ ж<Switch> Ꮡsw, syscall.Handle s) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        Ꮡsw.Ꮡsmu.RLock();
-        ᒐd1 = true;
-        ref var so = ref heap<Status>(out var Ꮡso);
-        (so, var ok) = sw.sotab[s, ꟷ];
-        if (!ok) {
-            return default;
-        }
-        return Ꮡso;
+    Ꮡsw.Ꮡsmu.RLock();
+    /* defer sw.smu.RUnlock() */ ᒐd1 = true;
+    ref var so = ref heap<Status>(out var Ꮡso);
+    (so, var ok) = sw.sotab[s, ꟷ];
+    if (!ok) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡsw.Ꮡsmu.RUnlock(); ᒐ.Run(); }
-}
+    return Ꮡso;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡsw.Ꮡsmu.RUnlock(); ᒐ.Run(); } }
 
 // addLocked returns a new Status without locking.
 // sw.smu must be held before call.

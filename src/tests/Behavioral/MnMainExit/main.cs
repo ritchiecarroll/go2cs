@@ -114,26 +114,21 @@ internal static void finish(channel<EmptyStruct> ready) {
     fmt.Println("goroutine finished its work");
 }
 
-internal static partial void armB() {
-    GoFrame ᒐ = default;
-    try {
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
+internal static partial void armB() { GoFrame ᒐ = default; try {
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
 
-        var ready = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
-        goǃ(finish, ready);
+    var ready = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
+    goǃ(finish, ready);
 
-        defer([GoFunc("armB.func1")] () => {
-            fmt.Println("main's deferred call ran; recover() =", recover());
-        }, ref ᒐ);
-        runtime.Goexit();
-        fmt.Println("unreachable: after Goexit");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("armB.func1")] () => {
+        fmt.Println("main's deferred call ran; recover() =", recover());
+    }, ref ᒐ);
+    runtime.Goexit();
+    fmt.Println("unreachable: after Goexit");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void exitZero(channel<EmptyStruct> ready) {
     ᐸꟷ(ready);
@@ -141,89 +136,64 @@ internal static void exitZero(channel<EmptyStruct> ready) {
     Δos.Exit(0);
 }
 
-internal static partial void armC() {
-    GoFrame ᒐ = default;
-    try {
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
+internal static partial void armC() { GoFrame ᒐ = default; try {
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
 
-        var ready = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
-        goǃ(exitZero, ready);
+    var ready = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
+    goǃ(exitZero, ready);
 
-        defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
-        runtime.Goexit();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
+    runtime.Goexit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void panics(channel<EmptyStruct> ready) {
     ᐸꟷ(ready);
     throw panic("a goroutine panics after main's Goexit");
 }
 
-internal static partial void armD() {
-    GoFrame ᒐ = default;
-    try {
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
+internal static partial void armD() { GoFrame ᒐ = default; try {
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
 
-        var ready = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
-        goǃ(panics, ready);
+    var ready = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), ready, ref ᒐ);
+    goǃ(panics, ready);
 
-        defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
-        runtime.Goexit();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
+    runtime.Goexit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static partial void armE() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
-        outer();
-        fmt.Println("unreachable: outer returned");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static partial void armE() { GoFrame ᒐ = default; try {
+    defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
+    outer();
+    fmt.Println("unreachable: outer returned");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static partial void outer() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => fmt.Println("outer's deferred call ran"), ref ᒐ);
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
-        inner();
-        fmt.Println("unreachable: inner returned");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static partial void outer() { GoFrame ᒐ = default; try {
+    defer(() => fmt.Println("outer's deferred call ran"), ref ᒐ);
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
+    inner();
+    fmt.Println("unreachable: inner returned");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static partial void inner() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("inner.func1")] () => {
-            fmt.Println("inner's deferred call ran; recover() =", recover());
-        }, ref ᒐ);
-        var c = new channel<nint>(0);
-        goǃ(wake, c);
-        ᐸꟷ(c);
-        runtime.Goexit();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static partial void inner() { GoFrame ᒐ = default; try {
+    defer([GoFunc("inner.func1")] () => {
+        fmt.Println("inner's deferred call ran; recover() =", recover());
+    }, ref ᒐ);
+    var c = new channel<nint>(0);
+    goǃ(wake, c);
+    ᐸꟷ(c);
+    runtime.Goexit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void forever(channel<EmptyStruct> started) {
     close(started);

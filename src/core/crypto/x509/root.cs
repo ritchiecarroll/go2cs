@@ -28,49 +28,39 @@ internal static error systemRootsErr;
 internal static bool fallbacksSet;
 internal static bool useFallbackRoots;
 
-internal static ж<CertPool> systemRootsPool() {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡonce.Do(initSystemRoots);
-        ᏑsystemRootsMu.RLock();
-        defer(ᏑsystemRootsMu.RUnlock, ref ᒐ);
-        return systemRoots;
+internal static ж<CertPool> systemRootsPool() { GoFrame ᒐ = default; try {
+    Ꮡonce.Do(initSystemRoots);
+    ᏑsystemRootsMu.RLock();
+    defer(ᏑsystemRootsMu.RUnlock, ref ᒐ);
+    return systemRoots;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static void initSystemRoots() { GoFrame ᒐ = default; try {
+    ᏑsystemRootsMu.Lock();
+    defer(ᏑsystemRootsMu.Unlock, ref ᒐ);
+
+    var fallbackRoots = systemRoots;
+    (systemRoots, systemRootsErr) = loadSystemRoots();
+    if (systemRootsErr != nil) {
+        systemRoots = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-internal static void initSystemRoots() {
-    GoFrame ᒐ = default;
-    try {
-        ᏑsystemRootsMu.Lock();
-        defer(ᏑsystemRootsMu.Unlock, ref ᒐ);
-
-        var fallbackRoots = systemRoots;
-        (systemRoots, systemRootsErr) = loadSystemRoots();
-        if (systemRootsErr != nil) {
-            systemRoots = default;
-        }
-
-        if (fallbackRoots == nil) {
-            return; // no fallbacks to try
-        }
-
-        var systemCertsAvail = systemRoots != nil && (systemRoots.len() > 0 || systemRoots.systemPool);
-
-        if (!useFallbackRoots && systemCertsAvail) {
-            return;
-        }
-
-        if (useFallbackRoots && systemCertsAvail) {
-            x509usefallbackroots.IncNonDefault(); // overriding system certs with fallback certs.
-        }
-
-        (systemRoots, systemRootsErr) = (fallbackRoots, default);
+    if (fallbackRoots == nil) {
+        return; // no fallbacks to try
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var systemCertsAvail = systemRoots != nil && (systemRoots.len() > 0 || systemRoots.systemPool);
+
+    if (!useFallbackRoots && systemCertsAvail) {
+        return;
+    }
+
+    if (useFallbackRoots && systemCertsAvail) {
+        x509usefallbackroots.IncNonDefault(); // overriding system certs with fallback certs.
+    }
+
+    (systemRoots, systemRootsErr) = (fallbackRoots, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<godebug.Setting> x509usefallbackroots = godebug.New("x509usefallbackroots");
 
@@ -87,50 +77,45 @@ internal static ж<godebug.Setting> x509usefallbackroots = godebug.New("x509usef
 // on Windows and macOS this will disable usage of the platform verification
 // APIs and cause the pure Go verifier to be used). Setting
 // x509usefallbackroots=1 without calling SetFallbackRoots has no effect.
-public static void SetFallbackRoots(ж<CertPool> roots) {
-    GoFrame ᒐ = default;
-    try {
-        if (roots == nil) {
-            throw panic("roots must be non-nil");
-        }
-
-        ᏑsystemRootsMu.Lock();
-        defer(ᏑsystemRootsMu.Unlock, ref ᒐ);
-
-        if (fallbacksSet) {
-            throw panic("SetFallbackRoots has already been called");
-        }
-        fallbacksSet = true;
-
-        // Handle case when initSystemRoots was not yet executed.
-        // We handle that specially instead of calling loadSystemRoots, to avoid
-        // spending excessive amount of cpu here, since the SetFallbackRoots in most cases
-        // is going to be called at program startup.
-        if (systemRoots == nil && systemRootsErr == nil) {
-            systemRoots = roots;
-            useFallbackRoots = x509usefallbackroots.Value() == "1"u8;
-            return;
-        }
-
-        Ꮡonce.Do([GoFunc("SetFallbackRoots.func1")] () => {
-            throw panic("unreachable");
-        }); // asserts that system roots were indeed loaded before.
-
-        var forceFallbackRoots = x509usefallbackroots.Value() == "1"u8;
-        var systemCertsAvail = systemRoots != nil && (systemRoots.len() > 0 || systemRoots.systemPool);
-
-        if (!forceFallbackRoots && systemCertsAvail) {
-            return;
-        }
-
-        if (forceFallbackRoots && systemCertsAvail) {
-            x509usefallbackroots.IncNonDefault(); // overriding system certs with fallback certs.
-        }
-
-        (systemRoots, systemRootsErr) = (roots, default);
+public static void SetFallbackRoots(ж<CertPool> roots) { GoFrame ᒐ = default; try {
+    if (roots == nil) {
+        throw panic("roots must be non-nil");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    ᏑsystemRootsMu.Lock();
+    defer(ᏑsystemRootsMu.Unlock, ref ᒐ);
+
+    if (fallbacksSet) {
+        throw panic("SetFallbackRoots has already been called");
+    }
+    fallbacksSet = true;
+
+    // Handle case when initSystemRoots was not yet executed.
+    // We handle that specially instead of calling loadSystemRoots, to avoid
+    // spending excessive amount of cpu here, since the SetFallbackRoots in most cases
+    // is going to be called at program startup.
+    if (systemRoots == nil && systemRootsErr == nil) {
+        systemRoots = roots;
+        useFallbackRoots = x509usefallbackroots.Value() == "1"u8;
+        return;
+    }
+
+    Ꮡonce.Do([GoFunc("SetFallbackRoots.func1")] () => {
+        throw panic("unreachable");
+    }); // asserts that system roots were indeed loaded before.
+
+    var forceFallbackRoots = x509usefallbackroots.Value() == "1"u8;
+    var systemCertsAvail = systemRoots != nil && (systemRoots.len() > 0 || systemRoots.systemPool);
+
+    if (!forceFallbackRoots && systemCertsAvail) {
+        return;
+    }
+
+    if (forceFallbackRoots && systemCertsAvail) {
+        x509usefallbackroots.IncNonDefault(); // overriding system certs with fallback certs.
+    }
+
+    (systemRoots, systemRootsErr) = (roots, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end x509_package

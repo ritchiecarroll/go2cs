@@ -301,183 +301,178 @@ private static readonly @string contentLengthˢᵇ = "Content-Length"u8;
 // if modtime.IsZero(), modtime is unknown.
 // content must be seeked to the beginning of the file.
 // The sizeFunc is called at most once. Its error, if any, is sent in the HTTP response.
-internal static partial void serveContent(ResponseWriter w, ref Request r, @string name, time.Time modtime, Func<(int64, error)> sizeFunc, io.ReadSeeker content) {
-    GoFrame ᒐ = default;
-    try {
-        setLastModified(w, modtime);
-        var (done, rangeReq) = checkPreconditions(w, ref r, modtime);
-        if (done) {
+internal static partial void serveContent(ResponseWriter w, ref Request r, @string name, time.Time modtime, Func<(int64, error)> sizeFunc, io.ReadSeeker content) { GoFrame ᒐ = default; try {
+    setLastModified(w, modtime);
+    var (done, rangeReq) = checkPreconditions(w, ref r, modtime);
+    if (done) {
+        return;
+    }
+
+    nint code = StatusOK;
+
+    // If Content-Type isn't set, use the file's extension to find it, but
+    // if the Content-Type is unset explicitly, do not sniff the type.
+    var (ctypes, haveType) = w.Header()[contentTypeˢ, ꟷ];
+    @string ctype = default;
+    if (!haveType) {
+        ctype = mime.TypeByExtension(filepath.Ext(name));
+        if (ctype == ""u8) {
+            // read a chunk to decide between utf-8 text and binary
+            array<byte> buf = new(512); /* sniffLen */
+            var (n, _) = io.ReadFull(content, buf[..]);
+            ctype = DetectContentType(buf.slice(0, n));
+            var (_, errΔ1) = content.Seek(0, io.SeekStart); // rewind to output whole file
+            if (errΔ1 != nil) {
+                serveError(w, seekerCanTSeekˢ, StatusInternalServerError);
+                return;
+            }
+        }
+        w.Header().Set(contentTypeˢ, ctype);
+    } else if (len(ctypes) > 0) {
+        ctype = ctypes[0];
+    }
+
+    var (size, err) = sizeFunc();
+    if (err != nil) {
+        serveError(w, err.Error(), StatusInternalServerError);
+        return;
+    }
+    if (size < 0) {
+        // Should never happen but just to be sure
+        serveError(w, negativeContentSizeˢ, StatusInternalServerError);
+        return;
+    }
+
+    // handle Content-Range header.
+    var sendSize = size;
+    io.Reader sendContent = content;
+    (var ranges, err) = parseRange(rangeReq, size);
+    var matchᴛ1 = false;
+    if (AreEqual(err, default)) { matchᴛ1 = true;
+    }
+    else if (AreEqual(err, errNoOverlap)) { matchᴛ1 = true;
+        do {
+            if (size == 0) {
+                // Some clients add a Range header to all requests to
+                // limit the size of the response. If the file is empty,
+                // ignore the range header and respond with a 200 rather
+                // than a 416.
+                ranges = default;
+                break;
+            }
+            w.Header().Set(contentRangeˢ, fmt.Sprintf("bytes */%d"u8, size));
+            fallthrough = true;
+        } while (false);
+    }
+    if (fallthrough || !matchᴛ1) { /* default: */
+        serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable);
+        return;
+    }
+
+    if (sumRangesSize(ranges) > size) {
+        // The total number of bytes in all the ranges
+        // is larger than the size of the file by
+        // itself, so this is probably an attack, or a
+        // dumb client. Ignore the range request.
+        ranges = default;
+    }
+    switch (ᐧ) {
+    case {} when len(ranges) is 1: {
+        // RFC 7233, Section 4.1:
+        // "If a single part is being transferred, the server
+        // generating the 206 response MUST generate a
+        // Content-Range header field, describing what range
+        // of the selected representation is enclosed, and a
+        // payload consisting of the range.
+        // ...
+        // A server MUST NOT generate a multipart response to
+        // a request for a single range, since a client that
+        // does not request multiple parts might not support
+        // multipart responses."
+        var ra = ranges[0];
+        var (_, errΔ6) = content.Seek(ra.start, io.SeekStart); if (errΔ6 != nil) {
+            serveError(w, errΔ6.Error(), StatusRequestedRangeNotSatisfiable);
             return;
         }
+        sendSize = ra.length;
+        code = StatusPartialContent;
+        w.Header().Set(contentRangeˢ, ra.contentRange(size));
+        break;
+    }
+    case {} when len(ranges) is > 1: {
+        sendSize = rangesMIMESize(ranges, ctype, size);
+        code = StatusPartialContent;
 
-        nint code = StatusOK;
+        var (pr, pw) = io.Pipe();
+        var mw = multipart.NewWriter(new io.PipeWriterжWriter(pw));
+        w.Header().Set(contentTypeˢ, "multipart/byteranges; boundary="u8 + mw.Boundary());
+        sendContent = new io.PipeReaderжReader(pr);
+        var prʗ1 = pr;
+        defer(() => prʗ1.Close(), ref ᒐ); // cause writing goroutine to fail and exit if CopyN doesn't finish.
+        var mwʗ1 = mw;
+        var pwʗ1 = pw;
+        var rangesʗ1 = ranges;
+        goǃ([GoFunc("serveContent.func1")] () => {
+            foreach (var (_, vᴛ1) in range(rangesʗ1)) {
+                ref var ra = ref heap(new httpRange(), out var Ꮡra);
+                ra = vᴛ1;
 
-        // If Content-Type isn't set, use the file's extension to find it, but
-        // if the Content-Type is unset explicitly, do not sniff the type.
-        var (ctypes, haveType) = w.Header()[contentTypeˢ, ꟷ];
-        @string ctype = default;
-        if (!haveType) {
-            ctype = mime.TypeByExtension(filepath.Ext(name));
-            if (ctype == ""u8) {
-                // read a chunk to decide between utf-8 text and binary
-                array<byte> buf = new(512); /* sniffLen */
-                var (n, _) = io.ReadFull(content, buf[..]);
-                ctype = DetectContentType(buf.slice(0, n));
-                var (_, errΔ1) = content.Seek(0, io.SeekStart); // rewind to output whole file
-                if (errΔ1 != nil) {
-                    serveError(w, seekerCanTSeekˢ, StatusInternalServerError);
+                var (part, errΔ7) = mwʗ1.CreatePart(ra.mimeHeader(ctype, size));
+                if (errΔ7 != nil) {
+                    pwʗ1.CloseWithError(errΔ7);
+                    return;
+                }
+                var (_, errΔ8) = content.Seek(ra.start, io.SeekStart); if (errΔ8 != nil) {
+                    pwʗ1.CloseWithError(errΔ8);
+                    return;
+                }
+                var (_, errΔ9) = io.CopyN(part, content, ra.length); if (errΔ9 != nil) {
+                    pwʗ1.CloseWithError(errΔ9);
                     return;
                 }
             }
-            w.Header().Set(contentTypeˢ, ctype);
-        } else if (len(ctypes) > 0) {
-            ctype = ctypes[0];
-        }
+            mwʗ1.Close();
+            pwʗ1.Close();
+        });
+        break;
+    }}
 
-        var (size, err) = sizeFunc();
-        if (err != nil) {
-            serveError(w, err.Error(), StatusInternalServerError);
-            return;
-        }
-        if (size < 0) {
-            // Should never happen but just to be sure
-            serveError(w, negativeContentSizeˢ, StatusInternalServerError);
-            return;
-        }
+    w.Header().Set(acceptRangesˢ, bytesˢ);
 
-        // handle Content-Range header.
-        var sendSize = size;
-        io.Reader sendContent = content;
-        (var ranges, err) = parseRange(rangeReq, size);
-        var matchᴛ1 = false;
-        if (AreEqual(err, default)) { matchᴛ1 = true;
-        }
-        else if (AreEqual(err, errNoOverlap)) { matchᴛ1 = true;
-            do {
-                if (size == 0) {
-                    // Some clients add a Range header to all requests to
-                    // limit the size of the response. If the file is empty,
-                    // ignore the range header and respond with a 200 rather
-                    // than a 416.
-                    ranges = default;
-                    break;
-                }
-                w.Header().Set(contentRangeˢ, fmt.Sprintf("bytes */%d"u8, size));
-                fallthrough = true;
-            } while (false);
-        }
-        if (fallthrough || !matchᴛ1) { /* default: */
-            serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable);
-            return;
-        }
-
-        if (sumRangesSize(ranges) > size) {
-            // The total number of bytes in all the ranges
-            // is larger than the size of the file by
-            // itself, so this is probably an attack, or a
-            // dumb client. Ignore the range request.
-            ranges = default;
-        }
-        switch (ᐧ) {
-        case {} when len(ranges) is 1: {
-            // RFC 7233, Section 4.1:
-            // "If a single part is being transferred, the server
-            // generating the 206 response MUST generate a
-            // Content-Range header field, describing what range
-            // of the selected representation is enclosed, and a
-            // payload consisting of the range.
-            // ...
-            // A server MUST NOT generate a multipart response to
-            // a request for a single range, since a client that
-            // does not request multiple parts might not support
-            // multipart responses."
-            var ra = ranges[0];
-            var (_, errΔ6) = content.Seek(ra.start, io.SeekStart); if (errΔ6 != nil) {
-                serveError(w, errΔ6.Error(), StatusRequestedRangeNotSatisfiable);
-                return;
-            }
-            sendSize = ra.length;
-            code = StatusPartialContent;
-            w.Header().Set(contentRangeˢ, ra.contentRange(size));
-            break;
-        }
-        case {} when len(ranges) is > 1: {
-            sendSize = rangesMIMESize(ranges, ctype, size);
-            code = StatusPartialContent;
-
-            var (pr, pw) = io.Pipe();
-            var mw = multipart.NewWriter(new io.PipeWriterжWriter(pw));
-            w.Header().Set(contentTypeˢ, "multipart/byteranges; boundary="u8 + mw.Boundary());
-            sendContent = new io.PipeReaderжReader(pr);
-            var prʗ1 = pr;
-            defer(() => prʗ1.Close(), ref ᒐ); // cause writing goroutine to fail and exit if CopyN doesn't finish.
-            var mwʗ1 = mw;
-            var pwʗ1 = pw;
-            var rangesʗ1 = ranges;
-            goǃ([GoFunc("serveContent.func1")] () => {
-                foreach (var (_, vᴛ1) in range(rangesʗ1)) {
-                    ref var ra = ref heap(new httpRange(), out var Ꮡra);
-                    ra = vᴛ1;
-
-                    var (part, errΔ7) = mwʗ1.CreatePart(ra.mimeHeader(ctype, size));
-                    if (errΔ7 != nil) {
-                        pwʗ1.CloseWithError(errΔ7);
-                        return;
-                    }
-                    var (_, errΔ8) = content.Seek(ra.start, io.SeekStart); if (errΔ8 != nil) {
-                        pwʗ1.CloseWithError(errΔ8);
-                        return;
-                    }
-                    var (_, errΔ9) = io.CopyN(part, content, ra.length); if (errΔ9 != nil) {
-                        pwʗ1.CloseWithError(errΔ9);
-                        return;
-                    }
-                }
-                mwʗ1.Close();
-                pwʗ1.Close();
-            });
-            break;
-        }}
-
-        w.Header().Set(acceptRangesˢ, bytesˢ);
-
-        // We should be able to unconditionally set the Content-Length here.
-        //
-        // However, there is a pattern observed in the wild that this breaks:
-        // The user wraps the ResponseWriter in one which gzips data written to it,
-        // and sets "Content-Encoding: gzip".
-        //
-        // The user shouldn't be doing this; the serveContent path here depends
-        // on serving seekable data with a known length. If you want to compress
-        // on the fly, then you shouldn't be using ServeFile/ServeContent, or
-        // you should compress the entire file up-front and provide a seekable
-        // view of the compressed data.
-        //
-        // However, since we've observed this pattern in the wild, and since
-        // setting Content-Length here breaks code that mostly-works today,
-        // skip setting Content-Length if the user set Content-Encoding.
-        //
-        // If this is a range request, always set Content-Length.
-        // If the user isn't changing the bytes sent in the ResponseWrite,
-        // the Content-Length will be correct.
-        // If the user is changing the bytes sent, then the range request wasn't
-        // going to work properly anyway and we aren't worse off.
-        //
-        // A possible future improvement on this might be to look at the type
-        // of the ResponseWriter, and always set Content-Length if it's one
-        // that we recognize.
-        if (len(ranges) > 0 || w.Header().Get(contentEncodingˢ) == ""u8) {
-            w.Header().Set(contentLengthˢ, strconv.FormatInt(sendSize, 10));
-        }
-        w.WriteHeader(code);
-
-        if (r.Method != "HEAD"u8) {
-            io.CopyN(new ResponseWriterᴠWriter(w), sendContent, sendSize);
-        }
+    // We should be able to unconditionally set the Content-Length here.
+    //
+    // However, there is a pattern observed in the wild that this breaks:
+    // The user wraps the ResponseWriter in one which gzips data written to it,
+    // and sets "Content-Encoding: gzip".
+    //
+    // The user shouldn't be doing this; the serveContent path here depends
+    // on serving seekable data with a known length. If you want to compress
+    // on the fly, then you shouldn't be using ServeFile/ServeContent, or
+    // you should compress the entire file up-front and provide a seekable
+    // view of the compressed data.
+    //
+    // However, since we've observed this pattern in the wild, and since
+    // setting Content-Length here breaks code that mostly-works today,
+    // skip setting Content-Length if the user set Content-Encoding.
+    //
+    // If this is a range request, always set Content-Length.
+    // If the user isn't changing the bytes sent in the ResponseWrite,
+    // the Content-Length will be correct.
+    // If the user is changing the bytes sent, then the range request wasn't
+    // going to work properly anyway and we aren't worse off.
+    //
+    // A possible future improvement on this might be to look at the type
+    // of the ResponseWriter, and always set Content-Length if it's one
+    // that we recognize.
+    if (len(ranges) > 0 || w.Header().Get(contentEncodingˢ) == ""u8) {
+        w.Header().Set(contentLengthˢ, strconv.FormatInt(sendSize, 10));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    w.WriteHeader(code);
+
+    if (r.Method != "HEAD"u8) {
+        io.CopyN(new ResponseWriterᴠWriter(w), sendContent, sendSize);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // scanETag determines if a syntactically valid ETag is present at s. If so,
 // the ETag and remaining text after consuming ETag is returned. Otherwise,
@@ -769,100 +764,95 @@ internal static ref readonly @string indexPageᶜ => ref indexPageᶜᵇ;
 private static readonly @string indexPageᶜᵇ = "/index.html"u8;
 
 // name is '/'-separated, not filepath.Separator.
-internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs, @string name, bool redirect) {
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs, @string name, bool redirect) { GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        @string indexPage = indexPageᶜ;
+    @string indexPage = indexPageᶜ;
 
-        // redirect .../index.html to .../
-        // can't use Redirect() because that would make the path absolute,
-        // which would be a problem running under StripPrefix
-        if (strings.HasSuffix(r.URL.Path, indexPage)) {
-            localRedirect(w, ref (Ꮡr).DerefOrNull(), "./");
-            return;
-        }
+    // redirect .../index.html to .../
+    // can't use Redirect() because that would make the path absolute,
+    // which would be a problem running under StripPrefix
+    if (strings.HasSuffix(r.URL.Path, indexPage)) {
+        localRedirect(w, ref (Ꮡr).DerefOrNull(), "./");
+        return;
+    }
 
-        var (f, err) = fs.Open(name);
-        if (err != nil) {
-            var (msg, code) = toHTTPError(err);
-            serveError(w, msg, code);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
+    var (f, err) = fs.Open(name);
+    if (err != nil) {
+        var (msg, code) = toHTTPError(err);
+        serveError(w, msg, code);
+        return;
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
 
-        (var d, err) = f.Stat();
-        if (err != nil) {
-            var (msg, code) = toHTTPError(err);
-            serveError(w, msg, code);
-            return;
-        }
+    (var d, err) = f.Stat();
+    if (err != nil) {
+        var (msg, code) = toHTTPError(err);
+        serveError(w, msg, code);
+        return;
+    }
 
-        if (redirect) {
-            // redirect to canonical path: / at end of directory url
-            // r.URL.Path always begins with /
-            @string url = r.URL.Path;
-            if (d.IsDir()) {
-                if (url[len(url) - 1] != '/') {
-                    localRedirect(w, ref (Ꮡr).DerefOrNull(), path.Base(url) + "/"u8);
-                    return;
-                }
-            } else if (url[len(url) - 1] == '/') {
-                @string @base = path.Base(url);
-                if (@base == "/"u8 || @base == "."u8) {
-                    // The FileSystem maps a path like "/" or "/./" to a file instead of a directory.
-                    @string msg = httpAttemptingToTraverseˢ;
-                    serveError(w, msg, StatusInternalServerError);
-                    return;
-                }
-                localRedirect(w, ref (Ꮡr).DerefOrNull(), "../"u8 + @base);
-                return;
-            }
-        }
-
+    if (redirect) {
+        // redirect to canonical path: / at end of directory url
+        // r.URL.Path always begins with /
+        @string url = r.URL.Path;
         if (d.IsDir()) {
-            @string url = r.URL.Path;
-            // redirect if the directory name doesn't end in a slash
-            if (url == ""u8 || url[len(url) - 1] != '/') {
+            if (url[len(url) - 1] != '/') {
                 localRedirect(w, ref (Ꮡr).DerefOrNull(), path.Base(url) + "/"u8);
                 return;
             }
-
-            // use contents of index.html for directory, if present
-            @string index = strings.TrimSuffix(name, "/") + indexPage;
-            var (ff, errΔ1) = fs.Open(index);
-            if (errΔ1 == nil) {
-                var ffʗ1 = ff;
-                defer(() => ffʗ1.Close(), ref ᒐ);
-                var (dd, errΔ2) = ff.Stat();
-                if (errΔ2 == nil) {
-                    d = dd;
-                    f = ff;
-                }
-            }
-        }
-
-        // Still a directory? (we didn't find an index.html file)
-        if (d.IsDir()) {
-            if (checkIfModifiedSince(ref (Ꮡr).DerefOrNull(), d.ModTime()) == condFalse) {
-                writeNotModified(w);
+        } else if (url[len(url) - 1] == '/') {
+            @string @base = path.Base(url);
+            if (@base == "/"u8 || @base == "."u8) {
+                // The FileSystem maps a path like "/" or "/./" to a file instead of a directory.
+                @string msg = httpAttemptingToTraverseˢ;
+                serveError(w, msg, StatusInternalServerError);
                 return;
             }
-            setLastModified(w, d.ModTime());
-            dirList(w, Ꮡr, f);
+            localRedirect(w, ref (Ꮡr).DerefOrNull(), "../"u8 + @base);
+            return;
+        }
+    }
+
+    if (d.IsDir()) {
+        @string url = r.URL.Path;
+        // redirect if the directory name doesn't end in a slash
+        if (url == ""u8 || url[len(url) - 1] != '/') {
+            localRedirect(w, ref (Ꮡr).DerefOrNull(), path.Base(url) + "/"u8);
             return;
         }
 
-        // serveContent will check modification time
-        var dʗ1 = d;
-        var sizeFunc = [GoFunc("serveFile.func1")] (int64, error) () => (dʗ1.Size(), default);
-        serveContent(w, ref (Ꮡr).DerefOrNull(), d.Name(), d.ModTime(), sizeFunc, new FileᴠReadSeeker(f));
+        // use contents of index.html for directory, if present
+        @string index = strings.TrimSuffix(name, "/") + indexPage;
+        var (ff, errΔ1) = fs.Open(index);
+        if (errΔ1 == nil) {
+            var ffʗ1 = ff;
+            defer(() => ffʗ1.Close(), ref ᒐ);
+            var (dd, errΔ2) = ff.Stat();
+            if (errΔ2 == nil) {
+                d = dd;
+                f = ff;
+            }
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Still a directory? (we didn't find an index.html file)
+    if (d.IsDir()) {
+        if (checkIfModifiedSince(ref (Ꮡr).DerefOrNull(), d.ModTime()) == condFalse) {
+            writeNotModified(w);
+            return;
+        }
+        setLastModified(w, d.ModTime());
+        dirList(w, Ꮡr, f);
+        return;
+    }
+
+    // serveContent will check modification time
+    var dʗ1 = d;
+    var sizeFunc = [GoFunc("serveFile.func1")] (int64, error) () => (dʗ1.Size(), default);
+    serveContent(w, ref (Ꮡr).DerefOrNull(), d.Name(), d.ModTime(), sizeFunc, new FileᴠReadSeeker(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string pageNotFoundˢ => ref pageNotFoundˢᵇ;

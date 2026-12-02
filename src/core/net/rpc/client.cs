@@ -67,47 +67,41 @@ partial interface ClientCodec :
     error ReadResponseBody(any _);
 }
 
-internal static void send⁔(/*this*/ ж<Client> Ꮡclient, ж<Call> Ꮡcall) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var client = ref Ꮡclient.DerefOrNull();
-        ref var call = ref Ꮡcall.DerefOrNull();
+internal static void send⁔(/*this*/ ж<Client> Ꮡclient, ж<Call> Ꮡcall) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var client = ref Ꮡclient.DerefOrNull();
+    ref var call = ref Ꮡcall.DerefOrNull();
 
-        client.reqMutex.Lock();
-        ᒐd1 = true;
+    client.reqMutex.Lock();
+    /* defer client.reqMutex.Unlock() */ ᒐd1 = true;
 
-        // Register this call.
-        client.mutex.Lock();
-        if (client.shutdown || client.closing) {
-            client.mutex.Unlock();
-            call.Error = ErrShutdown;
-            Ꮡcall.done();
-            return;
-        }
-        var seq = client.seq;
-        client.seq++;
-        client.pending[seq] = Ꮡcall;
+    // Register this call.
+    client.mutex.Lock();
+    if (client.shutdown || client.closing) {
         client.mutex.Unlock();
+        call.Error = ErrShutdown;
+        Ꮡcall.done();
+        return;
+    }
+    var seq = client.seq;
+    client.seq++;
+    client.pending[seq] = Ꮡcall;
+    client.mutex.Unlock();
 
-        // Encode and send the request.
-        client.request.Seq = seq;
-        client.request.ServiceMethod = call.ServiceMethod;
-        var err = client.codec.WriteRequest(Ꮡclient.Ꮡrequest, call.Args);
-        if (err != nil) {
-            client.mutex.Lock();
-            Ꮡcall = client.pending[seq]; call = ref Ꮡcall.DerefOrNull();
-            delete(client.pending, seq);
-            client.mutex.Unlock();
-            if (Ꮡcall != nil) {
-                call.Error = err;
-                Ꮡcall.done();
-            }
+    // Encode and send the request.
+    client.request.Seq = seq;
+    client.request.ServiceMethod = call.ServiceMethod;
+    var err = client.codec.WriteRequest(Ꮡclient.Ꮡrequest, call.Args);
+    if (err != nil) {
+        client.mutex.Lock();
+        Ꮡcall = client.pending[seq]; call = ref Ꮡcall.DerefOrNull();
+        delete(client.pending, seq);
+        client.mutex.Unlock();
+        if (Ꮡcall != nil) {
+            call.Error = err;
+            Ꮡcall.done();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡclient.DerefOrNull().reqMutex.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡclient.DerefOrNull().reqMutex.Unlock(); ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object rpcClientProtocolErrorˢ = (@string)"rpc: client protocol error:"u8;

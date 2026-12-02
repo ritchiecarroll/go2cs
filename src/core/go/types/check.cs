@@ -466,79 +466,67 @@ partial struct bailout {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object theFollowingPanicˢ = (@string)"The following panic happened checking types near:"u8;
 
-internal static void handleBailout⁔(/*this*/ ж<Checker> Ꮡcheck, ж<error> Ꮡerr) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var err = ref Ꮡerr.DerefOrNull();
+internal static void handleBailout⁔(/*this*/ ж<Checker> Ꮡcheck, ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var err = ref Ꮡerr.DerefOrNull();
 
-        var switchᴛ5 = recover(calledByDefer);
-        switch (switchᴛ5.type()) {
-        case null:
-        case bailout _: {
-            var p = switchᴛ5;
-            // normal return or early exit
-            err = check.firstErr;
-            break;
-        }
-        default: {
-            var p = switchᴛ5;
-            if (len(check.posStack) > 0) {
-                [GoFunc("(*Checker).handleBailout.func1")] void doPrint(slice<positioner> ps) {
-                    for (nint i = len(ps) - 1; i >= 0; i--) {
-                        var evalᴛ1 = ps[i].Pos();
-                        var evalᴛ2 = Ꮡcheck.Value.fset.Position(evalᴛ1);
-                        fmt.Fprintf(new os.FileжWriter(os.Stderr), "\t%v\n"u8, evalᴛ2);
-                    }
-                }
-
-                fmt.Fprintln(new os.FileжWriter(os.Stderr), theFollowingPanicˢ);
-                if (len(check.posStack) <= 10) {
-                    doPrint(check.posStack);
-                } else {
-                    // if it's long, truncate the middle; it's least likely to help
-                    doPrint(check.posStack.slice(len(check.posStack) - 5));
-                    fmt.Fprintln(new os.FileжWriter(os.Stderr), "\t...");
-                    doPrint(check.posStack[..5]);
+    var switchᴛ5 = recover(calledByDefer);
+    switch (switchᴛ5.type()) {
+    case null:
+    case bailout _: {
+        var p = switchᴛ5;
+        // normal return or early exit
+        err = check.firstErr;
+        break;
+    }
+    default: {
+        var p = switchᴛ5;
+        if (len(check.posStack) > 0) {
+            [GoFunc("(*Checker).handleBailout.func1")] void doPrint(slice<positioner> ps) {
+                for (nint i = len(ps) - 1; i >= 0; i--) {
+                    var evalᴛ1 = ps[i].Pos();
+                    var evalᴛ2 = Ꮡcheck.Value.fset.Position(evalᴛ1);
+                    fmt.Fprintf(new os.FileжWriter(os.Stderr), "\t%v\n"u8, evalᴛ2);
                 }
             }
 
-            // re-panic
-            throw panic(p);
-            break;
-        }}
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-// Files checks the provided files as part of the checker's package.
-internal static error /*err*/ Files⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
-
-        if (check.pkg == Unsafe) {
-            // Defensive handling for Unsafe, which cannot be type checked, and must
-            // not be mutated. See https://go.dev/issue/61212 for an example of where
-            // Unsafe is passed to NewChecker.
-            err = default; goto ᒐdone;
+            fmt.Fprintln(new os.FileжWriter(os.Stderr), theFollowingPanicˢ);
+            if (len(check.posStack) <= 10) {
+                doPrint(check.posStack);
+            } else {
+                // if it's long, truncate the middle; it's least likely to help
+                doPrint(check.posStack.slice(len(check.posStack) - 5));
+                fmt.Fprintln(new os.FileжWriter(os.Stderr), "\t...");
+                doPrint(check.posStack[..5]);
+            }
         }
 
-        // Avoid early returns here! Nearly all errors can be
-        // localized to a piece of syntax and needn't prevent
-        // type-checking of the rest of the package.
+        // re-panic
+        throw panic(p);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        defer(Ꮡcheck.handleBailout, Ꮡerr, ref ᒐ, recovers: true);
-        Ꮡcheck.checkFiles(files);
+// Files checks the provided files as part of the checker's package.
+internal static error /*err*/ Files⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
+
+    if (check.pkg == Unsafe) {
+        // Defensive handling for Unsafe, which cannot be type checked, and must
+        // not be mutated. See https://go.dev/issue/61212 for an example of where
+        // Unsafe is passed to NewChecker.
+        err = default; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+
+    // Avoid early returns here! Nearly all errors can be
+    // localized to a piece of syntax and needn't prevent
+    // type-checking of the rest of the package.
+
+    defer(Ꮡcheck.handleBailout, Ꮡerr, ref ᒐ, recovers: true);
+    Ꮡcheck.checkFiles(files);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string initFilesˢ => ref initFilesˢᵇ;
@@ -566,89 +554,84 @@ private static readonly @string recordUntypedˢᵇ = "== recordUntyped =="u8;
 // a side effect, not by returning early, to ensure that well-formed
 // syntax is properly type annotated even in a package containing
 // errors.
-internal static void checkFiles⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static void checkFiles⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        // Ensure that _EnableAlias is consistent among concurrent type checking
-        // operations. See the documentation of [_aliasAny] for details.
-        if (check.conf._EnableAlias) {
-            if (atomic.AddInt32(Ꮡ_aliasAny, 1) <= 0) {
-                throw panic("EnableAlias set while !EnableAlias type checking is ongoing");
-            }
-            defer(atomic.AddInt32, Ꮡ_aliasAny, (int32)(-1), ref ᒐ);
-        } else {
-            if (atomic.AddInt32(Ꮡ_aliasAny, -1) >= 0) {
-                throw panic("!EnableAlias set while EnableAlias type checking is ongoing");
-            }
-            defer(atomic.AddInt32, Ꮡ_aliasAny, (int32)1, ref ᒐ);
+    // Ensure that _EnableAlias is consistent among concurrent type checking
+    // operations. See the documentation of [_aliasAny] for details.
+    if (check.conf._EnableAlias) {
+        if (atomic.AddInt32(Ꮡ_aliasAny, 1) <= 0) {
+            throw panic("EnableAlias set while !EnableAlias type checking is ongoing");
         }
-
-        [GoFunc("(*Checker).checkFiles.func1")] void print(@string msg) {
-            if (Ꮡcheck.Value.conf._Trace) {
-                fmt.Println();
-                fmt.Println(msg);
-            }
+        defer(atomic.AddInt32, Ꮡ_aliasAny, (int32)(-1), ref ᒐ);
+    } else {
+        if (atomic.AddInt32(Ꮡ_aliasAny, -1) >= 0) {
+            throw panic("!EnableAlias set while EnableAlias type checking is ongoing");
         }
-
-        print(initFilesˢ);
-        Ꮡcheck.initFiles(files);
-
-        print(collectObjectsˢ);
-        Ꮡcheck.collectObjects();
-
-        print(sortObjectsˢ);
-        check.sortObjects();
-
-        print(directCyclesˢ);
-        Ꮡcheck.directCycles();
-
-        print(packageObjectsˢ);
-        Ꮡcheck.packageObjects();
-
-        print(processDelayedˢ);
-        Ꮡcheck.processDelayed(0); // incl. all functions
-
-        print(cleanupˢ);
-        check.cleanup();
-
-        print(initOrderˢ);
-        Ꮡcheck.initOrder();
-
-        if (!check.conf.DisableUnusedImportCheck) {
-            print(unusedImportsˢ);
-            Ꮡcheck.unusedImports();
-        }
-
-        print(recordUntypedˢ);
-        Ꮡcheck.recordUntyped();
-
-        if (check.firstErr == nil) {
-            // TODO(mdempsky): Ensure monomorph is safe when errors exist.
-            Ꮡcheck.monomorph();
-        }
-
-        check.pkg.goVersion = check.conf.GoVersion;
-        check.pkg.complete = true;
-
-        // no longer needed - release memory
-        check.imports = default;
-        check.dotImportMap = default;
-        check.pkgPathMap = default;
-        check.seenPkgMap = default;
-        check.brokenAliases = default;
-        check.unionTypeSets = default;
-        check.usedVars = default;
-        check.usedPkgNames = default;
-        check.ctxt = default;
-
-        // TODO(gri): shouldn't the cleanup above occur after the bailout?
-        // TODO(gri) There's more memory we should release at this point.
+        defer(atomic.AddInt32, Ꮡ_aliasAny, (int32)1, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    [GoFunc("(*Checker).checkFiles.func1")] void print(@string msg) {
+        if (Ꮡcheck.Value.conf._Trace) {
+            fmt.Println();
+            fmt.Println(msg);
+        }
+    }
+
+    print(initFilesˢ);
+    Ꮡcheck.initFiles(files);
+
+    print(collectObjectsˢ);
+    Ꮡcheck.collectObjects();
+
+    print(sortObjectsˢ);
+    check.sortObjects();
+
+    print(directCyclesˢ);
+    Ꮡcheck.directCycles();
+
+    print(packageObjectsˢ);
+    Ꮡcheck.packageObjects();
+
+    print(processDelayedˢ);
+    Ꮡcheck.processDelayed(0); // incl. all functions
+
+    print(cleanupˢ);
+    check.cleanup();
+
+    print(initOrderˢ);
+    Ꮡcheck.initOrder();
+
+    if (!check.conf.DisableUnusedImportCheck) {
+        print(unusedImportsˢ);
+        Ꮡcheck.unusedImports();
+    }
+
+    print(recordUntypedˢ);
+    Ꮡcheck.recordUntyped();
+
+    if (check.firstErr == nil) {
+        // TODO(mdempsky): Ensure monomorph is safe when errors exist.
+        Ꮡcheck.monomorph();
+    }
+
+    check.pkg.goVersion = check.conf.GoVersion;
+    check.pkg.complete = true;
+
+    // no longer needed - release memory
+    check.imports = default;
+    check.dotImportMap = default;
+    check.pkgPathMap = default;
+    check.seenPkgMap = default;
+    check.brokenAliases = default;
+    check.unionTypeSets = default;
+    check.usedVars = default;
+    check.usedPkgNames = default;
+    check.ctxt = default;
+
+    // TODO(gri): shouldn't the cleanup above occur after the bailout?
+    // TODO(gri) There's more memory we should release at this point.
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string delayedPˢ => ref delayedPˢᵇ;

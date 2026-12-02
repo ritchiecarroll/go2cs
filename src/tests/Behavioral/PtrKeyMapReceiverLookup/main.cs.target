@@ -33,20 +33,15 @@ internal static @string label⁔(/*this*/ ж<conn> Ꮡc, ж<tracker> Ꮡt) {
     return t.m[Ꮡc];
 }
 
-internal static void close⁔(/*this*/ ж<conn> Ꮡc, ж<tracker> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static void close⁔(/*this*/ ж<conn> Ꮡc, ж<tracker> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(ᴛ1 => fmt.Println("closed", ᴛ1), c.id, ref ᒐ);
-        var (_, ok) = t.m[Ꮡc, ꟷ]; if (ok) {
-            delete(t.m, Ꮡc);
-        }
+    defer(ᴛ1 => fmt.Println("closed", ᴛ1), c.id, ref ᒐ);
+    var (_, ok) = t.m[Ꮡc, ꟷ]; if (ok) {
+        delete(t.m, Ꮡc);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var a = Ꮡ(new conn(id: 1));

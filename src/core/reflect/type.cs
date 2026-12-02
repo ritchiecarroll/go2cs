@@ -1523,41 +1523,36 @@ internal static slice<Type> funcTypes;
 internal static readonly ж<Δsync.Mutex> ᏑfuncTypesMutex = new StaticBox<Δsync.Mutex>(default(Δsync.Mutex));
 internal static ref Δsync.Mutex funcTypesMutex => ref ((StaticBox<Δsync.Mutex>)ᏑfuncTypesMutex).ValueSlot;
 
-internal static Type initFuncTypes(nint n) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑfuncTypesMutex.Lock();
-        defer(ᏑfuncTypesMutex.Unlock, ref ᒐ);
-        if (n >= len(funcTypes)) {
-            var newFuncTypes = new slice<Type>(n + 1);
-            copy(newFuncTypes, funcTypes);
-            funcTypes = newFuncTypes;
-        }
-        if (funcTypes[n] != nil) {
-            return funcTypes[n];
-        }
-
-        var evalᴛ1 = new funcType();
-        var evalᴛ2 = TypeOf(evalᴛ1);
-        var evalᴛ3 = Ꮡ(new rtype());
-        var evalᴛ4 = TypeOf(evalᴛ3);
-        var evalᴛ5 = ArrayOf(n, evalᴛ4);
-        var evalᴛ6 = StructOf(slice<StructField>([
-            new(
-                Name: "FuncType",
-                Type: evalᴛ2
-            ),
-            new(
-                Name: "Args",
-                Type: evalᴛ5
-            )
-        ]));
-        funcTypes[n] = evalᴛ6;
+internal static Type initFuncTypes(nint n) { GoFrame ᒐ = default; try {
+    ᏑfuncTypesMutex.Lock();
+    defer(ᏑfuncTypesMutex.Unlock, ref ᒐ);
+    if (n >= len(funcTypes)) {
+        var newFuncTypes = new slice<Type>(n + 1);
+        copy(newFuncTypes, funcTypes);
+        funcTypes = newFuncTypes;
+    }
+    if (funcTypes[n] != nil) {
         return funcTypes[n];
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var evalᴛ1 = new funcType();
+    var evalᴛ2 = TypeOf(evalᴛ1);
+    var evalᴛ3 = Ꮡ(new rtype());
+    var evalᴛ4 = TypeOf(evalᴛ3);
+    var evalᴛ5 = ArrayOf(n, evalᴛ4);
+    var evalᴛ6 = StructOf(slice<StructField>([
+        new(
+            Name: "FuncType",
+            Type: evalᴛ2
+        ),
+        new(
+            Name: "Args",
+            Type: evalᴛ5
+        )
+    ]));
+    funcTypes[n] = evalᴛ6;
+    return funcTypes[n];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // go2cs generated this placeholder — func FuncOf is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 internal static @string stringFor(ж<abi.Type> t) {

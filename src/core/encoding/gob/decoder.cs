@@ -239,34 +239,28 @@ private static readonly @string gobDecodeValueOfˢᵇ = "gob: DecodeValue of una
 // a non-nil pointer to data or be an assignable reflect.Value (v.CanSet())
 // If the input is at EOF, DecodeValue returns [io.EOF] and
 // does not modify v.
-internal static error DecodeValue⁔(/*this*/ ж<Decoder> Ꮡdec, reflect.Value v) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dec = ref Ꮡdec.DerefOrNull();
+internal static error DecodeValue⁔(/*this*/ ж<Decoder> Ꮡdec, reflect.Value v) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dec = ref Ꮡdec.DerefOrNull();
 
-        if (v.IsValid()) {
-            if (v.Kind() == reflect.Pointer && !v.IsNil()) {
-                // That's okay, we'll store through the pointer.
-            } else if (!v.CanSet()) {
-                return errors.New(gobDecodeValueOfˢ);
-            }
+    if (v.IsValid()) {
+        if (v.Kind() == reflect.Pointer && !v.IsNil()) {
+            // That's okay, we'll store through the pointer.
+        } else if (!v.CanSet()) {
+            return errors.New(gobDecodeValueOfˢ);
         }
-        // Make sure we're single-threaded through here.
-        dec.mutex.Lock();
-        ᒐd1 = true;
-
-        dec.buf.Reset(); // In case data lingers from previous invocation.
-        dec.err = default;
-        var id = Ꮡdec.decodeTypeSequence(false);
-        if (dec.err == nil) {
-            Ꮡdec.decodeValue(id, v);
-        }
-        return dec.err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdec.DerefOrNull().mutex.Unlock(); ᒐ.Run(); }
-}
+    // Make sure we're single-threaded through here.
+    dec.mutex.Lock();
+    /* defer dec.mutex.Unlock() */ ᒐd1 = true;
+
+    dec.buf.Reset(); // In case data lingers from previous invocation.
+    dec.err = default;
+    var id = Ꮡdec.decodeTypeSequence(false);
+    if (dec.err == nil) {
+        Ꮡdec.decodeValue(id, v);
+    }
+    return dec.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdec.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 
 // If debug.go is compiled into the program, debugFunc prints a human-readable
 // representation of the gob data read from r by calling that file's Debug function.

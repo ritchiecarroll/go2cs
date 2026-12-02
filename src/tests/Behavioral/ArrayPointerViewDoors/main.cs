@@ -182,20 +182,15 @@ internal static void goMemory() {
     fmt.Println("source of another type  :", words);
 }
 
-internal static void bounds() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("bounds.func1")] () => {
-            fmt.Println("past the array's length :", recover());
-        }, ref ᒐ);
+internal static void bounds() { GoFrame ᒐ = default; try {
+    defer([GoFunc("bounds.func1")] () => {
+        fmt.Println("past the array's length :", recover());
+    }, ref ᒐ);
 
-        var p = native("");
-        nint n = 65;
-        _ = @unsafe.Pointer.View<byte>((@unsafe.Pointer)p, 0, n, 64);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var p = native("");
+    nint n = 65;
+    _ = @unsafe.Pointer.View<byte>((@unsafe.Pointer)p, 0, n, 64);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     nativeMemory();

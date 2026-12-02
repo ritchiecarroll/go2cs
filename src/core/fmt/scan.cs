@@ -290,33 +290,25 @@ internal static void errorString⁔(/*this*/ ref ss s, @string err) {
     throw panic(new scanError(errors.New(err)));
 }
 
-internal static (slice<byte> tok, error err) Token⁔(/*this*/ ж<ss> Ꮡs, bool skipSpace, Func<rune, bool> f) {
-    slice<byte> tok = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static (slice<byte> tok, error err) Token⁔(/*this*/ ж<ss> Ꮡs, bool skipSpace, Func<rune, bool> f) { slice<byte> tok = default; error err = default; GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer([GoFunc("(*ss).Token.func1")] () => {
-            var e = recover(); if (e != nil) {
-                ref var se = ref heap<scanError>(out var Ꮡse);
-                (se, var ok) = e._<scanError>(ᐧ); if (ok) {
-                    err = se.err;
-                } else {
-                    throw panic(e);
-                }
+    defer([GoFunc("(*ss).Token.func1")] () => {
+        var e = recover(); if (e != nil) {
+            ref var se = ref heap<scanError>(out var Ꮡse);
+            (se, var ok) = e._<scanError>(ᐧ); if (ok) {
+                err = se.err;
+            } else {
+                throw panic(e);
             }
-        }, ref ᒐ);
-        if (f == nil) {
-            f = notSpace;
         }
-        s.buf = s.buf[..0];
-        tok = s.token(skipSpace, f);
+    }, ref ᒐ);
+    if (f == nil) {
+        f = notSpace;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (tok, err);
-}
+    s.buf = s.buf[..0];
+    tok = s.token(skipSpace, f);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (tok, err); }
 
 // space is a copy of the unicode.White_Space ranges,
 // to avoid depending on package unicode.
@@ -1277,61 +1269,48 @@ internal static void scanOne⁔(/*this*/ ж<ss> Ꮡs, rune verb, any arg) {
 }
 
 // errorHandler turns local panics into error returns.
-internal static void errorHandler(ref error errp) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void errorHandler(ref error errp) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer); if (e != nil) {
-            var (se, ok) = e._<scanError>(ᐧ); if (ok) { // catch local error
-                errp = se.err;
-            } else if (e._<error>(ᐧ) is var (eof, okΔ1) && okΔ1 && AreEqual(eof, Δio.EOF)) { // out of input
-                errp = eof;
-            } else {
-                throw panic(e);
-            }
+    var e = recover(calledByDefer); if (e != nil) {
+        var (se, ok) = e._<scanError>(ᐧ); if (ok) { // catch local error
+            errp = se.err;
+        } else if (e._<error>(ᐧ) is var (eof, okΔ1) && okΔ1 && AreEqual(eof, Δio.EOF)) { // out of input
+            errp = eof;
+        } else {
+            throw panic(e);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string expectedNewlineˢ => ref expectedNewlineˢᵇ;
 private static readonly @string expectedNewlineˢᵇ = "expected newline"u8;
 
 // doScan does the real work for scanning without a format string.
-internal static (nint numProcessed, error err) doScan⁔(/*this*/ ж<ss> Ꮡs, slice<any> a) {
-    nint numProcessed = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (nint numProcessed, error err) doScan⁔(/*this*/ ж<ss> Ꮡs, slice<any> a) { nint numProcessed = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(ᴛ1 => errorHandler(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
-        foreach (var (_, arg) in range(a)) {
-            Ꮡs.scanOne('v', arg);
-            numProcessed++;
-        }
-        // Check for newline (or EOF) if required (Scanln etc.).
-        if (s.nlIsEnd) {
-            for (;;) {
-                var r = s.getRune();
-                if (r == '\n' || r == eof) {
-                    break;
-                }
-                if (!isSpace(r)) {
-                    s.errorString(expectedNewlineˢ);
-                    break;
-                }
+    defer(ᴛ1 => errorHandler(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
+    foreach (var (_, arg) in range(a)) {
+        Ꮡs.scanOne('v', arg);
+        numProcessed++;
+    }
+    // Check for newline (or EOF) if required (Scanln etc.).
+    if (s.nlIsEnd) {
+        for (;;) {
+            var r = s.getRune();
+            if (r == '\n' || r == eof) {
+                break;
+            }
+            if (!isSpace(r)) {
+                s.errorString(expectedNewlineˢ);
+                break;
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (numProcessed, Ꮡerr.ValueSlot);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (numProcessed, Ꮡerr.ValueSlot); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string newlineInFormatDoesNotˢ => ref newlineInFormatDoesNotˢᵇ;
@@ -1440,73 +1419,65 @@ private static readonly @string tooManyOperandsˢᵇ = "too many operands"u8;
 
 // doScanf does the real work when scanning with a format string.
 // At the moment, it handles only pointers to basic types.
-internal static (nint numProcessed, error err) doScanf⁔(/*this*/ ж<ss> Ꮡs, sstring format, slice<any> a) {
-    nint numProcessed = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (nint numProcessed, error err) doScanf⁔(/*this*/ ж<ss> Ꮡs, sstring format, slice<any> a) { nint numProcessed = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(ᴛ1 => errorHandler(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
-        nint end = len(format) - 1;
-        // We process one item per non-trivial format
-        for (nint i = 0; i <= end; ) {
-            nint w = s.advance(format.slice(i));
-            if (w > 0) {
-                i += w;
-                continue;
-            }
-            // Either we failed to advance, we have a percent character, or we ran out of input.
-            if (format[i] != '%') {
-                // Can't advance format. Why not?
-                if (w < 0) {
-                    s.errorString(inputDoesNotMatchFormatˢ);
-                }
-                // Otherwise at EOF; "too many operands" error handled below
-                break;
-            }
-            i++; // % is one byte
-
-            // do we have 20 (width)?
-            bool widPresent = default;
-            (s.maxWid, widPresent, i) = parsenum(format, i, end);
-            if (!widPresent) {
-                s.maxWid = hugeWid;
-            }
-
-            (var c, w) = utf8.DecodeRuneInString(format.slice(i));
+    defer(ᴛ1 => errorHandler(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
+    nint end = len(format) - 1;
+    // We process one item per non-trivial format
+    for (nint i = 0; i <= end; ) {
+        nint w = s.advance(format.slice(i));
+        if (w > 0) {
             i += w;
-
-            if (c != 'c') {
-                s.SkipSpace();
-            }
-            if (c == '%') {
-                s.scanPercent();
-                continue; // Do not consume an argument.
-            }
-            s.argLimit = s.limit;
-            nint f = s.count + s.maxWid; if (f < s.argLimit) {
-                s.argLimit = f;
-            }
-
-            if (numProcessed >= len(a)) { // out of operands
-                s.errorString("too few operands for format '%" + format.slice(i - w) + "'");
-                break;
-            }
-            var arg = a[numProcessed];
-
-            Ꮡs.scanOne(c, arg);
-            numProcessed++;
-            s.argLimit = s.limit;
+            continue;
         }
-        if (numProcessed < len(a)) {
-            s.errorString(tooManyOperandsˢ);
+        // Either we failed to advance, we have a percent character, or we ran out of input.
+        if (format[i] != '%') {
+            // Can't advance format. Why not?
+            if (w < 0) {
+                s.errorString(inputDoesNotMatchFormatˢ);
+            }
+            // Otherwise at EOF; "too many operands" error handled below
+            break;
         }
+        i++; // % is one byte
+
+        // do we have 20 (width)?
+        bool widPresent = default;
+        (s.maxWid, widPresent, i) = parsenum(format, i, end);
+        if (!widPresent) {
+            s.maxWid = hugeWid;
+        }
+
+        (var c, w) = utf8.DecodeRuneInString(format.slice(i));
+        i += w;
+
+        if (c != 'c') {
+            s.SkipSpace();
+        }
+        if (c == '%') {
+            s.scanPercent();
+            continue; // Do not consume an argument.
+        }
+        s.argLimit = s.limit;
+        nint f = s.count + s.maxWid; if (f < s.argLimit) {
+            s.argLimit = f;
+        }
+
+        if (numProcessed >= len(a)) { // out of operands
+            s.errorString("too few operands for format '%" + format.slice(i - w) + "'");
+            break;
+        }
+        var arg = a[numProcessed];
+
+        Ꮡs.scanOne(c, arg);
+        numProcessed++;
+        s.argLimit = s.limit;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (numProcessed, Ꮡerr.ValueSlot);
-}
+    if (numProcessed < len(a)) {
+        s.errorString(tooManyOperandsˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (numProcessed, Ꮡerr.ValueSlot); }
 
 } // end fmt_package

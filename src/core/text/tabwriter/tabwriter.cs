@@ -483,28 +483,23 @@ internal static nint terminateCell⁔(/*this*/ ref Writer b, bool htab) {
     return len(line.ValueSlot);
 }
 
-internal static void handlePanic⁔(/*this*/ ж<Writer> Ꮡb, ж<error> Ꮡerr, @string op) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var b = ref Ꮡb.DerefOrNull();
-        ref var err = ref Ꮡerr.DerefOrNull();
+internal static void handlePanic⁔(/*this*/ ж<Writer> Ꮡb, ж<error> Ꮡerr, @string op) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var b = ref Ꮡb.DerefOrNull();
+    ref var err = ref Ꮡerr.DerefOrNull();
 
-        var e = recover(calledByDefer); if (e != nil) {
-            if (op == "Flush"u8) {
-                // If Flush ran into a panic, we still need to reset.
-                b.reset();
-            }
-            var (nerr, ok) = e._<osError>(ᐧ); if (ok) {
-                err = nerr.err;
-                return;
-            }
-            throw panic(fmt.Sprintf("tabwriter: panic during %s (%v)"u8, op, e));
+    var e = recover(calledByDefer); if (e != nil) {
+        if (op == "Flush"u8) {
+            // If Flush ran into a panic, we still need to reset.
+            b.reset();
         }
+        var (nerr, ok) = e._<osError>(ᐧ); if (ok) {
+            err = nerr.err;
+            return;
+        }
+        throw panic(fmt.Sprintf("tabwriter: panic during %s (%v)"u8, op, e));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Flush should be called after the last call to [Writer.Write] to ensure
 // that any data buffered in the [Writer] is written to output. Any
@@ -520,21 +515,14 @@ private static readonly @string flushˢᵇ = "Flush"u8;
 
 // flush is the internal version of Flush, with a named return value which we
 // don't want to expose.
-internal static error /*err*/ flush⁔(/*this*/ ж<Writer> Ꮡb) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static error /*err*/ flush⁔(/*this*/ ж<Writer> Ꮡb) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);
-        b.flushNoDefers();
-        err = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡerr.ValueSlot;
-}
+    defer(Ꮡb.handlePanic, Ꮡerr, flushˢ, ref ᒐ, recovers: true);
+    b.flushNoDefers();
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡerr.ValueSlot; }
 
 // flushNoDefers is like flush, but without a deferred handlePanic call. This
 // can be called from other methods which already have their own deferred
@@ -563,91 +551,83 @@ private static readonly @string writeˢᵇ = "Write"u8;
 // Write writes buf to the writer b.
 // The only errors returned are ones encountered
 // while writing to the underlying output stream.
-internal static (nint n, error err) Write⁔(/*this*/ ж<Writer> Ꮡb, slice<byte> buf) {
-    nint n = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (nint n, error err) Write⁔(/*this*/ ж<Writer> Ꮡb, slice<byte> buf) { nint n = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(Ꮡb.handlePanic, Ꮡerr, writeˢ, ref ᒐ, recovers: true);
+    defer(Ꮡb.handlePanic, Ꮡerr, writeˢ, ref ᒐ, recovers: true);
 
-        // split text into cells
-        n = 0;
-        foreach (var (i, ch) in range(buf)) {
-            if (b.endChar == 0) {
-                // outside escape
-                switch (ch) {
-                case (byte)'\t' or (byte)'\v' or (byte)'\n' or (byte)'\f': {
-                    // end of cell
-                    b.append(buf.slice(n, i));
-                    b.updateWidth();
-                    n = i + 1; // ch consumed
-                    nint ncells = b.terminateCell(ch == '\t');
-                    if (ch == '\n' || ch == '\f') {
-                        // terminate line
-                        b.addLine(ch == '\f');
-                        if (ch == '\f' || ncells == 1) {
-                            // A '\f' always forces a flush. Otherwise, if the previous
-                            // line has only one cell which does not have an impact on
-                            // the formatting of the following lines (the last cell per
-                            // line is ignored by format()), thus we can flush the
-                            // Writer contents.
-                            b.flushNoDefers();
-                            if (ch == '\f' && (b.flags & Debug) != 0) {
-                                // indicate section break
-                                b.write0(hbar);
-                            }
+    // split text into cells
+    n = 0;
+    foreach (var (i, ch) in range(buf)) {
+        if (b.endChar == 0) {
+            // outside escape
+            switch (ch) {
+            case (byte)'\t' or (byte)'\v' or (byte)'\n' or (byte)'\f': {
+                // end of cell
+                b.append(buf.slice(n, i));
+                b.updateWidth();
+                n = i + 1; // ch consumed
+                nint ncells = b.terminateCell(ch == '\t');
+                if (ch == '\n' || ch == '\f') {
+                    // terminate line
+                    b.addLine(ch == '\f');
+                    if (ch == '\f' || ncells == 1) {
+                        // A '\f' always forces a flush. Otherwise, if the previous
+                        // line has only one cell which does not have an impact on
+                        // the formatting of the following lines (the last cell per
+                        // line is ignored by format()), thus we can flush the
+                        // Writer contents.
+                        b.flushNoDefers();
+                        if (ch == '\f' && (b.flags & Debug) != 0) {
+                            // indicate section break
+                            b.write0(hbar);
                         }
                     }
-                    break;
                 }
-                case var ᴛ when ᴛ == Escape: {
-                    // start of escaped sequence
+                break;
+            }
+            case var ᴛ when ᴛ == Escape: {
+                // start of escaped sequence
+                b.append(buf.slice(n, i));
+                b.updateWidth();
+                n = i;
+                if ((b.flags & StripEscape) != 0) {
+                    n++; // strip Escape
+                }
+                b.startEscape(Escape);
+                break;
+            }
+            case (byte)'<' or (byte)'&': {
+                // possibly an html tag/entity
+                if ((b.flags & FilterHTML) != 0) {
+                    // begin of tag/entity
                     b.append(buf.slice(n, i));
                     b.updateWidth();
                     n = i;
-                    if ((b.flags & StripEscape) != 0) {
-                        n++; // strip Escape
-                    }
-                    b.startEscape(Escape);
-                    break;
+                    b.startEscape(ch);
                 }
-                case (byte)'<' or (byte)'&': {
-                    // possibly an html tag/entity
-                    if ((b.flags & FilterHTML) != 0) {
-                        // begin of tag/entity
-                        b.append(buf.slice(n, i));
-                        b.updateWidth();
-                        n = i;
-                        b.startEscape(ch);
-                    }
-                    break;
-                }}
-            } else {
-                // inside escape
-                if (ch == b.endChar) {
-                    // end of tag/entity
-                    nint j = i + 1;
-                    if (ch == Escape && (b.flags & StripEscape) != 0) {
-                        j = i; // strip Escape
-                    }
-                    b.append(buf.slice(n, j));
-                    n = i + 1; // ch consumed
-                    b.endEscape();
+                break;
+            }}
+        } else {
+            // inside escape
+            if (ch == b.endChar) {
+                // end of tag/entity
+                nint j = i + 1;
+                if (ch == Escape && (b.flags & StripEscape) != 0) {
+                    j = i; // strip Escape
                 }
+                b.append(buf.slice(n, j));
+                n = i + 1; // ch consumed
+                b.endEscape();
             }
         }
-
-        // append leftover text
-        b.append(buf.slice(n));
-        n = len(buf);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (n, Ꮡerr.ValueSlot);
-}
+
+    // append leftover text
+    b.append(buf.slice(n));
+    n = len(buf);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, Ꮡerr.ValueSlot); }
 
 // NewWriter allocates and initializes a new [Writer].
 // The parameters are the same as for the Init function.

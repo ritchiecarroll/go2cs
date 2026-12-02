@@ -41,34 +41,28 @@ internal static void init⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) {
 }
 
 //go:noinline
-internal static partial void initSlow⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ht = ref Ꮡht.DerefOrNull();
+internal static partial void initSlow⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ht = ref Ꮡht.DerefOrNull();
 
-        Ꮡht.of(HashTrieMap<K, V>.ᏑinitMu).Lock();
-        ᒐd1 = true;
+    Ꮡht.of(HashTrieMap<K, V>.ᏑinitMu).Lock();
+    /* defer ht.initMu.Unlock() */ ᒐd1 = true;
 
-        if (Ꮡht.of(HashTrieMap<K, V>.Ꮡinited).Load() != 0) {
-            // Someone got to it while we were waiting.
-            return;
-        }
-
-        // Set up root node, derive the hash function for the key, and the
-        // equal function for the value, if any.
-        map<K, V> m = default;
-        var mapType = abi.TypeOf(m).MapType();
-        Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Store(newIndirectNode<K, V>(nil));
-        ht.keyHash = builtin.NilSafeDelegateConversion<hashFunc, Func<@unsafe.Pointer, uintptr, uintptr>>(mapType.Hasher);
-        ht.valEqual = builtin.NilSafeDelegateConversion<equalFunc, Func<@unsafe.Pointer, @unsafe.Pointer, bool>>(mapType.Value.Elem.Equal);
-        ht.seed = (uintptr)runtime_rand();
-
-        Ꮡht.of(HashTrieMap<K, V>.Ꮡinited).Store(1);
+    if (Ꮡht.of(HashTrieMap<K, V>.Ꮡinited).Load() != 0) {
+        // Someone got to it while we were waiting.
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡht.of(HashTrieMap<K, V>.ᏑinitMu).Unlock(); ᒐ.Run(); }
-}
+
+    // Set up root node, derive the hash function for the key, and the
+    // equal function for the value, if any.
+    map<K, V> m = default;
+    var mapType = abi.TypeOf(m).MapType();
+    Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Store(newIndirectNode<K, V>(nil));
+    ht.keyHash = builtin.NilSafeDelegateConversion<hashFunc, Func<@unsafe.Pointer, uintptr, uintptr>>(mapType.Hasher);
+    ht.valEqual = builtin.NilSafeDelegateConversion<equalFunc, Func<@unsafe.Pointer, @unsafe.Pointer, bool>>(mapType.Value.Elem.Equal);
+    ht.seed = (uintptr)runtime_rand();
+
+    Ꮡht.of(HashTrieMap<K, V>.Ꮡinited).Store(1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡht.of(HashTrieMap<K, V>.ᏑinitMu).Unlock(); ᒐ.Run(); } }
 
 internal delegate uintptr hashFunc(@unsafe.Pointer _Δp0, uintptr _Δp1);
 internal delegate bool equalFunc(@unsafe.Pointer _Δp0, @unsafe.Pointer _Δp1);
@@ -78,7 +72,7 @@ internal delegate bool equalFunc(@unsafe.Pointer _Δp0, @unsafe.Pointer _Δp1);
 // The ok result indicates whether value was found in the map.
 internal static (V value, bool ok) Load⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp) {
     ref var ht = ref Ꮡht.DerefOrNull();
-    ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
     Ꮡht.init();
     var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
@@ -104,96 +98,87 @@ internal static (V value, bool ok) Load⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> 
 // LoadOrStore returns the existing value for the key if present.
 // Otherwise, it stores and returns the given value.
 // The loaded result is true if the value was loaded, false if stored.
-internal static (V result, bool loaded) LoadOrStore⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V value) {
-    V result = builtin.GoZero<V>();
-    bool loaded = default;
-    GoFrame ᒐ = default;
-    try {
-        value = value.ΔCopy();
-        ref var ht = ref Ꮡht.DerefOrNull();
-        ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+internal static (V result, bool loaded) LoadOrStore⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V value) { V result = builtin.GoZero<V>(); bool loaded = default; GoFrame ᒐ = default; try {
+    ref var ht = ref Ꮡht.DerefOrNull();
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
-        Ꮡht.init();
-        var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
-        System.GC.KeepAlive(Ꮡkey);
-        ж<indirect<K, V>> i = default;
-        nuint hashShift = default;
-        ж<atomic.Pointer<node<K, V>>> slot = default;
-        ж<node<K, V>> n = default;
-        for (;;) {
-            // Find the key or a candidate location for insertion.
-            i = Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load();
-            hashShift = 8 * goarch.PtrSize;
-            var haveInsertPoint = false;
-            while (hashShift != 0) {
-                hashShift -= nChildrenLog2;
+    Ꮡht.init();
+    var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
+    System.GC.KeepAlive(Ꮡkey);
+    ж<indirect<K, V>> i = default;
+    nuint hashShift = default;
+    ж<atomic.Pointer<node<K, V>>> slot = default;
+    ж<node<K, V>> n = default;
+    for (;;) {
+        // Find the key or a candidate location for insertion.
+        i = Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load();
+        hashShift = 8 * goarch.PtrSize;
+        var haveInsertPoint = false;
+        while (hashShift != 0) {
+            hashShift -= nChildrenLog2;
 
-                slot = i.at(indirect<K, V>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
-                n = slot.Load();
-                if (n == nil) {
-                    // We found a nil slot which is a candidate for insertion.
-                    haveInsertPoint = true;
-                    break;
-                }
-                if ((~n).isEntry) {
-                    // We found an existing entry, which is as far as we can go.
-                    // If it stays this way, we'll have to replace it with an
-                    // indirect node.
-                    var (v, ok) = n.entry().lookup(key); if (ok) {
-                        (result, loaded) = (v, true); goto ᒐdone;
-                    }
-                    haveInsertPoint = true;
-                    break;
-                }
-                i = n.indirect();
-            }
-            if (!haveInsertPoint) {
-                throw panic("internal/sync.HashTrieMap: ran out of hash bits while iterating");
-            }
-
-            // Grab the lock and double-check what we saw.
-            i.of(indirect<K, V>.Ꮡmu).Lock();
+            slot = i.at(indirect<K, V>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
             n = slot.Load();
-            if ((n == nil || (~n).isEntry) && !i.of(indirect<K, V>.Ꮡdead).Load()) {
-                // What we saw is still true, so we can continue with the insert.
+            if (n == nil) {
+                // We found a nil slot which is a candidate for insertion.
+                haveInsertPoint = true;
                 break;
             }
-            // We have to start over.
-            i.of(indirect<K, V>.Ꮡmu).Unlock();
-        }
-        // N.B. This lock is held from when we broke out of the outer loop above.
-        // We specifically break this out so that we can use defer here safely.
-        // One option is to break this out into a new function instead, but
-        // there's so much local iteration state used below that this turns out
-        // to be cleaner.
-        var iʗ1 = i;
-        defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
-
-        ж<entry<K, V>> oldEntry = default;
-        if (n != nil) {
-            oldEntry = n.entry();
-            var (v, ok) = oldEntry.lookup(key); if (ok) {
-                // Easy case: by loading again, it turns out exactly what we wanted is here!
-                (result, loaded) = (v, true); goto ᒐdone;
+            if ((~n).isEntry) {
+                // We found an existing entry, which is as far as we can go.
+                // If it stays this way, we'll have to replace it with an
+                // indirect node.
+                var (v, ok) = n.entry().lookup(key); if (ok) {
+                    (result, loaded) = (v, true); goto ᒐdone;
+                }
+                haveInsertPoint = true;
+                break;
             }
+            i = n.indirect();
         }
-        var newEntry = newEntryNode(key, value);
-        if (oldEntry == nil) {
-            // Easy case: create a new entry and store it.
-            slot.Store(newEntry.of(entry<K, V>.Ꮡnode));
-        } else {
-            // We possibly need to expand the entry already there into one or more new nodes.
-            //
-            // Publish the node last, which will make both oldEntry and newEntry visible. We
-            // don't want readers to be able to observe that oldEntry isn't in the tree.
-            slot.Store(ht.expand(oldEntry, newEntry, hash, hashShift, i));
+        if (!haveInsertPoint) {
+            throw panic("internal/sync.HashTrieMap: ran out of hash bits while iterating");
         }
-        (result, loaded) = (value, false);
+
+        // Grab the lock and double-check what we saw.
+        i.of(indirect<K, V>.Ꮡmu).Lock();
+        n = slot.Load();
+        if ((n == nil || (~n).isEntry) && !i.of(indirect<K, V>.Ꮡdead).Load()) {
+            // What we saw is still true, so we can continue with the insert.
+            break;
+        }
+        // We have to start over.
+        i.of(indirect<K, V>.Ꮡmu).Unlock();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (result, loaded);
-}
+    // N.B. This lock is held from when we broke out of the outer loop above.
+    // We specifically break this out so that we can use defer here safely.
+    // One option is to break this out into a new function instead, but
+    // there's so much local iteration state used below that this turns out
+    // to be cleaner.
+    var iʗ1 = i;
+    defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
+
+    ж<entry<K, V>> oldEntry = default;
+    if (n != nil) {
+        oldEntry = n.entry();
+        var (v, ok) = oldEntry.lookup(key); if (ok) {
+            // Easy case: by loading again, it turns out exactly what we wanted is here!
+            (result, loaded) = (v, true); goto ᒐdone;
+        }
+    }
+    var newEntry = newEntryNode(key, value);
+    if (oldEntry == nil) {
+        // Easy case: create a new entry and store it.
+        slot.Store(newEntry.of(entry<K, V>.Ꮡnode));
+    } else {
+        // We possibly need to expand the entry already there into one or more new nodes.
+        //
+        // Publish the node last, which will make both oldEntry and newEntry visible. We
+        // don't want readers to be able to observe that oldEntry isn't in the tree.
+        slot.Store(ht.expand(oldEntry, newEntry, hash, hashShift, i));
+    }
+    (result, loaded) = (value, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (result, loaded); }
 
 // expand takes oldEntry and newEntry whose hashes conflict from bit 64 down to hashShift and
 // produces a subtree of indirect nodes to hold the two new entries.
@@ -235,142 +220,124 @@ internal static void Store⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K key,
 
 // Swap swaps the value for a key and returns the previous value if any.
 // The loaded result reports whether the key was present.
-internal static (V previous, bool loaded) Swap⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V @new) {
-    V previous = builtin.GoZero<V>();
-    bool loaded = default;
-    GoFrame ᒐ = default;
-    try {
-        @new = @new.ΔCopy();
-        ref var ht = ref Ꮡht.DerefOrNull();
-        ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+internal static (V previous, bool loaded) Swap⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V @new) { V previous = builtin.GoZero<V>(); bool loaded = default; GoFrame ᒐ = default; try {
+    ref var ht = ref Ꮡht.DerefOrNull();
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
-        Ꮡht.init();
-        var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
-        System.GC.KeepAlive(Ꮡkey);
-        ж<indirect<K, V>> i = default;
-        nuint hashShift = default;
-        ж<atomic.Pointer<node<K, V>>> slot = default;
-        ж<node<K, V>> n = default;
-        for (;;) {
-            // Find the key or a candidate location for insertion.
-            i = Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load();
-            hashShift = 8 * goarch.PtrSize;
-            var haveInsertPoint = false;
-            while (hashShift != 0) {
-                hashShift -= nChildrenLog2;
+    Ꮡht.init();
+    var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
+    System.GC.KeepAlive(Ꮡkey);
+    ж<indirect<K, V>> i = default;
+    nuint hashShift = default;
+    ж<atomic.Pointer<node<K, V>>> slot = default;
+    ж<node<K, V>> n = default;
+    for (;;) {
+        // Find the key or a candidate location for insertion.
+        i = Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load();
+        hashShift = 8 * goarch.PtrSize;
+        var haveInsertPoint = false;
+        while (hashShift != 0) {
+            hashShift -= nChildrenLog2;
 
-                slot = i.at(indirect<K, V>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
-                n = slot.Load();
-                if (n == nil || (~n).isEntry) {
-                    // We found a nil slot which is a candidate for insertion,
-                    // or an existing entry that we'll replace.
-                    haveInsertPoint = true;
-                    break;
-                }
-                i = n.indirect();
-            }
-            if (!haveInsertPoint) {
-                throw panic("internal/sync.HashTrieMap: ran out of hash bits while iterating");
-            }
-
-            // Grab the lock and double-check what we saw.
-            i.of(indirect<K, V>.Ꮡmu).Lock();
+            slot = i.at(indirect<K, V>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
             n = slot.Load();
-            if ((n == nil || (~n).isEntry) && !i.of(indirect<K, V>.Ꮡdead).Load()) {
-                // What we saw is still true, so we can continue with the insert.
+            if (n == nil || (~n).isEntry) {
+                // We found a nil slot which is a candidate for insertion,
+                // or an existing entry that we'll replace.
+                haveInsertPoint = true;
                 break;
             }
-            // We have to start over.
-            i.of(indirect<K, V>.Ꮡmu).Unlock();
+            i = n.indirect();
         }
-        // N.B. This lock is held from when we broke out of the outer loop above.
-        // We specifically break this out so that we can use defer here safely.
-        // One option is to break this out into a new function instead, but
-        // there's so much local iteration state used below that this turns out
-        // to be cleaner.
-        var iʗ1 = i;
-        defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
+        if (!haveInsertPoint) {
+            throw panic("internal/sync.HashTrieMap: ran out of hash bits while iterating");
+        }
 
-        V zero = builtin.GoZero<V>();
-        ж<entry<K, V>> oldEntry = default;
-        if (n != nil) {
-            // Swap if the keys compare.
-            oldEntry = n.entry();
-            var (newEntryΔ1, old, swapped) = oldEntry.swap(key, @new);
-            if (swapped) {
-                slot.Store(newEntryΔ1.of(entry<K, V>.Ꮡnode));
-                (previous, loaded) = (old, true); goto ᒐdone;
-            }
+        // Grab the lock and double-check what we saw.
+        i.of(indirect<K, V>.Ꮡmu).Lock();
+        n = slot.Load();
+        if ((n == nil || (~n).isEntry) && !i.of(indirect<K, V>.Ꮡdead).Load()) {
+            // What we saw is still true, so we can continue with the insert.
+            break;
         }
-        // The keys didn't compare, so we're doing an insertion.
-        var newEntry = newEntryNode(key, @new);
-        if (oldEntry == nil) {
-            // Easy case: create a new entry and store it.
-            slot.Store(newEntry.of(entry<K, V>.Ꮡnode));
-        } else {
-            // We possibly need to expand the entry already there into one or more new nodes.
-            //
-            // Publish the node last, which will make both oldEntry and newEntry visible. We
-            // don't want readers to be able to observe that oldEntry isn't in the tree.
-            slot.Store(ht.expand(oldEntry, newEntry, hash, hashShift, i));
-        }
-        (previous, loaded) = (zero, false);
+        // We have to start over.
+        i.of(indirect<K, V>.Ꮡmu).Unlock();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (previous, loaded);
-}
+    // N.B. This lock is held from when we broke out of the outer loop above.
+    // We specifically break this out so that we can use defer here safely.
+    // One option is to break this out into a new function instead, but
+    // there's so much local iteration state used below that this turns out
+    // to be cleaner.
+    var iʗ1 = i;
+    defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
+
+    V zero = builtin.GoZero<V>();
+    ж<entry<K, V>> oldEntry = default;
+    if (n != nil) {
+        // Swap if the keys compare.
+        oldEntry = n.entry();
+        var (newEntryΔ1, old, swapped) = oldEntry.swap(key, @new);
+        if (swapped) {
+            slot.Store(newEntryΔ1.of(entry<K, V>.Ꮡnode));
+            (previous, loaded) = (old, true); goto ᒐdone;
+        }
+    }
+    // The keys didn't compare, so we're doing an insertion.
+    var newEntry = newEntryNode(key, @new);
+    if (oldEntry == nil) {
+        // Easy case: create a new entry and store it.
+        slot.Store(newEntry.of(entry<K, V>.Ꮡnode));
+    } else {
+        // We possibly need to expand the entry already there into one or more new nodes.
+        //
+        // Publish the node last, which will make both oldEntry and newEntry visible. We
+        // don't want readers to be able to observe that oldEntry isn't in the tree.
+        slot.Store(ht.expand(oldEntry, newEntry, hash, hashShift, i));
+    }
+    (previous, loaded) = (zero, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (previous, loaded); }
 
 // CompareAndSwap swaps the old and new values for key
 // if the value stored in the map is equal to old.
 // The value type must be of a comparable type, otherwise CompareAndSwap will panic.
-internal static bool /*swapped*/ CompareAndSwap⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V old, V @new) {
-    bool swapped = default;
-    GoFrame ᒐ = default;
-    try {
-        old = old.ΔCopy();
-        @new = @new.ΔCopy();
-        ref var ht = ref Ꮡht.DerefOrNull();
-        ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+internal static bool /*swapped*/ CompareAndSwap⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V old, V @new) { bool swapped = default; GoFrame ᒐ = default; try {
+    ref var ht = ref Ꮡht.DerefOrNull();
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
-        Ꮡht.init();
-        if (ht.valEqual == nil) {
-            throw panic("called CompareAndSwap when value is not of comparable type");
-        }
-        var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
-        System.GC.KeepAlive(Ꮡkey);
-
-        // Find a node with the key and compare with it. n != nil if we found the node.
-        var (i, _, slot, n) = Ꮡht.find(key, hash, ht.valEqual, old);
-        if (i != nil) {
-            var iʗ1 = i;
-            defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
-        }
-        if (n == nil) {
-            swapped = false; goto ᒐdone;
-        }
-
-        // Try to swap the entry.
-        (var e, swapped) = n.entry().compareAndSwap(key, old, @new, ht.valEqual);
-        if (!swapped) {
-            // Nothing was actually swapped, which means the node is no longer there.
-            swapped = false; goto ᒐdone;
-        }
-        // Store the entry back because it changed.
-        slot.Store(e.of(entry<K, V>.Ꮡnode));
-        swapped = true;
+    Ꮡht.init();
+    if (ht.valEqual == nil) {
+        throw panic("called CompareAndSwap when value is not of comparable type");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return swapped;
-}
+    var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
+    System.GC.KeepAlive(Ꮡkey);
+
+    // Find a node with the key and compare with it. n != nil if we found the node.
+    var (i, _, slot, n) = Ꮡht.find(key, hash, ht.valEqual, old);
+    if (i != nil) {
+        var iʗ1 = i;
+        defer(iʗ1.of(indirect<K, V>.Ꮡmu).Unlock, ref ᒐ);
+    }
+    if (n == nil) {
+        swapped = false; goto ᒐdone;
+    }
+
+    // Try to swap the entry.
+    (var e, swapped) = n.entry().compareAndSwap(key, old, @new, ht.valEqual);
+    if (!swapped) {
+        // Nothing was actually swapped, which means the node is no longer there.
+        swapped = false; goto ᒐdone;
+    }
+    // Store the entry back because it changed.
+    slot.Store(e.of(entry<K, V>.Ꮡnode));
+    swapped = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return swapped; }
 
 // LoadAndDelete deletes the value for a key, returning the previous value if any.
 // The loaded result reports whether the key was present.
 internal static (V value, bool loaded) LoadAndDelete⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp) {
     bool loaded = default;
     ref var ht = ref Ꮡht.DerefOrNull();
-    ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
     Ꮡht.init();
     var hash = ht.keyHash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), ht.seed);
@@ -433,9 +400,8 @@ internal static void Delete⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K key
 // (even if the old value is the nil interface value).
 internal static bool /*deleted*/ CompareAndDelete⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht, K keyʗp, V old) {
     bool deleted = default;
-    old = old.ΔCopy();
     ref var ht = ref Ꮡht.DerefOrNull();
-    ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
     Ꮡht.init();
     if (ht.valEqual == nil) {
@@ -500,8 +466,6 @@ internal static (ж<indirect<K, V>> i, nuint hashShift, ж<atomic.Pointer<node<K
     nuint hashShift = default;
     ж<atomic.Pointer<node<K, V>>> slot = default;
     ж<node<K, V>> n = default;
-    key = key.ΔCopy();
-    value = value.ΔCopy();
 
     for (;;) {
         // Find the key or return if it's not there.
@@ -643,7 +607,7 @@ internal static bool empty⁔<K, V>(/*this*/ ref indirect<K, V> i) {
 }
 
 // entry is a leaf node in the hash-trie.
-[GoValueClone("key", "value")] partial struct entry<K, V> {
+partial struct entry<K, V> {
     /*embed*/ internal node<K, V> node;
     internal atomic.Pointer<entry<K, V>> overflow; // Overflow for hash collisions.
     internal K key;
@@ -653,18 +617,17 @@ internal static bool empty⁔<K, V>(/*this*/ ref indirect<K, V> i) {
 internal static ж<entry<K, V>> newEntryNode<K, V>(K key, V value) {
     return Ꮡ(new entry<K, V>(
         node: new node<K, V>(isEntry: true),
-        key: key.ΔCopy(),
-        value: value.ΔCopy()
+        key: key,
+        value: value
     ));
 }
 
 internal static (V, bool) lookup⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡe, K key) {
-    key = key.ΔCopy();
     ref var e = ref Ꮡe.DerefOrNull();
 
     while (Ꮡe != nil) {
         if (AreEqual(e.key, key)) {
-            return (e.value.ΔCopy(), true);
+            return (e.value, true);
         }
         Ꮡe = Ꮡe.of(entry<K, V>.Ꮡoverflow).Load(); e = ref Ꮡe.DerefOrNull();
     }
@@ -672,14 +635,13 @@ internal static (V, bool) lookup⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡe, K key) 
 }
 
 internal static (V, bool) lookupWithValue⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡe, K key, V valueʗp, equalFunc valEqual) {
-    key = key.ΔCopy();
     ref var e = ref Ꮡe.DerefOrNull();
-    ref var value = ref heap(valueʗp.ΔCopy(), out var Ꮡvalue);
+    ref var value = ref heap(valueʗp, out var Ꮡvalue);
 
     while (Ꮡe != nil) {
         if (AreEqual(e.key, key) && (valEqual == nil || valEqual(@unsafe.Pointer.FromPinnedBox(Ꮡe.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue))))) {
             System.GC.KeepAlive(Ꮡvalue);
-            return (e.value.ΔCopy(), true);
+            return (e.value, true);
         }
         Ꮡe = Ꮡe.of(entry<K, V>.Ꮡoverflow).Load(); e = ref Ꮡe.DerefOrNull();
     }
@@ -691,8 +653,6 @@ internal static (V, bool) lookupWithValue⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡe
 //
 // swap must be called under the mutex of the indirect node which e is a child of.
 internal static (ж<entry<K, V>>, V, bool) swap⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡhead, K key, V @new) {
-    key = key.ΔCopy();
-    @new = @new.ΔCopy();
     ref var head = ref Ꮡhead.DerefOrNull();
 
     if (AreEqual(head.key, key)) {
@@ -701,7 +661,7 @@ internal static (ж<entry<K, V>>, V, bool) swap⁔<K, V>(/*this*/ ж<entry<K, V>
         var chain = Ꮡhead.of(entry<K, V>.Ꮡoverflow).Load(); if (chain != nil) {
             eΔ1.of(entry<K, V>.Ꮡoverflow).Store(chain);
         }
-        return (eΔ1, head.value.ΔCopy(), true);
+        return (eΔ1, head.value, true);
     }
     var i = Ꮡhead.of(entry<K, V>.Ꮡoverflow);
     var e = i.Load();
@@ -710,7 +670,7 @@ internal static (ж<entry<K, V>>, V, bool) swap⁔<K, V>(/*this*/ ж<entry<K, V>
             var eNew = newEntryNode(key, @new);
             eNew.of(entry<K, V>.Ꮡoverflow).Store(e.of(entry<K, V>.Ꮡoverflow).Load());
             i.Store(eNew);
-            return (Ꮡhead, (~e).value.ΔCopy(), true);
+            return (Ꮡhead, (~e).value, true);
         }
         i = e.of(entry<K, V>.Ꮡoverflow);
         e = e.of(entry<K, V>.Ꮡoverflow).Load();
@@ -724,10 +684,8 @@ internal static (ж<entry<K, V>>, V, bool) swap⁔<K, V>(/*this*/ ж<entry<K, V>
 //
 // compareAndSwap must be called under the mutex of the indirect node which e is a child of.
 internal static (ж<entry<K, V>>, bool) compareAndSwap⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡhead, K key, V oldʗp, V @new, equalFunc valEqual) {
-    key = key.ΔCopy();
-    @new = @new.ΔCopy();
     ref var head = ref Ꮡhead.DerefOrNull();
-    ref var old = ref heap(oldʗp.ΔCopy(), out var Ꮡold);
+    ref var old = ref heap(oldʗp, out var Ꮡold);
 
     if (AreEqual(head.key, key) && valEqual(@unsafe.Pointer.FromPinnedBox(Ꮡhead.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡold)))) {
         // Return the new head of the list.
@@ -759,20 +717,19 @@ internal static (ж<entry<K, V>>, bool) compareAndSwap⁔<K, V>(/*this*/ ж<entr
 //
 // loadAndDelete must be called under the mutex of the indirect node which e is a child of.
 internal static (V, ж<entry<K, V>>, bool) loadAndDelete⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡhead, K key) {
-    key = key.ΔCopy();
     ref var head = ref Ꮡhead.DerefOrNull();
 
     if (AreEqual(head.key, key)) {
         // Drop the head of the list.
         var evalᴛ1 = Ꮡhead.of(entry<K, V>.Ꮡoverflow).Load();
-        return (head.value.ΔCopy(), evalᴛ1, true);
+        return (head.value, evalᴛ1, true);
     }
     var i = Ꮡhead.of(entry<K, V>.Ꮡoverflow);
     var e = i.Load();
     while (e != nil) {
         if (AreEqual((~e).key, key)) {
             i.Store(e.of(entry<K, V>.Ꮡoverflow).Load());
-            return ((~e).value.ΔCopy(), Ꮡhead, true);
+            return ((~e).value, Ꮡhead, true);
         }
         i = e.of(entry<K, V>.Ꮡoverflow);
         e = e.of(entry<K, V>.Ꮡoverflow).Load();
@@ -785,9 +742,8 @@ internal static (V, ж<entry<K, V>>, bool) loadAndDelete⁔<K, V>(/*this*/ ж<en
 //
 // compareAndDelete must be called under the mutex of the indirect node which e is a child of.
 internal static (ж<entry<K, V>>, bool) compareAndDelete⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡhead, K key, V valueʗp, equalFunc valEqual) {
-    key = key.ΔCopy();
     ref var head = ref Ꮡhead.DerefOrNull();
-    ref var value = ref heap(valueʗp.ΔCopy(), out var Ꮡvalue);
+    ref var value = ref heap(valueʗp, out var Ꮡvalue);
 
     if (AreEqual(head.key, key) && valEqual(@unsafe.Pointer.FromPinnedBox(Ꮡhead.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue)))) {
         // Drop the head of the list.

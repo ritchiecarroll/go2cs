@@ -46,188 +46,180 @@ internal partial struct readForm_writerOnly /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 
-internal static (ж<Form>, error err) readForm⁔(/*this*/ ж<Reader> Ꮡr, int64 maxMemory) {
-    ж<Form> _ᴛ1 = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static (ж<Form>, error err) readForm⁔(/*this*/ ж<Reader> Ꮡr, int64 maxMemory) { ж<Form> _ᴛ1 = default; error err = default; GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        var form = Ꮡ(new Form(new map<@string, slice<@string>>(), new map<@string, slice<ж<FileHeader>>>()));
-        ref var @file = ref heap<ж<os.File>>(out var Ꮡfile);
-        int64 fileOff = default;
-        nint numDiskFiles = 0;
-        var combineFiles = true;
-        if (multipartfiles.Value() == "distinct"u8) {
-            combineFiles = false;
-            // multipartfiles.IncNonDefault() // TODO: uncomment after documenting
-        }
-        nint maxParts = 1000;
-        @string s = multipartmaxparts.Value(); if (s != ""u8) {
-            var (v, errΔ1) = strconv.Atoi(s); if (errΔ1 == nil && v >= 0) {
-                maxParts = v;
-                multipartmaxparts.IncNonDefault();
-            }
-        }
-        var maxHeaders = maxMIMEHeaders();
-
-        var formʗ1 = form;
-        defer([GoFunc("(*Reader).readForm.func1")] () => {
-            if (Ꮡfile.ValueSlot != nil) {
-                var cerr = Ꮡfile.ValueSlot.Close(); if (err == nil) {
-                    err = cerr;
-                }
-            }
-            if (combineFiles && numDiskFiles > 1) {
-                foreach (var (_, fhs) in formʗ1.File) {
-                    foreach (var (_, fh) in range(fhs)) {
-                        fh.tmpshared = true;
-                    }
-                }
-            }
-            if (err != nil) {
-                formʗ1.RemoveAll();
-                if (Ꮡfile.ValueSlot != nil) {
-                    os.Remove(Ꮡfile.ValueSlot.Name());
-                }
-            }
-        }, ref ᒐ);
-
-        // maxFileMemoryBytes is the maximum bytes of file data we will store in memory.
-        // Data past this limit is written to disk.
-        // This limit strictly applies to content, not metadata (filenames, MIME headers, etc.),
-        // since metadata is always stored in memory, not disk.
-        //
-        // maxMemoryBytes is the maximum bytes we will store in memory, including file content,
-        // non-file part values, metadata, and map entry overhead.
-        //
-        // We reserve an additional 10 MB in maxMemoryBytes for non-file data.
-        //
-        // The relationship between these parameters, as well as the overly-large and
-        // unconfigurable 10 MB added on to maxMemory, is unfortunate but difficult to change
-        // within the constraints of the API as documented.
-        if (maxMemory < 0) {
-            maxMemory = 0;
-        }
-        var maxFileMemoryBytes = maxMemory;
-        if (maxFileMemoryBytes == math.MaxInt64) {
-            maxFileMemoryBytes--;
-        }
-        var maxMemoryBytes = maxMemory + (int64)((int64)10 << 20);
-        if (maxMemoryBytes <= 0) {
-            maxMemoryBytes = math.MaxInt64;
-        }
-        slice<byte> copyBuf = default;
-        for (;;) {
-            var (p, errΔ2) = Ꮡr.nextPart(false, maxMemoryBytes, maxHeaders);
-            if (AreEqual(errΔ2, io.EOF)) {
-                break;
-            }
-            if (errΔ2 != nil) {
-                (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
-            }
-            if (maxParts <= 0) {
-                (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
-            }
-            maxParts--;
-
-            @string name = p.FormName();
-            if (name == ""u8) {
-                continue;
-            }
-            ref var filename = ref heap<@string>(p.FileName(), out var Ꮡfilename);
-
-            // Multiple values for the same key (one map entry, longer slice) are cheaper
-            // than the same number of values for different keys (many map entries), but
-            // using a consistent per-value cost for overhead is simpler.
-            const int64 mapEntryOverhead = 200;
-            maxMemoryBytes -= (int64)len(name);
-            maxMemoryBytes -= mapEntryOverhead;
-            if (maxMemoryBytes < 0) {
-                // We can't actually take this path, since nextPart would already have
-                // rejected the MIME headers for being too large. Check anyway.
-                (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
-            }
-
-            ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
-
-            if (filename == ""u8) {
-                // value, store as string in memory
-                var (nΔ1, errΔ3) = io.CopyN(new bytes_BufferжWriter(Ꮡb), new PartжReader(p), maxMemoryBytes + 1);
-                if (errΔ3 != nil && !AreEqual(errΔ3, io.EOF)) {
-                    (_ᴛ1, err) = (default, errΔ3); goto ᒐdone;
-                }
-                maxMemoryBytes -= nΔ1;
-                if (maxMemoryBytes < 0) {
-                    (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
-                }
-                var evalᴛ1 = Ꮡb.String();
-                form.Value.Value[name] = append((~form).Value[name], evalᴛ1);
-                continue;
-            }
-
-            // file, store in memory or on disk
-            const int64 fileHeaderSize = 100;
-            maxMemoryBytes -= mimeHeaderSize(p.Header);
-            maxMemoryBytes -= mapEntryOverhead;
-            maxMemoryBytes -= fileHeaderSize;
-            if (maxMemoryBytes < 0) {
-                (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
-            }
-            foreach (var (_, v) in p.Header) {
-                maxHeaders -= (int64)len(v);
-            }
-            var fh = Ꮡ(new FileHeader(
-                Filename: filename,
-                Header: p.Header
-            ));
-            (var n, errΔ2) = io.CopyN(new bytes_BufferжWriter(Ꮡb), new PartжReader(p), maxFileMemoryBytes + 1);
-            if (errΔ2 != nil && !AreEqual(errΔ2, io.EOF)) {
-                (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
-            }
-            if (n > maxFileMemoryBytes) {
-                if (@file == nil) {
-                    (@file, errΔ2) = os.CreateTemp(r.tempDir, multipartˢ);
-                    if (errΔ2 != nil) {
-                        (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
-                    }
-                }
-                numDiskFiles++;
-                var (_, errΔ4) = @file.Write(b.Bytes()); if (errΔ4 != nil) {
-                    (_ᴛ1, err) = (default, errΔ4); goto ᒐdone;
-                }
-                if (copyBuf == nil) {
-                    copyBuf = new slice<byte>(32 * 1024); // same buffer size as io.Copy uses
-                }
-                var (remainingSize, errΔ5) = io.CopyBuffer(new readForm_writerOnly(new os.FileжWriter(@file)), new PartжReader(p), copyBuf);
-                if (errΔ5 != nil) {
-                    (_ᴛ1, err) = (default, errΔ5); goto ᒐdone;
-                }
-                fh.tmpfile = @file.Name();
-                fh.Size = (int64)b.Len() + remainingSize;
-                fh.tmpoff = fileOff;
-                fileOff += fh.Size;
-                if (!combineFiles) {
-                    var errΔ6 = @file.Close(); if (errΔ6 != nil) {
-                        (_ᴛ1, err) = (default, errΔ6); goto ᒐdone;
-                    }
-                    @file = default;
-                }
-            } else {
-                fh.content = b.Bytes();
-                fh.Size = (int64)len(fh.content);
-                maxFileMemoryBytes -= n;
-                maxMemoryBytes -= n;
-            }
-            form.File[name] = append(form.File[name], fh);
-        }
-
-        (_ᴛ1, err) = (form, default);
+    var form = Ꮡ(new Form(new map<@string, slice<@string>>(), new map<@string, slice<ж<FileHeader>>>()));
+    ref var @file = ref heap<ж<os.File>>(out var Ꮡfile);
+    int64 fileOff = default;
+    nint numDiskFiles = 0;
+    var combineFiles = true;
+    if (multipartfiles.Value() == "distinct"u8) {
+        combineFiles = false;
+        // multipartfiles.IncNonDefault() // TODO: uncomment after documenting
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, err);
-}
+    nint maxParts = 1000;
+    @string s = multipartmaxparts.Value(); if (s != ""u8) {
+        var (v, errΔ1) = strconv.Atoi(s); if (errΔ1 == nil && v >= 0) {
+            maxParts = v;
+            multipartmaxparts.IncNonDefault();
+        }
+    }
+    var maxHeaders = maxMIMEHeaders();
+
+    var formʗ1 = form;
+    defer([GoFunc("(*Reader).readForm.func1")] () => {
+        if (Ꮡfile.ValueSlot != nil) {
+            var cerr = Ꮡfile.ValueSlot.Close(); if (err == nil) {
+                err = cerr;
+            }
+        }
+        if (combineFiles && numDiskFiles > 1) {
+            foreach (var (_, fhs) in formʗ1.File) {
+                foreach (var (_, fh) in range(fhs)) {
+                    fh.tmpshared = true;
+                }
+            }
+        }
+        if (err != nil) {
+            formʗ1.RemoveAll();
+            if (Ꮡfile.ValueSlot != nil) {
+                os.Remove(Ꮡfile.ValueSlot.Name());
+            }
+        }
+    }, ref ᒐ);
+
+    // maxFileMemoryBytes is the maximum bytes of file data we will store in memory.
+    // Data past this limit is written to disk.
+    // This limit strictly applies to content, not metadata (filenames, MIME headers, etc.),
+    // since metadata is always stored in memory, not disk.
+    //
+    // maxMemoryBytes is the maximum bytes we will store in memory, including file content,
+    // non-file part values, metadata, and map entry overhead.
+    //
+    // We reserve an additional 10 MB in maxMemoryBytes for non-file data.
+    //
+    // The relationship between these parameters, as well as the overly-large and
+    // unconfigurable 10 MB added on to maxMemory, is unfortunate but difficult to change
+    // within the constraints of the API as documented.
+    if (maxMemory < 0) {
+        maxMemory = 0;
+    }
+    var maxFileMemoryBytes = maxMemory;
+    if (maxFileMemoryBytes == math.MaxInt64) {
+        maxFileMemoryBytes--;
+    }
+    var maxMemoryBytes = maxMemory + (int64)((int64)10 << 20);
+    if (maxMemoryBytes <= 0) {
+        maxMemoryBytes = math.MaxInt64;
+    }
+    slice<byte> copyBuf = default;
+    for (;;) {
+        var (p, errΔ2) = Ꮡr.nextPart(false, maxMemoryBytes, maxHeaders);
+        if (AreEqual(errΔ2, io.EOF)) {
+            break;
+        }
+        if (errΔ2 != nil) {
+            (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
+        }
+        if (maxParts <= 0) {
+            (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
+        }
+        maxParts--;
+
+        @string name = p.FormName();
+        if (name == ""u8) {
+            continue;
+        }
+        ref var filename = ref heap<@string>(p.FileName(), out var Ꮡfilename);
+
+        // Multiple values for the same key (one map entry, longer slice) are cheaper
+        // than the same number of values for different keys (many map entries), but
+        // using a consistent per-value cost for overhead is simpler.
+        const int64 mapEntryOverhead = 200;
+        maxMemoryBytes -= (int64)len(name);
+        maxMemoryBytes -= mapEntryOverhead;
+        if (maxMemoryBytes < 0) {
+            // We can't actually take this path, since nextPart would already have
+            // rejected the MIME headers for being too large. Check anyway.
+            (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
+        }
+
+        ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
+
+        if (filename == ""u8) {
+            // value, store as string in memory
+            var (nΔ1, errΔ3) = io.CopyN(new bytes_BufferжWriter(Ꮡb), new PartжReader(p), maxMemoryBytes + 1);
+            if (errΔ3 != nil && !AreEqual(errΔ3, io.EOF)) {
+                (_ᴛ1, err) = (default, errΔ3); goto ᒐdone;
+            }
+            maxMemoryBytes -= nΔ1;
+            if (maxMemoryBytes < 0) {
+                (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
+            }
+            var evalᴛ1 = Ꮡb.String();
+            form.Value.Value[name] = append((~form).Value[name], evalᴛ1);
+            continue;
+        }
+
+        // file, store in memory or on disk
+        const int64 fileHeaderSize = 100;
+        maxMemoryBytes -= mimeHeaderSize(p.Header);
+        maxMemoryBytes -= mapEntryOverhead;
+        maxMemoryBytes -= fileHeaderSize;
+        if (maxMemoryBytes < 0) {
+            (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
+        }
+        foreach (var (_, v) in p.Header) {
+            maxHeaders -= (int64)len(v);
+        }
+        var fh = Ꮡ(new FileHeader(
+            Filename: filename,
+            Header: p.Header
+        ));
+        (var n, errΔ2) = io.CopyN(new bytes_BufferжWriter(Ꮡb), new PartжReader(p), maxFileMemoryBytes + 1);
+        if (errΔ2 != nil && !AreEqual(errΔ2, io.EOF)) {
+            (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
+        }
+        if (n > maxFileMemoryBytes) {
+            if (@file == nil) {
+                (@file, errΔ2) = os.CreateTemp(r.tempDir, multipartˢ);
+                if (errΔ2 != nil) {
+                    (_ᴛ1, err) = (default, errΔ2); goto ᒐdone;
+                }
+            }
+            numDiskFiles++;
+            var (_, errΔ4) = @file.Write(b.Bytes()); if (errΔ4 != nil) {
+                (_ᴛ1, err) = (default, errΔ4); goto ᒐdone;
+            }
+            if (copyBuf == nil) {
+                copyBuf = new slice<byte>(32 * 1024); // same buffer size as io.Copy uses
+            }
+            var (remainingSize, errΔ5) = io.CopyBuffer(new readForm_writerOnly(new os.FileжWriter(@file)), new PartжReader(p), copyBuf);
+            if (errΔ5 != nil) {
+                (_ᴛ1, err) = (default, errΔ5); goto ᒐdone;
+            }
+            fh.tmpfile = @file.Name();
+            fh.Size = (int64)b.Len() + remainingSize;
+            fh.tmpoff = fileOff;
+            fileOff += fh.Size;
+            if (!combineFiles) {
+                var errΔ6 = @file.Close(); if (errΔ6 != nil) {
+                    (_ᴛ1, err) = (default, errΔ6); goto ᒐdone;
+                }
+                @file = default;
+            }
+        } else {
+            fh.content = b.Bytes();
+            fh.Size = (int64)len(fh.content);
+            maxFileMemoryBytes -= n;
+            maxMemoryBytes -= n;
+        }
+        form.File[name] = append(form.File[name], fh);
+    }
+
+    (_ᴛ1, err) = (form, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, err); }
 
 internal static int64 /*size*/ mimeHeaderSize(textproto.MIMEHeader h) {
     int64 size = default;

@@ -54,156 +54,151 @@ internal static ref readonly @string checkingSObjPathSˢ => ref checkingSObjPath
 private static readonly @string checkingSObjPathSˢᵇ = "-- checking %s (objPath = %s)"u8;
 
 // objDecl type-checks the declaration of obj in its respective (file) environment.
-internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        if (tracePos) {
-            var evalᴛ1 = obj.Pos();
-            check.pushPos((atPos)(nint)evalᴛ1);
-            defer([GoFunc("(*Checker).objDecl.func1")] () => {
-                // If we're panicking, keep stack of source positions.
-                var p = recover(); if (p != nil) {
-                    throw panic(p);
-                }
-                Ꮡcheck.Value.popPos();
-            }, ref ᒐ);
-        }
-
-        if (check.conf._Trace && obj.Type() == nil) {
-            if (check.indent == 0) {
-                fmt.Println(); // empty line between top-level objects for readability
+    if (tracePos) {
+        var evalᴛ1 = obj.Pos();
+        check.pushPos((atPos)evalᴛ1);
+        defer([GoFunc("(*Checker).objDecl.func1")] () => {
+            // If we're panicking, keep stack of source positions.
+            var p = recover(); if (p != nil) {
+                throw panic(p);
             }
-            var evalᴛ2 = obj.Pos();
-            var evalᴛ3 = pathString(check.objPath);
-            Ꮡcheck.trace(evalᴛ2, checkingSObjPathSˢ, obj, evalᴛ3);
-            check.indent++;
-            defer([GoFunc("(*Checker).objDecl.func2")] () => {
-                Ꮡcheck.Value.indent--;
-                var evalᴛ4 = obj.Pos();
-                Ꮡcheck.trace(evalᴛ4, "=> %s", obj);
-            }, ref ᒐ);
+            Ꮡcheck.Value.popPos();
+        }, ref ᒐ);
+    }
+
+    if (check.conf._Trace && obj.Type() == nil) {
+        if (check.indent == 0) {
+            fmt.Println(); // empty line between top-level objects for readability
         }
+        var evalᴛ2 = obj.Pos();
+        var evalᴛ3 = pathString(check.objPath);
+        Ꮡcheck.trace(evalᴛ2, checkingSObjPathSˢ, obj, evalᴛ3);
+        check.indent++;
+        defer([GoFunc("(*Checker).objDecl.func2")] () => {
+            Ꮡcheck.Value.indent--;
+            var evalᴛ4 = obj.Pos();
+            Ꮡcheck.trace(evalᴛ4, "=> %s", obj);
+        }, ref ᒐ);
+    }
 
-        // Checking the declaration of an object means determining its type
-        // (and also its value for constants). An object (and thus its type)
-        // may be in 1 of 3 states:
-        //
-        // - not in Checker.objPathIdx and type == nil : type is not yet known (white)
-        // -     in Checker.objPathIdx                 : type is pending       (grey)
-        // - not in Checker.objPathIdx and type != nil : type is known         (black)
-        //
-        // During type-checking, an object changes from white to grey to black.
-        // Predeclared objects start as black (their type is known without checking).
-        //
-        // A black object may only depend on (refer to) to other black objects. White
-        // and grey objects may depend on white or black objects. A dependency on a
-        // grey object indicates a (possibly invalid) cycle.
-        //
-        // When an object is marked grey, it is pushed onto the object path (a stack)
-        // and its index in the path is recorded in the path index map. It is popped
-        // and removed from the map when its type is determined (and marked black).
+    // Checking the declaration of an object means determining its type
+    // (and also its value for constants). An object (and thus its type)
+    // may be in 1 of 3 states:
+    //
+    // - not in Checker.objPathIdx and type == nil : type is not yet known (white)
+    // -     in Checker.objPathIdx                 : type is pending       (grey)
+    // - not in Checker.objPathIdx and type != nil : type is known         (black)
+    //
+    // During type-checking, an object changes from white to grey to black.
+    // Predeclared objects start as black (their type is known without checking).
+    //
+    // A black object may only depend on (refer to) to other black objects. White
+    // and grey objects may depend on white or black objects. A dependency on a
+    // grey object indicates a (possibly invalid) cycle.
+    //
+    // When an object is marked grey, it is pushed onto the object path (a stack)
+    // and its index in the path is recorded in the path index map. It is popped
+    // and removed from the map when its type is determined (and marked black).
 
-        // If this object is grey, we have a (possibly invalid) cycle. This is signaled
-        // by a non-nil type for the object, except for constants and variables whose
-        // type may be non-nil (known), or nil if it depends on a not-yet known
-        // initialization value.
-        //
-        // In the former case, set the type to Typ[Invalid] because we have an
-        // initialization cycle. The cycle error will be reported later, when
-        // determining initialization order.
-        //
-        // TODO(gri) Report cycle here and simplify initialization order code.
-        var (_, okΔ1) = check.objPathIdx[obj, ꟷ]; if (okΔ1) {
-            switch (obj.type()) {
-            case ж<Const> _:
-            case ж<Var> _: {
-                var objΔ1 = obj;
-                if (!Ꮡcheck.validCycle(objΔ1) || objΔ1.Type() == nil) {
-                    objΔ1.setType(new BasicжType(Typ[Invalid]));
-                }
-                break;
-            }
-            case ж<TypeName> objΔ1: {
-                if (!Ꮡcheck.validCycle(new TypeNameжObject(objΔ1))) {
-                    objΔ1.of(TypeName.Ꮡobject).setType(new BasicжType(Typ[Invalid]));
-                }
-                break;
-            }
-            case ж<Func> objΔ1: {
-                if (!Ꮡcheck.validCycle(new FuncжObject(objΔ1))) {
-                    // Don't set type to Typ[Invalid]; plenty of code asserts that
-                    // functions have a *Signature type. Instead, leave the type
-                    // as an empty signature, which makes it impossible to
-                    // initialize a variable with the function.
-                }
-                break;
-            }
-            default: {
-                var objΔ1 = obj;
-                throw panic("unreachable");
-                break;
-            }}
-
-            assert(obj.Type() != nil);
-            return;
-        }
-
-        if (obj.Type() != nil) { // black, meaning it's already type-checked
-            return;
-        }
-
-        // white, meaning it must be type-checked
-
-        check.push(obj); // mark as grey
-        defer(Ꮡcheck.pop, ref ᒐ);
-
-        var (d, ok) = check.objMap[obj, ꟷ];
-        assert(ok);
-
-        // save/restore current environment and set up object environment
-        defer([GoFunc("(*Checker).objDecl.func3")] (environment env) => {
-            Ꮡcheck.Value.environment = env;
-        }, Ꮡcheck.Value.environment, ref ᒐ);
-        check.environment = new environment(scope: d.@file, version: d.version);
-
-        // Const and var declarations must not have initialization
-        // cycles. We track them by remembering the current declaration
-        // in check.decl. Initialization expressions depending on other
-        // consts, vars, or functions, add dependencies to the current
-        // check.decl.
+    // If this object is grey, we have a (possibly invalid) cycle. This is signaled
+    // by a non-nil type for the object, except for constants and variables whose
+    // type may be non-nil (known), or nil if it depends on a not-yet known
+    // initialization value.
+    //
+    // In the former case, set the type to Typ[Invalid] because we have an
+    // initialization cycle. The cycle error will be reported later, when
+    // determining initialization order.
+    //
+    // TODO(gri) Report cycle here and simplify initialization order code.
+    var (_, okΔ1) = check.objPathIdx[obj, ꟷ]; if (okΔ1) {
         switch (obj.type()) {
-        case ж<Const> objΔ2: {
-            check.decl = d; // new package-level const decl
-            Ꮡcheck.constDecl(objΔ2, d.vtyp, d.init, d.inherited);
+        case ж<Const> _:
+        case ж<Var> _: {
+            var objΔ1 = obj;
+            if (!Ꮡcheck.validCycle(objΔ1) || objΔ1.Type() == nil) {
+                objΔ1.setType(new BasicжType(Typ[Invalid]));
+            }
             break;
         }
-        case ж<Var> objΔ2: {
-            check.decl = d; // new package-level var decl
-            Ꮡcheck.varDecl(objΔ2, d.lhs, d.vtyp, d.init);
+        case ж<TypeName> objΔ1: {
+            if (!Ꮡcheck.validCycle(new TypeNameжObject(objΔ1))) {
+                objΔ1.of(TypeName.Ꮡobject).setType(new BasicжType(Typ[Invalid]));
+            }
             break;
         }
-        case ж<TypeName> objΔ2: {
-            // invalid recursive types are detected via path
-            Ꮡcheck.typeDecl(objΔ2, d.tdecl);
-            Ꮡcheck.collectMethods(objΔ2); // methods can only be added to top-level types
-            break;
-        }
-        case ж<Func> objΔ2: {
-            // functions may be recursive - no need to track dependencies
-            Ꮡcheck.funcDecl(objΔ2, d);
+        case ж<Func> objΔ1: {
+            if (!Ꮡcheck.validCycle(new FuncжObject(objΔ1))) {
+                // Don't set type to Typ[Invalid]; plenty of code asserts that
+                // functions have a *Signature type. Instead, leave the type
+                // as an empty signature, which makes it impossible to
+                // initialize a variable with the function.
+            }
             break;
         }
         default: {
-            var objΔ2 = obj;
+            var objΔ1 = obj;
             throw panic("unreachable");
             break;
         }}
+
+        assert(obj.Type() != nil);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (obj.Type() != nil) { // black, meaning it's already type-checked
+        return;
+    }
+
+    // white, meaning it must be type-checked
+
+    check.push(obj); // mark as grey
+    defer(Ꮡcheck.pop, ref ᒐ);
+
+    var (d, ok) = check.objMap[obj, ꟷ];
+    assert(ok);
+
+    // save/restore current environment and set up object environment
+    defer([GoFunc("(*Checker).objDecl.func3")] (environment env) => {
+        Ꮡcheck.Value.environment = env;
+    }, Ꮡcheck.Value.environment, ref ᒐ);
+    check.environment = new environment(scope: d.@file, version: d.version);
+
+    // Const and var declarations must not have initialization
+    // cycles. We track them by remembering the current declaration
+    // in check.decl. Initialization expressions depending on other
+    // consts, vars, or functions, add dependencies to the current
+    // check.decl.
+    switch (obj.type()) {
+    case ж<Const> objΔ2: {
+        check.decl = d; // new package-level const decl
+        Ꮡcheck.constDecl(objΔ2, d.vtyp, d.init, d.inherited);
+        break;
+    }
+    case ж<Var> objΔ2: {
+        check.decl = d; // new package-level var decl
+        Ꮡcheck.varDecl(objΔ2, d.lhs, d.vtyp, d.init);
+        break;
+    }
+    case ж<TypeName> objΔ2: {
+        // invalid recursive types are detected via path
+        Ꮡcheck.typeDecl(objΔ2, d.tdecl);
+        Ꮡcheck.collectMethods(objΔ2); // methods can only be added to top-level types
+        break;
+    }
+    case ж<Func> objΔ2: {
+        // functions may be recursive - no need to track dependencies
+        Ꮡcheck.funcDecl(objΔ2, d);
+        break;
+    }
+    default: {
+        var objΔ2 = obj;
+        throw panic("unreachable");
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string vInconsistentObjectMapˢ => ref vInconsistentObjectMapˢᵇ;
@@ -221,136 +216,129 @@ private static readonly @string errorCycleIsInvalidˢᵇ = "=> error: cycle is i
 
 // validCycle checks if the cycle starting with obj is valid and
 // reports an error if it is not.
-internal static bool /*valid*/ validCycle⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) {
-    bool valid = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static bool /*valid*/ validCycle⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) { bool valid = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        // The object map contains the package scope objects and the non-interface methods.
-        if (debug) {
-            var info = check.objMap[obj];
-            var inObjMap = info != nil && (info.fdecl == nil || info.fdecl.Recv == nil); // exclude methods
-            var isPkgObj = obj.Parent() == check.pkg.scope;
-            if (isPkgObj != inObjMap) {
-                var evalᴛ1 = obj.Pos();
-                Ꮡcheck.dump(vInconsistentObjectMapˢ, evalᴛ1, obj, isPkgObj, inObjMap);
-                throw panic("unreachable");
-            }
+    // The object map contains the package scope objects and the non-interface methods.
+    if (debug) {
+        var info = check.objMap[obj];
+        var inObjMap = info != nil && (info.fdecl == nil || info.fdecl.Recv == nil); // exclude methods
+        var isPkgObj = obj.Parent() == check.pkg.scope;
+        if (isPkgObj != inObjMap) {
+            var evalᴛ1 = obj.Pos();
+            Ꮡcheck.dump(vInconsistentObjectMapˢ, evalᴛ1, obj, isPkgObj, inObjMap);
+            throw panic("unreachable");
         }
+    }
 
-        // Count cycle objects.
-        var (start, found) = check.objPathIdx[obj, ꟷ];
-        assert(found);
-        var cycle = check.objPath.slice(start);
-        var tparCycle = false; // if set, the cycle is through a type parameter list
-        nint nval = 0;         // number of (constant or variable) values in the cycle
-        nint ndef = 0;         // number of type definitions in the cycle
+    // Count cycle objects.
+    var (start, found) = check.objPathIdx[obj, ꟷ];
+    assert(found);
+    var cycle = check.objPath.slice(start);
+    var tparCycle = false; // if set, the cycle is through a type parameter list
+    nint nval = 0;         // number of (constant or variable) values in the cycle
+    nint ndef = 0;         // number of type definitions in the cycle
 loop:
-        foreach (var (_, objΔ1) in range(cycle)) {
-            switch (objΔ1.type()) {
-            case ж<Const> _:
-            case ж<Var> _: {
-                var objΔ2 = objΔ1;
-                nval++;
-                break;
-            }
-            case ж<TypeName> objΔ2: {
-                // If we reach a generic type that is part of a cycle
-                // and we are in a type parameter list, we have a cycle
-                // through a type parameter list.
-                if (check.inTParamList && isGeneric(objΔ2.typ)) {
-                    tparCycle = true;
-                    goto break_loop;
-                }
-
-                // Determine if the type name is an alias or not. For
-                // package-level objects, use the object map which
-                // provides syntactic information (which doesn't rely
-                // on the order in which the objects are set up). For
-                // local objects, we can rely on the order, so use
-                // the object's predicate.
-                // TODO(gri) It would be less fragile to always access
-                // the syntactic information. We should consider storing
-                // this information explicitly in the object.
-                bool alias = default;
-                if (check.conf._EnableAlias) {
-                    alias = objΔ2.IsAlias();
-                } else {
-                    var d = check.objMap[new TypeNameжObject(objΔ2)]; if (d != nil) {
-                        alias = d.tdecl.Assign.IsValid(); // package-level object
-                    } else {
-                        alias = objΔ2.IsAlias(); // function local object
-                    }
-                }
-                if (!alias) {
-                    ndef++;
-                }
-                break;
-            }
-            case ж<Func> objΔ2: {
-                // ignored for now
-                break;
-            }
-            default: {
-                var objΔ2 = objΔ1;
-                throw panic("unreachable");
-                break;
-            }}
-continue_loop:;
+    foreach (var (_, objΔ1) in range(cycle)) {
+        switch (objΔ1.type()) {
+        case ж<Const> _:
+        case ж<Var> _: {
+            var objΔ2 = objΔ1;
+            nval++;
+            break;
         }
+        case ж<TypeName> objΔ2: {
+            // If we reach a generic type that is part of a cycle
+            // and we are in a type parameter list, we have a cycle
+            // through a type parameter list.
+            if (check.inTParamList && isGeneric(objΔ2.typ)) {
+                tparCycle = true;
+                goto break_loop;
+            }
+
+            // Determine if the type name is an alias or not. For
+            // package-level objects, use the object map which
+            // provides syntactic information (which doesn't rely
+            // on the order in which the objects are set up). For
+            // local objects, we can rely on the order, so use
+            // the object's predicate.
+            // TODO(gri) It would be less fragile to always access
+            // the syntactic information. We should consider storing
+            // this information explicitly in the object.
+            bool alias = default;
+            if (check.conf._EnableAlias) {
+                alias = objΔ2.IsAlias();
+            } else {
+                var d = check.objMap[new TypeNameжObject(objΔ2)]; if (d != nil) {
+                    alias = d.tdecl.Assign.IsValid(); // package-level object
+                } else {
+                    alias = objΔ2.IsAlias(); // function local object
+                }
+            }
+            if (!alias) {
+                ndef++;
+            }
+            break;
+        }
+        case ж<Func> objΔ2: {
+            // ignored for now
+            break;
+        }
+        default: {
+            var objΔ2 = objΔ1;
+            throw panic("unreachable");
+            break;
+        }}
+continue_loop:;
+    }
 break_loop:;
 
-        if (check.conf._Trace) {
-            var evalᴛ2 = obj.Pos();
-            var evalᴛ3 = pathString(cycle);
-            var evalᴛ4 = obj.Name();
-            Ꮡcheck.trace(evalᴛ2, cycleDetectedObjPathSSˢ, evalᴛ3, evalᴛ4, len(cycle));
-            if (tparCycle) {
-                var evalᴛ5 = obj.Pos();
-                Ꮡcheck.trace(evalᴛ5, cycleContainsGenericTypeˢ);
-            } else {
-                var evalᴛ6 = obj.Pos();
-                Ꮡcheck.trace(evalᴛ6, cycleContainsDValuesDˢ, nval, ndef);
-            }
-            defer([GoFunc("(*Checker).validCycle.func1")] () => {
-                if (valid) {
-                    var evalᴛ7 = obj.Pos();
-                    Ꮡcheck.trace(evalᴛ7, cycleIsValidˢ);
-                } else {
-                    var evalᴛ8 = obj.Pos();
-                    Ꮡcheck.trace(evalᴛ8, errorCycleIsInvalidˢ);
-                }
-            }, ref ᒐ);
-        }
-
-        // Cycles through type parameter lists are ok (go.dev/issue/68162).
+    if (check.conf._Trace) {
+        var evalᴛ2 = obj.Pos();
+        var evalᴛ3 = pathString(cycle);
+        var evalᴛ4 = obj.Name();
+        Ꮡcheck.trace(evalᴛ2, cycleDetectedObjPathSSˢ, evalᴛ3, evalᴛ4, len(cycle));
         if (tparCycle) {
-            valid = true; goto ᒐdone;
+            var evalᴛ5 = obj.Pos();
+            Ꮡcheck.trace(evalᴛ5, cycleContainsGenericTypeˢ);
+        } else {
+            var evalᴛ6 = obj.Pos();
+            Ꮡcheck.trace(evalᴛ6, cycleContainsDValuesDˢ, nval, ndef);
         }
-
-        // A cycle involving only constants and variables is invalid but we
-        // ignore them here because they are reported via the initialization
-        // cycle check.
-        if (nval == len(cycle)) {
-            valid = true; goto ᒐdone;
-        }
-
-        // A cycle involving only types (and possibly functions) must have at least
-        // one type definition to be permitted: If there is no type definition, we
-        // have a sequence of alias type names which will expand ad infinitum.
-        if (nval == 0 && ndef > 0) {
-            valid = true; goto ᒐdone;
-        }
-
-        var evalᴛ9 = firstInSrc(cycle);
-        Ꮡcheck.cycleError(cycle, evalᴛ9);
-        valid = false;
+        defer([GoFunc("(*Checker).validCycle.func1")] () => {
+            if (valid) {
+                var evalᴛ7 = obj.Pos();
+                Ꮡcheck.trace(evalᴛ7, cycleIsValidˢ);
+            } else {
+                var evalᴛ8 = obj.Pos();
+                Ꮡcheck.trace(evalᴛ8, errorCycleIsInvalidˢ);
+            }
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return valid;
-}
+
+    // Cycles through type parameter lists are ok (go.dev/issue/68162).
+    if (tparCycle) {
+        valid = true; goto ᒐdone;
+    }
+
+    // A cycle involving only constants and variables is invalid but we
+    // ignore them here because they are reported via the initialization
+    // cycle check.
+    if (nval == len(cycle)) {
+        valid = true; goto ᒐdone;
+    }
+
+    // A cycle involving only types (and possibly functions) must have at least
+    // one type definition to be permitted: If there is no type definition, we
+    // have a sequence of alias type names which will expand ad infinitum.
+    if (nval == 0 && ndef > 0) {
+        valid = true; goto ᒐdone;
+    }
+
+    var evalᴛ9 = firstInSrc(cycle);
+    Ꮡcheck.cycleError(cycle, evalᴛ9);
+    valid = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return valid; }
 
 // cycleError reports a declaration cycle starting with the object at cycle[start].
 internal static void cycleError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object> cycle, nint start) {
@@ -525,59 +513,54 @@ internal static void walkDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d, Acti
     }}
 }
 
-internal static void constDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.Expr typ, ast.Expr init, bool inherited) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var obj = ref Ꮡobj.DerefOrNull();
+internal static void constDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.Expr typ, ast.Expr init, bool inherited) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var obj = ref Ꮡobj.DerefOrNull();
 
-        assert(obj.typ == nil);
+    assert(obj.typ == nil);
 
-        // use the correct value of iota
-        defer([GoFunc("(*Checker).constDecl.func1")] (constant.Value iota, positioner errpos) => {
-            Ꮡcheck.Value.iota = iota;
-            Ꮡcheck.Value.errpos = errpos;
-        }, Ꮡcheck.Value.iota, Ꮡcheck.Value.errpos, ref ᒐ);
-        check.iota = obj.val;
-        check.errpos = default;
+    // use the correct value of iota
+    defer([GoFunc("(*Checker).constDecl.func1")] (constant.Value iota, positioner errpos) => {
+        Ꮡcheck.Value.iota = iota;
+        Ꮡcheck.Value.errpos = errpos;
+    }, Ꮡcheck.Value.iota, Ꮡcheck.Value.errpos, ref ᒐ);
+    check.iota = obj.val;
+    check.errpos = default;
 
-        // provide valid constant value under all circumstances
-        obj.val = constant.MakeUnknown();
+    // provide valid constant value under all circumstances
+    obj.val = constant.MakeUnknown();
 
-        // determine type, if any
-        if (typ != nil) {
-            var t = Ꮡcheck.typ(typ);
-            if (!isConstType(t)) {
-                // don't report an error if the type is an invalid C (defined) type
-                // (go.dev/issue/22090)
-                if (isValid(t.Underlying())) {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(typ), InvalidConstType, "invalid constant type %s", t);
-                }
-                obj.typ = new BasicжType(Typ[Invalid]);
-                return;
+    // determine type, if any
+    if (typ != nil) {
+        var t = Ꮡcheck.typ(typ);
+        if (!isConstType(t)) {
+            // don't report an error if the type is an invalid C (defined) type
+            // (go.dev/issue/22090)
+            if (isValid(t.Underlying())) {
+                Ꮡcheck.errorf(new ast_Exprᴠpositioner(typ), InvalidConstType, "invalid constant type %s", t);
             }
-            obj.typ = t;
+            obj.typ = new BasicжType(Typ[Invalid]);
+            return;
         }
-
-        // check initialization
-        ref var x = ref heap(new operand(), out var Ꮡx);
-        if (init != nil) {
-            if (inherited) {
-                // The initialization expression is inherited from a previous
-                // constant declaration, and (error) positions refer to that
-                // expression and not the current constant declaration. Use
-                // the constant identifier position for any errors during
-                // init expression evaluation since that is all we have
-                // (see issues go.dev/issue/42991, go.dev/issue/42992).
-                check.errpos = ((atPos)(nint)obj.pos);
-            }
-            Ꮡcheck.expr(nil, Ꮡx, init);
-        }
-        Ꮡcheck.initConst(Ꮡobj, Ꮡx);
+        obj.typ = t;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // check initialization
+    ref var x = ref heap(new operand(), out var Ꮡx);
+    if (init != nil) {
+        if (inherited) {
+            // The initialization expression is inherited from a previous
+            // constant declaration, and (error) positions refer to that
+            // expression and not the current constant declaration. Use
+            // the constant identifier position for any errors during
+            // init expression evaluation since that is all we have
+            // (see issues go.dev/issue/42991, go.dev/issue/42992).
+            check.errpos = ((atPos)obj.pos);
+        }
+        Ꮡcheck.expr(nil, Ꮡx, init);
+    }
+    Ꮡcheck.initConst(Ꮡobj, Ꮡx);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string variableDeclarationˢ => ref variableDeclarationˢᵇ;
@@ -658,206 +641,196 @@ private static readonly @string genericTypeAliasRequiresˢᵇ = "generic type al
 internal static ref readonly @string cannotUseATypeParameterˢ => ref cannotUseATypeParameterˢᵇ;
 private static readonly @string cannotUseATypeParameterˢᵇ = "cannot use a type parameter as RHS in type declaration"u8;
 
-internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж<ast.TypeSpec> Ꮡtdecl) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var obj = ref Ꮡobj.DerefOrNull();
-        ref var tdecl = ref Ꮡtdecl.DerefOrNull();
+internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж<ast.TypeSpec> Ꮡtdecl) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var obj = ref Ꮡobj.DerefOrNull();
+    ref var tdecl = ref Ꮡtdecl.DerefOrNull();
 
-        assert(obj.typ == nil);
+    assert(obj.typ == nil);
 
-        // Only report a version error if we have not reported one already.
-        var versionErr = false;
+    // Only report a version error if we have not reported one already.
+    var versionErr = false;
 
-        ref var rhs = ref heap<Type>(out var Ꮡrhs);
-        var evalᴛ1 = check.later([GoFunc("(*Checker).typeDecl.func1")] () => {
-            var t = asNamed(Ꮡobj.Value.typ); if (t != nil) { // type may be invalid
-                Ꮡcheck.validType(t);
-            }
-            // If typ is local, an error was already reported where typ is specified/defined.
-            _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
-        });
-        var evalᴛ2 = Ꮡobj.of(TypeName.Ꮡobject).Name();
-        evalᴛ1.describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", evalᴛ2);
-
-        // First type parameter, or nil.
-        ж<ast.Field> tparam0 = default;
-        if (tdecl.TypeParams.NumFields() > 0) {
-            tparam0 = tdecl.TypeParams.List[0];
+    ref var rhs = ref heap<Type>(out var Ꮡrhs);
+    var evalᴛ1 = check.later([GoFunc("(*Checker).typeDecl.func1")] () => {
+        var t = asNamed(Ꮡobj.Value.typ); if (t != nil) { // type may be invalid
+            Ꮡcheck.validType(t);
         }
+        // If typ is local, an error was already reported where typ is specified/defined.
+        _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
+    });
+    var evalᴛ2 = Ꮡobj.of(TypeName.Ꮡobject).Name();
+    evalᴛ1.describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", evalᴛ2);
 
-        // alias declaration
-        if (tdecl.Assign.IsValid()) {
-            // Report highest version requirement first so that fixing a version issue
-            // avoids possibly two -lang changes (first to Go 1.9 and then to Go 1.23).
-            if (!versionErr && tparam0 != nil && !Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(tparam0), go1_23, "generic type alias")) {
-                versionErr = true;
-            }
-            if (!versionErr && !Ꮡcheck.verifyVersionf((atPos)(nint)tdecl.Assign, go1_9, "type alias")) {
-                versionErr = true;
-            }
+    // First type parameter, or nil.
+    ж<ast.Field> tparam0 = default;
+    if (tdecl.TypeParams.NumFields() > 0) {
+        tparam0 = tdecl.TypeParams.List[0];
+    }
 
-            if (check.conf._EnableAlias) {
-                var alias = Ꮡcheck.newAlias(Ꮡobj, default);
-
-                // If we could not type the RHS, set it to invalid. This should
-                // only ever happen if we panic before setting.
-                var aliasʗ1 = alias;
-                defer([GoFunc("(*Checker).typeDecl.func2")] () => {
-                    if (aliasʗ1.fromRHS == nil) {
-                        aliasʗ1.fromRHS = new BasicжType(Typ[Invalid]);
-                        unalias(aliasʗ1);
-                    }
-                }, ref ᒐ);
-
-                // handle type parameters even if not allowed (Alias type is supported)
-                if (tparam0 != nil) {
-                    check.openScope(new ast.TypeSpecжNode(Ꮡtdecl), typeParametersˢ);
-                    defer(Ꮡcheck.closeScope, ref ᒐ);
-                    Ꮡcheck.collectTypeParams(alias.Ꮡtparams, tdecl.TypeParams);
-                }
-
-                rhs = Ꮡcheck.declaredType(tdecl.Type, Ꮡobj);
-                assert(rhs != nil);
-                alias.fromRHS = rhs;
-
-                // spec: In an alias declaration the given type cannot be a type parameter declared in the same declaration."
-                // (see also go.dev/issue/75884, go.dev/issue/#75885)
-                var (tpar, ok) = rhs._<ж<TypeParam>>(ᐧ); if (ok && alias.tparams != nil && slices.Index(alias.tparams.list(), tpar) >= 0) {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseTypeParameterˢ);
-                    alias.fromRHS = new BasicжType(Typ[Invalid]);
-                }
-            } else {
-                // With Go1.23, the default behavior is to use Alias nodes,
-                // reflected by check.enableAlias. Signal non-default behavior.
-                //
-                // TODO(gri) Testing runs tests in both modes. Do we need to exclude
-                //           tracking of non-default behavior for tests?
-                gotypesalias.IncNonDefault();
-
-                if (!versionErr && tparam0 != nil) {
-                    Ꮡcheck.error(new ast_TypeSpecжpositioner(Ꮡtdecl), UnsupportedFeature, genericTypeAliasRequiresˢ);
-                    versionErr = true;
-                }
-
-                check.brokenAlias(Ꮡobj);
-                rhs = Ꮡcheck.typ(tdecl.Type);
-                check.validAlias(Ꮡobj, rhs);
-            }
-            return;
+    // alias declaration
+    if (tdecl.Assign.IsValid()) {
+        // Report highest version requirement first so that fixing a version issue
+        // avoids possibly two -lang changes (first to Go 1.9 and then to Go 1.23).
+        if (!versionErr && tparam0 != nil && !Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(tparam0), go1_23, "generic type alias")) {
+            versionErr = true;
         }
-
-        // type definition or generic type declaration
-        if (!versionErr && tparam0 != nil && !Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(tparam0), go1_18, "type parameter")) {
+        if (!versionErr && !Ꮡcheck.verifyVersionf((atPos)tdecl.Assign, go1_9, "type alias")) {
             versionErr = true;
         }
 
-        var named = Ꮡcheck.newNamed(Ꮡobj, default, default);
+        if (check.conf._EnableAlias) {
+            var alias = Ꮡcheck.newAlias(Ꮡobj, default);
 
-        // The RHS of a named N can be nil if, for example, N is defined as a cycle of aliases with
-        // gotypesalias=0. Consider:
-        //
-        //   type D N    // N.unpack() will panic
-        //   type N A
-        //   type A = N  // N.fromRHS is not set before N.unpack(), since A does not call setDefType
-        //
-        // There is likely a better way to detect such cases, but it may not be worth the effort.
-        // Instead, we briefly permit a nil N.fromRHS while type-checking D.
-        named.allowNilRHS = true;
-        var namedʗ1 = named;
-        defer([GoFunc("(*Checker).typeDecl.func3")] () => {
-            namedʗ1.allowNilRHS = false;
-        }, ref ᒐ);
+            // If we could not type the RHS, set it to invalid. This should
+            // only ever happen if we panic before setting.
+            var aliasʗ1 = alias;
+            defer([GoFunc("(*Checker).typeDecl.func2")] () => {
+                if (aliasʗ1.fromRHS == nil) {
+                    aliasʗ1.fromRHS = new BasicжType(Typ[Invalid]);
+                    unalias(aliasʗ1);
+                }
+            }, ref ᒐ);
 
-        if (tdecl.TypeParams != nil) {
-            check.openScope(new ast.TypeSpecжNode(Ꮡtdecl), typeParametersˢ);
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-            Ꮡcheck.collectTypeParams(named.Ꮡtparams, tdecl.TypeParams);
+            // handle type parameters even if not allowed (Alias type is supported)
+            if (tparam0 != nil) {
+                check.openScope(new ast.TypeSpecжNode(Ꮡtdecl), typeParametersˢ);
+                defer(Ꮡcheck.closeScope, ref ᒐ);
+                Ꮡcheck.collectTypeParams(alias.Ꮡtparams, tdecl.TypeParams);
+            }
+
+            rhs = Ꮡcheck.declaredType(tdecl.Type, Ꮡobj);
+            assert(rhs != nil);
+            alias.fromRHS = rhs;
+
+            // spec: In an alias declaration the given type cannot be a type parameter declared in the same declaration."
+            // (see also go.dev/issue/75884, go.dev/issue/#75885)
+            var (tpar, ok) = rhs._<ж<TypeParam>>(ᐧ); if (ok && alias.tparams != nil && slices.Index(alias.tparams.list(), tpar) >= 0) {
+                Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseTypeParameterˢ);
+                alias.fromRHS = new BasicжType(Typ[Invalid]);
+            }
+        } else {
+            // With Go1.23, the default behavior is to use Alias nodes,
+            // reflected by check.enableAlias. Signal non-default behavior.
+            //
+            // TODO(gri) Testing runs tests in both modes. Do we need to exclude
+            //           tracking of non-default behavior for tests?
+            gotypesalias.IncNonDefault();
+
+            if (!versionErr && tparam0 != nil) {
+                Ꮡcheck.error(new ast_TypeSpecжpositioner(Ꮡtdecl), UnsupportedFeature, genericTypeAliasRequiresˢ);
+                versionErr = true;
+            }
+
+            check.brokenAlias(Ꮡobj);
+            rhs = Ꮡcheck.typ(tdecl.Type);
+            check.validAlias(Ꮡobj, rhs);
         }
-
-        rhs = Ꮡcheck.declaredType(tdecl.Type, Ꮡobj);
-        assert(rhs != nil);
-        named.fromRHS = rhs;
-
-        // spec: "In a type definition the given type cannot be a type parameter."
-        // (See also go.dev/issue/45639.)
-        if (isTypeParam(rhs)) {
-            Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseATypeParameterˢ);
-            named.fromRHS = new BasicжType(Typ[Invalid]);
-        }
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // type definition or generic type declaration
+    if (!versionErr && tparam0 != nil && !Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(tparam0), go1_18, "type parameter")) {
+        versionErr = true;
+    }
+
+    var named = Ꮡcheck.newNamed(Ꮡobj, default, default);
+
+    // The RHS of a named N can be nil if, for example, N is defined as a cycle of aliases with
+    // gotypesalias=0. Consider:
+    //
+    //   type D N    // N.unpack() will panic
+    //   type N A
+    //   type A = N  // N.fromRHS is not set before N.unpack(), since A does not call setDefType
+    //
+    // There is likely a better way to detect such cases, but it may not be worth the effort.
+    // Instead, we briefly permit a nil N.fromRHS while type-checking D.
+    named.allowNilRHS = true;
+    var namedʗ1 = named;
+    defer([GoFunc("(*Checker).typeDecl.func3")] () => {
+        namedʗ1.allowNilRHS = false;
+    }, ref ᒐ);
+
+    if (tdecl.TypeParams != nil) {
+        check.openScope(new ast.TypeSpecжNode(Ꮡtdecl), typeParametersˢ);
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+        Ꮡcheck.collectTypeParams(named.Ꮡtparams, tdecl.TypeParams);
+    }
+
+    rhs = Ꮡcheck.declaredType(tdecl.Type, Ꮡobj);
+    assert(rhs != nil);
+    named.fromRHS = rhs;
+
+    // spec: "In a type definition the given type cannot be a type parameter."
+    // (See also go.dev/issue/45639.)
+    if (isTypeParam(rhs)) {
+        Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseATypeParameterˢ);
+        named.fromRHS = new BasicжType(Typ[Invalid]);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cannotUseATypeParameterˢ2 => ref cannotUseATypeParameterˢ2ᵇ;
 private static readonly @string cannotUseATypeParameterˢ2ᵇ = "cannot use a type parameter as constraint"u8;
 
-internal static void collectTypeParams⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ж<TypeParamList>> Ꮡdst, ж<ast.FieldList> Ꮡlist) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var dst = ref Ꮡdst.DerefOrNull();
-        ref var list = ref Ꮡlist.DerefOrNull();
+internal static void collectTypeParams⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ж<TypeParamList>> Ꮡdst, ж<ast.FieldList> Ꮡlist) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var dst = ref Ꮡdst.DerefOrNull();
+    ref var list = ref Ꮡlist.DerefOrNull();
 
-        slice<ж<TypeParam>> tparams = default;
-        // Declare type parameters up-front, with empty interface as type bound.
-        // The scope of type parameters starts at the beginning of the type parameter
-        // list (so we can have mutually recursive parameterized interfaces).
-        token.Pos scopePos = list.Pos();
-        foreach (var (_, f) in range(list.List)) {
-            foreach (var (_, name) in range(f.Names)) {
-                tparams = append(tparams, Ꮡcheck.declareTypeParam(name, scopePos));
-            }
-        }
-
-        // Set the type parameters before collecting the type constraints because
-        // the parameterized type may be used by the constraints (go.dev/issue/47887).
-        // Example: type T[P T[P]] interface{}
-        dst = bindTParams(tparams);
-
-        // Signal to cycle detection that we are in a type parameter list.
-        // We can only be inside one type parameter list at any given time:
-        // function closures may appear inside a type parameter list but they
-        // cannot be generic, and their bodies are processed in delayed and
-        // sequential fashion. Note that with each new declaration, we save
-        // the existing environment and restore it when done; thus inTPList is
-        // true exactly only when we are in a specific type parameter list.
-        assert(!check.inTParamList);
-        check.inTParamList = true;
-        defer([GoFunc("(*Checker).collectTypeParams.func1")] () => {
-            Ꮡcheck.Value.inTParamList = false;
-        }, ref ᒐ);
-
-        nint index = 0;
-        foreach (var (_, f) in range(list.List)) {
-            Type bound = default;
-            // NOTE: we may be able to assert that f.Type != nil here, but this is not
-            // an invariant of the AST, so we are cautious.
-            if (f.Type != nil) {
-                bound = Ꮡcheck.bound(f.Type);
-                if (isTypeParam(bound)) {
-                    // We may be able to allow this since it is now well-defined what
-                    // the underlying type and thus type set of a type parameter is.
-                    // But we may need some additional form of cycle detection within
-                    // type parameter lists.
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(f.Type), MisplacedTypeParam, cannotUseATypeParameterˢ2);
-                    bound = new BasicжType(Typ[Invalid]);
-                }
-            } else {
-                bound = new BasicжType(Typ[Invalid]);
-            }
-            foreach (var i in range(len(f.Names))) {
-                tparams[index + i].bound = bound;
-            }
-            index += len(f.Names);
+    slice<ж<TypeParam>> tparams = default;
+    // Declare type parameters up-front, with empty interface as type bound.
+    // The scope of type parameters starts at the beginning of the type parameter
+    // list (so we can have mutually recursive parameterized interfaces).
+    token.Pos scopePos = list.Pos();
+    foreach (var (_, f) in range(list.List)) {
+        foreach (var (_, name) in range(f.Names)) {
+            tparams = append(tparams, Ꮡcheck.declareTypeParam(name, scopePos));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Set the type parameters before collecting the type constraints because
+    // the parameterized type may be used by the constraints (go.dev/issue/47887).
+    // Example: type T[P T[P]] interface{}
+    dst = bindTParams(tparams);
+
+    // Signal to cycle detection that we are in a type parameter list.
+    // We can only be inside one type parameter list at any given time:
+    // function closures may appear inside a type parameter list but they
+    // cannot be generic, and their bodies are processed in delayed and
+    // sequential fashion. Note that with each new declaration, we save
+    // the existing environment and restore it when done; thus inTPList is
+    // true exactly only when we are in a specific type parameter list.
+    assert(!check.inTParamList);
+    check.inTParamList = true;
+    defer([GoFunc("(*Checker).collectTypeParams.func1")] () => {
+        Ꮡcheck.Value.inTParamList = false;
+    }, ref ᒐ);
+
+    nint index = 0;
+    foreach (var (_, f) in range(list.List)) {
+        Type bound = default;
+        // NOTE: we may be able to assert that f.Type != nil here, but this is not
+        // an invariant of the AST, so we are cautious.
+        if (f.Type != nil) {
+            bound = Ꮡcheck.bound(f.Type);
+            if (isTypeParam(bound)) {
+                // We may be able to allow this since it is now well-defined what
+                // the underlying type and thus type set of a type parameter is.
+                // But we may need some additional form of cycle detection within
+                // type parameter lists.
+                Ꮡcheck.error(new ast_Exprᴠpositioner(f.Type), MisplacedTypeParam, cannotUseATypeParameterˢ2);
+                bound = new BasicжType(Typ[Invalid]);
+            }
+        } else {
+            bound = new BasicжType(Typ[Invalid]);
+        }
+        foreach (var i in range(len(f.Names))) {
+            tparams[index + i].bound = bound;
+        }
+        index += len(f.Names);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Type bound⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr x) {
     // A type set literal of the form ~T and A|B may only appear as constraint;

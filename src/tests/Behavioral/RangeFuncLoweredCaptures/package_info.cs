@@ -43,8 +43,8 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 390, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 415, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 382, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 402, 9, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABU+goKCgtyCgoKC3IKCgsqCkoKC3IKCsoCAgICCgpCClLKAgICAgoKQgpSSgICAgIKCkIKkpqKAgICAgoKCkIKmgoKCgoKCgICAkIKCgoKCkIKCpqKigICAgIKCkIKAgICCgpCCgICAgoKQgqaygICAgJCCgoCUgoKQgICSpoKCgoCAgICCgICAgIKCkIKQgoKUpoKAgIKCgICAgICCgpCAlIKQgICSlIKCpoCCgoCAgICAgpSktICApMSCkICAkqaCgoKCgICAkICCgpCCpoKCgoCAgICCgICAgIKCgJSCgJSCkICAgJCAgJKQgqaykoCk1oKCgpKCpIKSgqCAoJKUgqaCgoKCgICAgIKCooKCgqKSkIKCprKAkoCAgICCgpSQguaCgoCAgICCgpCCgICAgIKQgqaCgoKCgoKSkpKCkoKSgoKCgoI=", "32-38:1;42-48:1;60-66:1;72-74:1;78-80:2;84-86:3;93-96:1;106-111:1;118-120:1;121-123:2;124-126:3;131-137:1;144-148:1;145-147:1.1;146-146:1.1.1;156-165:1;158-163:1.1;173-185:1;193-195:1;202-212:1;203-211:1.1;218-218:1;233-233:1;244-252:1;246-251:1.1;258-258:1;259-263:2;269-271:1;272-273:2", "", "", "", "367:53,368:17,437:46,438:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABU+goKCgtyCgoKC3IKCgsqCkoKC3IKCsoCAgICCgpCClLKAgICAgoKQgpSSgICAgIKCkIKkpqKAgICAgoKCkIKmgoKCgoKCgICAkIKCgoKCkIKCpqKigICAgIKCkIKAgICCgpCCgICAgoKQgqaygICAgICCgoCUgoKQgICSpoKCgoCAgICCgICAgIKCkIKQgoKUpoKAgIKCgICAgICCgpCAlIKQgICSlIKCpoCCgoCAgICAgpSktICApMSCkICAkqaCgoKCgICAkICCgpCCpoKCgoCAgICCgICAgIKCgJSCgJSCkICAgJCAgJKQgqaCkoCkloKCgpKCpIKSgoCAgIKUgqaCgoKCgICAgIKCgoKCgoKCkIKCpoKAkoCAgICCgpSQgqaCgoCAgICCgpCCgICAgIKQgqaCgoKCgoKSkpKCkoKSgoKCgoI=", "32-38:1;42-48:1;60-66:1;72-74:1;78-80:2;84-86:3;93-96:1;106-111:1;118-120:1;121-123:2;124-126:3;131-137:1;144-148:1;145-147:1.1;146-146:1.1.1;156-165:1;158-163:1.1;173-185:1;193-195:1;202-212:1;203-211:1.1;218-218:1;233-233:1;244-252:1;246-251:1.1;258-258:1;259-263:2;269-271:1;272-273:2", "", "", "", "363:49,364:13,416:42,417:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

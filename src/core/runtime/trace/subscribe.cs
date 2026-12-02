@@ -27,115 +27,91 @@ partial struct traceMultiplexer {
     internal ж<recorder> flightRecorder;
 }
 
-internal static error subscribeFlightRecorder⁔(/*this*/ ж<traceMultiplexer> Ꮡt, ж<recorder> r) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static error subscribeFlightRecorder⁔(/*this*/ ж<traceMultiplexer> Ꮡt, ж<recorder> r) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
+    /* defer t.Unlock() */ ᒐd1 = true;
 
-        t.subscribersMu.Lock();
-        if (t.flightRecorder != nil) {
-            t.subscribersMu.Unlock();
-            return fmt.Errorf("flight recorder already enabled"u8);
-        }
-        t.flightRecorder = r;
+    t.subscribersMu.Lock();
+    if (t.flightRecorder != nil) {
         t.subscribersMu.Unlock();
-
-        var err = Ꮡt.addedSubscriber(); if (err != nil) {
-            t.subscribersMu.Lock();
-            t.flightRecorder = default;
-            t.subscribersMu.Unlock();
-            return err;
-        }
-        return default;
+        return fmt.Errorf("flight recorder already enabled"u8);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    t.flightRecorder = r;
+    t.subscribersMu.Unlock();
 
-internal static error unsubscribeFlightRecorder⁔(/*this*/ ж<traceMultiplexer> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
-
-        Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
-        ᒐd1 = true;
-
-        Ꮡt.removingSubscriber();
-
+    var err = Ꮡt.addedSubscriber(); if (err != nil) {
         t.subscribersMu.Lock();
-        if (t.flightRecorder == nil) {
-            t.subscribersMu.Unlock();
-            return fmt.Errorf("attempt to unsubscribe missing flight recorder"u8);
-        }
         t.flightRecorder = default;
         t.subscribersMu.Unlock();
-
-        t.removedSubscriber();
-        return default;
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
-internal static error subscribeTraceStartWriter⁔(/*this*/ ж<traceMultiplexer> Ꮡt, io.Writer w) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static error unsubscribeFlightRecorder⁔(/*this*/ ж<traceMultiplexer> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
+    /* defer t.Unlock() */ ᒐd1 = true;
 
-        t.subscribersMu.Lock();
-        if (t.traceStartWriter != nil) {
-            t.subscribersMu.Unlock();
-            return fmt.Errorf("execution tracer already enabled"u8);
-        }
-        t.traceStartWriter = w;
+    Ꮡt.removingSubscriber();
+
+    t.subscribersMu.Lock();
+    if (t.flightRecorder == nil) {
         t.subscribersMu.Unlock();
-
-        var err = Ꮡt.addedSubscriber(); if (err != nil) {
-            t.subscribersMu.Lock();
-            t.traceStartWriter = default;
-            t.subscribersMu.Unlock();
-            return err;
-        }
-        return default;
+        return fmt.Errorf("attempt to unsubscribe missing flight recorder"u8);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    t.flightRecorder = default;
+    t.subscribersMu.Unlock();
 
-internal static void unsubscribeTraceStartWriter⁔(/*this*/ ж<traceMultiplexer> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+    t.removedSubscriber();
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
-        Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
-        ᒐd1 = true;
+internal static error subscribeTraceStartWriter⁔(/*this*/ ж<traceMultiplexer> Ꮡt, io.Writer w) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        Ꮡt.removingSubscriber();
+    Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
+    /* defer t.Unlock() */ ᒐd1 = true;
 
+    t.subscribersMu.Lock();
+    if (t.traceStartWriter != nil) {
+        t.subscribersMu.Unlock();
+        return fmt.Errorf("execution tracer already enabled"u8);
+    }
+    t.traceStartWriter = w;
+    t.subscribersMu.Unlock();
+
+    var err = Ꮡt.addedSubscriber(); if (err != nil) {
         t.subscribersMu.Lock();
-        if (t.traceStartWriter == nil) {
-            t.subscribersMu.Unlock();
-            return;
-        }
         t.traceStartWriter = default;
         t.subscribersMu.Unlock();
+        return err;
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
-        t.removedSubscriber();
+internal static void unsubscribeTraceStartWriter⁔(/*this*/ ж<traceMultiplexer> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    Ꮡt.of(traceMultiplexer.ᏑMutex).Lock();
+    /* defer t.Unlock() */ ᒐd1 = true;
+
+    Ꮡt.removingSubscriber();
+
+    t.subscribersMu.Lock();
+    if (t.traceStartWriter == nil) {
+        t.subscribersMu.Unlock();
         return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    t.traceStartWriter = default;
+    t.subscribersMu.Unlock();
+
+    t.removedSubscriber();
+    return;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡt.of(traceMultiplexer.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 internal static error addedSubscriber⁔(/*this*/ ж<traceMultiplexer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();

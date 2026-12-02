@@ -63,37 +63,32 @@ private static readonly @string exitHookInvokedPanicˢᵇ = "exit hook invoked p
 // If an exit hook panics, Run will throw with the panic on the stack.
 // If an exit hook invokes exit in the same goroutine, the goroutine will throw.
 // If an exit hook invokes exit in another goroutine, that exit will block.
-public static void Run(nint code) {
-    GoFrame ᒐ = default;
-    try {
-        while (!Ꮡlocked.CompareAndSwap(0, 1)) {
-            if (Goid() == ᏑrunGoid.Load()) {
-                Throw(exitHookInvokedExitˢ);
-            }
-            Gosched();
+public static void Run(nint code) { GoFrame ᒐ = default; try {
+    while (!Ꮡlocked.CompareAndSwap(0, 1)) {
+        if (Goid() == ᏑrunGoid.Load()) {
+            Throw(exitHookInvokedExitˢ);
         }
-        defer(Ꮡlocked.Store, (int32)0, ref ᒐ);
-        ᏑrunGoid.Store(Goid());
-        defer(ᏑrunGoid.Store, (uint64)0, ref ᒐ);
-
-        defer([GoFunc("Run.func1")] () => {
-            var e = recover(); if (e != nil) {
-                Throw(exitHookInvokedPanicˢ);
-            }
-        }, ref ᒐ);
-
-        while (len(hooks) > 0) {
-            var h = hooks[len(hooks) - 1];
-            hooks = hooks.slice(0, len(hooks) - 1);
-            if (code != 0 && !h.RunOnFailure) {
-                continue;
-            }
-            h.F();
-        }
+        Gosched();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡlocked.Store, (int32)0, ref ᒐ);
+    ᏑrunGoid.Store(Goid());
+    defer(ᏑrunGoid.Store, (uint64)0, ref ᒐ);
+
+    defer([GoFunc("Run.func1")] () => {
+        var e = recover(); if (e != nil) {
+            Throw(exitHookInvokedPanicˢ);
+        }
+    }, ref ᒐ);
+
+    while (len(hooks) > 0) {
+        var h = hooks[len(hooks) - 1];
+        hooks = hooks.slice(0, len(hooks) - 1);
+        if (code != 0 && !h.RunOnFailure) {
+            continue;
+        }
+        h.F();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct exitError /*@string*/;
 

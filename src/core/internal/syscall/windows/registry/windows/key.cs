@@ -48,21 +48,21 @@ public static UntypedInt WRITE => 0x20006;
 // Keys can be obtained by calling OpenKey; there are
 // also some predefined root keys such as CURRENT_USER.
 // Keys can be used directly in the Windows API.
-partial struct Key /*num:uintptr*/;
+partial struct Key /*global::go.syscall_package.Handle*/;
 
 // Windows defines some predefined root keys that are always open.
 // An application can use these keys as entry points to the registry.
 // Normally these keys are used in OpenKey to open new keys,
 // but they can also be used anywhere a Key is required.
-public static Key CLASSES_ROOT => /* Key(syscall.HKEY_CLASSES_ROOT) */ unchecked((Key)2147483648);
-public static Key CURRENT_USER => /* Key(syscall.HKEY_CURRENT_USER) */ unchecked((Key)2147483649);
-public static Key LOCAL_MACHINE => /* Key(syscall.HKEY_LOCAL_MACHINE) */ unchecked((Key)2147483650);
-public static Key USERS => /* Key(syscall.HKEY_USERS) */ unchecked((Key)2147483651);
-public static Key CURRENT_CONFIG => /* Key(syscall.HKEY_CURRENT_CONFIG) */ unchecked((Key)2147483653);
+public static Key CLASSES_ROOT => /* Key(syscall.HKEY_CLASSES_ROOT) */ unchecked((Key)(syscall.Handle)2147483648);
+public static Key CURRENT_USER => /* Key(syscall.HKEY_CURRENT_USER) */ unchecked((Key)(syscall.Handle)2147483649);
+public static Key LOCAL_MACHINE => /* Key(syscall.HKEY_LOCAL_MACHINE) */ unchecked((Key)(syscall.Handle)2147483650);
+public static Key USERS => /* Key(syscall.HKEY_USERS) */ unchecked((Key)(syscall.Handle)2147483651);
+public static Key CURRENT_CONFIG => /* Key(syscall.HKEY_CURRENT_CONFIG) */ unchecked((Key)(syscall.Handle)2147483653);
 
 // Close closes open key k.
 internal static error Close⁔(/*this*/ Key k) {
-    return syscall.RegCloseKey((syscall.Handle)(uintptr)k);
+    return syscall.RegCloseKey((syscall.Handle)k);
 }
 
 // OpenKey opens a new key with path name relative to key k.
@@ -73,58 +73,53 @@ internal static error Close⁔(/*this*/ Key k) {
 public static (Key, error) OpenKey(Key k, @string path, uint32 access) {
     var (p, err) = syscall.UTF16PtrFromString(path);
     if (err != nil) {
-        return (0, err);
+        return ((Key)(syscall.Handle)(0), err);
     }
     ref var subkey = ref heap(new syscall.Handle(), out var Ꮡsubkey);
-    err = syscall.RegOpenKeyEx((syscall.Handle)(uintptr)k, p, 0, access, Ꮡsubkey);
+    err = syscall.RegOpenKeyEx((syscall.Handle)k, p, 0, access, Ꮡsubkey);
     if (err != nil) {
-        return (0, err);
+        return ((Key)(syscall.Handle)(0), err);
     }
-    return ((Key)(uintptr)subkey, default);
+    return ((Key)subkey, default);
 }
 
 // ReadSubKeyNames returns the names of subkeys of key k.
-internal static (slice<@string>, error) ReadSubKeyNames⁔(/*this*/ Key k) {
-    GoFrame ᒐ = default;
-    try {
-        // RegEnumKeyEx must be called repeatedly and to completion.
-        // During this time, this goroutine cannot migrate away from
-        // its current thread. See #49320.
-        runtime.LockOSThread();
-        defer(runtime.UnlockOSThread, ref ᒐ);
+internal static (slice<@string>, error) ReadSubKeyNames⁔(/*this*/ Key k) { GoFrame ᒐ = default; try {
+    // RegEnumKeyEx must be called repeatedly and to completion.
+    // During this time, this goroutine cannot migrate away from
+    // its current thread. See #49320.
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
 
-        var names = new slice<@string>(0);
-        // Registry key size limit is 255 bytes and described there:
-        // https://learn.microsoft.com/en-us/windows/win32/sysinfo/registry-element-size-limits
-        var buf = new slice<uint16>(256); //plus extra room for terminating zero byte
+    var names = new slice<@string>(0);
+    // Registry key size limit is 255 bytes and described there:
+    // https://learn.microsoft.com/en-us/windows/win32/sysinfo/registry-element-size-limits
+    var buf = new slice<uint16>(256); //plus extra room for terminating zero byte
 loopItems:
-        for (var i = (uint32)0; ; i++) {
-            ref var l = ref heap<uint32>((uint32)len(buf), out var Ꮡl);
-            for (;;) {
-                var err = syscall.RegEnumKeyEx((syscall.Handle)(uintptr)k, i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
-                if (err == nil) {
-                    break;
-                }
-                if (AreEqual(err, syscall.ERROR_MORE_DATA)) {
-                    // Double buffer size and try again.
-                    l = (uint32)(2 * len(buf));
-                    buf = new slice<uint16>((nint)(l));
-                    continue;
-                }
-                if (AreEqual(err, _ERROR_NO_MORE_ITEMS)) {
-                    goto break_loopItems;
-                }
-                return (names, err);
+    for (var i = (uint32)0; ; i++) {
+        ref var l = ref heap<uint32>((uint32)len(buf), out var Ꮡl);
+        for (;;) {
+            var err = syscall.RegEnumKeyEx((syscall.Handle)k, i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
+            if (err == nil) {
+                break;
             }
-            names = append(names, syscall.UTF16ToString(buf.slice(0, (nint)(l))));
-continue_loopItems:;
+            if (AreEqual(err, syscall.ERROR_MORE_DATA)) {
+                // Double buffer size and try again.
+                l = (uint32)(2 * len(buf));
+                buf = new slice<uint16>((nint)(l));
+                continue;
+            }
+            if (AreEqual(err, _ERROR_NO_MORE_ITEMS)) {
+                goto break_loopItems;
+            }
+            return (names, err);
         }
-break_loopItems:;
-        return (names, default);
+        names = append(names, syscall.UTF16ToString(buf.slice(0, (nint)(l))));
+continue_loopItems:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+break_loopItems:;
+    return (names, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // CreateKey creates a key named path under open key k.
 // CreateKey returns the new key and a boolean flag that reports
@@ -138,14 +133,14 @@ public static (Key newk, bool openedExisting, error err) CreateKey(Key k, @strin
     ref var d = ref heap(new uint32(), out var Ꮡd);
     (var pathp, err) = syscall.UTF16PtrFromString(path);
     if (err != nil) {
-        return (0, false, err);
+        return ((Key)(syscall.Handle)(0), false, err);
     }
-    err = regCreateKeyEx((syscall.Handle)(uintptr)k, pathp,
+    err = regCreateKeyEx((syscall.Handle)k, pathp,
         0, nil, _REG_OPTION_NON_VOLATILE, access, nil, Ꮡh, Ꮡd);
     if (err != nil) {
-        return (0, false, err);
+        return ((Key)(syscall.Handle)(0), false, err);
     }
-    return ((Key)(uintptr)h, d == _REG_OPENED_EXISTING_KEY, default);
+    return ((Key)h, d == _REG_OPENED_EXISTING_KEY, default);
 }
 
 // DeleteKey deletes the subkey path of key k and its values.
@@ -154,7 +149,7 @@ public static error DeleteKey(Key k, @string path) {
     if (err != nil) {
         return err;
     }
-    return regDeleteKey((syscall.Handle)(uintptr)k, pathp);
+    return regDeleteKey((syscall.Handle)k, pathp);
 }
 
 // A KeyInfo describes the statistics of a key. It is returned by Stat.
@@ -170,7 +165,7 @@ partial struct KeyInfo {
 // Stat retrieves information about the open key k.
 internal static (ж<KeyInfo>, error) Stat⁔(/*this*/ Key k) {
     ref var ki = ref heap(new KeyInfo(), out var Ꮡki);
-    var err = syscall.RegQueryInfoKey((syscall.Handle)(uintptr)k, nil, nil, nil,
+    var err = syscall.RegQueryInfoKey((syscall.Handle)k, nil, nil, nil,
         Ꮡki.ᏑSubKeyCount, Ꮡki.ᏑMaxSubKeyLen, nil, Ꮡki.ᏑValueCount,
         Ꮡki.ᏑMaxValueNameLen, Ꮡki.ᏑMaxValueLen, nil, Ꮡki.ᏑlastWriteTime);
     if (err != nil) {

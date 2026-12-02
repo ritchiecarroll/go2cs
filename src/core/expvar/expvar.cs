@@ -177,41 +177,29 @@ internal static slice<byte> appendJSONMayExpand⁔(/*this*/ ж<Map> Ꮡv, slice<
 }
 
 // Init removes all keys from the map.
-internal static ж<Map> Init⁔(/*this*/ ж<Map> Ꮡv) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var v = ref Ꮡv.DerefOrNull();
+internal static ж<Map> Init⁔(/*this*/ ж<Map> Ꮡv) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var v = ref Ꮡv.DerefOrNull();
 
-        Ꮡv.ᏑkeysMu.Lock();
-        ᒐd1 = true;
-        v.keys = v.keys[..0];
-        Ꮡv.Ꮡm.Clear();
-        return Ꮡv;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); }
-}
+    Ꮡv.ᏑkeysMu.Lock();
+    /* defer v.keysMu.Unlock() */ ᒐd1 = true;
+    v.keys = v.keys[..0];
+    Ꮡv.Ꮡm.Clear();
+    return Ꮡv;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); } }
 
 // addKey updates the sorted list of keys in v.keys.
-internal static void addKey⁔(/*this*/ ж<Map> Ꮡv, @string key) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var v = ref Ꮡv.DerefOrNull();
+internal static void addKey⁔(/*this*/ ж<Map> Ꮡv, @string key) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var v = ref Ꮡv.DerefOrNull();
 
-        Ꮡv.ᏑkeysMu.Lock();
-        ᒐd1 = true;
-        // Using insertion sort to place key into the already-sorted v.keys.
-        var (i, found) = slices.BinarySearch(v.keys, key);
-        if (found) {
-            return;
-        }
-        v.keys = slices.Insert(v.keys, i, key);
+    Ꮡv.ᏑkeysMu.Lock();
+    /* defer v.keysMu.Unlock() */ ᒐd1 = true;
+    // Using insertion sort to place key into the already-sorted v.keys.
+    var (i, found) = slices.BinarySearch(v.keys, key);
+    if (found) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); }
-}
+    v.keys = slices.Insert(v.keys, i, key);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); } }
 
 internal static Var Get⁔(/*this*/ ж<Map> Ꮡv, @string key) {
     var (i, _) = Ꮡv.Ꮡm.Load(key);
@@ -268,44 +256,32 @@ internal static void AddFloat⁔(/*this*/ ж<Map> Ꮡv, @string key, float64 del
 }
 
 // Delete deletes the given key from the map.
-internal static void Delete⁔(/*this*/ ж<Map> Ꮡv, @string key) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var v = ref Ꮡv.DerefOrNull();
+internal static void Delete⁔(/*this*/ ж<Map> Ꮡv, @string key) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var v = ref Ꮡv.DerefOrNull();
 
-        Ꮡv.ᏑkeysMu.Lock();
-        ᒐd1 = true;
-        var (i, found) = slices.BinarySearch(v.keys, key);
-        if (found) {
-            v.keys = slices.Delete<slice<@string>, @string>(v.keys, i, i + 1);
-            Ꮡv.Ꮡm.Delete(key);
-        }
+    Ꮡv.ᏑkeysMu.Lock();
+    /* defer v.keysMu.Unlock() */ ᒐd1 = true;
+    var (i, found) = slices.BinarySearch(v.keys, key);
+    if (found) {
+        v.keys = slices.Delete<slice<@string>, @string>(v.keys, i, i + 1);
+        Ꮡv.Ꮡm.Delete(key);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); } }
 
 // Do calls f for each entry in the map.
 // The map is locked during the iteration,
 // but existing entries may be concurrently updated.
-internal static void Do⁔(/*this*/ ж<Map> Ꮡv, Action<KeyValue> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var v = ref Ꮡv.DerefOrNull();
+internal static void Do⁔(/*this*/ ж<Map> Ꮡv, Action<KeyValue> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var v = ref Ꮡv.DerefOrNull();
 
-        Ꮡv.ᏑkeysMu.RLock();
-        ᒐd1 = true;
-        foreach (var (_, k) in range(v.keys)) {
-            var (i, _) = Ꮡv.Ꮡm.Load(k);
-            var (val, _) = i._<Var>(ᐧ);
-            f(new KeyValue(k, val));
-        }
+    Ꮡv.ᏑkeysMu.RLock();
+    /* defer v.keysMu.RUnlock() */ ᒐd1 = true;
+    foreach (var (_, k) in range(v.keys)) {
+        var (i, _) = Ꮡv.Ꮡm.Load(k);
+        var (val, _) = i._<Var>(ᐧ);
+        f(new KeyValue(k, val));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡv.ᏑkeysMu.RUnlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡv.ᏑkeysMu.RUnlock(); ᒐ.Run(); } }
 
 // String is a string variable, and satisfies the [Var] interface.
 partial struct String {
@@ -354,20 +330,15 @@ internal static readonly object reuseOfExportedVarNameˢ = (@string)"Reuse of ex
 // Publish declares a named exported variable. This should be called from a
 // package's init function when it creates its Vars. If the name is already
 // registered then this will log.Panic.
-public static void Publish(@string name, Var v) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, dup) = Ꮡvars.Ꮡm.LoadOrStore(name, v); if (dup) {
-            Δlog.Panicln(reuseOfExportedVarNameˢ, name);
-        }
-        Ꮡvars.ᏑkeysMu.Lock();
-        defer(Ꮡvars.ᏑkeysMu.Unlock, ref ᒐ);
-        vars.keys = append(vars.keys, name);
-        slices.Sort<slice<@string>, @string>(vars.keys);
+public static void Publish(@string name, Var v) { GoFrame ᒐ = default; try {
+    var (_, dup) = Ꮡvars.Ꮡm.LoadOrStore(name, v); if (dup) {
+        Δlog.Panicln(reuseOfExportedVarNameˢ, name);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡvars.ᏑkeysMu.Lock();
+    defer(Ꮡvars.ᏑkeysMu.Unlock, ref ᒐ);
+    vars.keys = append(vars.keys, name);
+    slices.Sort<slice<@string>, @string>(vars.keys);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Get retrieves a named exported variable. It returns nil if the name has
 // not been registered.

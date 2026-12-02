@@ -21,23 +21,18 @@ internal static (uintptr, uintptr, error) quad(uintptr a, uintptr b, uintptr c, 
     return (a, b, default);
 }
 
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        nint n = 1;
+internal static void main() { GoFrame ᒐ = default; try {
+    nint n = 1;
 
-        var @base = (uintptr)4;
-        var off = (uintptr)2;
+    var @base = (uintptr)4;
+    var off = (uintptr)2;
 
-        defer(ᴛ1 => triple("multi-value/eager", ᴛ1), n, ref ᒐ);
-        defer(() => single("single-result"), ref ᒐ);
-        defer(ᴛ1 => quad(sysConst, ᴛ1, 65536, 0), @base + off, ref ᒐ);
+    defer(ᴛ1 => triple("multi-value/eager", ᴛ1), n, ref ᒐ);
+    defer(() => single("single-result"), ref ᒐ);
+    defer(ᴛ1 => quad(sysConst, ᴛ1, 65536, 0), @base + off, ref ᒐ);
 
-        n = 99;
-        fmt.Println("body done, n =", n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    n = 99;
+    fmt.Println("body done, n =", n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

@@ -75,18 +75,13 @@ partial struct box {
 
 internal static void say(this ref box b, @string msg) { results.ᐸꟷ(b.name + " says "u8 + msg); }
 
-internal static void @catch(@string tag) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void @catch(@string tag) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var r = recover(calledByDefer); if (r != nil) {
-            fmt.Println(tag, "recovered:", r);
-        }
+    var r = recover(calledByDefer); if (r != nil) {
+        fmt.Println(tag, "recovered:", r);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void spawned() {
     goǃ(() => report("First"));
@@ -132,31 +127,21 @@ internal static partial void spawned() {
     fmt.Println(ᐸꟷ(results));
 }
 
-internal static void deferred() {
-    GoFrame ᒐ = default;
-    try {
-        nint x = 1;
-        defer(ᴛ1 => showPair("x was", ᴛ1), x, ref ᒐ);
-        defer(() => show("done"), ref ᒐ);
-        defer(() => show(Red), ref ᒐ);
-        defer(() => show((rune)'d'), ref ᒐ);
-        defer((ᴛ1, ᴛ2) => trio(ᴛ1, "mid", ᴛ2), next(), next(), ref ᒐ);
-        x = 2;
-        seq = 100;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferred() { GoFrame ᒐ = default; try {
+    nint x = 1;
+    defer(ᴛ1 => showPair("x was", ᴛ1), x, ref ᒐ);
+    defer(() => show("done"), ref ᒐ);
+    defer(() => show(Red), ref ᒐ);
+    defer(() => show((rune)'d'), ref ᒐ);
+    defer((ᴛ1, ᴛ2) => trio(ᴛ1, "mid", ᴛ2), next(), next(), ref ᒐ);
+    x = 2;
+    seq = 100;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void panicky() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => @catch("caught"), ref ᒐ, recovers: true);
-        throw panic("boom");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void panicky() { GoFrame ᒐ = default; try {
+    defer(() => @catch("caught"), ref ᒐ, recovers: true);
+    throw panic("boom");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     spawned();

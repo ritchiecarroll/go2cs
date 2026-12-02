@@ -23,54 +23,39 @@ partial struct arm {
     internal Δsync.WaitGroup done;
 }
 
-internal static void spinner(this ж<arm> Ꮡa) {
-    GoFrame ᒐ = default;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+internal static void spinner(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
-        ᐸꟷ(a.start);
+    defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
+    ᐸꟷ(a.start);
 
-        int64 n = default;
-        while (!Ꮡa.Ꮡstop.Load()) {
-            n++;
-            if (!pure) {
-                runtime.Gosched();
-            }
+    int64 n = default;
+    while (!Ꮡa.Ꮡstop.Load()) {
+        n++;
+        if (!pure) {
+            runtime.Gosched();
         }
-        Ꮡa.Ꮡspins.Add(n);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡa.Ꮡspins.Add(n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void waker(this ж<arm> Ꮡa) {
-    GoFrame ᒐ = default;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+internal static void waker(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
-        ᐸꟷ(a.start);
-        time.Sleep(20 * time.Millisecond);
-        a.wake.ᐸꟷ(42);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
+    ᐸꟷ(a.start);
+    time.Sleep(20 * time.Millisecond);
+    a.wake.ᐸꟷ(42);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void sleeper(this ж<arm> Ꮡa) {
-    GoFrame ᒐ = default;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+internal static void sleeper(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
-        nint v = ᐸꟷ(a.wake);
-        Ꮡa.Ꮡgot.Store((int64)v);
-        Ꮡa.Ꮡstop.Store(true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
+    nint v = ᐸꟷ(a.wake);
+    Ꮡa.Ꮡgot.Store((int64)v);
+    Ꮡa.Ꮡstop.Store(true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {
     nint extra = 4;

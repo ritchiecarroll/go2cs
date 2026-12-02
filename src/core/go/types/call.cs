@@ -46,7 +46,7 @@ internal static slice<Type> funcInst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target
         instErrPos = inNode(ix.orig, ix.lbrack);
         x.expr = ix.orig; // if we don't have an index expression, keep the existing expression of x
     } else {
-        instErrPos = ((atPos)(nint)pos);
+        instErrPos = ((atPos)pos);
     }
     var versionErr = !Ꮡcheck.verifyVersionf(instErrPos, go1_18, "function instantiation");
 
@@ -118,7 +118,7 @@ internal static slice<Type> funcInst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target
         var (tparams, params2) = Ꮡcheck.renameTParams(pos, sig.TypeParams().list(), new TupleжType(NewTuple(@params.ꓸꓸꓸ)));
 
         var err = Ꮡcheck.newError(CannotInferTypeArgs);
-        targs = Ꮡcheck.infer((atPos)(nint)pos, tparams, targs, params2._<ж<Tuple>>(), args, reverse, err);
+        targs = Ꮡcheck.infer((atPos)pos, tparams, targs, params2._<ж<Tuple>>(), args, reverse, err);
         if (targs == nil) {
             if (!err.empty()) {
                 err.report();
@@ -143,59 +143,52 @@ private static readonly @string instantiatingSignatureSˢᵇ = "-- instantiating
 internal static ref readonly @string sUnderSˢ => ref sUnderSˢᵇ;
 private static readonly @string sUnderSˢᵇ = "=> %s (under = %s)"u8;
 
-internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, ast.Expr expr, ж<Signature> Ꮡtyp, slice<Type> targs, slice<ast.Expr> xlist) {
-    ж<Signature> res = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var typ = ref Ꮡtyp.DerefOrNull();
+internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, ast.Expr expr, ж<Signature> Ꮡtyp, slice<Type> targs, slice<ast.Expr> xlist) { ж<Signature> res = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var typ = ref Ꮡtyp.DerefOrNull();
 
-        assert(Ꮡcheck != nil);
-        assert(len(targs) == typ.TypeParams().Len());
+    assert(Ꮡcheck != nil);
+    assert(len(targs) == typ.TypeParams().Len());
 
-        if (check.conf._Trace) {
-            Ꮡcheck.trace(pos, instantiatingSignatureSˢ, Ꮡtyp.OrTypedNil(), targs);
-            check.indent++;
-            defer([GoFunc("(*Checker).instantiateSignature.func1")] () => {
-                Ꮡcheck.Value.indent--;
-                var evalᴛ1 = res.Underlying();
-                Ꮡcheck.trace(pos, sUnderSˢ, res.OrTypedNil(), evalᴛ1);
-            }, ref ᒐ);
-        }
-
-        // For signatures, Checker.instance will always succeed because the type argument
-        // count is correct at this point (see assertion above); hence the type assertion
-        // to *Signature will always succeed.
-        var evalᴛ2 = check.context();
-        var inst = Ꮡcheck.instance(pos, new SignatureжgenericType(Ꮡtyp), targs, nil, evalᴛ2)._<ж<Signature>>();
-        assert(inst.TypeParams().Len() == 0); // signature is not generic anymore
-        check.recordInstance(expr, targs, new SignatureжType(inst));
-        assert(len(xlist) <= len(targs));
-
-        // verify instantiation lazily (was go.dev/issue/50450)
-        var targsʗ1 = targs;
-        var xlistʗ1 = xlist;
-        check.later([GoFunc("(*Checker).instantiateSignature.func2")] () => {
-            var tparams = Ꮡtyp.Value.TypeParams().list();
-            // check type constraints
-            var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
-                // best position for error reporting
-                token.Pos posΔ1 = pos;
-                if (i < len(xlistʗ1)) {
-                    posΔ1 = xlistʗ1[i].Pos();
-                }
-                Ꮡcheck.softErrorf((atPos)(nint)posΔ1, InvalidTypeArg, "%s", err);
-            } else {
-                Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, pos, tparams, targsʗ1, xlistʗ1);
-            }
-        }).describef((atPos)(nint)pos, "verify instantiation");
-
-        res = inst;
+    if (check.conf._Trace) {
+        Ꮡcheck.trace(pos, instantiatingSignatureSˢ, Ꮡtyp.OrTypedNil(), targs);
+        check.indent++;
+        defer([GoFunc("(*Checker).instantiateSignature.func1")] () => {
+            Ꮡcheck.Value.indent--;
+            var evalᴛ1 = res.Underlying();
+            Ꮡcheck.trace(pos, sUnderSˢ, res.OrTypedNil(), evalᴛ1);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return res;
-}
+
+    // For signatures, Checker.instance will always succeed because the type argument
+    // count is correct at this point (see assertion above); hence the type assertion
+    // to *Signature will always succeed.
+    var evalᴛ2 = check.context();
+    var inst = Ꮡcheck.instance(pos, new SignatureжgenericType(Ꮡtyp), targs, nil, evalᴛ2)._<ж<Signature>>();
+    assert(inst.TypeParams().Len() == 0); // signature is not generic anymore
+    check.recordInstance(expr, targs, new SignatureжType(inst));
+    assert(len(xlist) <= len(targs));
+
+    // verify instantiation lazily (was go.dev/issue/50450)
+    var targsʗ1 = targs;
+    var xlistʗ1 = xlist;
+    check.later([GoFunc("(*Checker).instantiateSignature.func2")] () => {
+        var tparams = Ꮡtyp.Value.TypeParams().list();
+        // check type constraints
+        var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
+            // best position for error reporting
+            token.Pos posΔ1 = pos;
+            if (i < len(xlistʗ1)) {
+                posΔ1 = xlistʗ1[i].Pos();
+            }
+            Ꮡcheck.softErrorf((atPos)posΔ1, InvalidTypeArg, "%s", err);
+        } else {
+            Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, pos, tparams, targsʗ1, xlistʗ1);
+        }
+    }).describef((atPos)pos, "verify instantiation");
+
+    res = inst;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return res; }
 
 internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.CallExpr> Ꮡcall) {
     ref var check = ref Ꮡcheck.DerefOrNull();
@@ -332,7 +325,7 @@ internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
         // is an error checking its arguments (for example, if an incorrect number
         // of arguments is supplied).
         if (got == want && want > 0) {
-            Ꮡcheck.verifyVersionf((atPos)(nint)ix.lbrack, go1_18, "function instantiation");
+            Ꮡcheck.verifyVersionf((atPos)ix.lbrack, go1_18, "function instantiation");
             sig = Ꮡcheck.instantiateSignature(ix.Pos(), ix.orig, sig, targs, xlist);
             // targs have been consumed; proceed with checking arguments of the
             // non-generic signature.
@@ -408,45 +401,76 @@ internal static slice<ж<operand>> /*xlist*/ exprList⁔(/*this*/ ж<Checker> �
 // elements do not exist (targsList is nil) or the elements are nil.
 // For each partially instantiated generic function operand, the corresponding
 // targsList elements are the operand's partial type arguments.
-internal static (slice<ж<operand>> resList, slice<slice<Type>> targsList) genericExprList⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> elist) {
-    slice<ж<operand>> resList = default;
-    slice<slice<Type>> targsList = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static (slice<ж<operand>> resList, slice<slice<Type>> targsList) genericExprList⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> elist) { slice<ж<operand>> resList = default; slice<slice<Type>> targsList = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        if (debug) {
-            defer([GoFunc("(*Checker).genericExprList.func1")] () => {
-                // type arguments must only exist for partially instantiated functions
-                foreach (var (i, x) in range(resList)) {
-                    if (i < len(targsList)) {
-                        nint nΔ1 = len(targsList[i]); if (nΔ1 > 0) {
-                            // x must be a partially instantiated function
-                            assert(nΔ1 < x.typ._<ж<Signature>>().TypeParams().Len());
-                        }
+    if (debug) {
+        defer([GoFunc("(*Checker).genericExprList.func1")] () => {
+            // type arguments must only exist for partially instantiated functions
+            foreach (var (i, x) in range(resList)) {
+                if (i < len(targsList)) {
+                    nint nΔ1 = len(targsList[i]); if (nΔ1 > 0) {
+                        // x must be a partially instantiated function
+                        assert(nΔ1 < x.typ._<ж<Signature>>().TypeParams().Len());
                     }
                 }
-            }, ref ᒐ);
-        }
+            }
+        }, ref ᒐ);
+    }
 
-        // Before Go 1.21, uninstantiated or partially instantiated argument functions are
-        // nor permitted. Checker.funcInst must infer missing type arguments in that case.
-        var infer = true; // for -lang < go1.21
-        nint n = len(elist);
-        if (n > 0 && check.allowVersion(go1_21)) {
-            infer = false;
-        }
+    // Before Go 1.21, uninstantiated or partially instantiated argument functions are
+    // nor permitted. Checker.funcInst must infer missing type arguments in that case.
+    var infer = true; // for -lang < go1.21
+    nint n = len(elist);
+    if (n > 0 && check.allowVersion(go1_21)) {
+        infer = false;
+    }
 
-        if (n == 1) {
-            // single value (possibly a partially instantiated function), or a multi-valued expression
-            var e = elist[0];
+    if (n == 1) {
+        // single value (possibly a partially instantiated function), or a multi-valued expression
+        var e = elist[0];
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        var ix = unpackIndexedExpr(e); if (ix != nil && Ꮡcheck.indexExpr(Ꮡx, ix)) {
+            // x is a generic function.
+            var targs = Ꮡcheck.funcInst(nil, x.Pos(), Ꮡx, ix, infer);
+            if (targs != nil) {
+                // x was not instantiated: collect the (partial) type arguments.
+                targsList = [targs];
+                // Update x.expr so that we can record the partially instantiated function.
+                x.expr = ix.orig;
+            } else {
+                // x was instantiated: we must record it here because we didn't
+                // use the usual expression evaluators.
+                check.record(Ꮡx);
+            }
+            resList = [Ꮡx];
+        } else {
+            // x is not a function instantiation (it may still be a generic function).
+            Ꮡcheck.rawExpr(nil, Ꮡx, e, default, true);
+            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+            var (t, ok) = x.typ._<ж<Tuple>>(ᐧ); if (ok && x.mode != invalid) {
+                // x is a function call returning multiple values; it cannot be generic.
+                resList = new slice<ж<operand>>(t.Len());
+                foreach (var (i, v) in range(t.vars)) {
+                    resList[i] = Ꮡ(new operand(mode: value, expr: e, typ: v.typ));
+                }
+            } else {
+                // x is exactly one value (possibly invalid or uninstantiated generic function).
+                resList = [Ꮡx];
+            }
+        }
+    } else if (n > 1) {
+        // multiple values
+        resList = new slice<ж<operand>>(n);
+        targsList = new slice<slice<Type>>(n);
+        foreach (var (i, e) in range(elist)) {
             ref var x = ref heap(new operand(), out var Ꮡx);
             var ix = unpackIndexedExpr(e); if (ix != nil && Ꮡcheck.indexExpr(Ꮡx, ix)) {
                 // x is a generic function.
                 var targs = Ꮡcheck.funcInst(nil, x.Pos(), Ꮡx, ix, infer);
                 if (targs != nil) {
                     // x was not instantiated: collect the (partial) type arguments.
-                    targsList = [targs];
+                    targsList[i] = targs;
                     // Update x.expr so that we can record the partially instantiated function.
                     x.expr = ix.orig;
                 } else {
@@ -454,53 +478,14 @@ internal static (slice<ж<operand>> resList, slice<slice<Type>> targsList) gener
                     // use the usual expression evaluators.
                     check.record(Ꮡx);
                 }
-                resList = [Ꮡx];
             } else {
-                // x is not a function instantiation (it may still be a generic function).
-                Ꮡcheck.rawExpr(nil, Ꮡx, e, default, true);
-                Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
-                var (t, ok) = x.typ._<ж<Tuple>>(ᐧ); if (ok && x.mode != invalid) {
-                    // x is a function call returning multiple values; it cannot be generic.
-                    resList = new slice<ж<operand>>(t.Len());
-                    foreach (var (i, v) in range(t.vars)) {
-                        resList[i] = Ꮡ(new operand(mode: value, expr: e, typ: v.typ));
-                    }
-                } else {
-                    // x is exactly one value (possibly invalid or uninstantiated generic function).
-                    resList = [Ꮡx];
-                }
+                // x is exactly one value (possibly invalid or uninstantiated generic function).
+                Ꮡcheck.genericExpr(Ꮡx, e);
             }
-        } else if (n > 1) {
-            // multiple values
-            resList = new slice<ж<operand>>(n);
-            targsList = new slice<slice<Type>>(n);
-            foreach (var (i, e) in range(elist)) {
-                ref var x = ref heap(new operand(), out var Ꮡx);
-                var ix = unpackIndexedExpr(e); if (ix != nil && Ꮡcheck.indexExpr(Ꮡx, ix)) {
-                    // x is a generic function.
-                    var targs = Ꮡcheck.funcInst(nil, x.Pos(), Ꮡx, ix, infer);
-                    if (targs != nil) {
-                        // x was not instantiated: collect the (partial) type arguments.
-                        targsList[i] = targs;
-                        // Update x.expr so that we can record the partially instantiated function.
-                        x.expr = ix.orig;
-                    } else {
-                        // x was instantiated: we must record it here because we didn't
-                        // use the usual expression evaluators.
-                        check.record(Ꮡx);
-                    }
-                } else {
-                    // x is exactly one value (possibly invalid or uninstantiated generic function).
-                    Ꮡcheck.genericExpr(Ꮡx, e);
-                }
-                resList[i] = Ꮡx;
-            }
+            resList[i] = Ꮡx;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (resList, targsList);
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (resList, targsList); }
 
 // arguments type-checks arguments passed to a function call with the given signature.
 // The function and its arguments may be generic, and possibly partially instantiated.
@@ -584,7 +569,7 @@ internal static ж<Signature> /*rsig*/ arguments⁔(/*this*/ ж<Checker> Ꮡchec
             at = new ast_Exprᴠpositioner(args[npars].expr); // report at first extra argument
             qualifier = tooManyˢ;
         } else {
-            at = ((atPos)(nint)call.Rparen); // report at closing )
+            at = ((atPos)call.Rparen); // report at closing )
         }
         // take care of empty parameter lists represented by nil tuples
         slice<ж<Var>> @params = default;

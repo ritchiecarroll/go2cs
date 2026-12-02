@@ -31,45 +31,37 @@ private static readonly @string dltˢᵇ = "Dlt"u8;
 // matchZoneKey checks if stdname and dstname match the corresponding key
 // values "MUI_Std" and "MUI_Dlt" or "Std" and "Dlt" in the kname key stored
 // under the open registry key zones.
-internal static (bool matched, error err2) matchZoneKey(registry.Key zones, @string kname, @string stdname, @string dstname) {
-    bool matched = default;
-    error err2 = default;
-    GoFrame ᒐ = default;
-    try {
-        var (k, err) = registry.OpenKey(zones, kname, registry.READ);
-        if (err != nil) {
+internal static (bool matched, error err2) matchZoneKey(registry.Key zones, @string kname, @string stdname, @string dstname) { bool matched = default; error err2 = default; GoFrame ᒐ = default; try {
+    var (k, err) = registry.OpenKey(zones, kname, registry.READ);
+    if (err != nil) {
+        (matched, err2) = (false, err); goto ᒐdone;
+    }
+    defer(() => k.Close(), ref ᒐ);
+
+    @string std = default;
+    @string dlt = default;
+    // Try MUI_Std and MUI_Dlt first, fallback to Std and Dlt if *any* error occurs
+    (std, err) = k.GetMUIStringValue(muiStdˢ);
+    if (err == nil) {
+        (dlt, err) = k.GetMUIStringValue(muiDltˢ);
+    }
+    if (err != nil) { // Fallback to Std and Dlt
+        (std, _, err) = k.GetStringValue(stdˢ); if (err != nil) {
             (matched, err2) = (false, err); goto ᒐdone;
         }
-        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
-
-        @string std = default;
-        @string dlt = default;
-        // Try MUI_Std and MUI_Dlt first, fallback to Std and Dlt if *any* error occurs
-        (std, err) = k.GetMUIStringValue(muiStdˢ);
-        if (err == nil) {
-            (dlt, err) = k.GetMUIStringValue(muiDltˢ);
+        (dlt, _, err) = k.GetStringValue(dltˢ); if (err != nil) {
+            (matched, err2) = (false, err); goto ᒐdone;
         }
-        if (err != nil) { // Fallback to Std and Dlt
-            (std, _, err) = k.GetStringValue(stdˢ); if (err != nil) {
-                (matched, err2) = (false, err); goto ᒐdone;
-            }
-            (dlt, _, err) = k.GetStringValue(dltˢ); if (err != nil) {
-                (matched, err2) = (false, err); goto ᒐdone;
-            }
-        }
-
-        if (std != stdname) {
-            (matched, err2) = (false, default); goto ᒐdone;
-        }
-        if (dlt != dstname && dstname != stdname) {
-            (matched, err2) = (false, default); goto ᒐdone;
-        }
-        (matched, err2) = (true, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (matched, err2);
-}
+
+    if (std != stdname) {
+        (matched, err2) = (false, default); goto ᒐdone;
+    }
+    if (dlt != dstname && dstname != stdname) {
+        (matched, err2) = (false, default); goto ᒐdone;
+    }
+    (matched, err2) = (true, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (matched, err2); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string softwareMicrosoftWindowsˢ => ref softwareMicrosoftWindowsˢᵇ;
@@ -77,30 +69,25 @@ private static readonly @string softwareMicrosoftWindowsˢᵇ = @"SOFTWARE\Micro
 
 // toEnglishName searches the registry for an English name of a time zone
 // whose zone names are stdname and dstname and returns the English name.
-internal static (@string, error) toEnglishName(@string stdname, @string dstname) {
-    GoFrame ᒐ = default;
-    try {
-        var (k, err) = registry.OpenKey(registry.LOCAL_MACHINE, softwareMicrosoftWindowsˢ, (uint32)((uint32)registry.ENUMERATE_SUB_KEYS | (uint32)registry.QUERY_VALUE));
-        if (err != nil) {
-            return ("", err);
-        }
-        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
-
-        (var names, err) = k.ReadSubKeyNames();
-        if (err != nil) {
-            return ("", err);
-        }
-        foreach (var (_, name) in range(names)) {
-            var (matched, errΔ1) = matchZoneKey(k, name, stdname, dstname);
-            if (errΔ1 == nil && matched) {
-                return (name, default);
-            }
-        }
-        return ("", errors.New(@"English name for time zone """u8 + stdname + @""" not found in registry"u8));
+internal static (@string, error) toEnglishName(@string stdname, @string dstname) { GoFrame ᒐ = default; try {
+    var (k, err) = registry.OpenKey(registry.LOCAL_MACHINE, softwareMicrosoftWindowsˢ, (uint32)((uint32)registry.ENUMERATE_SUB_KEYS | (uint32)registry.QUERY_VALUE));
+    if (err != nil) {
+        return ("", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(() => k.Close(), ref ᒐ);
+
+    (var names, err) = k.ReadSubKeyNames();
+    if (err != nil) {
+        return ("", err);
+    }
+    foreach (var (_, name) in range(names)) {
+        var (matched, errΔ1) = matchZoneKey(k, name, stdname, dstname);
+        if (errΔ1 == nil && matched) {
+            return (name, default);
+        }
+    }
+    return ("", errors.New(@"English name for time zone """u8 + stdname + @""" not found in registry"u8));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // extractCAPS extracts capital letters from description desc.
 internal static @string extractCAPS(@string desc) {

@@ -56,21 +56,16 @@ public static @string ValAnnounce(this ref File f) {
     return f.name;
 }
 
-internal static void @try(@string label, Action fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s -> panic: %v\n"u8, label, r);
-                return;
-            }
-        }, ref ᒐ);
-        fn();
-        fmt.Printf("%s -> returned\n"u8, label);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s -> panic: %v\n"u8, label, r);
+            return;
+        }
+    }, ref ᒐ);
+    fn();
+    fmt.Printf("%s -> returned\n"u8, label);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ж<File> nilFile = default;

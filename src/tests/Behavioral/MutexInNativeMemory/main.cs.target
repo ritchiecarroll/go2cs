@@ -72,19 +72,14 @@ internal static partial int64 count(uintptr m, nint n) {
     for (nint g = 1; g <= n; g++) {
         Ꮡwg.Add(1);
         var totalʗ1 = total;
-        goǃ([GoFunc("count.func1")] (int32 id) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint i = 0; i < 20000; i++) {
-                    enter(m, id);
-                    totalʗ1.Value++;
-                    leave(m);
-                }
+        goǃ([GoFunc("count.func1")] (int32 id) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint i = 0; i < 20000; i++) {
+                enter(m, id);
+                totalʗ1.Value++;
+                leave(m);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, (int32)g);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, (int32)g);
     }
     Ꮡwg.Wait();
     return total.Value;

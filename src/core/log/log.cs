@@ -78,20 +78,14 @@ public static ж<Logger> New(Δio.Writer @out, @string prefix, nint flag) {
 }
 
 // SetOutput sets the output destination for the logger.
-internal static void SetOutput⁔(/*this*/ ж<Logger> Ꮡl, Δio.Writer w) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+internal static void SetOutput⁔(/*this*/ ж<Logger> Ꮡl, Δio.Writer w) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        l.outMu.Lock();
-        ᒐd1 = true;
-        l.@out = w;
-        Ꮡl.ᏑisDiscard.Store(AreEqual(w, Δio.Discard));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡl.DerefOrNull().outMu.Unlock(); ᒐ.Run(); }
-}
+    l.outMu.Lock();
+    /* defer l.outMu.Unlock() */ ᒐd1 = true;
+    l.@out = w;
+    Ꮡl.ᏑisDiscard.Store(AreEqual(w, Δio.Discard));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡl.DerefOrNull().outMu.Unlock(); ᒐ.Run(); } }
 
 internal static ж<Logger> std = New(new os.FileжWriter(os.Stderr), "", LstdFlags);
 
@@ -210,59 +204,54 @@ internal static partial error Output⁔(/*this*/ ж<Logger> Ꮡl, nint calldepth
 
 // output can take either a calldepth or a pc to get source line information.
 // It uses the pc if it is non-zero.
-internal static partial error output⁔(/*this*/ ж<Logger> Ꮡl, uintptr pc, nint calldepth, Func<slice<byte>, slice<byte>> appendOutput) {
-    GoFrame ᒐ = default;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+internal static partial error output⁔(/*this*/ ж<Logger> Ꮡl, uintptr pc, nint calldepth, Func<slice<byte>, slice<byte>> appendOutput) { GoFrame ᒐ = default; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        if (Ꮡl.ᏑisDiscard.Load()) {
-            return default;
-        }
-
-        var now = time.Now(); // get this early.
-
-        // Load prefix and flag once so that their value is consistent within
-        // this call regardless of any concurrent changes to their value.
-        @string prefix = Ꮡl.Prefix();
-        nint flag = Ꮡl.Flags();
-
-        @string @file = default;
-        nint line = default;
-        if ((flag & (nint)((nint)((nint)Lshortfile | (nint)Llongfile))) != 0) {
-            if (pc == 0) {
-                bool ok = default;
-                (_, @file, line, ok) = runtime.Caller(calldepth);
-                if (!ok) {
-                    @file = "???";
-                    line = 0;
-                }
-            } else {
-                var fs = runtime.CallersFrames([pc]);
-                var (f, _) = fs.Next();
-                @file = f.File;
-                if (@file == ""u8) {
-                    @file = "???";
-                }
-                line = f.Line;
-            }
-        }
-
-        var buf = getBuffer();
-        defer(putBuffer, buf, ref ᒐ);
-        formatHeader(ref (buf).DerefOrNull(), now, prefix, flag, @file, line);
-        buf.ValueSlot = appendOutput(buf.ValueSlot);
-        if (len(buf.ValueSlot) == 0 || (buf.ValueSlot)[len(buf.ValueSlot) - 1] != '\n') {
-            buf.ValueSlot = append(buf.ValueSlot, (byte)'\n');
-        }
-
-        l.outMu.Lock();
-        defer(Ꮡl.ᏑoutMu.Unlock, ref ᒐ);
-        var (_, err) = l.@out.Write(buf.ValueSlot);
-        return err;
+    if (Ꮡl.ᏑisDiscard.Load()) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var now = time.Now(); // get this early.
+
+    // Load prefix and flag once so that their value is consistent within
+    // this call regardless of any concurrent changes to their value.
+    @string prefix = Ꮡl.Prefix();
+    nint flag = Ꮡl.Flags();
+
+    @string @file = default;
+    nint line = default;
+    if ((flag & (nint)((nint)((nint)Lshortfile | (nint)Llongfile))) != 0) {
+        if (pc == 0) {
+            bool ok = default;
+            (_, @file, line, ok) = runtime.Caller(calldepth);
+            if (!ok) {
+                @file = "???";
+                line = 0;
+            }
+        } else {
+            var fs = runtime.CallersFrames([pc]);
+            var (f, _) = fs.Next();
+            @file = f.File;
+            if (@file == ""u8) {
+                @file = "???";
+            }
+            line = f.Line;
+        }
+    }
+
+    var buf = getBuffer();
+    defer(putBuffer, buf, ref ᒐ);
+    formatHeader(ref (buf).DerefOrNull(), now, prefix, flag, @file, line);
+    buf.ValueSlot = appendOutput(buf.ValueSlot);
+    if (len(buf.ValueSlot) == 0 || (buf.ValueSlot)[len(buf.ValueSlot) - 1] != '\n') {
+        buf.ValueSlot = append(buf.ValueSlot, (byte)'\n');
+    }
+
+    l.outMu.Lock();
+    defer(Ꮡl.ᏑoutMu.Unlock, ref ᒐ);
+    var (_, err) = l.@out.Write(buf.ValueSlot);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 [GoInit] internal static void init() {
     Δinternal.DefaultOutput = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func1")] (uintptr pc, slice<byte> data) => {
@@ -380,19 +369,13 @@ internal static void SetPrefix⁔(/*this*/ ж<Logger> Ꮡl, @string prefixʗp) {
 }
 
 // Writer returns the output destination for the logger.
-internal static Δio.Writer Writer⁔(/*this*/ ж<Logger> Ꮡl) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+internal static Δio.Writer Writer⁔(/*this*/ ж<Logger> Ꮡl) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        l.outMu.Lock();
-        ᒐd1 = true;
-        return l.@out;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡl.DerefOrNull().outMu.Unlock(); ᒐ.Run(); }
-}
+    l.outMu.Lock();
+    /* defer l.outMu.Unlock() */ ᒐd1 = true;
+    return l.@out;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡl.DerefOrNull().outMu.Unlock(); ᒐ.Run(); } }
 
 // SetOutput sets the output destination for the standard logger.
 public static void SetOutput(Δio.Writer w) {

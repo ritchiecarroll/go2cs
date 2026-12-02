@@ -42,14 +42,9 @@ internal static void write(ж<strings.Builder> b, @string s) {
     b.WriteString(s);
 }
 
-internal static void deferred(ж<counter> c) {
-    GoFrame ᒐ = default;
-    try {
-        defer(c.Inc, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferred(ж<counter> c) { GoFrame ᒐ = default; try {
+    defer(c.Inc, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint both(ref counter a, ж<counter> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();

@@ -45,38 +45,33 @@ partial struct iflags {
 }
 
 // Deprecated: Use golang.org/x/net/bpf instead.
-public static error SetLsfPromisc(@string name, bool m) {
-    GoFrame ᒐ = default;
-    try {
-        var (s, e) = Socket(AF_INET, (nint)((nint)SOCK_DGRAM | (nint)SOCK_CLOEXEC), 0);
-        if (e != nil) {
-            return e;
-        }
-        defer(Close, s, ref ᒐ);
-        ref var ifl = ref heap(new iflags(), out var Ꮡifl);
-        copy(ifl.name[..], slice<byte>(name));
-        var ᴋ0 = Ꮡifl;
-                var (_, _, ep) = Syscall(SYS_IOCTL, (uintptr)s, SIOCGIFFLAGS, (uintptr)ᴋ0);
-        System.GC.KeepAlive(ᴋ0);
-        if (ep != 0) {
-            return ep;
-        }
-        if (m) {
-            ifl.flags |= (uint16)((uint16)IFF_PROMISC);
-        } else {
-            ifl.flags &= unchecked((uint16)~(uint16)((uint16)IFF_PROMISC));
-        }
-        var ᴋ1 = Ꮡifl;
-                (_, _, ep) = Syscall(SYS_IOCTL, (uintptr)s, SIOCSIFFLAGS, (uintptr)ᴋ1);
-        System.GC.KeepAlive(ᴋ1);
-        if (ep != 0) {
-            return ep;
-        }
-        return default;
+public static error SetLsfPromisc(@string name, bool m) { GoFrame ᒐ = default; try {
+    var (s, e) = Socket(AF_INET, (nint)((nint)SOCK_DGRAM | (nint)SOCK_CLOEXEC), 0);
+    if (e != nil) {
+        return e;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Close, s, ref ᒐ);
+    ref var ifl = ref heap(new iflags(), out var Ꮡifl);
+    copy(ifl.name[..], slice<byte>(name));
+    var ᴋ0 = Ꮡifl;
+        var (_, _, ep) = Syscall(SYS_IOCTL, (uintptr)s, SIOCGIFFLAGS, (uintptr)ᴋ0);
+    System.GC.KeepAlive(ᴋ0);
+    if (ep != 0) {
+        return ep;
+    }
+    if (m) {
+        ifl.flags |= (uint16)((uint16)IFF_PROMISC);
+    } else {
+        ifl.flags &= unchecked((uint16)~(uint16)((uint16)IFF_PROMISC));
+    }
+    var ᴋ1 = Ꮡifl;
+        (_, _, ep) = Syscall(SYS_IOCTL, (uintptr)s, SIOCSIFFLAGS, (uintptr)ᴋ1);
+    System.GC.KeepAlive(ᴋ1);
+    if (ep != 0) {
+        return ep;
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Deprecated: Use golang.org/x/net/bpf instead.
 public static error AttachLsf(nint fd, slice<SockFilter> i) {

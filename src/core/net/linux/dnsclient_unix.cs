@@ -179,65 +179,60 @@ internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsStreamRoundTrip
 }
 
 // exchange sends a query on the connection and hopes for a response.
-internal static (dnsmessage.Parser, dnsmessage.Header, error) exchange⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string server, dnsmessage.Question q, time.Duration timeout, bool useTCP, bool ad) {
-    GoFrame ᒐ = default;
-    try {
-        q = q.ΔClone();
+internal static (dnsmessage.Parser, dnsmessage.Header, error) exchange⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string server, dnsmessage.Question q, time.Duration timeout, bool useTCP, bool ad) { GoFrame ᒐ = default; try {
+    q = q.ΔClone();
 
-        q.Class = dnsmessage.ClassINET;
-        var (id, udpReq, tcpReq, err) = newRequest(q, ad);
-        if (err != nil) {
-            return (new dnsmessage.Parser(), new dnsmessage.Header(), errCannotMarshalDNSMessage);
-        }
-        slice<@string> networks = default;
-        if (useTCP) {
-            networks = ["tcp"];
-        } else {
-            networks = ["udp", "tcp"];
-        }
-        foreach (var (_, network) in range(networks)) {
-            var (ctxΔ1, cancel) = context.WithDeadline(ctx, time.Now().Add(timeout));
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
-
-            var (c, errΔ1) = Ꮡr.dial(ctxΔ1, network, server);
-            if (errΔ1 != nil) {
-                return (new dnsmessage.Parser(), new dnsmessage.Header(), errΔ1);
-            }
-            var (d, ok) = ctxΔ1.Deadline(); if (ok && !d.IsZero()) {
-                c.SetDeadline(d);
-            }
-            dnsmessage.Parser p = default;
-            dnsmessage.Header h = default;
-            if (c._<PacketConn>(out _)) {
-                (p, h, errΔ1) = dnsPacketRoundTrip(c, id, q, udpReq);
-            } else {
-                (p, h, errΔ1) = dnsStreamRoundTrip(c, id, q, tcpReq);
-            }
-            c.Close();
-            if (errΔ1 != nil) {
-                return (new dnsmessage.Parser(), new dnsmessage.Header(), mapErr(errΔ1));
-            }
-            var errΔ2 = p.SkipQuestion(); if (!AreEqual(errΔ2, dnsmessage.ErrSectionDone)) {
-                return (new dnsmessage.Parser(), new dnsmessage.Header(), errInvalidDNSResponse);
-            }
-            // RFC 5966 indicates that when a client receives a UDP response with
-            // the TC flag set, it should take the TC flag as an indication that it
-            // should retry over TCP instead.
-            // The case when the TC flag is set in a TCP response is not well specified,
-            // so this implements the glibc resolver behavior, returning the existing
-            // dns response instead of returning a "errNoAnswerFromDNSServer" error.
-            // See go.dev/issue/64896
-            if (h.Truncated && network == "udp"u8) {
-                continue;
-            }
-            return (p, h, default);
-        }
-        return (new dnsmessage.Parser(), new dnsmessage.Header(), errNoAnswerFromDNSServer);
+    q.Class = dnsmessage.ClassINET;
+    var (id, udpReq, tcpReq, err) = newRequest(q, ad);
+    if (err != nil) {
+        return (new dnsmessage.Parser(), new dnsmessage.Header(), errCannotMarshalDNSMessage);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    slice<@string> networks = default;
+    if (useTCP) {
+        networks = ["tcp"];
+    } else {
+        networks = ["udp", "tcp"];
+    }
+    foreach (var (_, network) in range(networks)) {
+        var (ctxΔ1, cancel) = context.WithDeadline(ctx, time.Now().Add(timeout));
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
+
+        var (c, errΔ1) = Ꮡr.dial(ctxΔ1, network, server);
+        if (errΔ1 != nil) {
+            return (new dnsmessage.Parser(), new dnsmessage.Header(), errΔ1);
+        }
+        var (d, ok) = ctxΔ1.Deadline(); if (ok && !d.IsZero()) {
+            c.SetDeadline(d);
+        }
+        dnsmessage.Parser p = default;
+        dnsmessage.Header h = default;
+        if (c._<PacketConn>(out _)) {
+            (p, h, errΔ1) = dnsPacketRoundTrip(c, id, q, udpReq);
+        } else {
+            (p, h, errΔ1) = dnsStreamRoundTrip(c, id, q, tcpReq);
+        }
+        c.Close();
+        if (errΔ1 != nil) {
+            return (new dnsmessage.Parser(), new dnsmessage.Header(), mapErr(errΔ1));
+        }
+        var errΔ2 = p.SkipQuestion(); if (!AreEqual(errΔ2, dnsmessage.ErrSectionDone)) {
+            return (new dnsmessage.Parser(), new dnsmessage.Header(), errInvalidDNSResponse);
+        }
+        // RFC 5966 indicates that when a client receives a UDP response with
+        // the TC flag set, it should take the TC flag as an indication that it
+        // should retry over TCP instead.
+        // The case when the TC flag is set in a TCP response is not well specified,
+        // so this implements the glibc resolver behavior, returning the existing
+        // dns response instead of returning a "errNoAnswerFromDNSServer" error.
+        // See go.dev/issue/64896
+        if (h.Truncated && network == "udp"u8) {
+            continue;
+        }
+        return (p, h, default);
+    }
+    return (new dnsmessage.Parser(), new dnsmessage.Header(), errNoAnswerFromDNSServer);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // checkHeader performs basic sanity checks on the header.
 internal static error checkHeader(ж<dnsmessage.Parser> Ꮡp, dnsmessage.Header h) {
@@ -420,58 +415,52 @@ internal static void init⁔(/*this*/ ж<resolverConfig> Ꮡconf) {
 // tryUpdate tries to update conf with the named resolv.conf file.
 // The name variable only exists for testing. It is otherwise always
 // "/etc/resolv.conf".
-internal static void tryUpdate⁔(/*this*/ ж<resolverConfig> Ꮡconf, @string name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var conf = ref Ꮡconf.DerefOrNull();
+internal static void tryUpdate⁔(/*this*/ ж<resolverConfig> Ꮡconf, @string name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var conf = ref Ꮡconf.DerefOrNull();
 
-        Ꮡconf.ᏑinitOnce.Do(Ꮡconf.init);
+    Ꮡconf.ᏑinitOnce.Do(Ꮡconf.init);
 
-        if (Ꮡconf.ᏑdnsConfig.Load().noReload) {
-            return;
-        }
-
-        // Ensure only one update at a time checks resolv.conf.
-        if (!conf.tryAcquireSema()) {
-            return;
-        }
-        ᒐd1 = true;
-
-        var now = time.Now();
-        var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
-        if (conf.lastChecked.After(evalᴛ1)) {
-            return;
-        }
-        conf.lastChecked = now;
-
-        var exprᴛ1 = runtime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "windows"u8: {
-            // There's no file on disk, so don't bother checking
-            // and failing.
-            //
-            // The Windows implementation of dnsReadConfig (called
-            // below) ignores the name.
-            break;
-        }
-        default: {
-            time.Time mtime = default;
-            var (fi, err) = os.Stat(name); if (err == nil) {
-                mtime = fi.ModTime();
-            }
-            if (mtime.Equal(Ꮡconf.ᏑdnsConfig.Load().mtime)) {
-                return;
-            }
-            break;
-        }}
-
-        var dnsConf = dnsReadConfig(name);
-        Ꮡconf.ᏑdnsConfig.Store(dnsConf);
+    if (Ꮡconf.ᏑdnsConfig.Load().noReload) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); }
-}
+
+    // Ensure only one update at a time checks resolv.conf.
+    if (!conf.tryAcquireSema()) {
+        return;
+    }
+    /* defer conf.releaseSema() */ ᒐd1 = true;
+
+    var now = time.Now();
+    var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
+    if (conf.lastChecked.After(evalᴛ1)) {
+        return;
+    }
+    conf.lastChecked = now;
+
+    var exprᴛ1 = runtime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "windows"u8: {
+        // There's no file on disk, so don't bother checking
+        // and failing.
+        //
+        // The Windows implementation of dnsReadConfig (called
+        // below) ignores the name.
+        break;
+    }
+    default: {
+        time.Time mtime = default;
+        var (fi, err) = os.Stat(name); if (err == nil) {
+            mtime = fi.ModTime();
+        }
+        if (mtime.Equal(Ꮡconf.ᏑdnsConfig.Load().mtime)) {
+            return;
+        }
+        break;
+    }}
+
+    var dnsConf = dnsReadConfig(name);
+    Ꮡconf.ᏑdnsConfig.Store(dnsConf);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); } }
 
 internal static bool tryAcquireSema⁔(/*this*/ ref resolverConfig conf) {
     var selᴛ8 = conf.ch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
@@ -729,17 +718,12 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
     if (conf.singleRequest) {
         queryFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func1")] (@string fqdn, dnsmessage.Type qtype) => {
         };
-        responseFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func2")] (@string fqdn, dnsmessage.Type qtype) => {
-            GoFrame ᒐ = default;
-            try {
-                ᏑdnsWaitGroup.Add(1);
-                defer(ᏑdnsWaitGroup.Done, ref ᒐ);
-                var (p, server, errΔ2) = Ꮡr.tryOneName(ctx, Ꮡconf, fqdn, qtype);
-                return new goLookupIPCNAMEOrder_result(p, server, errΔ2);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        };
+        responseFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func2")] (@string fqdn, dnsmessage.Type qtype) => { GoFrame ᒐ = default; try {
+            ᏑdnsWaitGroup.Add(1);
+            defer(ᏑdnsWaitGroup.Done, ref ᒐ);
+            var (p, server, errΔ2) = Ꮡr.tryOneName(ctx, Ꮡconf, fqdn, qtype);
+            return new goLookupIPCNAMEOrder_result(p, server, errΔ2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } };
     } else {
         var laneʗ1 = lane;
         queryFn = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Resolver).goLookupIPCNAMEOrder.func3")] (@string fqdn, dnsmessage.Type qtype) => {

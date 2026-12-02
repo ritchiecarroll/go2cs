@@ -117,25 +117,19 @@ internal static error Close⁔(/*this*/ ж<FD> Ꮡfd) {
 }
 
 // SetBlocking puts the file into blocking mode.
-internal static error SetBlocking⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error SetBlocking⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        // Atomic store so that concurrent calls to SetBlocking
-        // do not cause a race condition. isBlocking only ever goes
-        // from 0 to 1 so there is no real race here.
-        atomic.StoreUint32(Ꮡfd.ᏑisBlocking, 1);
-        return Δsyscall.SetNonblock(fd.Sysfd, false);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    // Atomic store so that concurrent calls to SetBlocking
+    // do not cause a race condition. isBlocking only ever goes
+    // from 0 to 1 so there is no real race here.
+    atomic.StoreUint32(Ꮡfd.ᏑisBlocking, 1);
+    return Δsyscall.SetNonblock(fd.Sysfd, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // Darwin and FreeBSD can't read or write 2GB+ files at a time,
 // even on 64-bit systems.
@@ -145,51 +139,45 @@ internal static error SetBlocking⁔(/*this*/ ж<FD> Ꮡfd) {
 internal static UntypedInt maxRW => /* 1 << 30 */ 1073741824;
 
 // Read implements io.Reader.
-internal static (nint, error) Read⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Read⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        if (len(p) == 0) {
-            // If the caller wanted a zero byte read, return immediately
-            // without trying (but after acquiring the readLock).
-            // Otherwise syscall.Read returns 0, nil which looks like
-            // io.EOF.
-            // TODO(bradfitz): make it wait for readability? (Issue 15735)
-            return (0, default);
-        }
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        if (fd.IsStream && len(p) > maxRW) {
-            p = p[..(int)(maxRW)];
-        }
-        for (;;) {
-            var (n, err) = ignoringEINTRIO(Δsyscall.Read, fd.Sysfd, p);
-            if (err != nil) {
-                n = 0;
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    if (len(p) == 0) {
+        // If the caller wanted a zero byte read, return immediately
+        // without trying (but after acquiring the readLock).
+        // Otherwise syscall.Read returns 0, nil which looks like
+        // io.EOF.
+        // TODO(bradfitz): make it wait for readability? (Issue 15735)
+        return (0, default);
+    }
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    if (fd.IsStream && len(p) > maxRW) {
+        p = p[..(int)(maxRW)];
+    }
+    for (;;) {
+        var (n, err) = ignoringEINTRIO(Δsyscall.Read, fd.Sysfd, p);
+        if (err != nil) {
+            n = 0;
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // Pread wraps the pread system call.
 internal static (nint, error) Pread⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, int64 off) {
@@ -215,647 +203,545 @@ internal static (nint, error) Pread⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, int
 }
 
 // ReadFrom wraps the recvfrom network call.
-internal static (nint, Δsyscall.Sockaddr, error) ReadFrom⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, Δsyscall.Sockaddr, error) ReadFrom⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, default, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, default, err);
-            }
-        }
-        for (;;) {
-            var (n, sa, err) = Δsyscall.Recvfrom(fd.Sysfd, p, 0);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                n = 0;
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, sa, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, default, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, default, err);
+        }
+    }
+    for (;;) {
+        var (n, sa, err) = Δsyscall.Recvfrom(fd.Sysfd, p, 0);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            n = 0;
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, sa, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // ReadFromInet4 wraps the recvfrom network call for IPv4.
-internal static (nint, error) ReadFromInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet4> from) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) ReadFromInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet4> from) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        for (;;) {
-            var (n, err) = unix.RecvfromInet4(fd.Sysfd, p, 0, from);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                n = 0;
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    for (;;) {
+        var (n, err) = unix.RecvfromInet4(fd.Sysfd, p, 0, from);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            n = 0;
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // ReadFromInet6 wraps the recvfrom network call for IPv6.
-internal static (nint, error) ReadFromInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet6> from) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) ReadFromInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet6> from) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        for (;;) {
-            var (n, err) = unix.RecvfromInet6(fd.Sysfd, p, 0, from);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                n = 0;
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    for (;;) {
+        var (n, err) = unix.RecvfromInet6(fd.Sysfd, p, 0, from);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            n = 0;
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // ReadMsg wraps the recvmsg network call.
-internal static (nint, nint, nint, Δsyscall.Sockaddr, error) ReadMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, Δsyscall.Sockaddr, error) ReadMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, 0, 0, default, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, 0, 0, default, err);
-            }
-        }
-        for (;;) {
-            var (n, oobn, sysflags, sa, err) = Δsyscall.Recvmsg(fd.Sysfd, p, oob, flags);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                // TODO(dfc) should n and oobn be set to 0
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, oobn, sysflags, sa, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, 0, 0, default, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, 0, 0, default, err);
+        }
+    }
+    for (;;) {
+        var (n, oobn, sysflags, sa, err) = Δsyscall.Recvmsg(fd.Sysfd, p, oob, flags);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            // TODO(dfc) should n and oobn be set to 0
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, oobn, sysflags, sa, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // ReadMsgInet4 is ReadMsg, but specialized for syscall.SockaddrInet4.
-internal static (nint, nint, nint, error) ReadMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet4> sa4) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, error) ReadMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet4> sa4) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, 0, 0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, 0, 0, err);
-            }
-        }
-        for (;;) {
-            var (n, oobn, sysflags, err) = unix.RecvmsgInet4(fd.Sysfd, p, oob, flags, sa4);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                // TODO(dfc) should n and oobn be set to 0
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, oobn, sysflags, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, 0, 0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, 0, 0, err);
+        }
+    }
+    for (;;) {
+        var (n, oobn, sysflags, err) = unix.RecvmsgInet4(fd.Sysfd, p, oob, flags, sa4);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            // TODO(dfc) should n and oobn be set to 0
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, oobn, sysflags, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // ReadMsgInet6 is ReadMsg, but specialized for syscall.SockaddrInet6.
-internal static (nint, nint, nint, error) ReadMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet6> sa6) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, nint, error) ReadMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, nint flags, ж<Δsyscall.SockaddrInet6> sa6) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (0, 0, 0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (0, 0, 0, err);
-            }
-        }
-        for (;;) {
-            var (n, oobn, sysflags, err) = unix.RecvmsgInet6(fd.Sysfd, p, oob, flags, sa6);
-            if (err != nil) {
-                if (AreEqual(err, Δsyscall.EINTR)) {
-                    continue;
-                }
-                // TODO(dfc) should n and oobn be set to 0
-                if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-            }
-            err = fd.eofError(n, err);
-            return (n, oobn, sysflags, err);
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (0, 0, 0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (0, 0, 0, err);
+        }
+    }
+    for (;;) {
+        var (n, oobn, sysflags, err) = unix.RecvmsgInet6(fd.Sysfd, p, oob, flags, sa6);
+        if (err != nil) {
+            if (AreEqual(err, Δsyscall.EINTR)) {
+                continue;
+            }
+            // TODO(dfc) should n and oobn be set to 0
+            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
+                    continue;
+                }
+            }
+        }
+        err = fd.eofError(n, err);
+        return (n, oobn, sysflags, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // Write implements io.Writer.
-internal static (nint, error) Write⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Write⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        nint nn = default;
-        for (;;) {
-            nint max = len(p);
-            if (fd.IsStream && max - nn > maxRW) {
-                max = nn + (nint)maxRW;
-            }
-            var (n, err) = ignoringEINTRIO(Δsyscall.Write, fd.Sysfd, p.slice(nn, max));
-            if (n > 0) {
-                if (n > max - nn) {
-                    // This can reportedly happen when using
-                    // some VPN software. Issue #61060.
-                    // If we don't check this we will panic
-                    // with slice bounds out of range.
-                    // Use a more informative panic.
-                    throw panic("invalid return from write: got " + strconv.Itoa(n) + " from a write of " + strconv.Itoa(max - nn));
-                }
-                nn += n;
-            }
-            if (nn == len(p)) {
-                return (nn, err);
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (nn, err);
-            }
-            if (n == 0) {
-                return (nn, io.ErrUnexpectedEOF);
-            }
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    nint nn = default;
+    for (;;) {
+        nint max = len(p);
+        if (fd.IsStream && max - nn > maxRW) {
+            max = nn + (nint)maxRW;
+        }
+        var (n, err) = ignoringEINTRIO(Δsyscall.Write, fd.Sysfd, p.slice(nn, max));
+        if (n > 0) {
+            if (n > max - nn) {
+                // This can reportedly happen when using
+                // some VPN software. Issue #61060.
+                // If we don't check this we will panic
+                // with slice bounds out of range.
+                // Use a more informative panic.
+                throw panic("invalid return from write: got " + strconv.Itoa(n) + " from a write of " + strconv.Itoa(max - nn));
+            }
+            nn += n;
+        }
+        if (nn == len(p)) {
+            return (nn, err);
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (nn, err);
+        }
+        if (n == 0) {
+            return (nn, io.ErrUnexpectedEOF);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // Pwrite wraps the pwrite system call.
-internal static (nint, error) Pwrite⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, int64 off) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) Pwrite⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, int64 off) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        // Call incref, not writeLock, because since pwrite specifies the
-        // offset it is independent from other writes.
-        // Similarly, using the poller doesn't make sense for pwrite.
-        {
-            var err = Ꮡfd.incref(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        nint nn = default;
-        for (;;) {
-            nint max = len(p);
-            if (fd.IsStream && max - nn > maxRW) {
-                max = nn + (nint)maxRW;
-            }
-            var (n, err) = Δsyscall.Pwrite(fd.Sysfd, p.slice(nn, max), off + (int64)nn);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (n > 0) {
-                nn += n;
-            }
-            if (nn == len(p)) {
-                return (nn, err);
-            }
-            if (err != nil) {
-                return (nn, err);
-            }
-            if (n == 0) {
-                return (nn, io.ErrUnexpectedEOF);
-            }
+    // Call incref, not writeLock, because since pwrite specifies the
+    // offset it is independent from other writes.
+    // Similarly, using the poller doesn't make sense for pwrite.
+    {
+        var err = Ꮡfd.incref(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    nint nn = default;
+    for (;;) {
+        nint max = len(p);
+        if (fd.IsStream && max - nn > maxRW) {
+            max = nn + (nint)maxRW;
+        }
+        var (n, err) = Δsyscall.Pwrite(fd.Sysfd, p.slice(nn, max), off + (int64)nn);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (n > 0) {
+            nn += n;
+        }
+        if (nn == len(p)) {
+            return (nn, err);
+        }
+        if (err != nil) {
+            return (nn, err);
+        }
+        if (n == 0) {
+            return (nn, io.ErrUnexpectedEOF);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // WriteToInet4 wraps the sendto network call for IPv4 addresses.
-internal static (nint, error) WriteToInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet4> sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) WriteToInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet4> sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        for (;;) {
-            var err = unix.SendtoInet4(fd.Sysfd, p, 0, sa);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (0, err);
-            }
-            return (len(p), default);
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    for (;;) {
+        var err = unix.SendtoInet4(fd.Sysfd, p, 0, sa);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (0, err);
+        }
+        return (len(p), default);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteToInet6 wraps the sendto network call for IPv6 addresses.
-internal static (nint, error) WriteToInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet6> sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) WriteToInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, ж<Δsyscall.SockaddrInet6> sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        for (;;) {
-            var err = unix.SendtoInet6(fd.Sysfd, p, 0, sa);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (0, err);
-            }
-            return (len(p), default);
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    for (;;) {
+        var err = unix.SendtoInet6(fd.Sysfd, p, 0, sa);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (0, err);
+        }
+        return (len(p), default);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteTo wraps the sendto network call.
-internal static (nint, error) WriteTo⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, Δsyscall.Sockaddr sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) WriteTo⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, Δsyscall.Sockaddr sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, err);
-            }
-        }
-        for (;;) {
-            var err = Δsyscall.Sendto(fd.Sysfd, p, 0, sa);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (0, err);
-            }
-            return (len(p), default);
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, err);
+        }
+    }
+    for (;;) {
+        var err = Δsyscall.Sendto(fd.Sysfd, p, 0, sa);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (0, err);
+        }
+        return (len(p), default);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteMsg wraps the sendmsg network call.
-internal static (nint, nint, error) WriteMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, Δsyscall.Sockaddr sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, error) WriteMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, Δsyscall.Sockaddr sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, 0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, 0, err);
-            }
-        }
-        for (;;) {
-            var (n, err) = Δsyscall.SendmsgN(fd.Sysfd, p, oob, sa, 0);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (n, 0, err);
-            }
-            return (n, len(oob), err);
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, 0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, 0, err);
+        }
+    }
+    for (;;) {
+        var (n, err) = Δsyscall.SendmsgN(fd.Sysfd, p, oob, sa, 0);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (n, 0, err);
+        }
+        return (n, len(oob), err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteMsgInet4 is WriteMsg specialized for syscall.SockaddrInet4.
-internal static (nint, nint, error) WriteMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet4> sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, error) WriteMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet4> sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, 0, err);
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, 0, err);
-            }
-        }
-        for (;;) {
-            var (n, err) = unix.SendmsgNInet4(fd.Sysfd, p, oob, sa, 0);
-            if (AreEqual(err, Δsyscall.EINTR)) {
-                continue;
-            }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
-                    continue;
-                }
-            }
-            if (err != nil) {
-                return (n, 0, err);
-            }
-            return (n, len(oob), err);
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, 0, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, 0, err);
+        }
+    }
+    for (;;) {
+        var (n, err) = unix.SendmsgNInet4(fd.Sysfd, p, oob, sa, 0);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+                continue;
+            }
+        }
+        if (err != nil) {
+            return (n, 0, err);
+        }
+        return (n, len(oob), err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // WriteMsgInet6 is WriteMsg specialized for syscall.SockaddrInet6.
-internal static (nint, nint, error) WriteMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet6> sa) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, nint, error) WriteMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p, slice<byte> oob, ж<Δsyscall.SockaddrInet6> sa) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return (0, 0, err);
-            }
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return (0, 0, err);
         }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return (0, 0, err);
-            }
+    }
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return (0, 0, err);
         }
-        for (;;) {
-            var (n, err) = unix.SendmsgNInet6(fd.Sysfd, p, oob, sa, 0);
-            if (AreEqual(err, Δsyscall.EINTR)) {
+    }
+    for (;;) {
+        var (n, err) = unix.SendmsgNInet6(fd.Sysfd, p, oob, sa, 0);
+        if (AreEqual(err, Δsyscall.EINTR)) {
+            continue;
+        }
+        if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
+            err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
                 continue;
             }
-            if (AreEqual(err, Δsyscall.EAGAIN) && fd.pd.pollable()) {
-                err = fd.pd.waitWrite(fd.isFile); if (err == nil) {
+        }
+        if (err != nil) {
+            return (n, 0, err);
+        }
+        return (n, len(oob), err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
+
+// Accept wraps the accept network call.
+internal static (nint, Δsyscall.Sockaddr, @string, error) Accept⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
+
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return (-1, default, "", err);
+        }
+    }
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return (-1, default, "", err);
+        }
+    }
+    for (;;) {
+        var (s, rsa, errcall, err) = accept(fd.Sysfd);
+        if (err == nil) {
+            return (s, rsa, "", err);
+        }
+        switch (err) {
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.EINTR): {
+            continue;
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.EAGAIN): {
+            if (fd.pd.pollable()) {
+                err = fd.pd.waitRead(fd.isFile); if (err == nil) {
                     continue;
                 }
             }
-            if (err != nil) {
-                return (n, 0, err);
-            }
-            return (n, len(oob), err);
+            break;
         }
+        case var ᴛ when AreEqual(ᴛ, Δsyscall.ECONNABORTED): {
+            // This means that a socket on the listen
+            // queue was closed before we Accept()ed it;
+            // it's a silly error, so try again.
+            continue;
+            break;
+        }}
+        return (-1, default, errcall, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
-
-// Accept wraps the accept network call.
-internal static (nint, Δsyscall.Sockaddr, @string, error) Accept⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
-
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return (-1, default, "", err);
-            }
-        }
-        ᒐd1 = true;
-
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return (-1, default, "", err);
-            }
-        }
-        for (;;) {
-            var (s, rsa, errcall, err) = accept(fd.Sysfd);
-            if (err == nil) {
-                return (s, rsa, "", err);
-            }
-            switch (err) {
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.EINTR): {
-                continue;
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.EAGAIN): {
-                if (fd.pd.pollable()) {
-                    err = fd.pd.waitRead(fd.isFile); if (err == nil) {
-                        continue;
-                    }
-                }
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, Δsyscall.ECONNABORTED): {
-                // This means that a socket on the listen
-                // queue was closed before we Accept()ed it;
-                // it's a silly error, so try again.
-                continue;
-                break;
-            }}
-            return (-1, default, errcall, err);
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // Fchmod wraps syscall.Fchmod.
-internal static error Fchmod⁔(/*this*/ ж<FD> Ꮡfd, uint32 mode) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Fchmod.func1")] () => Δsyscall.Fchmod(Ꮡfd.Value.Sysfd, mode));
+internal static error Fchmod⁔(/*this*/ ж<FD> Ꮡfd, uint32 mode) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Fchmod.func1")] () => Δsyscall.Fchmod(Ꮡfd.Value.Sysfd, mode));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // Fstat wraps syscall.Fstat
-internal static error Fstat⁔(/*this*/ ж<FD> Ꮡfd, ж<Δsyscall.Stat_t> s) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Fstat.func1")] () => Δsyscall.Fstat(Ꮡfd.Value.Sysfd, s));
+internal static error Fstat⁔(/*this*/ ж<FD> Ꮡfd, ж<Δsyscall.Stat_t> s) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Fstat.func1")] () => Δsyscall.Fstat(Ꮡfd.Value.Sysfd, s));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // dupCloexecUnsupported indicates whether F_DUPFD_CLOEXEC is supported by the kernel.
 internal static readonly ж<atomic.Bool> ᏑdupCloexecUnsupported = new StaticBox<atomic.Bool>(default(atomic.Bool));
@@ -888,21 +774,15 @@ public static (nint, @string, error) DupCloseOnExec(nint fd) {
 }
 
 // Dup duplicates the file descriptor.
-internal static (nint, @string, error) Dup⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, @string, error) Dup⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return (-1, "", err);
-        }
-        ᒐd1 = true;
-        return DupCloseOnExec(fd.Sysfd);
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return (-1, "", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return DupCloseOnExec(fd.Sysfd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 // On Unix variants only, expose the IO event for the net code.
 
@@ -912,83 +792,65 @@ internal static error WaitWrite⁔(/*this*/ ref FD fd) {
 }
 
 // WriteOnce is for testing only. It makes a single write call.
-internal static (nint, error) WriteOnce⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static (nint, error) WriteOnce⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> p) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        var err = Ꮡfd.writeLock(); if (err != nil) {
-            return (0, err);
-        }
-        ᒐd1 = true;
-        return ignoringEINTRIO(Δsyscall.Write, fd.Sysfd, p);
+    var err = Ꮡfd.writeLock(); if (err != nil) {
+        return (0, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    return ignoringEINTRIO(Δsyscall.Write, fd.Sysfd, p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // RawRead invokes the user-defined function f for a read operation.
-internal static error RawRead⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error RawRead⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.readLock(); if (err != nil) {
-                return err;
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
-                return err;
-            }
-        }
-        for (;;) {
-            if (f((uintptr)fd.Sysfd)) {
-                return default;
-            }
-            var err = fd.pd.waitRead(fd.isFile); if (err != nil) {
-                return err;
-            }
+    {
+        var err = Ꮡfd.readLock(); if (err != nil) {
+            return err;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.readUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareRead(fd.isFile); if (err != nil) {
+            return err;
+        }
+    }
+    for (;;) {
+        if (f((uintptr)fd.Sysfd)) {
+            return default;
+        }
+        var err = fd.pd.waitRead(fd.isFile); if (err != nil) {
+            return err;
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.readUnlock(); ᒐ.Run(); } }
 
 // RawWrite invokes the user-defined function f for a write operation.
-internal static error RawWrite⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var fd = ref Ꮡfd.DerefOrNull();
+internal static error RawWrite⁔(/*this*/ ж<FD> Ꮡfd, Func<uintptr, bool> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var fd = ref Ꮡfd.DerefOrNull();
 
-        {
-            var err = Ꮡfd.writeLock(); if (err != nil) {
-                return err;
-            }
-        }
-        ᒐd1 = true;
-        {
-            var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
-                return err;
-            }
-        }
-        for (;;) {
-            if (f((uintptr)fd.Sysfd)) {
-                return default;
-            }
-            var err = fd.pd.waitWrite(fd.isFile); if (err != nil) {
-                return err;
-            }
+    {
+        var err = Ꮡfd.writeLock(); if (err != nil) {
+            return err;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); }
-}
+    /* defer fd.writeUnlock() */ ᒐd1 = true;
+    {
+        var err = fd.pd.prepareWrite(fd.isFile); if (err != nil) {
+            return err;
+        }
+    }
+    for (;;) {
+        if (f((uintptr)fd.Sysfd)) {
+            return default;
+        }
+        var err = fd.pd.waitWrite(fd.isFile); if (err != nil) {
+            return err;
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.writeUnlock(); ᒐ.Run(); } }
 
 // ignoringEINTRIO is like ignoringEINTR, but just for IO calls.
 internal static (nint, error) ignoringEINTRIO(Func<nint, slice<byte>, (nint, error)> fn, nint fd, slice<byte> p) {

@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferTypelessReturns.go", "DeferTypelessReturns.cs", "AA8cmqKCgoKm2oKCqqKCypqigoKU1qKIgpKCgoKCgoKCgoKCgqLqgoI=", "", "", "", "21:21,52:21,65:21,68:21")]
+[assembly: GoPositionMap("DeferTypelessReturns.go", "DeferTypelessReturns.cs", "AA8cmoKCgoKmqoKCqqKCypqCgoKUpoKIgpKCgoKCgoKCgoKCgoLagoI=", "", "", "", "19:17,45:17,53:17,56:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

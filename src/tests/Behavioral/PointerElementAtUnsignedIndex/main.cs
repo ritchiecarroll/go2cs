@@ -8,20 +8,15 @@ partial struct S {
     internal array<nint> a = new(3);
 }
 
-internal static void @try(@string name, Func<ж<nint>> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
-        f().Value = 7;
-        fmt.Printf("%s: wrote\n"u8, name);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Func<ж<nint>> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    f().Value = 7;
+    fmt.Printf("%s: wrote\n"u8, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var arr = ref heap(new array<nint>(3), out var Ꮡarr);

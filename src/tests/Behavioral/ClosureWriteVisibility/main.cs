@@ -82,29 +82,19 @@ internal static void probeD1(Tally t) {
     fmt.Println("D1:", t.total, t.log);
 }
 
-internal static void probeE1() {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
-        defer([GoFunc("probeE1.func1")] () => {
-            fmt.Println("E1:", Ꮡt.Value.total);
-        }, ref ᒐ);
-        t.total = 42;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void probeE1() { GoFrame ᒐ = default; try {
+    ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
+    defer([GoFunc("probeE1.func1")] () => {
+        fmt.Println("E1:", Ꮡt.Value.total);
+    }, ref ᒐ);
+    t.total = 42;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void probeE2() {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
-        defer(ᴛ1 => fmt.Println("E2:", ᴛ1), t.total, ref ᒐ);
-        t.total = 42;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void probeE2() { GoFrame ᒐ = default; try {
+    ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
+    defer(ᴛ1 => fmt.Println("E2:", ᴛ1), t.total, ref ᒐ);
+    t.total = 42;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void probeF1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);

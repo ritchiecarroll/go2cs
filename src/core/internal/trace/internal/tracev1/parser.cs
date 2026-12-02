@@ -175,86 +175,81 @@ internal static ref readonly @string noEvFrequencyEventˢ => ref noEvFrequencyEv
 private static readonly @string noEvFrequencyEventˢᵇ = "no EvFrequency event"u8;
 
 // parse parses, post-processes and verifies the trace.
-internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer([GoFunc("(*parser).parse.func1")] () => {
-            Ꮡp.Value.data = default;
-        }, ref ᒐ);
+    defer([GoFunc("(*parser).parse.func1")] () => {
+        Ꮡp.Value.data = default;
+    }, ref ᒐ);
 
-        // We parse a trace by running the following steps in order:
-        //
-        // 1. In the initial pass we collect information about batches (their
-        //    locations and sizes.) We also parse CPU profiling samples in this
-        //    step, simply to reduce the number of full passes that we need.
-        //
-        // 2. In the second pass we parse batches and merge them into a globally
-        //    ordered event stream. This uses the batch information from the first
-        //    pass to quickly find batches.
-        //
-        // 3. After all events have been parsed we convert their timestamps from CPU
-        //    ticks to wall time. Furthermore we move timers and syscalls to
-        //    dedicated, fake Ps.
-        //
-        // 4. Finally, we validate the trace.
+    // We parse a trace by running the following steps in order:
+    //
+    // 1. In the initial pass we collect information about batches (their
+    //    locations and sizes.) We also parse CPU profiling samples in this
+    //    step, simply to reduce the number of full passes that we need.
+    //
+    // 2. In the second pass we parse batches and merge them into a globally
+    //    ordered event stream. This uses the batch information from the first
+    //    pass to quickly find batches.
+    //
+    // 3. After all events have been parsed we convert their timestamps from CPU
+    //    ticks to wall time. Furthermore we move timers and syscalls to
+    //    dedicated, fake Ps.
+    //
+    // 4. Finally, we validate the trace.
 
-        p.strings = new map<uint64, @string>();
-        p.batchOffsets = new map<int32, slice<batchOffset>>();
-        p.lastGs = new map<int32, uint64>();
-        p.stacks = new map<uint32, slice<uint64>>();
-        p.pcs = new map<uint64, Frame>();
-        p.inlineStringsMapping = new map<@string, nint>();
+    p.strings = new map<uint64, @string>();
+    p.batchOffsets = new map<int32, slice<batchOffset>>();
+    p.lastGs = new map<int32, uint64>();
+    p.stacks = new map<uint32, slice<uint64>>();
+    p.pcs = new map<uint64, Frame>();
+    p.inlineStringsMapping = new map<@string, nint>();
 
-        var errΔ1 = p.collectBatchesAndCPUSamples(); if (errΔ1 != nil) {
-            return (new Trace(), errΔ1);
-        }
+    var errΔ1 = p.collectBatchesAndCPUSamples(); if (errΔ1 != nil) {
+        return (new Trace(), errΔ1);
+    }
 
-        var (events, err) = p.parseEventBatches();
-        if (err != nil) {
-            return (new Trace(), err);
-        }
+    var (events, err) = p.parseEventBatches();
+    if (err != nil) {
+        return (new Trace(), err);
+    }
 
-        if (p.ticksPerSec == 0) {
-            return (new Trace(), errors.New(noEvFrequencyEventˢ));
-        }
+    if (p.ticksPerSec == 0) {
+        return (new Trace(), errors.New(noEvFrequencyEventˢ));
+    }
 
-        if (events.Len() > 0) {
-            // Translate cpu ticks to real time.
-            var minTs = events.Ptr(0).Ts;
-            // Use floating point to avoid integer overflows.
-            var freq = 1e9D / (float64)p.ticksPerSec;
-            for (nint i = 0; i < events.Len(); i++) {
-                var ev = events.Ptr(i);
-                ev.Ts = (Timestamp)(int64)((float64)(ev.Ts - minTs) * freq);
-                // Move timers and syscalls to separate fake Ps.
-                if (p.timerGoids[ev.G] && ev.Type == EvGoUnblock) {
-                    ev.P = TimerP;
-                }
-                if (ev.Type == EvGoSysExit) {
-                    ev.P = SyscallP;
-                }
+    if (events.Len() > 0) {
+        // Translate cpu ticks to real time.
+        var minTs = events.Ptr(0).Ts;
+        // Use floating point to avoid integer overflows.
+        var freq = 1e9D / (float64)p.ticksPerSec;
+        for (nint i = 0; i < events.Len(); i++) {
+            var ev = events.Ptr(i);
+            ev.Ts = (Timestamp)(int64)((float64)(ev.Ts - minTs) * freq);
+            // Move timers and syscalls to separate fake Ps.
+            if (p.timerGoids[ev.G] && ev.Type == EvGoUnblock) {
+                ev.P = TimerP;
+            }
+            if (ev.Type == EvGoSysExit) {
+                ev.P = SyscallP;
             }
         }
-
-        var errΔ2 = Ꮡp.postProcessTrace(events); if (errΔ2 != nil) {
-            return (new Trace(), errΔ2);
-        }
-
-        var res = new Trace(
-            Version: p.ver,
-            Events: events,
-            Stacks: p.stacks,
-            Strings: p.strings,
-            InlineStrings: p.inlineStrings,
-            PCs: p.pcs
-        );
-        return (res, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ2 = Ꮡp.postProcessTrace(events); if (errΔ2 != nil) {
+        return (new Trace(), errΔ2);
+    }
+
+    var res = new Trace(
+        Version: p.ver,
+        Events: events,
+        Stacks: p.stacks,
+        Strings: p.strings,
+        InlineStrings: p.inlineStrings,
+        PCs: p.pcs
+    );
+    return (res, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // rawEvent is a helper type used during parsing.
 partial struct rawEvent {

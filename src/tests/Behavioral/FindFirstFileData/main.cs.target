@@ -112,42 +112,37 @@ internal static void build(@string root) {
     }
 }
 
-internal static slice<entry> enumerate(@string dir) {
-    GoFrame ᒐ = default;
-    try {
-        var (pattern, err) = syscall.UTF16PtrFromString(dir + @"\*"u8);
-        if (err != nil) {
-            fatal("UTF16PtrFromString", err);
-        }
-
-        ref var data = ref heap(new syscall.Win32finddata(), out var Ꮡdata);
-
-        (var h, err) = syscall.FindFirstFile(pattern, Ꮡdata);
-        if (err != nil) {
-            fatal("FindFirstFile", err);
-        }
-        defer(syscall.FindClose, h, ref ᒐ);
-
-        slice<entry> @out = default;
-        for (;;) {
-            var (e, ok) = toEntry(Ꮡdata); if (ok) {
-                @out = append(@out, e);
-            }
-            var errΔ1 = syscall.FindNextFile(h, Ꮡdata); if (errΔ1 != nil) {
-                if (AreEqual(errΔ1, syscall.ERROR_NO_MORE_FILES)) {
-                    break;
-                }
-                fatal("FindNextFile", errΔ1);
-            }
-        }
-
-        var outʗ1 = @out;
-        sort.Slice(@out, [GoFunc("enumerate.func1")] (nint i, nint j) => outʗ1[i].name < outʗ1[j].name);
-        return @out;
+internal static slice<entry> enumerate(@string dir) { GoFrame ᒐ = default; try {
+    var (pattern, err) = syscall.UTF16PtrFromString(dir + @"\*"u8);
+    if (err != nil) {
+        fatal("UTF16PtrFromString", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    ref var data = ref heap(new syscall.Win32finddata(), out var Ꮡdata);
+
+    (var h, err) = syscall.FindFirstFile(pattern, Ꮡdata);
+    if (err != nil) {
+        fatal("FindFirstFile", err);
+    }
+    defer(syscall.FindClose, h, ref ᒐ);
+
+    slice<entry> @out = default;
+    for (;;) {
+        var (e, ok) = toEntry(Ꮡdata); if (ok) {
+            @out = append(@out, e);
+        }
+        var errΔ1 = syscall.FindNextFile(h, Ꮡdata); if (errΔ1 != nil) {
+            if (AreEqual(errΔ1, syscall.ERROR_NO_MORE_FILES)) {
+                break;
+            }
+            fatal("FindNextFile", errΔ1);
+        }
+    }
+
+    var outʗ1 = @out;
+    sort.Slice(@out, [GoFunc("enumerate.func1")] (nint i, nint j) => outʗ1[i].name < outʗ1[j].name);
+    return @out;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static entry lookup(@string path) {
     var (e, err) = find(path);

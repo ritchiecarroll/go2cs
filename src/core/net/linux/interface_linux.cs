@@ -238,86 +238,76 @@ internal static (slice<Addr>, error) interfaceMulticastAddrTable(ж<Interface> i
     return (appendꓸꓸꓸ(ifmat4, ifmat6), default);
 }
 
-internal static slice<Addr> parseProcNetIGMP(@string path, ж<Interface> Ꮡifi) {
-    GoFrame ᒐ = default;
-    try {
-        ref var ifi = ref Ꮡifi.DerefOrNull();
-        var ifmatᴷ = new stackAppend<Addr>(moves: true);
+internal static slice<Addr> parseProcNetIGMP(@string path, ж<Interface> Ꮡifi) { GoFrame ᒐ = default; try {
+    ref var ifi = ref Ꮡifi.DerefOrNull();
+    var ifmatᴷ = new stackAppend<Addr>(moves: true);
 
-        var (fd, err) = open(path);
-        if (err != nil) {
-            return default;
-        }
-        var fdʗ1 = fd;
-        defer(fdʗ1.close, ref ᒐ);
-        slice<Addr> ifmat = default;
-        @string name = default;
-        fd.readLine(); // skip first line
-        var b = new slice<byte>(IPv4len);
-        for (var (l, ok) = fd.readLine(); ok; (l, ok) = fd.readLine()) {
-            var f = splitAtBytes(l, " :\r\t\n");
-            if (len(f) < 4) {
-                continue;
-            }
-            switch (ᐧ) {
-            case {} when l[0] != (byte)' ' && l[0] != (byte)'\t': { // new interface line
-                name = f[1];
-                break;
-            }
-            case {} when len(f[0]) is 8: {
-                if (Ꮡifi == nil || name == ifi.Name) {
-                    // The Linux kernel puts the IP
-                    // address in /proc/net/igmp in native
-                    // endianness.
-                    for (nint iΔ1 = 0; iΔ1 + 1 < len(f[0]); iΔ1 += 2) {
-                        (b[iΔ1 / 2], _) = xtoi2(f[0].slice(iΔ1, iΔ1 + 2), 0);
-                    }
-                    var i = ~Ꮡ(b[..4], 0).Reinterpret<byte, uint32>();
-                    var ifma = Ꮡ(new IPAddr(IP: IPv4((byte)(i >> 24), (byte)(i >> 16), (byte)(i >> 8), (byte)i)));
-                    ifmat = append(ifmatᴷ, ifmat, (Addr)(new IPAddrжAddr(ifma)));
-                }
-                break;
-            }}
-        }
-        ifmat = builtin.move2heap(ifmatᴷ, ifmat);
-        return ifmat;
+    var (fd, err) = open(path);
+    if (err != nil) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
-
-internal static slice<Addr> parseProcNetIGMP6(@string path, ж<Interface> Ꮡifi) {
-    GoFrame ᒐ = default;
-    try {
-        ref var ifi = ref Ꮡifi.DerefOrNull();
-        var ifmatᴷ = new stackAppend<Addr>(moves: true);
-
-        var (fd, err) = open(path);
-        if (err != nil) {
-            return default;
+    var fdʗ1 = fd;
+    defer(fdʗ1.close, ref ᒐ);
+    slice<Addr> ifmat = default;
+    @string name = default;
+    fd.readLine(); // skip first line
+    var b = new slice<byte>(IPv4len);
+    for (var (l, ok) = fd.readLine(); ok; (l, ok) = fd.readLine()) {
+        var f = splitAtBytes(l, " :\r\t\n");
+        if (len(f) < 4) {
+            continue;
         }
-        var fdʗ1 = fd;
-        defer(fdʗ1.close, ref ᒐ);
-        slice<Addr> ifmat = default;
-        var b = new slice<byte>(IPv6len);
-        for (var (l, ok) = fd.readLine(); ok; (l, ok) = fd.readLine()) {
-            var f = splitAtBytes(l, " \r\t\n");
-            if (len(f) < 6) {
-                continue;
-            }
-            if (Ꮡifi == nil || f[1] == ifi.Name) {
-                for (nint i = 0; i + 1 < len(f[2]); i += 2) {
-                    (b[i / 2], _) = xtoi2(f[2].slice(i, i + 2), 0);
+        switch (ᐧ) {
+        case {} when l[0] != (byte)' ' && l[0] != (byte)'\t': { // new interface line
+            name = f[1];
+            break;
+        }
+        case {} when len(f[0]) is 8: {
+            if (Ꮡifi == nil || name == ifi.Name) {
+                // The Linux kernel puts the IP
+                // address in /proc/net/igmp in native
+                // endianness.
+                for (nint iΔ1 = 0; iΔ1 + 1 < len(f[0]); iΔ1 += 2) {
+                    (b[iΔ1 / 2], _) = xtoi2(f[0].slice(iΔ1, iΔ1 + 2), 0);
                 }
-                var ifma = Ꮡ(new IPAddr(IP: new IP(new byte[]{b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]}.slice())));
+                var i = ~Ꮡ(b[..4], 0).Reinterpret<byte, uint32>();
+                var ifma = Ꮡ(new IPAddr(IP: IPv4((byte)(i >> 24), (byte)(i >> 16), (byte)(i >> 8), (byte)i)));
                 ifmat = append(ifmatᴷ, ifmat, (Addr)(new IPAddrжAddr(ifma)));
             }
-        }
-        ifmat = builtin.move2heap(ifmatᴷ, ifmat);
-        return ifmat;
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ifmat = builtin.move2heap(ifmatᴷ, ifmat);
+    return ifmat;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static slice<Addr> parseProcNetIGMP6(@string path, ж<Interface> Ꮡifi) { GoFrame ᒐ = default; try {
+    ref var ifi = ref Ꮡifi.DerefOrNull();
+    var ifmatᴷ = new stackAppend<Addr>(moves: true);
+
+    var (fd, err) = open(path);
+    if (err != nil) {
+        return default;
+    }
+    var fdʗ1 = fd;
+    defer(fdʗ1.close, ref ᒐ);
+    slice<Addr> ifmat = default;
+    var b = new slice<byte>(IPv6len);
+    for (var (l, ok) = fd.readLine(); ok; (l, ok) = fd.readLine()) {
+        var f = splitAtBytes(l, " \r\t\n");
+        if (len(f) < 6) {
+            continue;
+        }
+        if (Ꮡifi == nil || f[1] == ifi.Name) {
+            for (nint i = 0; i + 1 < len(f[2]); i += 2) {
+                (b[i / 2], _) = xtoi2(f[2].slice(i, i + 2), 0);
+            }
+            var ifma = Ꮡ(new IPAddr(IP: new IP(new byte[]{b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]}.slice())));
+            ifmat = append(ifmatᴷ, ifmat, (Addr)(new IPAddrжAddr(ifma)));
+        }
+    }
+    ifmat = builtin.move2heap(ifmatᴷ, ifmat);
+    return ifmat;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end net_package

@@ -41,42 +41,37 @@ private static readonly @string levelˢᵇ = "level="u8;
 internal static ref readonly @string msgˢ => ref msgˢᵇ;
 private static readonly @string msgˢᵇ = "msg="u8;
 
-internal static error Handle⁔(/*this*/ ж<fastTextHandler> Ꮡh, context.Context _Δp1, slog.Record r) {
-    GoFrame ᒐ = default;
-    try {
-        r = r.ΔClone();
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static error Handle⁔(/*this*/ ж<fastTextHandler> Ꮡh, context.Context _Δp1, slog.Record r) { GoFrame ᒐ = default; try {
+    r = r.ΔClone();
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        var buf = buffer.New();
-        var bufʗ1 = buf;
-        defer(bufʗ1.Free, ref ᒐ);
+    var buf = buffer.New();
+    var bufʗ1 = buf;
+    defer(bufʗ1.Free, ref ᒐ);
 
-        if (!r.Time.IsZero()) {
-            buf.WriteString(timeˢ);
-            h.appendTime(buf, r.Time);
-            buf.WriteByte((byte)' ');
-        }
-        buf.WriteString(levelˢ);
-        var evalᴛ1 = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
-        buf.ValueSlot = evalᴛ1;
+    if (!r.Time.IsZero()) {
+        buf.WriteString(timeˢ);
+        h.appendTime(buf, r.Time);
         buf.WriteByte((byte)' ');
-        buf.WriteString(msgˢ);
-        buf.WriteString(r.Message);
-        var bufʗ2 = buf;
-        r.Attrs([GoFunc("(*fastTextHandler).Handle.func1")] (slog.Attr a) => {
-            bufʗ2.WriteByte((byte)' ');
-            bufʗ2.WriteString(a.Key);
-            bufʗ2.WriteByte((byte)'=');
-            Ꮡh.Value.appendValue(bufʗ2, a.Value);
-            return true;
-        });
-        buf.WriteByte((byte)'\n');
-        var (_, err) = h.w.Write(buf.ValueSlot);
-        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    buf.WriteString(levelˢ);
+    var evalᴛ1 = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
+    buf.ValueSlot = evalᴛ1;
+    buf.WriteByte((byte)' ');
+    buf.WriteString(msgˢ);
+    buf.WriteString(r.Message);
+    var bufʗ2 = buf;
+    r.Attrs([GoFunc("(*fastTextHandler).Handle.func1")] (slog.Attr a) => {
+        bufʗ2.WriteByte((byte)' ');
+        bufʗ2.WriteString(a.Key);
+        bufʗ2.WriteByte((byte)'=');
+        Ꮡh.Value.appendValue(bufʗ2, a.Value);
+        return true;
+    });
+    buf.WriteByte((byte)'\n');
+    var (_, err) = h.w.Write(buf.ValueSlot);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void appendValue⁔(/*this*/ ref fastTextHandler h, ж<buffer.Buffer> Ꮡbuf, slog.Value v) {
     ref var buf = ref Ꮡbuf.DerefOrNull();

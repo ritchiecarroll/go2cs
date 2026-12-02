@@ -64,18 +64,13 @@ internal static void main() {
     }
     var qʗ1 = q;
     var sideʗ1 = side;
-    func([GoFunc("main.func5")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func5.1")] () => {
-                fmt.Println("nil pointer:", recover(), "| argument ran:", ran);
-            }, ref ᒐ);
-            var evalᴛ3 = sideʗ1();
-            fmt.Println(qʗ1.Show(evalᴛ3));
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func5")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func5.1")] () => {
+            fmt.Println("nil pointer:", recover(), "| argument ran:", ran);
+        }, ref ᒐ);
+        var evalᴛ3 = sideʗ1();
+        fmt.Println(qʗ1.Show(evalᴛ3));
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

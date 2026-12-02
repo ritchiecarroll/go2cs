@@ -11,62 +11,57 @@ using fs = go.io.fs_package;
 
 partial class os_package {
 
-internal static error removeAll(@string path) {
-    GoFrame ᒐ = default;
-    try {
-        if (path == ""u8) {
-            // fail silently to retain compatibility with previous behavior
-            // of RemoveAll. See issue 28830.
-            return default;
-        }
-
-        // The rmdir system call does not permit removing ".",
-        // so we don't permit it either.
-        if (endsWithDot(path)) {
-            return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "RemoveAll", Path: path, Err: syscall.EINVAL)));
-        }
-
-        // Simple case: if Remove works, we're done.
-        var err = Remove(path);
-        if (err == nil || IsNotExist(err)) {
-            return default;
-        }
-
-        // RemoveAll recurses by deleting the path base from
-        // its parent directory
-        var (parentDir, @base) = splitPath(path);
-
-        nint flag = O_RDONLY;
-        if (runtime.GOOS == "windows"u8) {
-            // On Windows, the process might not have read permission on the parent directory,
-            // but still can delete files in it. See https://go.dev/issue/74134.
-            // We can open a file even if we don't have read permission by passing the
-            // O_WRONLY | O_RDWR flag, which is mapped to FILE_READ_ATTRIBUTES.
-            flag = (nint)(O_WRONLY | O_RDWR);
-        }
-        (var parent, err) = OpenFile(parentDir, flag, 0);
-        if (IsNotExist(err)) {
-            // If parent does not exist, base cannot exist. Fail silently
-            return default;
-        }
-        if (err != nil) {
-            return err;
-        }
-        var parentʗ1 = parent;
-        defer(() => parentʗ1.Close(), ref ᒐ);
-
-        var errΔ1 = removeAllFrom((sysfdType)parent.Fd(), @base); if (errΔ1 != nil) {
-            var (pathErr, ok) = errΔ1._<ж<PathError>>(ᐧ); if (ok) {
-                pathErr.Path = parentDir + ((@string)(rune)PathSeparator) + pathErr.Path;
-                errΔ1 = new fs.PathErrorжerror(pathErr);
-            }
-            return errΔ1;
-        }
+internal static error removeAll(@string path) { GoFrame ᒐ = default; try {
+    if (path == ""u8) {
+        // fail silently to retain compatibility with previous behavior
+        // of RemoveAll. See issue 28830.
         return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // The rmdir system call does not permit removing ".",
+    // so we don't permit it either.
+    if (endsWithDot(path)) {
+        return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "RemoveAll", Path: path, Err: syscall.EINVAL)));
+    }
+
+    // Simple case: if Remove works, we're done.
+    var err = Remove(path);
+    if (err == nil || IsNotExist(err)) {
+        return default;
+    }
+
+    // RemoveAll recurses by deleting the path base from
+    // its parent directory
+    var (parentDir, @base) = splitPath(path);
+
+    nint flag = O_RDONLY;
+    if (runtime.GOOS == "windows"u8) {
+        // On Windows, the process might not have read permission on the parent directory,
+        // but still can delete files in it. See https://go.dev/issue/74134.
+        // We can open a file even if we don't have read permission by passing the
+        // O_WRONLY | O_RDWR flag, which is mapped to FILE_READ_ATTRIBUTES.
+        flag = (nint)(O_WRONLY | O_RDWR);
+    }
+    (var parent, err) = OpenFile(parentDir, flag, 0);
+    if (IsNotExist(err)) {
+        // If parent does not exist, base cannot exist. Fail silently
+        return default;
+    }
+    if (err != nil) {
+        return err;
+    }
+    var parentʗ1 = parent;
+    defer(() => parentʗ1.Close(), ref ᒐ);
+
+    var errΔ1 = removeAllFrom((sysfdType)parent.Fd(), @base); if (errΔ1 != nil) {
+        var (pathErr, ok) = errΔ1._<ж<PathError>>(ᐧ); if (ok) {
+            pathErr.Path = parentDir + ((@string)(rune)PathSeparator) + pathErr.Path;
+            errΔ1 = new fs.PathErrorжerror(pathErr);
+        }
+        return errΔ1;
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error removeAllFrom(sysfdType parentFd, @string @base) {
     // Simple case: if Unlink (aka remove) works, we're done.

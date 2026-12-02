@@ -274,221 +274,214 @@ private static readonly @string missingComparableˢᵇ = " (missing comparable c
 
 // typInternal drives type checking of types.
 // Must only be called by declaredType or genericType.
-internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e0, ж<TypeName> def) {
-    Type T = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
+internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e0, ж<TypeName> def) { Type T = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
 
-        if (check.conf._Trace) {
-            var evalᴛ1 = e0.Pos();
-            Ꮡcheck.trace(evalᴛ1, typeSˢ, e0);
-            check.indent++;
-            defer([GoFunc("(*Checker).typInternal.func1")] () => {
-                Ꮡcheck.Value.indent--;
-                Type under = default;
-                if (T != nil) {
-                    // Calling T.Underlying() here may lead to endless instantiations.
-                    // Test case: type T[P any] *T[P]
-                    under = safeUnderlying(T);
-                }
-                if (AreEqual(T, under)) {
-                    var evalᴛ2 = e0.Pos();
-                    var evalᴛ3 = goTypeName(T);
-                    Ꮡcheck.trace(evalᴛ2, "=> %s // %s", T, evalᴛ3);
-                } else {
-                    var evalᴛ4 = e0.Pos();
-                    var evalᴛ5 = goTypeName(T);
-                    Ꮡcheck.trace(evalᴛ4, sUnderSSˢ, T, under, evalᴛ5);
-                }
-            }, ref ᒐ);
+    if (check.conf._Trace) {
+        var evalᴛ1 = e0.Pos();
+        Ꮡcheck.trace(evalᴛ1, typeSˢ, e0);
+        check.indent++;
+        defer([GoFunc("(*Checker).typInternal.func1")] () => {
+            Ꮡcheck.Value.indent--;
+            Type under = default;
+            if (T != nil) {
+                // Calling T.Underlying() here may lead to endless instantiations.
+                // Test case: type T[P any] *T[P]
+                under = safeUnderlying(T);
+            }
+            if (AreEqual(T, under)) {
+                var evalᴛ2 = e0.Pos();
+                var evalᴛ3 = goTypeName(T);
+                Ꮡcheck.trace(evalᴛ2, "=> %s // %s", T, evalᴛ3);
+            } else {
+                var evalᴛ4 = e0.Pos();
+                var evalᴛ5 = goTypeName(T);
+                Ꮡcheck.trace(evalᴛ4, sUnderSSˢ, T, under, evalᴛ5);
+            }
+        }, ref ᒐ);
+    }
+
+    switch (e0.type()) {
+    case ж<ast.BadExpr> e: {
+        // ignore - error reported before
+        break;
+    }
+    case ж<ast.Ident> e: {
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        Ꮡcheck.ident(Ꮡx, e, true);
+
+        switch (x.mode) {
+        case var ᴛ when ᴛ == typexpr: {
+            T = x.typ; goto ᒐdone;
         }
-
-        switch (e0.type()) {
-        case ж<ast.BadExpr> e: {
+        case var ᴛ when ᴛ == invalid: {
             // ignore - error reported before
             break;
         }
-        case ж<ast.Ident> e: {
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            Ꮡcheck.ident(Ꮡx, e, true);
-
-            switch (x.mode) {
-            case var ᴛ when ᴛ == typexpr: {
-                T = x.typ; goto ᒐdone;
-            }
-            case var ᴛ when ᴛ == invalid: {
-                // ignore - error reported before
-                break;
-            }
-            case var ᴛ when ᴛ == novalue: {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s used as type", Ꮡx);
-                break;
-            }
-            default: {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s is not a type", Ꮡx);
-                break;
-            }}
+        case var ᴛ when ᴛ == novalue: {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s used as type", Ꮡx);
             break;
-        }
-        case ж<ast.SelectorExpr> e: {
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            Ꮡcheck.selector(Ꮡx, e, true);
-
-            switch (x.mode) {
-            case var ᴛ when ᴛ == typexpr: {
-                T = x.typ; goto ᒐdone;
-            }
-            case var ᴛ when ᴛ == invalid: {
-                // ignore - error reported before
-                break;
-            }
-            case var ᴛ when ᴛ == novalue: {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s used as type", Ꮡx);
-                break;
-            }
-            default: {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s is not a type", Ꮡx);
-                break;
-            }}
-            break;
-        }
-        case ж<ast.IndexExpr> _:
-        case ж<ast.IndexListExpr> _: {
-            var e = e0;
-            var ix = unpackIndexedExpr(e);
-            var evalᴛ6 = inNode(e, ix.lbrack);
-            Ꮡcheck.verifyVersionf(evalᴛ6, go1_18, "type instantiation");
-            T = Ꮡcheck.instantiatedType(ix); goto ᒐdone;
-        }
-        case ж<ast.ParenExpr> e: {
-            // Generic types must be instantiated before they can be used in any form.
-            // Consequently, generic types cannot be parenthesized.
-            T = Ꮡcheck.declaredType(e.X, def); goto ᒐdone;
-        }
-        case ж<ast.ArrayType> e: {
-            if (e.Len == nil) {
-                var typΔ1 = @new<Slice>();
-                typΔ1.elem = Ꮡcheck.varType(e.Elt);
-                T = new SliceжType(typΔ1); goto ᒐdone;
-            }
-
-            var typΔ2 = @new<Array>();
-            // Provide a more specific error when encountering a [...] array
-            // rather than leaving it to the handling of the ... expression.
-            var (_, ok) = e.Len._<ж<ast.Ellipsis>>(ᐧ); if (ok) {
-                Ꮡcheck.error(new ast_Exprᴠpositioner(e.Len), BadDotDotDotSyntax, invalidUseOfArrayOutsideˢ);
-                typΔ2.len = -1;
-            } else {
-                typΔ2.len = Ꮡcheck.arrayLength(e.Len);
-            }
-            typΔ2.elem = Ꮡcheck.varType(e.Elt);
-            if (typΔ2.len >= 0) {
-                T = new ArrayжType(typΔ2); goto ᒐdone;
-            }
-            // report error if we encountered [...]
-            break;
-        }
-        case ж<ast.Ellipsis> e: {
-            // dots are handled explicitly where they are valid
-            Ꮡcheck.error(new ast_Ellipsisжpositioner(e), InvalidSyntaxTree, invalidUseOfˢ);
-            break;
-        }
-        case ж<ast.StructType> e: {
-            var typΔ3 = @new<Struct>();
-            Ꮡcheck.structType(typΔ3, e);
-            T = new StructжType(typΔ3); goto ᒐdone;
-        }
-        case ж<ast.StarExpr> e: {
-            var typΔ4 = @new<Pointer>();
-            typΔ4.@base = new BasicжType(Typ[Invalid]); // avoid nil base in invalid recursive type declaration
-            typΔ4.@base = Ꮡcheck.varType(e.X);
-            // If typ.base is invalid, it's unlikely that *base is particularly
-            // useful - even a valid dereferenciation will lead to an invalid
-            // type again, and in some cases we get unexpected follow-on errors
-            // (e.g., go.dev/issue/49005). Return an invalid type instead.
-            if (!isValid(typΔ4.@base)) {
-                T = new BasicжType(Typ[Invalid]); goto ᒐdone;
-            }
-            T = new PointerжType(typΔ4); goto ᒐdone;
-        }
-        case ж<ast.FuncType> e: {
-            var typΔ5 = @new<Signature>();
-            Ꮡcheck.funcType(typΔ5, nil, e);
-            T = new SignatureжType(typΔ5); goto ᒐdone;
-        }
-        case ж<ast.InterfaceType> e: {
-            var typΔ6 = Ꮡcheck.newInterface();
-            Ꮡcheck.interfaceType(typΔ6, e, def);
-            T = new InterfaceжType(typΔ6); goto ᒐdone;
-        }
-        case ж<ast.MapType> e: {
-            var typΔ7 = @new<Map>();
-            var evalᴛ7 = Ꮡcheck.varType(e.Key);
-            typΔ7.key = evalᴛ7;
-            var evalᴛ8 = Ꮡcheck.varType((~e).Value);
-            typΔ7.elem = evalᴛ8;
-
-            // spec: "The comparison operators == and != must be fully defined
-            // for operands of the key type; thus the key type must not be a
-            // function, map, or slice."
-            //
-            // Delay this check because it requires fully setup types;
-            // it is safe to continue in any case (was go.dev/issue/6667).
-            var typʗ1 = typΔ7;
-            check.later([GoFunc("(*Checker).typInternal.func2")] () => {
-                if (!Comparable(typʗ1.key)) {
-                    @string why = default;
-                    if (isTypeParam(typʗ1.key)) {
-                        why = missingComparableˢ;
-                    }
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(e.Key), IncomparableMapKey, "invalid map key type %s%s", typʗ1.key, why);
-                }
-            }).describef(new ast_Exprᴠpositioner(e.Key), "check map key %s", typΔ7.key);
-
-            T = new MapжType(typΔ7); goto ᒐdone;
-        }
-        case ж<ast.ChanType> e: {
-            var typΔ8 = @new<Chan>();
-
-            ChanDir dir = SendRecv;
-            switch (e.Dir) {
-            case var ᴛ when ᴛ == (ast.ChanDir)((ast.ChanDir)(ast.SEND | ast.RECV)): {
-                // nothing to do
-                break;
-            }
-            case var ᴛ when ᴛ == ast.SEND: {
-                dir = SendOnly;
-                break;
-            }
-            case var ᴛ when ᴛ == ast.RECV: {
-                dir = RecvOnly;
-                break;
-            }
-            default: {
-                Ꮡcheck.errorf(new ast_ChanTypeжpositioner(e), InvalidSyntaxTree, "unknown channel direction %d", e.Dir);
-                // ok to continue
-                break;
-            }}
-
-            typΔ8.dir = dir;
-            typΔ8.elem = Ꮡcheck.varType((~e).Value);
-            T = new ChanжType(typΔ8); goto ᒐdone;
         }
         default: {
-            var e = e0;
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(e0), NotAType, "%s is not a type", e0);
-            Ꮡcheck.use(e0);
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s is not a type", Ꮡx);
+            break;
+        }}
+        break;
+    }
+    case ж<ast.SelectorExpr> e: {
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        Ꮡcheck.selector(Ꮡx, e, true);
+
+        switch (x.mode) {
+        case var ᴛ when ᴛ == typexpr: {
+            T = x.typ; goto ᒐdone;
+        }
+        case var ᴛ when ᴛ == invalid: {
+            // ignore - error reported before
+            break;
+        }
+        case var ᴛ when ᴛ == novalue: {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s used as type", Ꮡx);
+            break;
+        }
+        default: {
+            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), NotAType, "%s is not a type", Ꮡx);
+            break;
+        }}
+        break;
+    }
+    case ж<ast.IndexExpr> _:
+    case ж<ast.IndexListExpr> _: {
+        var e = e0;
+        var ix = unpackIndexedExpr(e);
+        var evalᴛ6 = inNode(e, ix.lbrack);
+        Ꮡcheck.verifyVersionf(evalᴛ6, go1_18, "type instantiation");
+        T = Ꮡcheck.instantiatedType(ix); goto ᒐdone;
+    }
+    case ж<ast.ParenExpr> e: {
+        // Generic types must be instantiated before they can be used in any form.
+        // Consequently, generic types cannot be parenthesized.
+        T = Ꮡcheck.declaredType(e.X, def); goto ᒐdone;
+    }
+    case ж<ast.ArrayType> e: {
+        if (e.Len == nil) {
+            var typΔ1 = @new<Slice>();
+            typΔ1.elem = Ꮡcheck.varType(e.Elt);
+            T = new SliceжType(typΔ1); goto ᒐdone;
+        }
+
+        var typΔ2 = @new<Array>();
+        // Provide a more specific error when encountering a [...] array
+        // rather than leaving it to the handling of the ... expression.
+        var (_, ok) = e.Len._<ж<ast.Ellipsis>>(ᐧ); if (ok) {
+            Ꮡcheck.error(new ast_Exprᴠpositioner(e.Len), BadDotDotDotSyntax, invalidUseOfArrayOutsideˢ);
+            typΔ2.len = -1;
+        } else {
+            typΔ2.len = Ꮡcheck.arrayLength(e.Len);
+        }
+        typΔ2.elem = Ꮡcheck.varType(e.Elt);
+        if (typΔ2.len >= 0) {
+            T = new ArrayжType(typΔ2); goto ᒐdone;
+        }
+        // report error if we encountered [...]
+        break;
+    }
+    case ж<ast.Ellipsis> e: {
+        // dots are handled explicitly where they are valid
+        Ꮡcheck.error(new ast_Ellipsisжpositioner(e), InvalidSyntaxTree, invalidUseOfˢ);
+        break;
+    }
+    case ж<ast.StructType> e: {
+        var typΔ3 = @new<Struct>();
+        Ꮡcheck.structType(typΔ3, e);
+        T = new StructжType(typΔ3); goto ᒐdone;
+    }
+    case ж<ast.StarExpr> e: {
+        var typΔ4 = @new<Pointer>();
+        typΔ4.@base = new BasicжType(Typ[Invalid]); // avoid nil base in invalid recursive type declaration
+        typΔ4.@base = Ꮡcheck.varType(e.X);
+        // If typ.base is invalid, it's unlikely that *base is particularly
+        // useful - even a valid dereferenciation will lead to an invalid
+        // type again, and in some cases we get unexpected follow-on errors
+        // (e.g., go.dev/issue/49005). Return an invalid type instead.
+        if (!isValid(typΔ4.@base)) {
+            T = new BasicжType(Typ[Invalid]); goto ᒐdone;
+        }
+        T = new PointerжType(typΔ4); goto ᒐdone;
+    }
+    case ж<ast.FuncType> e: {
+        var typΔ5 = @new<Signature>();
+        Ꮡcheck.funcType(typΔ5, nil, e);
+        T = new SignatureжType(typΔ5); goto ᒐdone;
+    }
+    case ж<ast.InterfaceType> e: {
+        var typΔ6 = Ꮡcheck.newInterface();
+        Ꮡcheck.interfaceType(typΔ6, e, def);
+        T = new InterfaceжType(typΔ6); goto ᒐdone;
+    }
+    case ж<ast.MapType> e: {
+        var typΔ7 = @new<Map>();
+        var evalᴛ7 = Ꮡcheck.varType(e.Key);
+        typΔ7.key = evalᴛ7;
+        var evalᴛ8 = Ꮡcheck.varType((~e).Value);
+        typΔ7.elem = evalᴛ8;
+
+        // spec: "The comparison operators == and != must be fully defined
+        // for operands of the key type; thus the key type must not be a
+        // function, map, or slice."
+        //
+        // Delay this check because it requires fully setup types;
+        // it is safe to continue in any case (was go.dev/issue/6667).
+        var typʗ1 = typΔ7;
+        check.later([GoFunc("(*Checker).typInternal.func2")] () => {
+            if (!Comparable(typʗ1.key)) {
+                @string why = default;
+                if (isTypeParam(typʗ1.key)) {
+                    why = missingComparableˢ;
+                }
+                Ꮡcheck.errorf(new ast_Exprᴠpositioner(e.Key), IncomparableMapKey, "invalid map key type %s%s", typʗ1.key, why);
+            }
+        }).describef(new ast_Exprᴠpositioner(e.Key), "check map key %s", typΔ7.key);
+
+        T = new MapжType(typΔ7); goto ᒐdone;
+    }
+    case ж<ast.ChanType> e: {
+        var typΔ8 = @new<Chan>();
+
+        ChanDir dir = SendRecv;
+        switch (e.Dir) {
+        case var ᴛ when ᴛ == (ast.ChanDir)((ast.ChanDir)(ast.SEND | ast.RECV)): {
+            // nothing to do
+            break;
+        }
+        case var ᴛ when ᴛ == ast.SEND: {
+            dir = SendOnly;
+            break;
+        }
+        case var ᴛ when ᴛ == ast.RECV: {
+            dir = RecvOnly;
+            break;
+        }
+        default: {
+            Ꮡcheck.errorf(new ast_ChanTypeжpositioner(e), InvalidSyntaxTree, "unknown channel direction %d", e.Dir);
+            // ok to continue
             break;
         }}
 
-        var typ = Typ[Invalid];
-        T = new BasicжType(typ);
+        typΔ8.dir = dir;
+        typΔ8.elem = Ꮡcheck.varType((~e).Value);
+        T = new ChanжType(typΔ8); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return T;
-}
+    default: {
+        var e = e0;
+        Ꮡcheck.errorf(new ast_Exprᴠpositioner(e0), NotAType, "%s is not a type", e0);
+        Ꮡcheck.use(e0);
+        break;
+    }}
+
+    var typ = Typ[Invalid];
+    T = new BasicжType(typ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return T; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string instantiatingTypeSWithSˢ => ref instantiatingTypeSWithSˢᵇ;
@@ -498,91 +491,84 @@ internal partial interface instantiatedType_type /*dyn*/ {
     ж<TypeName> Obj();
 }
 
-internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<indexedExpr> Ꮡix) {
-    Type res = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var ix = ref Ꮡix.DerefOrNull();
+internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<indexedExpr> Ꮡix) { Type res = default; GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var ix = ref Ꮡix.DerefOrNull();
 
-        if (check.conf._Trace) {
-            var evalᴛ1 = ix.Pos();
-            Ꮡcheck.trace(evalᴛ1, instantiatingTypeSWithSˢ, ix.x, ix.indices);
-            check.indent++;
-            defer([GoFunc("(*Checker).instantiatedType.func1")] () => {
-                Ꮡcheck.Value.indent--;
-                // Don't format the underlying here. It will always be nil.
-                var evalᴛ2 = Ꮡix.Value.Pos();
-                Ꮡcheck.trace(evalᴛ2, "=> %s", res);
-            }, ref ᒐ);
-        }
-
-        ref var cause = ref heap(new @string(), out var Ꮡcause);
-        var typ = Ꮡcheck.genericType(ix.x, Ꮡcause);
-        if (cause != ""u8) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(ix.orig), NotAGenericType, invalidOp + "%s (%s)", ix.orig, cause);
-        }
-        if (!isValid(typ)) {
-            res = typ; goto ᒐdone; // error already reported
-        }
-        // typ must be a generic Alias or Named type (but not a *Signature)
-        var (_, ok) = typ._<ж<Signature>>(ᐧ); if (ok) {
-            throw panic("unexpected generic signature");
-        }
-        var gtyp = typ._<genericType>();
-
-        // evaluate arguments
-        var targs = Ꮡcheck.typeList(ix.indices);
-        if (targs == nil) {
-            res = new BasicжType(Typ[Invalid]); goto ᒐdone;
-        }
-
-        // create instance
-        // The instance is not generic anymore as it has type arguments, but unless
-        // instantiation failed, it still satisfies the genericType interface because
-        // it has type parameters, too.
-        var evalᴛ3 = ix.Pos();
-        var evalᴛ4 = check.context();
-        var ityp = Ꮡcheck.instance(evalᴛ3, gtyp, targs, nil, evalᴛ4);
-        var (inst, _) = ityp._<genericType>(ᐧ);
-        if (inst == nil) {
-            res = new BasicжType(Typ[Invalid]); goto ᒐdone;
-        }
-
-        // For Named types, orig.tparams may not be set up, so we need to do expansion later.
-        var instʗ1 = inst;
-        var targsʗ1 = targs;
-        check.later([GoFunc("(*Checker).instantiatedType.func2")] () => {
-            // This is an instance from the source, not from recursive substitution,
-            // and so it must be resolved during type-checking so that we can report
-            // errors.
-            Ꮡcheck.Value.recordInstance(Ꮡix.Value.orig, targsʗ1, instʗ1);
-
-            @string name = instʗ1._<genericType, instantiatedType_type>().Obj().name;
-            var tparams = instʗ1.TypeParams().list();
-            var evalᴛ5 = Ꮡix.Value.Pos();
-            if (Ꮡcheck.validateTArgLen(evalᴛ5, name, len(tparams), len(targsʗ1))) {
-                // check type constraints
-                var (i, err) = Ꮡcheck.verify(Ꮡix.Value.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
-                    // best position for error reporting
-                    token.Pos pos = Ꮡix.Value.Pos();
-                    if (i < len(Ꮡix.Value.indices)) {
-                        pos = Ꮡix.Value.indices[i].Pos();
-                    }
-                    Ꮡcheck.softErrorf((atPos)(nint)pos, InvalidTypeArg, "%v", err);
-                } else {
-                    var evalᴛ6 = Ꮡix.Value.Pos();
-                    Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ6, tparams, targsʗ1, Ꮡix.Value.indices);
-                }
-            }
-        }).describef(new indexedExprжpositioner(Ꮡix), "verify instantiation %s", inst);
-
-        res = inst;
+    if (check.conf._Trace) {
+        var evalᴛ1 = ix.Pos();
+        Ꮡcheck.trace(evalᴛ1, instantiatingTypeSWithSˢ, ix.x, ix.indices);
+        check.indent++;
+        defer([GoFunc("(*Checker).instantiatedType.func1")] () => {
+            Ꮡcheck.Value.indent--;
+            // Don't format the underlying here. It will always be nil.
+            var evalᴛ2 = Ꮡix.Value.Pos();
+            Ꮡcheck.trace(evalᴛ2, "=> %s", res);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return res;
-}
+
+    ref var cause = ref heap(new @string(), out var Ꮡcause);
+    var typ = Ꮡcheck.genericType(ix.x, Ꮡcause);
+    if (cause != ""u8) {
+        Ꮡcheck.errorf(new ast_Exprᴠpositioner(ix.orig), NotAGenericType, invalidOp + "%s (%s)", ix.orig, cause);
+    }
+    if (!isValid(typ)) {
+        res = typ; goto ᒐdone; // error already reported
+    }
+    // typ must be a generic Alias or Named type (but not a *Signature)
+    var (_, ok) = typ._<ж<Signature>>(ᐧ); if (ok) {
+        throw panic("unexpected generic signature");
+    }
+    var gtyp = typ._<genericType>();
+
+    // evaluate arguments
+    var targs = Ꮡcheck.typeList(ix.indices);
+    if (targs == nil) {
+        res = new BasicжType(Typ[Invalid]); goto ᒐdone;
+    }
+
+    // create instance
+    // The instance is not generic anymore as it has type arguments, but unless
+    // instantiation failed, it still satisfies the genericType interface because
+    // it has type parameters, too.
+    var evalᴛ3 = ix.Pos();
+    var evalᴛ4 = check.context();
+    var ityp = Ꮡcheck.instance(evalᴛ3, gtyp, targs, nil, evalᴛ4);
+    var (inst, _) = ityp._<genericType>(ᐧ);
+    if (inst == nil) {
+        res = new BasicжType(Typ[Invalid]); goto ᒐdone;
+    }
+
+    // For Named types, orig.tparams may not be set up, so we need to do expansion later.
+    var instʗ1 = inst;
+    var targsʗ1 = targs;
+    check.later([GoFunc("(*Checker).instantiatedType.func2")] () => {
+        // This is an instance from the source, not from recursive substitution,
+        // and so it must be resolved during type-checking so that we can report
+        // errors.
+        Ꮡcheck.Value.recordInstance(Ꮡix.Value.orig, targsʗ1, instʗ1);
+
+        @string name = instʗ1._<genericType, instantiatedType_type>().Obj().name;
+        var tparams = instʗ1.TypeParams().list();
+        var evalᴛ5 = Ꮡix.Value.Pos();
+        if (Ꮡcheck.validateTArgLen(evalᴛ5, name, len(tparams), len(targsʗ1))) {
+            // check type constraints
+            var (i, err) = Ꮡcheck.verify(Ꮡix.Value.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
+                // best position for error reporting
+                token.Pos pos = Ꮡix.Value.Pos();
+                if (i < len(Ꮡix.Value.indices)) {
+                    pos = Ꮡix.Value.indices[i].Pos();
+                }
+                Ꮡcheck.softErrorf((atPos)pos, InvalidTypeArg, "%v", err);
+            } else {
+                var evalᴛ6 = Ꮡix.Value.Pos();
+                Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ6, tparams, targsʗ1, Ꮡix.Value.indices);
+            }
+        }
+    }).describef(new indexedExprжpositioner(Ꮡix), "verify instantiation %s", inst);
+
+    res = inst;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return res; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string invalidArrayLengthSˢ => ref invalidArrayLengthSˢᵇ;

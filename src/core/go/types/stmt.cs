@@ -19,54 +19,49 @@ internal static ref readonly @string missingReturnˢ => ref missingReturnˢᵇ;
 private static readonly @string missingReturnˢᵇ = "missing return"u8;
 
 // decl may be nil
-internal static void funcBody⁔(/*this*/ ж<Checker> Ꮡcheck, ж<declInfo> decl, @string name, ж<Signature> Ꮡsig, ж<ast.BlockStmt> Ꮡbody, constant.Value iota) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var sig = ref Ꮡsig.DerefOrNull();
-        ref var body = ref Ꮡbody.DerefOrNull();
+internal static void funcBody⁔(/*this*/ ж<Checker> Ꮡcheck, ж<declInfo> decl, @string name, ж<Signature> Ꮡsig, ж<ast.BlockStmt> Ꮡbody, constant.Value iota) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var sig = ref Ꮡsig.DerefOrNull();
+    ref var body = ref Ꮡbody.DerefOrNull();
 
-        if (check.conf.IgnoreFuncBodies) {
-            throw panic("function body not ignored");
-        }
-
-        if (check.conf._Trace) {
-            var evalᴛ1 = body.Pos();
-            Ꮡcheck.trace(evalᴛ1, "-- %s: %s", name, Ꮡsig.OrTypedNil());
-        }
-
-        // save/restore current environment and set up function environment
-        // (and use 0 indentation at function start)
-        defer([GoFunc("(*Checker).funcBody.func1")] (environment env, nint indent) => {
-            Ꮡcheck.Value.environment = env;
-            Ꮡcheck.Value.indent = indent;
-        }, Ꮡcheck.Value.environment, Ꮡcheck.Value.indent, ref ᒐ);
-        check.environment = new environment(
-            decl: decl,
-            scope: sig.scope,
-            version: check.version, // TODO(adonovan): would decl.version (if decl != nil) be better?
-            iota: iota,
-            sig: Ꮡsig
-        );
-        check.indent = 0;
-
-        Ꮡcheck.stmtList(0, body.List);
-
-        if (check.hasLabel) {
-            Ꮡcheck.labels(Ꮡbody);
-        }
-
-        if (sig.results.Len() > 0 && !check.isTerminating(new ast.BlockStmtжStmt(Ꮡbody), ""u8)) {
-            Ꮡcheck.error((atPos)(nint)body.Rbrace, MissingReturn, missingReturnˢ);
-        }
-
-        // spec: "Implementation restriction: A compiler may make it illegal to
-        // declare a variable inside a function body if the variable is never used."
-        Ꮡcheck.usage(sig.scope);
+    if (check.conf.IgnoreFuncBodies) {
+        throw panic("function body not ignored");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (check.conf._Trace) {
+        var evalᴛ1 = body.Pos();
+        Ꮡcheck.trace(evalᴛ1, "-- %s: %s", name, Ꮡsig.OrTypedNil());
+    }
+
+    // save/restore current environment and set up function environment
+    // (and use 0 indentation at function start)
+    defer([GoFunc("(*Checker).funcBody.func1")] (environment env, nint indent) => {
+        Ꮡcheck.Value.environment = env;
+        Ꮡcheck.Value.indent = indent;
+    }, Ꮡcheck.Value.environment, Ꮡcheck.Value.indent, ref ᒐ);
+    check.environment = new environment(
+        decl: decl,
+        scope: sig.scope,
+        version: check.version, // TODO(adonovan): would decl.version (if decl != nil) be better?
+        iota: iota,
+        sig: Ꮡsig
+    );
+    check.indent = 0;
+
+    Ꮡcheck.stmtList(0, body.List);
+
+    if (check.hasLabel) {
+        Ꮡcheck.labels(Ꮡbody);
+    }
+
+    if (sig.results.Len() > 0 && !check.isTerminating(new ast.BlockStmtжStmt(Ꮡbody), ""u8)) {
+        Ꮡcheck.error((atPos)body.Rbrace, MissingReturn, missingReturnˢ);
+    }
+
+    // spec: "Implementation restriction: A compiler may make it illegal to
+    // declare a variable inside a function body if the variable is never used."
+    Ꮡcheck.usage(sig.scope);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void usage⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Scope> Ꮡscope) {
     ref var check = ref Ꮡcheck.DerefOrNull();
@@ -315,7 +310,7 @@ L:
                 if (Identical(v.typ, vt.typ)) {
                     var err = Ꮡcheck.newError(DuplicateCase);
                     err.addf(new operandжpositioner(Ꮡv), "duplicate case %s in expression switch", Ꮡv);
-                    err.addf((atPos)(nint)vt.pos, "previous case");
+                    err.addf((atPos)vt.pos, "previous case");
                     err.report();
                     goto continue_L;
                 }
@@ -527,536 +522,531 @@ internal static ref readonly @string invalidStatementˢ => ref invalidStatement�
 private static readonly @string invalidStatementˢᵇ = "invalid statement"u8;
 
 // stmt typechecks statement s.
-internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt s) {
-    GoFrame ᒐ = default;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        var lhsVarsᴷ = new stackAppend<ж<Var>>(moves: true);
+internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt s) { GoFrame ᒐ = default; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    var lhsVarsᴷ = new stackAppend<ж<Var>>(moves: true);
 
-        // statements must end with the same top scope as they started with
-        if (debug) {
-            defer([GoFunc("(*Checker).stmt.func1")] (ж<Scope> scope) => {
-                // don't check if code is panicking
-                var p = recover(); if (p != nil) {
-                    throw panic(p);
-                }
-                assert(scope == Ꮡcheck.Value.scope);
-            }, Ꮡcheck.Value.scope, ref ᒐ);
-        }
-
-        // process collected function literals before scope changes
-        defer(Ꮡcheck.processDelayed, len(Ꮡcheck.Value.delayed), ref ᒐ);
-
-        // reset context for statements of inner blocks
-        stmtContext inner = (stmtContext)(ctxt & ~((stmtContext)((stmtContext)(fallthroughOk | finalSwitchCase) | inTypeSwitch)));
-
-        switch (s.type()) {
-        case ж<ast.BadStmt> _:
-        case ж<ast.EmptyStmt> _: {
-            var sΔ1 = s;
-            // ignore
-            break;
-        }
-        case ж<ast.DeclStmt> sΔ1: {
-            Ꮡcheck.declStmt(sΔ1.Decl);
-            break;
-        }
-        case ж<ast.LabeledStmt> sΔ1: {
-            check.hasLabel = true;
-            Ꮡcheck.stmt(ctxt, sΔ1.Stmt);
-            break;
-        }
-        case ж<ast.ExprStmt> sΔ1: {
-            // spec: "With the exception of specific built-in functions,
-            // function and method calls and receive operations can appear
-            // in statement context. Such statements may be parenthesized."
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            exprKind kind = Ꮡcheck.rawExpr(nil, Ꮡx, sΔ1.X, default, false);
-            @string msg = default;
-            errors.Code code = default;
-            switch (x.mode) {
-            default: {
-                if (kind == statement) {
-                    return;
-                }
-                msg = isNotUsedˢ;
-                code = UnusedExpr;
-                break;
+    // statements must end with the same top scope as they started with
+    if (debug) {
+        defer([GoFunc("(*Checker).stmt.func1")] (ж<Scope> scope) => {
+            // don't check if code is panicking
+            var p = recover(); if (p != nil) {
+                throw panic(p);
             }
-            case var ᴛ when ᴛ == Δbuiltin: {
-                msg = mustBeCalledˢ;
-                code = UncalledBuiltin;
-                break;
-            }
-            case var ᴛ when ᴛ == typexpr: {
-                msg = isNotAnExpressionˢ;
-                code = NotAnExpr;
-                break;
-            }}
-            Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, "%s %s", Ꮡx, msg);
-            break;
-        }
-        case ж<ast.SendStmt> sΔ1: {
-            ref var ch = ref heap(new operand(), out var Ꮡch);
-            ref var val = ref heap(new operand(), out var Ꮡval);
-            Ꮡcheck.expr(nil, Ꮡch, sΔ1.Chan);
-            Ꮡcheck.expr(nil, Ꮡval, (~sΔ1).Value);
-            if (ch.mode == invalid || val.mode == invalid) {
+            assert(scope == Ꮡcheck.Value.scope);
+        }, Ꮡcheck.Value.scope, ref ᒐ);
+    }
+
+    // process collected function literals before scope changes
+    defer(Ꮡcheck.processDelayed, len(Ꮡcheck.Value.delayed), ref ᒐ);
+
+    // reset context for statements of inner blocks
+    stmtContext inner = (stmtContext)(ctxt & ~((stmtContext)((stmtContext)(fallthroughOk | finalSwitchCase) | inTypeSwitch)));
+
+    switch (s.type()) {
+    case ж<ast.BadStmt> _:
+    case ж<ast.EmptyStmt> _: {
+        var sΔ1 = s;
+        // ignore
+        break;
+    }
+    case ж<ast.DeclStmt> sΔ1: {
+        Ꮡcheck.declStmt(sΔ1.Decl);
+        break;
+    }
+    case ж<ast.LabeledStmt> sΔ1: {
+        check.hasLabel = true;
+        Ꮡcheck.stmt(ctxt, sΔ1.Stmt);
+        break;
+    }
+    case ж<ast.ExprStmt> sΔ1: {
+        // spec: "With the exception of specific built-in functions,
+        // function and method calls and receive operations can appear
+        // in statement context. Such statements may be parenthesized."
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        exprKind kind = Ꮡcheck.rawExpr(nil, Ꮡx, sΔ1.X, default, false);
+        @string msg = default;
+        errors.Code code = default;
+        switch (x.mode) {
+        default: {
+            if (kind == statement) {
                 return;
             }
-            var evalᴛ1 = inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow);
-            var elem = Ꮡcheck.chanElem(evalᴛ1, Ꮡch, false); if (elem != nil) {
-                Ꮡcheck.assignment(Ꮡval, elem, sendˢ);
-            }
+            msg = isNotUsedˢ;
+            code = UnusedExpr;
             break;
         }
-        case ж<ast.IncDecStmt> sΔ1: {
-            token.Token op = default;
-            switch (sΔ1.Tok) {
-            case var ᴛ when ᴛ == token.INC: {
-                op = token.ADD;
-                break;
-            }
-            case var ᴛ when ᴛ == token.DEC: {
-                op = token.SUB;
-                break;
-            }
-            default: {
-                var evalᴛ2 = inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos);
-                Ꮡcheck.errorf(evalᴛ2, InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
-                return;
-            }}
-
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            Ꮡcheck.expr(nil, Ꮡx, sΔ1.X);
-            if (x.mode == invalid) {
-                return;
-            }
-            if (!allNumeric(x.typ)) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(sΔ1.X), NonNumericIncDec, invalidOp + "%s%s (non-numeric type %s)", sΔ1.X, sΔ1.Tok, x.typ);
-                return;
-            }
-
-            var Y = Ꮡ(new ast.BasicLit(ValuePos: sΔ1.X.Pos(), Kind: token.INT, Value: "1")); // use x's position
-            Ꮡcheck.binary(Ꮡx, default, sΔ1.X, new ast.BasicLitжExpr(Y), op, sΔ1.TokPos);
-            if (x.mode == invalid) {
-                return;
-            }
-            Ꮡcheck.assignVar(sΔ1.X, default, Ꮡx, assignmentˢ);
+        case var ᴛ when ᴛ == Δbuiltin: {
+            msg = mustBeCalledˢ;
+            code = UncalledBuiltin;
             break;
         }
-        case ж<ast.AssignStmt> sΔ1: {
-            switch (sΔ1.Tok) {
-            case var ᴛ when ᴛ == token.ASSIGN || ᴛ == token.DEFINE: {
-                if (len(sΔ1.Lhs) == 0) {
-                    Ꮡcheck.error(new ast_AssignStmtжpositioner(sΔ1), InvalidSyntaxTree, missingLhsInAssignmentˢ);
-                    return;
-                }
-                if (sΔ1.Tok == token.DEFINE) {
-                    var evalᴛ3 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
-                    Ꮡcheck.shortVarDecl(evalᴛ3, sΔ1.Lhs, sΔ1.Rhs);
-                } else {
-                    // regular assignment
-                    Ꮡcheck.assignVars(sΔ1.Lhs, sΔ1.Rhs);
-                }
-                break;
-            }
-            default: {
-                // assignment operations
-                if (len(sΔ1.Lhs) != 1 || len(sΔ1.Rhs) != 1) {
-                    var evalᴛ4 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
-                    Ꮡcheck.errorf(evalᴛ4, MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
-                    return;
-                }
-                token.Token op = assignOp(sΔ1.Tok);
-                if (op == token.ILLEGAL) {
-                    Ꮡcheck.errorf((atPos)(nint)sΔ1.TokPos, InvalidSyntaxTree, "unknown assignment operation %s", sΔ1.Tok);
-                    return;
-                }
-                ref var x = ref heap(new operand(), out var Ꮡx);
-                Ꮡcheck.binary(Ꮡx, default, sΔ1.Lhs[0], sΔ1.Rhs[0], op, sΔ1.TokPos);
-                if (x.mode == invalid) {
-                    return;
-                }
-                Ꮡcheck.assignVar(sΔ1.Lhs[0], default, Ꮡx, assignmentˢ);
-                break;
-            }}
+        case var ᴛ when ᴛ == typexpr: {
+            msg = isNotAnExpressionˢ;
+            code = NotAnExpr;
+            break;
+        }}
+        Ꮡcheck.errorf(new operandжpositioner(Ꮡx), code, "%s %s", Ꮡx, msg);
+        break;
+    }
+    case ж<ast.SendStmt> sΔ1: {
+        ref var ch = ref heap(new operand(), out var Ꮡch);
+        ref var val = ref heap(new operand(), out var Ꮡval);
+        Ꮡcheck.expr(nil, Ꮡch, sΔ1.Chan);
+        Ꮡcheck.expr(nil, Ꮡval, (~sΔ1).Value);
+        if (ch.mode == invalid || val.mode == invalid) {
+            return;
+        }
+        var evalᴛ1 = inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow);
+        var elem = Ꮡcheck.chanElem(evalᴛ1, Ꮡch, false); if (elem != nil) {
+            Ꮡcheck.assignment(Ꮡval, elem, sendˢ);
+        }
+        break;
+    }
+    case ж<ast.IncDecStmt> sΔ1: {
+        token.Token op = default;
+        switch (sΔ1.Tok) {
+        case var ᴛ when ᴛ == token.INC: {
+            op = token.ADD;
             break;
         }
-        case ж<ast.GoStmt> sΔ1: {
-            Ꮡcheck.suspendedCall("go", sΔ1.Call);
-            break;
-        }
-        case ж<ast.DeferStmt> sΔ1: {
-            Ꮡcheck.suspendedCall(deferˢ, sΔ1.Call);
-            break;
-        }
-        case ж<ast.ReturnStmt> sΔ1: {
-            var res = check.sig.results;
-            // Return with implicit results allowed for function with named results.
-            // (If one is named, all are named.)
-            if (len(sΔ1.Results) == 0 && res.Len() > 0 && res.vars[0].name != ""u8) {
-                // spec: "Implementation restriction: A compiler may disallow an empty expression
-                // list in a "return" statement if a different entity (constant, type, or variable)
-                // with the same name as a result parameter is in scope at the place of the return."
-                foreach (var (_, obj) in range(res.vars)) {
-                    var alt = Ꮡcheck.of(Checker.Ꮡenvironment).lookup(obj.name); if (alt != nil && !AreEqual(alt, obj)) {
-                        var err = Ꮡcheck.newError(OutOfScopeResult);
-                        err.addf(new ast_ReturnStmtжpositioner(sΔ1), "result parameter %s not in scope at return", obj.name);
-                        err.addf(new Objectᴠpositioner(alt), "inner declaration of %s", obj.OrTypedNil());
-                        err.report();
-                        // ok to continue
-                    }
-                }
-            } else {
-                slice<ж<Var>> lhs = default;
-                if (res.Len() > 0) {
-                    lhs = res.vars;
-                }
-                Ꮡcheck.initVars(lhs, sΔ1.Results, new ast.ReturnStmtжStmt(sΔ1));
-            }
-            break;
-        }
-        case ж<ast.BranchStmt> sΔ1: {
-            if (sΔ1.Label != nil) {
-                check.hasLabel = true;
-                return; // checked in 2nd pass (check.labels)
-            }
-            switch (sΔ1.Tok) {
-            case var ᴛ when ᴛ == token.BREAK: {
-                if ((stmtContext)(ctxt & breakOk) == 0) {
-                    Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedBreak, breakNotInForSwitchOrˢ);
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == token.CONTINUE: {
-                if ((stmtContext)(ctxt & continueOk) == 0) {
-                    Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedContinue, continueNotInForˢ);
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == token.FALLTHROUGH: {
-                if ((stmtContext)(ctxt & fallthroughOk) == 0) {
-                    @string msg = default;
-                    switch (ᐧ) {
-                    case {} when (stmtContext)(ctxt & finalSwitchCase) != 0: {
-                        msg = cannotFallthroughFinalˢ;
-                        break;
-                    }
-                    case {} when (stmtContext)(ctxt & inTypeSwitch) != 0: {
-                        msg = cannotFallthroughInTypeˢ;
-                        break;
-                    }
-                    default: {
-                        msg = fallthroughStatementOutˢ;
-                        break;
-                    }}
-                    Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedFallthrough, msg);
-                }
-                break;
-            }
-            default: {
-                Ꮡcheck.errorf(new ast_BranchStmtжpositioner(sΔ1), InvalidSyntaxTree, "branch statement: %s", sΔ1.Tok);
-                break;
-            }}
-            break;
-        }
-        case ж<ast.BlockStmt> sΔ1: {
-            check.openScope(new ast.BlockStmtжNode(sΔ1), blockˢ);
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-
-            Ꮡcheck.stmtList(inner, sΔ1.List);
-            break;
-        }
-        case ж<ast.IfStmt> sΔ1: {
-            check.openScope(new ast.IfStmtжNode(sΔ1), "if");
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-
-            Ꮡcheck.simpleStmt(sΔ1.Init);
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
-            if (x.mode != invalid && !allBoolean(x.typ)) {
-                Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInIfˢ);
-            }
-            Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(sΔ1.Body));
-            // The parser produces a correct AST but if it was modified
-            // elsewhere the else branch may be invalid. Check again.
-            switch (sΔ1.Else.type()) {
-            case null:
-            case ж<ast.BadStmt> _: {
-                // valid or error already reported
-                break;
-            }
-            case ж<ast.IfStmt> _:
-            case ж<ast.BlockStmt> _: {
-                Ꮡcheck.stmt(inner, sΔ1.Else);
-                break;
-            }
-            default: {
-                Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1.Else), InvalidSyntaxTree, invalidElseBranchInIfˢ);
-                break;
-            }}
-            break;
-        }
-        case ж<ast.SwitchStmt> sΔ1: {
-            inner |= (stmtContext)(breakOk);
-            check.openScope(new ast.SwitchStmtжNode(sΔ1), switchˢ);
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-
-            Ꮡcheck.simpleStmt(sΔ1.Init);
-            ref var x = ref heap(new operand(), out var Ꮡx);
-            if (sΔ1.Tag != nil) {
-                Ꮡcheck.expr(nil, Ꮡx, sΔ1.Tag);
-                // By checking assignment of x to an invisible temporary
-                // (as a compiler would), we get all the relevant checks.
-                Ꮡcheck.assignment(Ꮡx, default, switchExpressionˢ);
-                if (x.mode != invalid && !Comparable(x.typ) && !hasNil(x.typ)) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidExprSwitch, "cannot switch on %s (%s is not comparable)", Ꮡx, x.typ);
-                    x.mode = invalid;
-                }
-            } else {
-                // spec: "A missing switch expression is
-                // equivalent to the boolean value true."
-                x.mode = constant_;
-                x.typ = new BasicжType(Typ[Bool]);
-                x.val = constant.MakeBool(true);
-                x.expr = new ast.IdentжExpr(Ꮡ(new ast.Ident(NamePos: sΔ1.Body.Lbrace, Name: "true")));
-            }
-
-            Ꮡcheck.multipleDefaults(sΔ1.Body.List);
-
-            var seen = new valueMap(0); // map of seen case values to positions and types
-            foreach (var (i, c) in range(sΔ1.Body.List)) {
-                var (clause, _) = c._<ж<ast.CaseClause>>(ᐧ);
-                if (clause == nil) {
-                    Ꮡcheck.error(new ast_Stmtᴠpositioner(c), InvalidSyntaxTree, incorrectExpressionˢ);
-                    continue;
-                }
-                Ꮡcheck.caseValues(Ꮡx, clause.List, seen);
-                check.openScope(new ast.CaseClauseжNode(clause), caseˢ);
-                stmtContext innerΔ1 = inner;
-                if (i + 1 < len(sΔ1.Body.List)) {
-                    innerΔ1 |= (stmtContext)(fallthroughOk);
-                } else {
-                    innerΔ1 |= (stmtContext)(finalSwitchCase);
-                }
-                Ꮡcheck.stmtList(innerΔ1, clause.Body);
-                check.closeScope();
-            }
-            break;
-        }
-        case ж<ast.TypeSwitchStmt> sΔ1: {
-            inner |= (stmtContext)((stmtContext)(breakOk | inTypeSwitch));
-            check.openScope(new ast.TypeSwitchStmtжNode(sΔ1), typeSwitchˢ);
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-
-            Ꮡcheck.simpleStmt(sΔ1.Init);
-
-            // A type switch guard must be of the form:
-            //
-            //     TypeSwitchGuard = [ identifier ":=" ] PrimaryExpr "." "(" "type" ")" .
-            //
-            // The parser is checking syntactic correctness;
-            // remaining syntactic errors are considered AST errors here.
-            // TODO(gri) better factoring of error handling (invalid ASTs)
-            //
-            ж<ast.Ident> lhs = default; // lhs identifier or nil
-            ast.Expr rhs = default;
-            switch (sΔ1.Assign.type()) {
-            case ж<ast.ExprStmt> guard: {
-                rhs = guard.X;
-                break;
-            }
-            case ж<ast.AssignStmt> guard: {
-                if (len(guard.Lhs) != 1 || guard.Tok != token.DEFINE || len(guard.Rhs) != 1) {
-                    Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
-                    return;
-                }
-
-                (lhs, _) = guard.Lhs[0]._<ж<ast.Ident>>(ᐧ);
-                if (lhs == nil) {
-                    Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
-                    return;
-                }
-
-                if (lhs.Name == "_"u8) {
-                    // _ := x.(type) is an invalid short variable declaration
-                    Ꮡcheck.softErrorf(new ast_Identжpositioner(lhs), NoNewVar, "no new variable on left side of :=");
-                    lhs = default; // avoid declared and not used error below
-                } else {
-                    check.recordDef(lhs, default); // lhs variable is implicitly declared in each cause clause
-                }
-
-                rhs = guard.Rhs[0];
-                break;
-            }
-            default: {
-                var guard = sΔ1.Assign;
-                Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
-                return;
-            }}
-
-            // rhs must be of the form: expr.(type) and expr must be an ordinary interface
-            var (expr, _) = rhs._<ж<ast.TypeAssertExpr>>(ᐧ);
-            if (expr == nil || expr.Type != nil) {
-                Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
-                return;
-            }
-
-            ж<operand> sx = default; // switch expression against which cases are compared against; nil if invalid
-            {
-                ref var x = ref heap(new operand(), out var Ꮡx);
-                Ꮡcheck.expr(nil, Ꮡx, expr.X);
-                if (x.mode != invalid) {
-                    if (isTypeParam(x.typ)) {
-                        Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidTypeSwitch, "cannot use type switch on type parameter value %s", Ꮡx);
-                    } else if (IsInterface(x.typ)) {
-                        sx = Ꮡx;
-                    } else {
-                        Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidTypeSwitch, "%s is not an interface", Ꮡx);
-                    }
-                }
-            }
-
-            Ꮡcheck.multipleDefaults(sΔ1.Body.List);
-
-            slice<ж<Var>> lhsVars = default;      // list of implicitly declared lhs variables
-            var seen = new map<Type, ast.Expr>(); // map of seen types to positions
-            foreach (var (_, sΔ2) in range(sΔ1.Body.List)) {
-                var (clause, _) = sΔ2._<ж<ast.CaseClause>>(ᐧ);
-                if (clause == nil) {
-                    Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ2), InvalidSyntaxTree, incorrectTypeSwitchCaseˢ);
-                    continue;
-                }
-                // Check each type in this type switch case.
-                var T = Ꮡcheck.caseTypes(sx, clause.List, seen);
-                check.openScope(new ast.CaseClauseжNode(clause), caseˢ);
-                // If lhs exists, declare a corresponding variable in the case-local scope.
-                if (lhs != nil) {
-                    var obj = newVar(LocalVar, lhs.Pos(), check.pkg, lhs.Name, T);
-                    Ꮡcheck.declare(check.scope, nil, new VarжObject(obj), clause.Colon);
-                    check.recordImplicit(new ast.CaseClauseжNode(clause), new VarжObject(obj));
-                    // For the "declared and not used" error, all lhs variables act as
-                    // one; i.e., if any one of them is 'used', all of them are 'used'.
-                    // Collect them for later analysis.
-                    lhsVars = append(lhsVarsᴷ, lhsVars, obj);
-                }
-                Ꮡcheck.stmtList(inner, clause.Body);
-                check.closeScope();
-            }
-
-            // If lhs exists, we must have at least one lhs variable that was used.
-            // (We can't use check.usage because that only looks at one scope; and
-            // we don't want to use the same variable for all scopes and change the
-            // variable type underfoot.)
-            if (lhs != nil) {
-                bool used = default;
-                lhsVars = builtin.move2heap(lhsVarsᴷ, lhsVars);
-                foreach (var (_, v) in range(lhsVars)) {
-                    if (check.usedVars[v]) {
-                        used = true;
-                    }
-                    check.usedVars[v] = true; // avoid usage error when checking entire function
-                }
-                if (!used) {
-                    Ꮡcheck.softErrorf(new ast_Identжpositioner(lhs), UnusedVar, "%s declared and not used", lhs.Name);
-                }
-            }
-            break;
-        }
-        case ж<ast.SelectStmt> sΔ1: {
-            inner |= (stmtContext)(breakOk);
-
-            Ꮡcheck.multipleDefaults(sΔ1.Body.List);
-
-            foreach (var (_, sΔ3) in range(sΔ1.Body.List)) {
-                var (clause, _) = sΔ3._<ж<ast.CommClause>>(ᐧ);
-                if (clause == nil) {
-                    continue; // error reported before
-                }
-
-                // clause.Comm must be a SendStmt, RecvStmt, or default case
-                var valid = false;
-                ast.Expr rhs = default; // rhs of RecvStmt, or nil
-                switch (clause.Comm.type()) {
-                case null:
-                case ж<ast.SendStmt> _: {
-                    var sΔ4 = clause.Comm;
-                    valid = true;
-                    break;
-                }
-                case ж<ast.AssignStmt> sΔ4: {
-                    if (len(sΔ4.Rhs) == 1) {
-                        rhs = sΔ4.Rhs[0];
-                    }
-                    break;
-                }
-                case ж<ast.ExprStmt> sΔ4: {
-                    rhs = sΔ4.X;
-                    break;
-                }}
-
-                // if present, rhs must be a receive operation
-                if (rhs != nil) {
-                    var (x, _) = ast.Unparen(rhs)._<ж<ast.UnaryExpr>>(ᐧ); if (x != nil && x.Op == token.ARROW) {
-                        valid = true;
-                    }
-                }
-
-                if (!valid) {
-                    Ꮡcheck.error(new ast_Stmtᴠpositioner(clause.Comm), InvalidSelectCase, selectCaseMustBeSendOrˢ);
-                    continue;
-                }
-
-                check.openScope(sΔ3, caseˢ);
-                if (clause.Comm != nil) {
-                    Ꮡcheck.stmt(inner, clause.Comm);
-                }
-                Ꮡcheck.stmtList(inner, clause.Body);
-                check.closeScope();
-            }
-            break;
-        }
-        case ж<ast.ForStmt> sΔ1: {
-            inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
-            check.openScope(new ast.ForStmtжNode(sΔ1), forˢ);
-            defer(Ꮡcheck.closeScope, ref ᒐ);
-
-            Ꮡcheck.simpleStmt(sΔ1.Init);
-            if (sΔ1.Cond != nil) {
-                ref var x = ref heap(new operand(), out var Ꮡx);
-                Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
-                if (x.mode != invalid && !allBoolean(x.typ)) {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInForˢ);
-                }
-            }
-            Ꮡcheck.simpleStmt(sΔ1.Post);
-            // spec: "The init statement may be a short variable
-            // declaration, but the post statement must not."
-            var (sΔ5, _) = sΔ1.Post._<ж<ast.AssignStmt>>(ᐧ); if (sΔ5 != nil && sΔ5.Tok == token.DEFINE) {
-                Ꮡcheck.softErrorf(new ast_AssignStmtжpositioner(sΔ5), InvalidPostDecl, "cannot declare in post statement");
-                // Don't call useLHS here because we want to use the lhs in
-                // this erroneous statement so that we don't get errors about
-                // these lhs variables being declared and not used.
-                Ꮡcheck.use(sΔ5.Lhs.ꓸꓸꓸ); // avoid follow-up errors
-            }
-            Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(sΔ1.Body));
-            break;
-        }
-        case ж<ast.RangeStmt> sΔ1: {
-            inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
-            var evalᴛ5 = inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos);
-            Ꮡcheck.rangeStmt(inner, sΔ1, evalᴛ5, sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
+        case var ᴛ when ᴛ == token.DEC: {
+            op = token.SUB;
             break;
         }
         default: {
-            var sΔ1 = s;
-            Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1), InvalidSyntaxTree, invalidStatementˢ);
+            var evalᴛ2 = inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos);
+            Ꮡcheck.errorf(evalᴛ2, InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
+            return;
+        }}
+
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        Ꮡcheck.expr(nil, Ꮡx, sΔ1.X);
+        if (x.mode == invalid) {
+            return;
+        }
+        if (!allNumeric(x.typ)) {
+            Ꮡcheck.errorf(new ast_Exprᴠpositioner(sΔ1.X), NonNumericIncDec, invalidOp + "%s%s (non-numeric type %s)", sΔ1.X, sΔ1.Tok, x.typ);
+            return;
+        }
+
+        var Y = Ꮡ(new ast.BasicLit(ValuePos: sΔ1.X.Pos(), Kind: token.INT, Value: "1")); // use x's position
+        Ꮡcheck.binary(Ꮡx, default, sΔ1.X, new ast.BasicLitжExpr(Y), op, sΔ1.TokPos);
+        if (x.mode == invalid) {
+            return;
+        }
+        Ꮡcheck.assignVar(sΔ1.X, default, Ꮡx, assignmentˢ);
+        break;
+    }
+    case ж<ast.AssignStmt> sΔ1: {
+        switch (sΔ1.Tok) {
+        case var ᴛ when ᴛ == token.ASSIGN || ᴛ == token.DEFINE: {
+            if (len(sΔ1.Lhs) == 0) {
+                Ꮡcheck.error(new ast_AssignStmtжpositioner(sΔ1), InvalidSyntaxTree, missingLhsInAssignmentˢ);
+                return;
+            }
+            if (sΔ1.Tok == token.DEFINE) {
+                var evalᴛ3 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
+                Ꮡcheck.shortVarDecl(evalᴛ3, sΔ1.Lhs, sΔ1.Rhs);
+            } else {
+                // regular assignment
+                Ꮡcheck.assignVars(sΔ1.Lhs, sΔ1.Rhs);
+            }
+            break;
+        }
+        default: {
+            // assignment operations
+            if (len(sΔ1.Lhs) != 1 || len(sΔ1.Rhs) != 1) {
+                var evalᴛ4 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
+                Ꮡcheck.errorf(evalᴛ4, MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
+                return;
+            }
+            token.Token op = assignOp(sΔ1.Tok);
+            if (op == token.ILLEGAL) {
+                Ꮡcheck.errorf((atPos)sΔ1.TokPos, InvalidSyntaxTree, "unknown assignment operation %s", sΔ1.Tok);
+                return;
+            }
+            ref var x = ref heap(new operand(), out var Ꮡx);
+            Ꮡcheck.binary(Ꮡx, default, sΔ1.Lhs[0], sΔ1.Rhs[0], op, sΔ1.TokPos);
+            if (x.mode == invalid) {
+                return;
+            }
+            Ꮡcheck.assignVar(sΔ1.Lhs[0], default, Ꮡx, assignmentˢ);
             break;
         }}
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case ж<ast.GoStmt> sΔ1: {
+        Ꮡcheck.suspendedCall("go", sΔ1.Call);
+        break;
+    }
+    case ж<ast.DeferStmt> sΔ1: {
+        Ꮡcheck.suspendedCall(deferˢ, sΔ1.Call);
+        break;
+    }
+    case ж<ast.ReturnStmt> sΔ1: {
+        var res = check.sig.results;
+        // Return with implicit results allowed for function with named results.
+        // (If one is named, all are named.)
+        if (len(sΔ1.Results) == 0 && res.Len() > 0 && res.vars[0].name != ""u8) {
+            // spec: "Implementation restriction: A compiler may disallow an empty expression
+            // list in a "return" statement if a different entity (constant, type, or variable)
+            // with the same name as a result parameter is in scope at the place of the return."
+            foreach (var (_, obj) in range(res.vars)) {
+                var alt = Ꮡcheck.of(Checker.Ꮡenvironment).lookup(obj.name); if (alt != nil && !AreEqual(alt, obj)) {
+                    var err = Ꮡcheck.newError(OutOfScopeResult);
+                    err.addf(new ast_ReturnStmtжpositioner(sΔ1), "result parameter %s not in scope at return", obj.name);
+                    err.addf(new Objectᴠpositioner(alt), "inner declaration of %s", obj.OrTypedNil());
+                    err.report();
+                    // ok to continue
+                }
+            }
+        } else {
+            slice<ж<Var>> lhs = default;
+            if (res.Len() > 0) {
+                lhs = res.vars;
+            }
+            Ꮡcheck.initVars(lhs, sΔ1.Results, new ast.ReturnStmtжStmt(sΔ1));
+        }
+        break;
+    }
+    case ж<ast.BranchStmt> sΔ1: {
+        if (sΔ1.Label != nil) {
+            check.hasLabel = true;
+            return; // checked in 2nd pass (check.labels)
+        }
+        switch (sΔ1.Tok) {
+        case var ᴛ when ᴛ == token.BREAK: {
+            if ((stmtContext)(ctxt & breakOk) == 0) {
+                Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedBreak, breakNotInForSwitchOrˢ);
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == token.CONTINUE: {
+            if ((stmtContext)(ctxt & continueOk) == 0) {
+                Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedContinue, continueNotInForˢ);
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == token.FALLTHROUGH: {
+            if ((stmtContext)(ctxt & fallthroughOk) == 0) {
+                @string msg = default;
+                switch (ᐧ) {
+                case {} when (stmtContext)(ctxt & finalSwitchCase) != 0: {
+                    msg = cannotFallthroughFinalˢ;
+                    break;
+                }
+                case {} when (stmtContext)(ctxt & inTypeSwitch) != 0: {
+                    msg = cannotFallthroughInTypeˢ;
+                    break;
+                }
+                default: {
+                    msg = fallthroughStatementOutˢ;
+                    break;
+                }}
+                Ꮡcheck.error(new ast_BranchStmtжpositioner(sΔ1), MisplacedFallthrough, msg);
+            }
+            break;
+        }
+        default: {
+            Ꮡcheck.errorf(new ast_BranchStmtжpositioner(sΔ1), InvalidSyntaxTree, "branch statement: %s", sΔ1.Tok);
+            break;
+        }}
+        break;
+    }
+    case ж<ast.BlockStmt> sΔ1: {
+        check.openScope(new ast.BlockStmtжNode(sΔ1), blockˢ);
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+
+        Ꮡcheck.stmtList(inner, sΔ1.List);
+        break;
+    }
+    case ж<ast.IfStmt> sΔ1: {
+        check.openScope(new ast.IfStmtжNode(sΔ1), "if");
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+
+        Ꮡcheck.simpleStmt(sΔ1.Init);
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
+        if (x.mode != invalid && !allBoolean(x.typ)) {
+            Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInIfˢ);
+        }
+        Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(sΔ1.Body));
+        // The parser produces a correct AST but if it was modified
+        // elsewhere the else branch may be invalid. Check again.
+        switch (sΔ1.Else.type()) {
+        case null:
+        case ж<ast.BadStmt> _: {
+            // valid or error already reported
+            break;
+        }
+        case ж<ast.IfStmt> _:
+        case ж<ast.BlockStmt> _: {
+            Ꮡcheck.stmt(inner, sΔ1.Else);
+            break;
+        }
+        default: {
+            Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1.Else), InvalidSyntaxTree, invalidElseBranchInIfˢ);
+            break;
+        }}
+        break;
+    }
+    case ж<ast.SwitchStmt> sΔ1: {
+        inner |= (stmtContext)(breakOk);
+        check.openScope(new ast.SwitchStmtжNode(sΔ1), switchˢ);
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+
+        Ꮡcheck.simpleStmt(sΔ1.Init);
+        ref var x = ref heap(new operand(), out var Ꮡx);
+        if (sΔ1.Tag != nil) {
+            Ꮡcheck.expr(nil, Ꮡx, sΔ1.Tag);
+            // By checking assignment of x to an invisible temporary
+            // (as a compiler would), we get all the relevant checks.
+            Ꮡcheck.assignment(Ꮡx, default, switchExpressionˢ);
+            if (x.mode != invalid && !Comparable(x.typ) && !hasNil(x.typ)) {
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidExprSwitch, "cannot switch on %s (%s is not comparable)", Ꮡx, x.typ);
+                x.mode = invalid;
+            }
+        } else {
+            // spec: "A missing switch expression is
+            // equivalent to the boolean value true."
+            x.mode = constant_;
+            x.typ = new BasicжType(Typ[Bool]);
+            x.val = constant.MakeBool(true);
+            x.expr = new ast.IdentжExpr(Ꮡ(new ast.Ident(NamePos: sΔ1.Body.Lbrace, Name: "true")));
+        }
+
+        Ꮡcheck.multipleDefaults(sΔ1.Body.List);
+
+        var seen = new valueMap(0); // map of seen case values to positions and types
+        foreach (var (i, c) in range(sΔ1.Body.List)) {
+            var (clause, _) = c._<ж<ast.CaseClause>>(ᐧ);
+            if (clause == nil) {
+                Ꮡcheck.error(new ast_Stmtᴠpositioner(c), InvalidSyntaxTree, incorrectExpressionˢ);
+                continue;
+            }
+            Ꮡcheck.caseValues(Ꮡx, clause.List, seen);
+            check.openScope(new ast.CaseClauseжNode(clause), caseˢ);
+            stmtContext innerΔ1 = inner;
+            if (i + 1 < len(sΔ1.Body.List)) {
+                innerΔ1 |= (stmtContext)(fallthroughOk);
+            } else {
+                innerΔ1 |= (stmtContext)(finalSwitchCase);
+            }
+            Ꮡcheck.stmtList(innerΔ1, clause.Body);
+            check.closeScope();
+        }
+        break;
+    }
+    case ж<ast.TypeSwitchStmt> sΔ1: {
+        inner |= (stmtContext)((stmtContext)(breakOk | inTypeSwitch));
+        check.openScope(new ast.TypeSwitchStmtжNode(sΔ1), typeSwitchˢ);
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+
+        Ꮡcheck.simpleStmt(sΔ1.Init);
+
+        // A type switch guard must be of the form:
+        //
+        //     TypeSwitchGuard = [ identifier ":=" ] PrimaryExpr "." "(" "type" ")" .
+        //
+        // The parser is checking syntactic correctness;
+        // remaining syntactic errors are considered AST errors here.
+        // TODO(gri) better factoring of error handling (invalid ASTs)
+        //
+        ж<ast.Ident> lhs = default; // lhs identifier or nil
+        ast.Expr rhs = default;
+        switch (sΔ1.Assign.type()) {
+        case ж<ast.ExprStmt> guard: {
+            rhs = guard.X;
+            break;
+        }
+        case ж<ast.AssignStmt> guard: {
+            if (len(guard.Lhs) != 1 || guard.Tok != token.DEFINE || len(guard.Rhs) != 1) {
+                Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
+                return;
+            }
+
+            (lhs, _) = guard.Lhs[0]._<ж<ast.Ident>>(ᐧ);
+            if (lhs == nil) {
+                Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
+                return;
+            }
+
+            if (lhs.Name == "_"u8) {
+                // _ := x.(type) is an invalid short variable declaration
+                Ꮡcheck.softErrorf(new ast_Identжpositioner(lhs), NoNewVar, "no new variable on left side of :=");
+                lhs = default; // avoid declared and not used error below
+            } else {
+                check.recordDef(lhs, default); // lhs variable is implicitly declared in each cause clause
+            }
+
+            rhs = guard.Rhs[0];
+            break;
+        }
+        default: {
+            var guard = sΔ1.Assign;
+            Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
+            return;
+        }}
+
+        // rhs must be of the form: expr.(type) and expr must be an ordinary interface
+        var (expr, _) = rhs._<ж<ast.TypeAssertExpr>>(ᐧ);
+        if (expr == nil || expr.Type != nil) {
+            Ꮡcheck.error(new ast_TypeSwitchStmtжpositioner(sΔ1), InvalidSyntaxTree, incorrectFormOfTypeˢ);
+            return;
+        }
+
+        ж<operand> sx = default; // switch expression against which cases are compared against; nil if invalid
+        {
+            ref var x = ref heap(new operand(), out var Ꮡx);
+            Ꮡcheck.expr(nil, Ꮡx, expr.X);
+            if (x.mode != invalid) {
+                if (isTypeParam(x.typ)) {
+                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidTypeSwitch, "cannot use type switch on type parameter value %s", Ꮡx);
+                } else if (IsInterface(x.typ)) {
+                    sx = Ꮡx;
+                } else {
+                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidTypeSwitch, "%s is not an interface", Ꮡx);
+                }
+            }
+        }
+
+        Ꮡcheck.multipleDefaults(sΔ1.Body.List);
+
+        slice<ж<Var>> lhsVars = default;      // list of implicitly declared lhs variables
+        var seen = new map<Type, ast.Expr>(); // map of seen types to positions
+        foreach (var (_, sΔ2) in range(sΔ1.Body.List)) {
+            var (clause, _) = sΔ2._<ж<ast.CaseClause>>(ᐧ);
+            if (clause == nil) {
+                Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ2), InvalidSyntaxTree, incorrectTypeSwitchCaseˢ);
+                continue;
+            }
+            // Check each type in this type switch case.
+            var T = Ꮡcheck.caseTypes(sx, clause.List, seen);
+            check.openScope(new ast.CaseClauseжNode(clause), caseˢ);
+            // If lhs exists, declare a corresponding variable in the case-local scope.
+            if (lhs != nil) {
+                var obj = newVar(LocalVar, lhs.Pos(), check.pkg, lhs.Name, T);
+                Ꮡcheck.declare(check.scope, nil, new VarжObject(obj), clause.Colon);
+                check.recordImplicit(new ast.CaseClauseжNode(clause), new VarжObject(obj));
+                // For the "declared and not used" error, all lhs variables act as
+                // one; i.e., if any one of them is 'used', all of them are 'used'.
+                // Collect them for later analysis.
+                lhsVars = append(lhsVarsᴷ, lhsVars, obj);
+            }
+            Ꮡcheck.stmtList(inner, clause.Body);
+            check.closeScope();
+        }
+
+        // If lhs exists, we must have at least one lhs variable that was used.
+        // (We can't use check.usage because that only looks at one scope; and
+        // we don't want to use the same variable for all scopes and change the
+        // variable type underfoot.)
+        if (lhs != nil) {
+            bool used = default;
+            lhsVars = builtin.move2heap(lhsVarsᴷ, lhsVars);
+            foreach (var (_, v) in range(lhsVars)) {
+                if (check.usedVars[v]) {
+                    used = true;
+                }
+                check.usedVars[v] = true; // avoid usage error when checking entire function
+            }
+            if (!used) {
+                Ꮡcheck.softErrorf(new ast_Identжpositioner(lhs), UnusedVar, "%s declared and not used", lhs.Name);
+            }
+        }
+        break;
+    }
+    case ж<ast.SelectStmt> sΔ1: {
+        inner |= (stmtContext)(breakOk);
+
+        Ꮡcheck.multipleDefaults(sΔ1.Body.List);
+
+        foreach (var (_, sΔ3) in range(sΔ1.Body.List)) {
+            var (clause, _) = sΔ3._<ж<ast.CommClause>>(ᐧ);
+            if (clause == nil) {
+                continue; // error reported before
+            }
+
+            // clause.Comm must be a SendStmt, RecvStmt, or default case
+            var valid = false;
+            ast.Expr rhs = default; // rhs of RecvStmt, or nil
+            switch (clause.Comm.type()) {
+            case null:
+            case ж<ast.SendStmt> _: {
+                var sΔ4 = clause.Comm;
+                valid = true;
+                break;
+            }
+            case ж<ast.AssignStmt> sΔ4: {
+                if (len(sΔ4.Rhs) == 1) {
+                    rhs = sΔ4.Rhs[0];
+                }
+                break;
+            }
+            case ж<ast.ExprStmt> sΔ4: {
+                rhs = sΔ4.X;
+                break;
+            }}
+
+            // if present, rhs must be a receive operation
+            if (rhs != nil) {
+                var (x, _) = ast.Unparen(rhs)._<ж<ast.UnaryExpr>>(ᐧ); if (x != nil && x.Op == token.ARROW) {
+                    valid = true;
+                }
+            }
+
+            if (!valid) {
+                Ꮡcheck.error(new ast_Stmtᴠpositioner(clause.Comm), InvalidSelectCase, selectCaseMustBeSendOrˢ);
+                continue;
+            }
+
+            check.openScope(sΔ3, caseˢ);
+            if (clause.Comm != nil) {
+                Ꮡcheck.stmt(inner, clause.Comm);
+            }
+            Ꮡcheck.stmtList(inner, clause.Body);
+            check.closeScope();
+        }
+        break;
+    }
+    case ж<ast.ForStmt> sΔ1: {
+        inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
+        check.openScope(new ast.ForStmtжNode(sΔ1), forˢ);
+        defer(Ꮡcheck.closeScope, ref ᒐ);
+
+        Ꮡcheck.simpleStmt(sΔ1.Init);
+        if (sΔ1.Cond != nil) {
+            ref var x = ref heap(new operand(), out var Ꮡx);
+            Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
+            if (x.mode != invalid && !allBoolean(x.typ)) {
+                Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInForˢ);
+            }
+        }
+        Ꮡcheck.simpleStmt(sΔ1.Post);
+        // spec: "The init statement may be a short variable
+        // declaration, but the post statement must not."
+        var (sΔ5, _) = sΔ1.Post._<ж<ast.AssignStmt>>(ᐧ); if (sΔ5 != nil && sΔ5.Tok == token.DEFINE) {
+            Ꮡcheck.softErrorf(new ast_AssignStmtжpositioner(sΔ5), InvalidPostDecl, "cannot declare in post statement");
+            // Don't call useLHS here because we want to use the lhs in
+            // this erroneous statement so that we don't get errors about
+            // these lhs variables being declared and not used.
+            Ꮡcheck.use(sΔ5.Lhs.ꓸꓸꓸ); // avoid follow-up errors
+        }
+        Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(sΔ1.Body));
+        break;
+    }
+    case ж<ast.RangeStmt> sΔ1: {
+        inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
+        var evalᴛ5 = inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos);
+        Ꮡcheck.rangeStmt(inner, sΔ1, evalᴛ5, sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
+        break;
+    }
+    default: {
+        var sΔ1 = s;
+        Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1), InvalidSyntaxTree, invalidStatementˢ);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end types_package

@@ -976,21 +976,16 @@ internal static (@string, error) join⁔(/*this*/ dirFS dir, @string name) {
 // A successful call returns err == nil, not err == EOF.
 // Because ReadFile reads the whole file, it does not treat an EOF from Read
 // as an error to be reported.
-public static (slice<byte>, error) ReadFile(@string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Open(name);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        return readFileContents(statOrZero(f), f.Read);
+public static (slice<byte>, error) ReadFile(@string name) { GoFrame ᒐ = default; try {
+    var (f, err) = Open(name);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    return readFileContents(statOrZero(f), f.Read);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static int64 statOrZero(ж<File> f) {
     var (fi, err) = f.Stat(); if (err == nil) {

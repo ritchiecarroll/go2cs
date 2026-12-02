@@ -46205,3 +46205,55 @@ provenance note.
   `TestInitChainKnownLimitShapes`.
 
 — P5 (2026-12-01)
+
+## 2026-11-12 — C2 (defer layout seat): five hand-owned frames keep the old layout and the old tail, by ruling
+
+**The seat.** claude/c2-defer-layout (C1 806c8f829f, C2 d30a04a48d) emits every frame the converter writes with the
+frame on the signature line, the body at Go's indentation, and one closing line carrying the frame-local tail:
+`} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }`. The corpus takes that shape when C3
+regenerates it, at the batch after OQ2.
+
+**What it does not reach.** A hand-owned file is not converter output, so the regen leaves it alone. COORD ruled
+(2026-11-12, P6) that these keep today's form: the frame over its own lines and the static tail,
+`catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }`. That tail stays
+valid because `GoFrame` keeps `IsPanic` and the static `Capture`. The five frames, counted at 4efe149858:
+
+| File | Function |
+|---|---|
+| `src/core/internal/poll/windows/fd_windows_impl.cs` | `DisassociateIOCP` |
+| `src/core/internal/syscall/windows/windows/security_windows_impl.cs` | `GetSidIdentifierAuthority` |
+| `src/core/runtime/pprof/windows/proto_windows_impl.cs` | `readMapping` |
+| `src/core/runtime/pprof/windows/proto_windows_impl.cs` | `readMainModuleMapping` |
+| `src/core/sync/once.cs` | `doSlow` |
+
+A reader who finds a frame laid out over its own lines in `src/core` after C3 is looking at one of these, or at a new
+hand-owned frame written in the old form; both are correct C#. The census that counts them: files under `src/core`
+carrying `[module: GoManualConversion]` or named `*_impl.cs`, containing `GoFrame ᒐ = default;`.
+
+**Amendment 2026-11-30 (P5, defer layout seat on claude/p5-defer-layout): the old-tail set is EIGHT files, not
+five.** The seat's seeded five-target regen (converter at c1f77274c5 against master 4e3850f0b8, commit d20b77a5b6)
+left three more frame files in the old form, because each is a `[module: GoManualConversion]` whole-file replacement
+the regen does not overwrite; only its `.cs.auto` review sibling moved to the new tail:
+
+| File | Frames |
+|---|---|
+| `src/core/internal/godebug/godebug.cs` | 1 |
+| `src/core/net/windows/lookup_windows.cs` | 9 |
+| `src/core/syscall/windows/security_windows.cs` | 2 |
+
+The census above names the right class (a `GoManualConversion` file containing `GoFrame ᒐ = default;`) but its table
+was counted over `*_impl.cs` and `sync/once.cs` only. All eight compile as they stand, since `GoFrame.IsPanic` and the
+static `Capture` stay public. COORD ruled the record (2026-11-30, Q2 of the seat); no change to the eight is part of
+the seat. Also outside the regen: the committed `-tests` emissions (`*_test.cs`) keep the old tail until their own
+regen, which `-stdlib` does not reach.
+
+— P5 (2026-11-30)
+
+**Correction 2026-11-30 (P5, to the amendment above; P3 NIT on the seat): seven files, not eight.** The
+2026-11-12 table's five rows are five frames in FOUR files (`proto_windows_impl.cs` holds two), and the amendment
+adds three files holding twelve frames, so the old-tail set is SEVEN files and SEVENTEEN frames. All seven compile.
+Counted at the seat tip 5e81e8f6f5 by a grep for the static tail under `src/core`, golib and `*_test.cs` excluded;
+the same grep also lists the two test review siblings named above (`exec_windows_test.cs.auto`,
+`registry_test.cs.auto`, nine frames), which the `-stdlib` regen does not reach.
+
+— P5 (2026-11-30)

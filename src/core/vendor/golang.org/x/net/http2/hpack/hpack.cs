@@ -220,35 +220,30 @@ internal static (HeaderField hf, bool ok) at⁔(/*this*/ ref Decoder d, uint64 i
 //
 // TODO: remove this method and make it incremental later? This is
 // easier for debugging now.
-internal static (slice<HeaderField>, error) DecodeFull⁔(/*this*/ ж<Decoder> Ꮡd, slice<byte> p) {
-    GoFrame ᒐ = default;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static (slice<HeaderField>, error) DecodeFull⁔(/*this*/ ж<Decoder> Ꮡd, slice<byte> p) { GoFrame ᒐ = default; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        ref var hf = ref heap<slice<HeaderField>>(out var Ꮡhf);
-        var saveFunc = d.emit;
-        var saveFuncʗ1 = saveFunc;
-        defer([GoFunc("(*Decoder).DecodeFull.func1")] () => {
-            Ꮡd.Value.emit = saveFuncʗ1;
-        }, ref ᒐ);
-        d.emit = [GoFunc("(*Decoder).DecodeFull.func2")] (HeaderField f) => {
-            Ꮡhf.ValueSlot = append(Ꮡhf.ValueSlot, f);
-        };
-        {
-            var (_, err) = d.Write(p); if (err != nil) {
-                return (default, err);
-            }
+    ref var hf = ref heap<slice<HeaderField>>(out var Ꮡhf);
+    var saveFunc = d.emit;
+    var saveFuncʗ1 = saveFunc;
+    defer([GoFunc("(*Decoder).DecodeFull.func1")] () => {
+        Ꮡd.Value.emit = saveFuncʗ1;
+    }, ref ᒐ);
+    d.emit = [GoFunc("(*Decoder).DecodeFull.func2")] (HeaderField f) => {
+        Ꮡhf.ValueSlot = append(Ꮡhf.ValueSlot, f);
+    };
+    {
+        var (_, err) = d.Write(p); if (err != nil) {
+            return (default, err);
         }
-        {
-            var err = d.Close(); if (err != nil) {
-                return (default, err);
-            }
-        }
-        return (hf, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    {
+        var err = d.Close(); if (err != nil) {
+            return (default, err);
+        }
+    }
+    return (hf, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string truncatedHeadersˢ => ref truncatedHeadersˢᵇ;

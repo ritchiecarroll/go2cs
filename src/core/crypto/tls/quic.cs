@@ -290,51 +290,46 @@ private static readonly @string tlsHandshakeDataReceivedˢᵇ = "tls: handshake 
 
 // HandleData handles handshake bytes received from the peer.
 // It may produce connection events, which may be read with [QUICConn.NextEvent].
-internal static error HandleData⁔(/*this*/ ж<QUICConn> Ꮡq, QUICEncryptionLevel level, slice<byte> data) {
-    GoFrame ᒐ = default;
-    try {
-        ref var q = ref Ꮡq.DerefOrNull();
+internal static error HandleData⁔(/*this*/ ж<QUICConn> Ꮡq, QUICEncryptionLevel level, slice<byte> data) { GoFrame ᒐ = default; try {
+    ref var q = ref Ꮡq.DerefOrNull();
 
-        var c = q.conn;
-        if (c.@in.level != level) {
-            return quicError(c.Ꮡin.setErrorLocked(errors.New(tlsHandshakeDataReceivedˢ)));
-        }
-        c.quic.readbuf = data;
-        ᐸꟷ(c.quic.signalc);
-        var (_, ok) = ᐸꟷ(c.quic.blockedc, ꟷ);
-        if (ok) {
-            // The handshake goroutine is waiting for more data.
-            return default;
-        }
-        // The handshake goroutine has exited.
-        c.ᏑhandshakeMutex.Lock();
-        var cʗ1 = c;
-        defer(cʗ1.ᏑhandshakeMutex.Unlock, ref ᒐ);
-        c.Ꮡhand.Write(c.quic.readbuf);
-        c.quic.readbuf = default;
-        while (q.conn.Ꮡhand.Len() >= 4 && q.conn.handshakeErr == nil) {
-            var b = q.conn.Ꮡhand.Bytes();
-            nint n = (nint)b[1] << 16 | (nint)b[2] << 8 | (nint)b[3];
-            if (n > maxHandshake) {
-                var evalᴛ1 = fmt.Errorf("tls: handshake message of length %d bytes exceeds maximum of %d bytes"u8, n, (nint)(maxHandshake));
-                q.conn.handshakeErr = evalᴛ1;
-                break;
-            }
-            if (len(b) < 4 + n) {
-                return default;
-            }
-            var err = q.conn.handlePostHandshakeMessage(); if (err != nil) {
-                q.conn.handshakeErr = err;
-            }
-        }
-        if (q.conn.handshakeErr != nil) {
-            return quicError(q.conn.handshakeErr);
-        }
+    var c = q.conn;
+    if (c.@in.level != level) {
+        return quicError(c.Ꮡin.setErrorLocked(errors.New(tlsHandshakeDataReceivedˢ)));
+    }
+    c.quic.readbuf = data;
+    ᐸꟷ(c.quic.signalc);
+    var (_, ok) = ᐸꟷ(c.quic.blockedc, ꟷ);
+    if (ok) {
+        // The handshake goroutine is waiting for more data.
         return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // The handshake goroutine has exited.
+    c.ᏑhandshakeMutex.Lock();
+    var cʗ1 = c;
+    defer(cʗ1.ᏑhandshakeMutex.Unlock, ref ᒐ);
+    c.Ꮡhand.Write(c.quic.readbuf);
+    c.quic.readbuf = default;
+    while (q.conn.Ꮡhand.Len() >= 4 && q.conn.handshakeErr == nil) {
+        var b = q.conn.Ꮡhand.Bytes();
+        nint n = (nint)b[1] << 16 | (nint)b[2] << 8 | (nint)b[3];
+        if (n > maxHandshake) {
+            var evalᴛ1 = fmt.Errorf("tls: handshake message of length %d bytes exceeds maximum of %d bytes"u8, n, (nint)(maxHandshake));
+            q.conn.handshakeErr = evalᴛ1;
+            break;
+        }
+        if (len(b) < 4 + n) {
+            return default;
+        }
+        var err = q.conn.handlePostHandshakeMessage(); if (err != nil) {
+            q.conn.handshakeErr = err;
+        }
+    }
+    if (q.conn.handshakeErr != nil) {
+        return quicError(q.conn.handshakeErr);
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 partial struct QUICSessionTicketOptions {
     // EarlyData specifies whether the ticket may be used for 0-RTT.
@@ -549,34 +544,28 @@ internal static void quicRejectedEarlyData⁔(/*this*/ ref Conn c) {
 //
 // The handshake may become blocked waiting for handshake bytes
 // or for the user to provide transport parameters.
-internal static error quicWaitForSignal⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error quicWaitForSignal⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        // Drop the handshake mutex while blocked to allow the user
-        // to call ConnectionState before the handshake completes.
-        c.handshakeMutex.Unlock();
-        ᒐd1 = true;
-        // Send on blockedc to notify the QUICConn that the handshake is blocked.
-        // Exported methods of QUICConn wait for the handshake to become blocked
-        // before returning to the user.
-        c.quic.blockedc.ᐸꟷ(new EmptyStruct());
-        // The QUICConn reads from signalc to notify us that the handshake may
-        // be able to proceed. (The QUICConn reads, because we close signalc to
-        // indicate that the handshake has completed.)
-        c.quic.signalc.ᐸꟷ(new EmptyStruct());
-        if (c.quic.ctx.Err() != nil) {
-            // The connection has been canceled.
-            return Ꮡc.sendAlertLocked(alertCloseNotify);
-        }
-        c.hand.Write(c.quic.readbuf);
-        c.quic.readbuf = default;
-        return default;
+    // Drop the handshake mutex while blocked to allow the user
+    // to call ConnectionState before the handshake completes.
+    c.handshakeMutex.Unlock();
+    /* defer c.handshakeMutex.Lock() */ ᒐd1 = true;
+    // Send on blockedc to notify the QUICConn that the handshake is blocked.
+    // Exported methods of QUICConn wait for the handshake to become blocked
+    // before returning to the user.
+    c.quic.blockedc.ᐸꟷ(new EmptyStruct());
+    // The QUICConn reads from signalc to notify us that the handshake may
+    // be able to proceed. (The QUICConn reads, because we close signalc to
+    // indicate that the handshake has completed.)
+    c.quic.signalc.ᐸꟷ(new EmptyStruct());
+    if (c.quic.ctx.Err() != nil) {
+        // The connection has been canceled.
+        return Ꮡc.sendAlertLocked(alertCloseNotify);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Lock(); ᒐ.Run(); }
-}
+    c.hand.Write(c.quic.readbuf);
+    c.quic.readbuf = default;
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Lock(); ᒐ.Run(); } }
 
 } // end tls_package

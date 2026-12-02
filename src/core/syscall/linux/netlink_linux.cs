@@ -56,69 +56,64 @@ internal static slice<byte> newNetlinkRouteRequest(nint proto, nint seq, nint fa
 
 // NetlinkRIB returns routing information base, as known as RIB, which
 // consists of network facility information, states and parameters.
-public static (slice<byte>, error) NetlinkRIB(nint proto, nint family) {
-    GoFrame ᒐ = default;
-    try {
-        var (s, err) = Socket(AF_NETLINK, (nint)((nint)SOCK_RAW | (nint)SOCK_CLOEXEC), NETLINK_ROUTE);
-        if (err != nil) {
-            return (default, err);
+public static (slice<byte>, error) NetlinkRIB(nint proto, nint family) { GoFrame ᒐ = default; try {
+    var (s, err) = Socket(AF_NETLINK, (nint)((nint)SOCK_RAW | (nint)SOCK_CLOEXEC), NETLINK_ROUTE);
+    if (err != nil) {
+        return (default, err);
+    }
+    defer(Close, s, ref ᒐ);
+    var sa = Ꮡ(new SockaddrNetlink(Family: AF_NETLINK));
+    var errΔ1 = Bind(s, new SockaddrNetlinkжSockaddr(sa)); if (errΔ1 != nil) {
+        return (default, errΔ1);
+    }
+    var wb = newNetlinkRouteRequest(proto, 1, family);
+    var errΔ2 = Sendto(s, wb, 0, new SockaddrNetlinkжSockaddr(sa)); if (errΔ2 != nil) {
+        return (default, errΔ2);
+    }
+    (var lsa, err) = Getsockname(s);
+    if (err != nil) {
+        return (default, err);
+    }
+    var (lsanl, ok) = lsa._<ж<SockaddrNetlink>>(ᐧ);
+    if (!ok) {
+        return (default, EINVAL);
+    }
+    slice<byte> tab = default;
+
+    var rbNew = pageBufPool.Get()._<ж<slice<byte>>>();
+    defer(pageBufPool.Put, rbNew.OrTypedNil(), ref ᒐ);
+done:
+    for (;;) {
+        var rb = rbNew.ValueSlot;
+        var (nr, _, errΔ3) = Recvfrom(s, rb, 0);
+        if (errΔ3 != nil) {
+            return (default, errΔ3);
         }
-        defer(Close, s, ref ᒐ);
-        var sa = Ꮡ(new SockaddrNetlink(Family: AF_NETLINK));
-        var errΔ1 = Bind(s, new SockaddrNetlinkжSockaddr(sa)); if (errΔ1 != nil) {
-            return (default, errΔ1);
-        }
-        var wb = newNetlinkRouteRequest(proto, 1, family);
-        var errΔ2 = Sendto(s, wb, 0, new SockaddrNetlinkжSockaddr(sa)); if (errΔ2 != nil) {
-            return (default, errΔ2);
-        }
-        (var lsa, err) = Getsockname(s);
-        if (err != nil) {
-            return (default, err);
-        }
-        var (lsanl, ok) = lsa._<ж<SockaddrNetlink>>(ᐧ);
-        if (!ok) {
+        if (nr < NLMSG_HDRLEN) {
             return (default, EINVAL);
         }
-        slice<byte> tab = default;
-
-        var rbNew = pageBufPool.Get()._<ж<slice<byte>>>();
-        defer(pageBufPool.Put, rbNew.OrTypedNil(), ref ᒐ);
-done:
-        for (;;) {
-            var rb = rbNew.ValueSlot;
-            var (nr, _, errΔ3) = Recvfrom(s, rb, 0);
-            if (errΔ3 != nil) {
-                return (default, errΔ3);
-            }
-            if (nr < NLMSG_HDRLEN) {
+        rb = rb.slice(0, nr);
+        tab = appendꓸꓸꓸ(tab, rb);
+        (var msgs, errΔ3) = ParseNetlinkMessage(rb);
+        if (errΔ3 != nil) {
+            return (default, errΔ3);
+        }
+        foreach (var (_, m) in range(msgs)) {
+            if (m.Header.Seq != 1 || m.Header.Pid != lsanl.Pid) {
                 return (default, EINVAL);
             }
-            rb = rb.slice(0, nr);
-            tab = appendꓸꓸꓸ(tab, rb);
-            (var msgs, errΔ3) = ParseNetlinkMessage(rb);
-            if (errΔ3 != nil) {
-                return (default, errΔ3);
+            if (m.Header.Type == NLMSG_DONE) {
+                goto break_done;
             }
-            foreach (var (_, m) in range(msgs)) {
-                if (m.Header.Seq != 1 || m.Header.Pid != lsanl.Pid) {
-                    return (default, EINVAL);
-                }
-                if (m.Header.Type == NLMSG_DONE) {
-                    goto break_done;
-                }
-                if (m.Header.Type == NLMSG_ERROR) {
-                    return (default, EINVAL);
-                }
+            if (m.Header.Type == NLMSG_ERROR) {
+                return (default, EINVAL);
             }
-continue_done:;
         }
-break_done:;
-        return (tab, default);
+continue_done:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+break_done:;
+    return (tab, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // NetlinkMessage represents a netlink message.
 partial struct NetlinkMessage {

@@ -21,17 +21,12 @@ internal static partial void main() {
     for (nint i = 0; i < n; i++) {
         var arrivedʗ1 = arrived;
         var resultsʗ1 = results;
-        goǃ([GoFunc("main.func1")] (nint id) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡdone.Done, ref ᒐ);
-                arrivedʗ1.ᐸꟷ(id);
-                Ꮡstart.Wait();
-                resultsʗ1.ᐸꟷ(id);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("main.func1")] (nint id) => { GoFrame ᒐ = default; try {
+            defer(Ꮡdone.Done, ref ᒐ);
+            arrivedʗ1.ᐸꟷ(id);
+            Ꮡstart.Wait();
+            resultsʗ1.ᐸꟷ(id);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
 
     nint sum = 0;

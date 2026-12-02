@@ -50,14 +50,9 @@ internal static @string classify(C128 c) {
     return "other";
 }
 
-internal static void deferred() {
-    GoFrame ᒐ = default;
-    try {
-        defer((ᴛ1, ᴛ2) => fmt.Println("deferred:", ᴛ1, ᴛ2), takeC128(4D), takeC64(0.5F), ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferred() { GoFrame ᒐ = default; try {
+    defer((ᴛ1, ᴛ2) => fmt.Println("deferred:", ᴛ1, ᴛ2), takeC128(4D), takeC64(0.5F), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static C128 takeC128(C128 c) { return c; }
 internal static C64 takeC64(C64 c) { return c; }

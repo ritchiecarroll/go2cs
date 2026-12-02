@@ -21,29 +21,19 @@ partial struct guard {
     internal error err;
 }
 
-internal static void recover⁔(/*this*/ ж<guard> Ꮡg) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var g = ref Ꮡg.DerefOrNull();
+internal static void recover⁔(/*this*/ ж<guard> Ꮡg) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var g = ref Ꮡg.DerefOrNull();
 
-        var e = recover(calledByDefer); if (e != nil) {
-            g.err = fmt.Errorf("recovered: %v"u8, e);
-        }
+    var e = recover(calledByDefer); if (e != nil) {
+        g.err = fmt.Errorf("recovered: %v"u8, e);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void run⁔(/*this*/ ж<guard> Ꮡg) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Ꮡg.recover, ref ᒐ, recovers: true);
-        throw panic("boom");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void run⁔(/*this*/ ж<guard> Ꮡg) { GoFrame ᒐ = default; try {
+    defer(Ꮡg.recover, ref ᒐ, recovers: true);
+    throw panic("boom");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var s = slice<nint>([1, 2, 3]);

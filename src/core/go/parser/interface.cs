@@ -88,69 +88,61 @@ public static Mode AllErrors => /* SpuriousErrors */ 32;   // report all errors 
 // errors were found, the result is a partial AST (with [ast.Bad]* nodes
 // representing the fragments of erroneous source code). Multiple errors
 // are returned via a scanner.ErrorList which is sorted by source position.
-public static (ж<ast.File> f, error err) ParseFile(ж<token.FileSet> fset, @string filename, any src, Mode mode) {
-    ж<ast.File> f = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+public static (ж<ast.File> f, error err) ParseFile(ж<token.FileSet> fset, @string filename, any src, Mode mode) { ж<ast.File> f = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        if (fset == nil) {
-            throw panic("parser.ParseFile: no token.FileSet provided (fset == nil)");
-        }
-
-        // get source
-        (var text, err) = readSource(filename, src);
-        if (err != nil) {
-            (f, err) = (default, err); goto ᒐdone;
-        }
-
-        var @file = fset.AddFile(filename, -1, len(text));
-
-        ref var p = ref heap(new parser(), out var Ꮡp);
-        var fileʗ1 = @file;
-        defer([GoFunc("ParseFile.func1")] () => {
-            var e = recover(); if (e != nil) {
-                // resume same panic if it's not a bailout
-                ref var bail = ref heap<bailout>(out var Ꮡbail);
-                (bail, var ok) = e._<bailout>(ᐧ);
-                if (!ok) {
-                    throw panic(e);
-                } else if (bail.msg != ""u8) {
-                    Ꮡp.Value.errors.Add(Ꮡp.Value.@file.Position(bail.pos), bail.msg);
-                }
-            }
-
-            // set result values
-            if (f == nil) {
-                // source is not a valid Go source file - satisfy
-                // ParseFile API and return a valid (but) empty
-                // *ast.File
-                f = Ꮡ(new ast.File(
-                    Name: @new<ast.Ident>(),
-                    Scope: ast.NewScope(nil)
-                ));
-            }
-
-            // Ensure the start/end are consistent,
-            // whether parsing succeeded or not.
-            var evalᴛ1 = fileʗ1.Base();
-            f.FileStart = (token.Pos)evalᴛ1;
-            var evalᴛ2 = fileʗ1.End();
-            f.FileEnd = evalᴛ2;
-
-            Ꮡp.Value.errors.Sort();
-            Ꮡerr.ValueSlot = Ꮡp.Value.errors.Err();
-        }, ref ᒐ);
-
-        // parse source
-        Ꮡp.init(@file, text, mode);
-        f = Ꮡp.parseFile();
+    if (fset == nil) {
+        throw panic("parser.ParseFile: no token.FileSet provided (fset == nil)");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (f, Ꮡerr.ValueSlot);
-}
+
+    // get source
+    (var text, err) = readSource(filename, src);
+    if (err != nil) {
+        (f, err) = (default, err); goto ᒐdone;
+    }
+
+    var @file = fset.AddFile(filename, -1, len(text));
+
+    ref var p = ref heap(new parser(), out var Ꮡp);
+    var fileʗ1 = @file;
+    defer([GoFunc("ParseFile.func1")] () => {
+        var e = recover(); if (e != nil) {
+            // resume same panic if it's not a bailout
+            ref var bail = ref heap<bailout>(out var Ꮡbail);
+            (bail, var ok) = e._<bailout>(ᐧ);
+            if (!ok) {
+                throw panic(e);
+            } else if (bail.msg != ""u8) {
+                Ꮡp.Value.errors.Add(Ꮡp.Value.@file.Position(bail.pos), bail.msg);
+            }
+        }
+
+        // set result values
+        if (f == nil) {
+            // source is not a valid Go source file - satisfy
+            // ParseFile API and return a valid (but) empty
+            // *ast.File
+            f = Ꮡ(new ast.File(
+                Name: @new<ast.Ident>(),
+                Scope: ast.NewScope(nil)
+            ));
+        }
+
+        // Ensure the start/end are consistent,
+        // whether parsing succeeded or not.
+        var evalᴛ1 = fileʗ1.Base();
+        f.FileStart = (token.Pos)evalᴛ1;
+        var evalᴛ2 = fileʗ1.End();
+        f.FileEnd = evalᴛ2;
+
+        Ꮡp.Value.errors.Sort();
+        Ꮡerr.ValueSlot = Ꮡp.Value.errors.Err();
+    }, ref ᒐ);
+
+    // parse source
+    Ꮡp.init(@file, text, mode);
+    f = Ꮡp.parseFile();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (f, Ꮡerr.ValueSlot); }
 
 // ParseDir calls [ParseFile] for all files with names ending in ".go" in the
 // directory specified by path and returns a map of package name -> package
@@ -222,55 +214,47 @@ public static (map<@string, ж<ast.Package>> pkgs, error first) ParseDir(ж<toke
 // errors were found, the result is a partial AST (with [ast.Bad]* nodes
 // representing the fragments of erroneous source code). Multiple errors
 // are returned via a scanner.ErrorList which is sorted by source position.
-public static (ast.Expr expr, error err) ParseExprFrom(ж<token.FileSet> fset, @string filename, any src, Mode mode) {
-    ast.Expr expr = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+public static (ast.Expr expr, error err) ParseExprFrom(ж<token.FileSet> fset, @string filename, any src, Mode mode) { ast.Expr expr = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        if (fset == nil) {
-            throw panic("parser.ParseExprFrom: no token.FileSet provided (fset == nil)");
-        }
-
-        // get source
-        (var text, err) = readSource(filename, src);
-        if (err != nil) {
-            (expr, err) = (default, err); goto ᒐdone;
-        }
-
-        ref var p = ref heap(new parser(), out var Ꮡp);
-        defer([GoFunc("ParseExprFrom.func1")] () => {
-            var e = recover(); if (e != nil) {
-                // resume same panic if it's not a bailout
-                ref var bail = ref heap<bailout>(out var Ꮡbail);
-                (bail, var ok) = e._<bailout>(ᐧ);
-                if (!ok) {
-                    throw panic(e);
-                } else if (bail.msg != ""u8) {
-                    Ꮡp.Value.errors.Add(Ꮡp.Value.@file.Position(bail.pos), bail.msg);
-                }
-            }
-            Ꮡp.Value.errors.Sort();
-            Ꮡerr.ValueSlot = Ꮡp.Value.errors.Err();
-        }, ref ᒐ);
-
-        // parse expr
-        var @file = fset.AddFile(filename, -1, len(text));
-        Ꮡp.init(@file, text, mode);
-        expr = Ꮡp.parseRhs();
-
-        // If a semicolon was inserted, consume it;
-        // report an error if there's more tokens.
-        if (p.tok == token.SEMICOLON && p.lit == "\n"u8) {
-            Ꮡp.next();
-        }
-        Ꮡp.expect(token.EOF);
+    if (fset == nil) {
+        throw panic("parser.ParseExprFrom: no token.FileSet provided (fset == nil)");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (expr, Ꮡerr.ValueSlot);
-}
+
+    // get source
+    (var text, err) = readSource(filename, src);
+    if (err != nil) {
+        (expr, err) = (default, err); goto ᒐdone;
+    }
+
+    ref var p = ref heap(new parser(), out var Ꮡp);
+    defer([GoFunc("ParseExprFrom.func1")] () => {
+        var e = recover(); if (e != nil) {
+            // resume same panic if it's not a bailout
+            ref var bail = ref heap<bailout>(out var Ꮡbail);
+            (bail, var ok) = e._<bailout>(ᐧ);
+            if (!ok) {
+                throw panic(e);
+            } else if (bail.msg != ""u8) {
+                Ꮡp.Value.errors.Add(Ꮡp.Value.@file.Position(bail.pos), bail.msg);
+            }
+        }
+        Ꮡp.Value.errors.Sort();
+        Ꮡerr.ValueSlot = Ꮡp.Value.errors.Err();
+    }, ref ᒐ);
+
+    // parse expr
+    var @file = fset.AddFile(filename, -1, len(text));
+    Ꮡp.init(@file, text, mode);
+    expr = Ꮡp.parseRhs();
+
+    // If a semicolon was inserted, consume it;
+    // report an error if there's more tokens.
+    if (p.tok == token.SEMICOLON && p.lit == "\n"u8) {
+        Ꮡp.next();
+    }
+    Ꮡp.expect(token.EOF);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (expr, Ꮡerr.ValueSlot); }
 
 // ParseExpr is a convenience function for obtaining the AST of an expression x.
 // The position information recorded in the AST is undefined. The filename used

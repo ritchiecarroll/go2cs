@@ -26,41 +26,31 @@ internal static iter.Seq2<nint, int64> squares(nint n) {
     };
 }
 
-internal static void @catch(@string label, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("catch.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s panicked: %v\n"u8, label, r);
-                return;
-            }
-            fmt.Printf("%s did not panic\n"u8, label);
-        }, ref ᒐ);
+internal static void @catch(@string label, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("catch.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s panicked: %v\n"u8, label, r);
+            return;
+        }
+        fmt.Printf("%s did not panic\n"u8, label);
+    }, ref ᒐ);
 
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial bool goexits(Action f) {
     var done = new channel<bool>(0);
 
     var doneʗ1 = done;
-    goǃ([GoFunc("goexits.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var clean = false;
-            var doneʗ2 = doneʗ1;
-            defer([GoFunc("goexits.func1.1")] () => {
-                doneʗ2.ᐸꟷ(recover() == nil && !clean);
-            }, ref ᒐ);
-            f();
-            clean = true;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("goexits.func1")] () => { GoFrame ᒐ = default; try {
+        var clean = false;
+        var doneʗ2 = doneʗ1;
+        defer([GoFunc("goexits.func1.1")] () => {
+            doneʗ2.ᐸꟷ(recover() == nil && !clean);
+        }, ref ᒐ);
+        f();
+        clean = true;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     return ᐸꟷ(done);
 }
@@ -90,20 +80,15 @@ internal static iter.Seq<nint> goexitSeq() {
 internal static Func<(nint, bool)> nextSlot;
 
 internal static iter.Seq<nint> doubleNext() {
-    return [GoFunc("doubleNext.func1")] (Func<nint, bool> _) => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("doubleNext.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Printf("double next panicked: %v\n"u8, r);
-                }
-            }, ref ᒐ);
+    return [GoFunc("doubleNext.func1")] (Func<nint, bool> _) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("doubleNext.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Printf("double next panicked: %v\n"u8, r);
+            }
+        }, ref ᒐ);
 
-            nextSlot();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        nextSlot();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 internal static void main() {

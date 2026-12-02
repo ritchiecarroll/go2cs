@@ -9,205 +9,167 @@ using syscall = syscall_package;
 partial class socktest_package {
 
 // Socket wraps [syscall.Socket].
-internal static (nint s, error err) Socket⁔(/*this*/ ж<Switch> Ꮡsw, nint family, nint sotype, nint proto) {
-    nint s = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static (nint s, error err) Socket⁔(/*this*/ ж<Switch> Ꮡsw, nint family, nint sotype, nint proto) { nint s = default; error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        Ꮡsw.Ꮡonce.Do(Ꮡsw.init);
+    Ꮡsw.Ꮡonce.Do(Ꮡsw.init);
 
-        var so = Ꮡ(new Status(Cookie: cookie(family, sotype, proto)));
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterSocket];
-        Ꮡsw.Ꮡfmu.RUnlock();
+    var so = Ꮡ(new Status(Cookie: cookie(family, sotype, proto)));
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterSocket];
+    Ꮡsw.Ꮡfmu.RUnlock();
 
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            (s, err) = (-1, err); goto ᒐdone;
-        }
-        (s, so.Err) = syscall.Socket(family, sotype, proto);
-        err = af.apply(so); if (err != nil) {
-            if (so.Err == nil) {
-                syscall.Close(s);
-            }
-            (s, err) = (-1, err); goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).OpenFailed++;
-            (s, err) = (-1, so.Err); goto ᒐdone;
-        }
-        var nso = Ꮡsw.addLocked(s, family, sotype, proto);
-        sw.stats.getLocked(nso.Cookie).Opened++;
-        (s, err) = (s, default);
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        (s, err) = (-1, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (s, err);
-}
+    (s, so.Err) = syscall.Socket(family, sotype, proto);
+    err = af.apply(so); if (err != nil) {
+        if (so.Err == nil) {
+            syscall.Close(s);
+        }
+        (s, err) = (-1, err); goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).OpenFailed++;
+        (s, err) = (-1, so.Err); goto ᒐdone;
+    }
+    var nso = Ꮡsw.addLocked(s, family, sotype, proto);
+    sw.stats.getLocked(nso.Cookie).Opened++;
+    (s, err) = (s, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (s, err); }
 
 // Close wraps syscall.Close.
-internal static error /*err*/ Close⁔(/*this*/ ж<Switch> Ꮡsw, nint s) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static error /*err*/ Close⁔(/*this*/ ж<Switch> Ꮡsw, nint s) { error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        var so = Ꮡsw.sockso(s);
-        if (so == nil) {
-            err = syscall.Close(s); goto ᒐdone;
-        }
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterClose];
-        Ꮡsw.Ꮡfmu.RUnlock();
-
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        so.Err = syscall.Close(s);
-        err = af.apply(so); if (err != nil) {
-            goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).CloseFailed++;
-            err = so.Err; goto ᒐdone;
-        }
-        delete(sw.sotab, s);
-        sw.stats.getLocked(so.Cookie).Closed++;
-        err = default;
+    var so = Ꮡsw.sockso(s);
+    if (so == nil) {
+        err = syscall.Close(s); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterClose];
+    Ꮡsw.Ꮡfmu.RUnlock();
+
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    so.Err = syscall.Close(s);
+    err = af.apply(so); if (err != nil) {
+        goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).CloseFailed++;
+        err = so.Err; goto ᒐdone;
+    }
+    delete(sw.sotab, s);
+    sw.stats.getLocked(so.Cookie).Closed++;
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // Connect wraps syscall.Connect.
-internal static error /*err*/ Connect⁔(/*this*/ ж<Switch> Ꮡsw, nint s, syscall.Sockaddr sa) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static error /*err*/ Connect⁔(/*this*/ ж<Switch> Ꮡsw, nint s, syscall.Sockaddr sa) { error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        var so = Ꮡsw.sockso(s);
-        if (so == nil) {
-            err = syscall.Connect(s, sa); goto ᒐdone;
-        }
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterConnect];
-        Ꮡsw.Ꮡfmu.RUnlock();
-
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        so.Err = syscall.Connect(s, sa);
-        err = af.apply(so); if (err != nil) {
-            goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).ConnectFailed++;
-            err = so.Err; goto ᒐdone;
-        }
-        sw.stats.getLocked(so.Cookie).Connected++;
-        err = default;
+    var so = Ꮡsw.sockso(s);
+    if (so == nil) {
+        err = syscall.Connect(s, sa); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterConnect];
+    Ꮡsw.Ꮡfmu.RUnlock();
+
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    so.Err = syscall.Connect(s, sa);
+    err = af.apply(so); if (err != nil) {
+        goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).ConnectFailed++;
+        err = so.Err; goto ᒐdone;
+    }
+    sw.stats.getLocked(so.Cookie).Connected++;
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // Listen wraps syscall.Listen.
-internal static error /*err*/ Listen⁔(/*this*/ ж<Switch> Ꮡsw, nint s, nint backlog) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static error /*err*/ Listen⁔(/*this*/ ж<Switch> Ꮡsw, nint s, nint backlog) { error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        var so = Ꮡsw.sockso(s);
-        if (so == nil) {
-            err = syscall.Listen(s, backlog); goto ᒐdone;
-        }
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterListen];
-        Ꮡsw.Ꮡfmu.RUnlock();
-
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        so.Err = syscall.Listen(s, backlog);
-        err = af.apply(so); if (err != nil) {
-            goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).ListenFailed++;
-            err = so.Err; goto ᒐdone;
-        }
-        sw.stats.getLocked(so.Cookie).Listened++;
-        err = default;
+    var so = Ꮡsw.sockso(s);
+    if (so == nil) {
+        err = syscall.Listen(s, backlog); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterListen];
+    Ꮡsw.Ꮡfmu.RUnlock();
+
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    so.Err = syscall.Listen(s, backlog);
+    err = af.apply(so); if (err != nil) {
+        goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).ListenFailed++;
+        err = so.Err; goto ᒐdone;
+    }
+    sw.stats.getLocked(so.Cookie).Listened++;
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // Accept wraps syscall.Accept.
-internal static (nint ns, syscall.Sockaddr sa, error err) Accept⁔(/*this*/ ж<Switch> Ꮡsw, nint s) {
-    nint ns = default;
-    syscall.Sockaddr sa = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var sw = ref Ꮡsw.DerefOrNull();
+internal static (nint ns, syscall.Sockaddr sa, error err) Accept⁔(/*this*/ ж<Switch> Ꮡsw, nint s) { nint ns = default; syscall.Sockaddr sa = default; error err = default; GoFrame ᒐ = default; try {
+    ref var sw = ref Ꮡsw.DerefOrNull();
 
-        var so = Ꮡsw.sockso(s);
-        if (so == nil) {
-            (ns, sa, err) = syscall.Accept(s); goto ᒐdone;
-        }
-        Ꮡsw.Ꮡfmu.RLock();
-        var f = sw.fltab[FilterAccept];
-        Ꮡsw.Ꮡfmu.RUnlock();
-
-        (var af, err) = f.apply(so);
-        if (err != nil) {
-            (ns, sa, err) = (-1, default, err); goto ᒐdone;
-        }
-        (ns, sa, so.Err) = syscall.Accept(s);
-        err = af.apply(so); if (err != nil) {
-            if (so.Err == nil) {
-                syscall.Close(ns);
-            }
-            (ns, sa, err) = (-1, default, err); goto ᒐdone;
-        }
-
-        Ꮡsw.Ꮡsmu.Lock();
-        defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
-        if (so.Err != nil) {
-            sw.stats.getLocked(so.Cookie).AcceptFailed++;
-            (ns, sa, err) = (-1, default, so.Err); goto ᒐdone;
-        }
-        var nso = Ꮡsw.addLocked(ns, so.Cookie.Family(), so.Cookie.Type(), so.Cookie.Protocol());
-        sw.stats.getLocked(nso.Cookie).Accepted++;
-        (ns, sa, err) = (ns, sa, default);
+    var so = Ꮡsw.sockso(s);
+    if (so == nil) {
+        (ns, sa, err) = syscall.Accept(s); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (ns, sa, err);
-}
+    Ꮡsw.Ꮡfmu.RLock();
+    var f = sw.fltab[FilterAccept];
+    Ꮡsw.Ꮡfmu.RUnlock();
+
+    (var af, err) = f.apply(so);
+    if (err != nil) {
+        (ns, sa, err) = (-1, default, err); goto ᒐdone;
+    }
+    (ns, sa, so.Err) = syscall.Accept(s);
+    err = af.apply(so); if (err != nil) {
+        if (so.Err == nil) {
+            syscall.Close(ns);
+        }
+        (ns, sa, err) = (-1, default, err); goto ᒐdone;
+    }
+
+    Ꮡsw.Ꮡsmu.Lock();
+    defer(Ꮡsw.Ꮡsmu.Unlock, ref ᒐ);
+    if (so.Err != nil) {
+        sw.stats.getLocked(so.Cookie).AcceptFailed++;
+        (ns, sa, err) = (-1, default, so.Err); goto ᒐdone;
+    }
+    var nso = Ꮡsw.addLocked(ns, so.Cookie.Family(), so.Cookie.Type(), so.Cookie.Protocol());
+    sw.stats.getLocked(nso.Cookie).Accepted++;
+    (ns, sa, err) = (ns, sa, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ns, sa, err); }
 
 // GetsockoptInt wraps syscall.GetsockoptInt.
 internal static (nint soerr, error err) GetsockoptInt⁔(/*this*/ ж<Switch> Ꮡsw, nint s, nint level, nint opt) {

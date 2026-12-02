@@ -26,27 +26,22 @@ internal static ж<scope> newScope(this ref compiler c) {
     return Ꮡ(new scope(id: c.count));
 }
 
-internal static void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> outer) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> outer) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        ж<scope> s = default;
-        if (Δbuiltin) {
-            s = outer;
-        } else {
-            s = c.scopes[len(c.scopes) - 1];
-        }
-        defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func1")] () => Ꮡc.Value.count), ref ᒐ);
-        fmt.Println("defining in scope", s.id);
-        s = c.newScope();
-        var sʗ1 = s;
-        defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func2")] () => sʗ1.id * 10), ref ᒐ);
-        s.names = append(s.names, (@string)"x");
+    ж<scope> s = default;
+    if (Δbuiltin) {
+        s = outer;
+    } else {
+        s = c.scopes[len(c.scopes) - 1];
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func1")] () => Ꮡc.Value.count), ref ᒐ);
+    fmt.Println("defining in scope", s.id);
+    s = c.newScope();
+    var sʗ1 = s;
+    defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func2")] () => sʗ1.id * 10), ref ᒐ);
+    s.names = append(s.names, (@string)"x");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Action later(Func<@string> f) {
     return [GoFunc("later.func1")] () => {
@@ -58,29 +53,19 @@ internal partial struct twoCaptures_point /*dyn*/ {
     internal nint x, y;
 }
 
-internal static void twoCaptures() {
-    GoFrame ᒐ = default;
-    try {
-        @string label = "total";
-        ref var point = ref heap<twoCaptures_point>(new twoCaptures_point(3, 4), out var Ꮡpoint);
-        var pointʗ1 = point;
-        defer(later([GoFunc("twoCaptures.func1")] () => fmt.Sprint(label, "=", pointʗ1.x + pointʗ1.y)), ref ᒐ);
-        fmt.Println("two captures");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void twoCaptures() { GoFrame ᒐ = default; try {
+    @string label = "total";
+    ref var point = ref heap<twoCaptures_point>(new twoCaptures_point(3, 4), out var Ꮡpoint);
+    var pointʗ1 = point;
+    defer(later([GoFunc("twoCaptures.func1")] () => fmt.Sprint(label, "=", pointʗ1.x + pointʗ1.y)), ref ᒐ);
+    fmt.Println("two captures");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Action spawn(Func<@string> f, ж<Δsync.WaitGroup> wg) {
-    return [GoFunc("spawn.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(wg.Done, ref ᒐ);
-            fmt.Println("go:", f());
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+    return [GoFunc("spawn.func1")] () => { GoFrame ᒐ = default; try {
+        defer(wg.Done, ref ᒐ);
+        fmt.Println("go:", f());
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 internal static partial void goCapture(nint n) {

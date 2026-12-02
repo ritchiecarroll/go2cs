@@ -122,29 +122,23 @@ internal static void Chdir⁔(/*this*/ ж<testLog> Ꮡl, @string name) {
 }
 
 // add adds the (op, name) pair to the test log.
-internal static void add⁔(/*this*/ ж<testLog> Ꮡl, @string op, @string name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+internal static void add⁔(/*this*/ ж<testLog> Ꮡl, @string op, @string name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        if (strings.Contains(name, "\n") || name == ""u8) {
-            return;
-        }
-
-        l.mu.Lock();
-        ᒐd1 = true;
-        if (l.w == nil) {
-            return;
-        }
-        l.w.WriteString(op);
-        l.w.WriteByte((byte)' ');
-        l.w.WriteString(name);
-        l.w.WriteByte((byte)'\n');
+    if (strings.Contains(name, "\n") || name == ""u8) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡl.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    l.mu.Lock();
+    /* defer l.mu.Unlock() */ ᒐd1 = true;
+    if (l.w == nil) {
+        return;
+    }
+    l.w.WriteString(op);
+    l.w.WriteByte((byte)' ');
+    l.w.WriteString(name);
+    l.w.WriteByte((byte)'\n');
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡl.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static readonly ж<testLog> Ꮡlog = new StaticBox<testLog>(default(testLog));
 internal static ref testLog log => ref ((StaticBox<testLog>)Ꮡlog).ValueSlot;
@@ -168,76 +162,59 @@ internal static void StartTestLog⁔(/*this*/ TestDeps _, io.Writer w) {
     Ꮡlog.Ꮡmu.Unlock();
 }
 
-internal static error StopTestLog⁔(/*this*/ TestDeps _) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡlog.Ꮡmu.Lock();
-        defer(Ꮡlog.Ꮡmu.Unlock, ref ᒐ);
-        var err = log.w.Flush();
-        log.w = default;
-        return err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static error StopTestLog⁔(/*this*/ TestDeps _) { GoFrame ᒐ = default; try {
+    Ꮡlog.Ꮡmu.Lock();
+    defer(Ꮡlog.Ꮡmu.Unlock, ref ᒐ);
+    var err = log.w.Flush();
+    log.w = default;
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // SetPanicOnExit0 tells the os package whether to panic on os.Exit(0).
 internal static void SetPanicOnExit0⁔(/*this*/ TestDeps _, bool v) {
     testlog.SetPanicOnExit0(v);
 }
 
-internal static error /*err*/ CoordinateFuzzing⁔(/*this*/ TestDeps _, time.Duration timeout, int64 limit, time.Duration minimizeTimeout, int64 minimizeLimit, nint parallel, slice<fuzzꓸCorpusEntry> seed, slice<reflect.Type> types, @string corpusDir, @string cacheDir) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        // Fuzzing may be interrupted with a timeout or if the user presses ^C.
-        // In either case, we'll stop worker processes gracefully and save
-        // crashers and interesting values.
-        var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        err = fuzz.CoordinateFuzzing(ctx, new fuzz.CoordinateFuzzingOpts(
-            Log: new os.FileжWriter(os.Stderr),
-            Timeout: timeout,
-            Limit: limit,
-            MinimizeTimeout: minimizeTimeout,
-            MinimizeLimit: minimizeLimit,
-            Parallel: parallel,
-            Seed: seed,
-            Types: types,
-            CorpusDir: corpusDir,
-            CacheDir: cacheDir
-        ));
-        if (AreEqual(err, ctx.Err())) {
-            err = default; goto ᒐdone;
-        }
+internal static error /*err*/ CoordinateFuzzing⁔(/*this*/ TestDeps _, time.Duration timeout, int64 limit, time.Duration minimizeTimeout, int64 minimizeLimit, nint parallel, slice<fuzzꓸCorpusEntry> seed, slice<reflect.Type> types, @string corpusDir, @string cacheDir) { error err = default; GoFrame ᒐ = default; try {
+    // Fuzzing may be interrupted with a timeout or if the user presses ^C.
+    // In either case, we'll stop worker processes gracefully and save
+    // crashers and interesting values.
+    var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    err = fuzz.CoordinateFuzzing(ctx, new fuzz.CoordinateFuzzingOpts(
+        Log: new os.FileжWriter(os.Stderr),
+        Timeout: timeout,
+        Limit: limit,
+        MinimizeTimeout: minimizeTimeout,
+        MinimizeLimit: minimizeLimit,
+        Parallel: parallel,
+        Seed: seed,
+        Types: types,
+        CorpusDir: corpusDir,
+        CacheDir: cacheDir
+    ));
+    if (AreEqual(err, ctx.Err())) {
+        err = default; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
-internal static error RunFuzzWorker⁔(/*this*/ TestDeps _, Func<fuzzꓸCorpusEntry, error> fn) {
-    GoFrame ᒐ = default;
-    try {
-        // Worker processes may or may not receive a signal when the user presses ^C
-        // On POSIX operating systems, a signal sent to a process group is delivered
-        // to all processes in that group. This is not the case on Windows.
-        // If the worker is interrupted, return quickly and without error.
-        // If only the coordinator process is interrupted, it tells each worker
-        // process to stop by closing its "fuzz_in" pipe.
-        var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var err = fuzz.RunFuzzWorker(ctx, fn);
-        if (AreEqual(err, ctx.Err())) {
-            return default;
-        }
-        return err;
+internal static error RunFuzzWorker⁔(/*this*/ TestDeps _, Func<fuzzꓸCorpusEntry, error> fn) { GoFrame ᒐ = default; try {
+    // Worker processes may or may not receive a signal when the user presses ^C
+    // On POSIX operating systems, a signal sent to a process group is delivered
+    // to all processes in that group. This is not the case on Windows.
+    // If the worker is interrupted, return quickly and without error.
+    // If only the coordinator process is interrupted, it tells each worker
+    // process to stop by closing its "fuzz_in" pipe.
+    var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var err = fuzz.RunFuzzWorker(ctx, fn);
+    if (AreEqual(err, ctx.Err())) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (slice<fuzzꓸCorpusEntry>, error) ReadCorpus⁔(/*this*/ TestDeps _, @string dir, slice<reflect.Type> types) {
     return fuzz.ReadCorpus(dir, types);
@@ -292,26 +269,21 @@ private static readonly @string errorSettingGocoverdirˢᵇ = "error setting GOC
 private static ref readonly @string errorGeneratingCoverageˢ => ref errorGeneratingCoverageˢᵇ;
 private static readonly @string errorGeneratingCoverageˢᵇ = "error generating coverage report"u8;
 
-internal static (@string, error) coverTearDown(@string coverprofile, @string gocoverdir) {
-    GoFrame ᒐ = default;
-    try {
-        error err = default;
-        if (gocoverdir == ""u8) {
-            (gocoverdir, err) = os.MkdirTemp(""u8, gocoverdirˢ);
-            if (err != nil) {
-                return (errorSettingGocoverdirˢ, err);
-            }
-            defer(os.RemoveAll, gocoverdir, ref ᒐ);
+internal static (@string, error) coverTearDown(@string coverprofile, @string gocoverdir) { GoFrame ᒐ = default; try {
+    error err = default;
+    if (gocoverdir == ""u8) {
+        (gocoverdir, err) = os.MkdirTemp(""u8, gocoverdirˢ);
+        if (err != nil) {
+            return (errorSettingGocoverdirˢ, err);
         }
-        CoverMarkProfileEmittedFunc(true);
-        @string cmode = CoverMode;
-        var errΔ1 = CoverProcessTestDirFunc(gocoverdir, coverprofile, cmode, Covered, new os.FileжWriter(os.Stdout), CoverSelectedPackages); if (errΔ1 != nil) {
-            return (errorGeneratingCoverageˢ, errΔ1);
-        }
-        return ("", default);
+        defer(os.RemoveAll, gocoverdir, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    CoverMarkProfileEmittedFunc(true);
+    @string cmode = CoverMode;
+    var errΔ1 = CoverProcessTestDirFunc(gocoverdir, coverprofile, cmode, Covered, new os.FileжWriter(os.Stdout), CoverSelectedPackages); if (errΔ1 != nil) {
+        return (errorGeneratingCoverageˢ, errΔ1);
+    }
+    return ("", default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end testdeps_package

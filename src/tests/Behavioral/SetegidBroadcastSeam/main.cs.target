@@ -39,20 +39,15 @@ internal static partial void main() {
     var doneʗ1 = done;
     var releaseʗ1 = release;
     var tidChʗ1 = tidCh;
-    goǃ([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            runtime.LockOSThread();
-            defer(runtime.UnlockOSThread, ref ᒐ);
-            nint tid = syscall.Gettid();
-            tidChʗ1.ᐸꟷ(tid);
-            ᐸꟷ(releaseʗ1);
-            var evalᴛ1 = gidLine(tid);
-            doneʗ1.ᐸꟷ(evalᴛ1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        runtime.LockOSThread();
+        defer(runtime.UnlockOSThread, ref ᒐ);
+        nint tid = syscall.Gettid();
+        tidChʗ1.ᐸꟷ(tid);
+        ᐸꟷ(releaseʗ1);
+        var evalᴛ1 = gidLine(tid);
+        doneʗ1.ᐸꟷ(evalᴛ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     nint parked = ᐸꟷ(tidCh);
     nint self = syscall.Gettid();

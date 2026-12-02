@@ -48,21 +48,13 @@ internal static partial box /*bx*/ makeBox() {
     return bx.ΔClone();
 }
 
-internal static partial (array<byte> a4, error err) withDefer() {
-    array<byte> a4 = new(4);
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("withDefer.func1")] () => {
-            a4[0]++;
-        }, ref ᒐ);
-        a4[1] = 2;
-        (var a4ᴛ1, err) = (a4.Clone(), default); a4.Assign(a4ᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (a4, err);
-}
+internal static partial (array<byte> a4, error err) withDefer() { array<byte> a4 = new(4); error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("withDefer.func1")] () => {
+        a4[0]++;
+    }, ref ᒐ);
+    a4[1] = 2;
+    (var a4ᴛ1, err) = (a4.Clone(), default); a4.Assign(a4ᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a4, err); }
 
 internal static Func<array<byte>> literalAs3 = [GoFunc("init.func1")] () => {
     array<byte> a3 = new(3);

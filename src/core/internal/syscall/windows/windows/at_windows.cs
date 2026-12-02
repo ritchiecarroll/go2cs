@@ -204,69 +204,64 @@ public static ref bool TestOpenatFallback => ref ((StaticBox<bool>)ᏑTestOpenat
 // openatFallback implements O_NOFOLLOW_ANY for a single path component on
 // Windows versions that do not support OBJ_DONT_REPARSE (including Windows 10
 // build 10240). See go.dev/issue/78131.
-internal static (syscall.Handle, error) openatFallback(@string name, uint32 access, OBJECT_ATTRIBUTES attrsʗp, uint32 fileAttrs, uint32 disposition, uint32 options) {
-    GoFrame ᒐ = default;
-    try {
-        ref var attrs = ref heap(attrsʗp, out var Ꮡattrs);
+internal static (syscall.Handle, error) openatFallback(@string name, uint32 access, OBJECT_ATTRIBUTES attrsʗp, uint32 fileAttrs, uint32 disposition, uint32 options) { GoFrame ᒐ = default; try {
+    ref var attrs = ref heap(attrsʗp, out var Ꮡattrs);
 
-        // FILE_OPEN_REPARSE_POINT only prevents following the final component.
-        // All current production callers that request O_NOFOLLOW_ANY pass a
-        // single component: os.Root splits paths (including symlink targets)
-        // before opening each component, and RemoveAll passes a basename or a
-        // directory entry name relative to an open parent directory. Thus this
-        // fallback also supports multi-component paths passed to those APIs.
-        // Reject other paths here rather than weaken O_NOFOLLOW_ANY: this is
-        // not a general replacement for OBJ_DONT_REPARSE.
-        if (attrs.RootDirectory == 0 || name == ".."u8 || stringslite.IndexByte(name, (byte)'\\') >= 0 || stringslite.IndexByte(name, (byte)'/') >= 0 || stringslite.IndexByte(name, (byte)':') >= 0) {
-            return (syscall.InvalidHandle, STATUS_INVALID_PARAMETER);
-        }
-        attrs.Attributes &= unchecked((uint32)~(uint32)(OBJ_DONT_REPARSE));
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        var err = NtCreateFile(
-            Ꮡh, access, Ꮡattrs, Ꮡ(new IO_STATUS_BLOCK()), nil, fileAttrs,
-            (uint32)((UntypedInt)(FILE_SHARE_READ | FILE_SHARE_WRITE) | (uint32)FILE_SHARE_DELETE), disposition,
-            (options | (uint32)FILE_OPEN_REPARSE_POINT) & ~(uint32)FILE_DELETE_ON_CLOSE, nil, 0);
-        if (err != nil) {
-            return (syscall.InvalidHandle, err);
-        }
-        // Inspect the handle, not the path, before truncation or delete-on-close.
-        // Skip this check if opening the reparse point itself was requested,
-        // or if O_CREAT|O_EXCL requires creating a new file without following links.
-        if ((options & (uint32)FILE_OPEN_REPARSE_POINT) == 0) {
-            ref var info = ref heap(new syscall.ByHandleFileInformation(), out var Ꮡinfo);
-            err = syscall.GetFileInformationByHandle(h, Ꮡinfo);
-            if (err == nil && (info.FileAttributes & (uint32)syscall.FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
-                err = STATUS_REPARSE_POINT_ENCOUNTERED;
-            }
-            if (err != nil) {
-                syscall.CloseHandle(h);
-                return (syscall.InvalidHandle, err);
-            }
-        }
-        if ((options & (uint32)FILE_DELETE_ON_CLOSE) == 0) {
-            return (h, default);
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-
-        // Only enable deletion after checking for a reparse point. An empty
-        // name relative to h reopens the same file, even if it has been renamed
-        // or its directory entry has been replaced since the first open.
-        // The file already exists, including when created with O_EXCL.
-        attrs.RootDirectory = h;
-        attrs.ObjectName = Ꮡ(new NTUnicodeString());
-        ref var dh = ref heap(new syscall.Handle(), out var Ꮡdh);
-        err = NtOpenFile(
-            Ꮡdh, access, Ꮡattrs, Ꮡ(new IO_STATUS_BLOCK()),
-            (uint32)((UntypedInt)(FILE_SHARE_READ | FILE_SHARE_WRITE) | (uint32)FILE_SHARE_DELETE),
-            options | (uint32)FILE_OPEN_REPARSE_POINT);
-        if (err != nil) {
-            return (syscall.InvalidHandle, err);
-        }
-        return (dh, default);
+    // FILE_OPEN_REPARSE_POINT only prevents following the final component.
+    // All current production callers that request O_NOFOLLOW_ANY pass a
+    // single component: os.Root splits paths (including symlink targets)
+    // before opening each component, and RemoveAll passes a basename or a
+    // directory entry name relative to an open parent directory. Thus this
+    // fallback also supports multi-component paths passed to those APIs.
+    // Reject other paths here rather than weaken O_NOFOLLOW_ANY: this is
+    // not a general replacement for OBJ_DONT_REPARSE.
+    if (attrs.RootDirectory == 0 || name == ".."u8 || stringslite.IndexByte(name, (byte)'\\') >= 0 || stringslite.IndexByte(name, (byte)'/') >= 0 || stringslite.IndexByte(name, (byte)':') >= 0) {
+        return (syscall.InvalidHandle, STATUS_INVALID_PARAMETER);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    attrs.Attributes &= unchecked((uint32)~(uint32)(OBJ_DONT_REPARSE));
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    var err = NtCreateFile(
+        Ꮡh, access, Ꮡattrs, Ꮡ(new IO_STATUS_BLOCK()), nil, fileAttrs,
+        (uint32)((UntypedInt)(FILE_SHARE_READ | FILE_SHARE_WRITE) | (uint32)FILE_SHARE_DELETE), disposition,
+        (options | (uint32)FILE_OPEN_REPARSE_POINT) & ~(uint32)FILE_DELETE_ON_CLOSE, nil, 0);
+    if (err != nil) {
+        return (syscall.InvalidHandle, err);
+    }
+    // Inspect the handle, not the path, before truncation or delete-on-close.
+    // Skip this check if opening the reparse point itself was requested,
+    // or if O_CREAT|O_EXCL requires creating a new file without following links.
+    if ((options & (uint32)FILE_OPEN_REPARSE_POINT) == 0) {
+        ref var info = ref heap(new syscall.ByHandleFileInformation(), out var Ꮡinfo);
+        err = syscall.GetFileInformationByHandle(h, Ꮡinfo);
+        if (err == nil && (info.FileAttributes & (uint32)syscall.FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+            err = STATUS_REPARSE_POINT_ENCOUNTERED;
+        }
+        if (err != nil) {
+            syscall.CloseHandle(h);
+            return (syscall.InvalidHandle, err);
+        }
+    }
+    if ((options & (uint32)FILE_DELETE_ON_CLOSE) == 0) {
+        return (h, default);
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    // Only enable deletion after checking for a reparse point. An empty
+    // name relative to h reopens the same file, even if it has been renamed
+    // or its directory entry has been replaced since the first open.
+    // The file already exists, including when created with O_EXCL.
+    attrs.RootDirectory = h;
+    attrs.ObjectName = Ꮡ(new NTUnicodeString());
+    ref var dh = ref heap(new syscall.Handle(), out var Ꮡdh);
+    err = NtOpenFile(
+        Ꮡdh, access, Ꮡattrs, Ꮡ(new IO_STATUS_BLOCK()),
+        (uint32)((UntypedInt)(FILE_SHARE_READ | FILE_SHARE_WRITE) | (uint32)FILE_SHARE_DELETE),
+        options | (uint32)FILE_OPEN_REPARSE_POINT);
+    if (err != nil) {
+        return (syscall.InvalidHandle, err);
+    }
+    return (dh, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ntCreateFileError maps error returns from NTCreateFile to user-visible errors.
 internal static error ntCreateFileError(error err, uint64 flag) {
@@ -327,91 +322,86 @@ public static error Mkdirat(syscall.Handle dirfd, @string name, uint32 mode) {
     return default;
 }
 
-public static error Deleteat(syscall.Handle dirfd, @string name, uint32 options) {
-    GoFrame ᒐ = default;
-    try {
-        if (name == "."u8) {
-            // NtOpenFile's documentation isn't explicit about what happens when deleting ".".
-            // Make this an error consistent with that of POSIX.
-            return syscall.EINVAL;
+public static error Deleteat(syscall.Handle dirfd, @string name, uint32 options) { GoFrame ᒐ = default; try {
+    if (name == "."u8) {
+        // NtOpenFile's documentation isn't explicit about what happens when deleting ".".
+        // Make this an error consistent with that of POSIX.
+        return syscall.EINVAL;
+    }
+    var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
+    var errΔ1 = objAttrs.init(dirfd, name); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    var err = NtOpenFile(
+        Ꮡh,
+        (uint32)((uint32)FILE_READ_ATTRIBUTES | (uint32)DELETE),
+        objAttrs,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
+        (uint32)((uint32)FILE_OPEN_REPARSE_POINT | (uint32)FILE_OPEN_FOR_BACKUP_INTENT) | options);
+    if (err != nil) {
+        var (ntStatus, ok) = err._<NTStatus>(ᐧ); if (!ok || ntStatus != STATUS_ACCESS_DENIED) {
+            return ntCreateFileError(err, 0);
         }
-        var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
-        var errΔ1 = objAttrs.init(dirfd, name); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        var err = NtOpenFile(
+
+        // Access denied, try opening with DELETE only.
+        // This may succeed if the file has restrictive permissions
+        // but the caller has delete child permission on the parent directory.
+        err = NtOpenFile(
             Ꮡh,
-            (uint32)((uint32)FILE_READ_ATTRIBUTES | (uint32)DELETE),
+            DELETE,
             objAttrs,
             Ꮡ(new IO_STATUS_BLOCK()),
             (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
             (uint32)((uint32)FILE_OPEN_REPARSE_POINT | (uint32)FILE_OPEN_FOR_BACKUP_INTENT) | options);
         if (err != nil) {
-            var (ntStatus, ok) = err._<NTStatus>(ᐧ); if (!ok || ntStatus != STATUS_ACCESS_DENIED) {
-                return ntCreateFileError(err, 0);
-            }
-
-            // Access denied, try opening with DELETE only.
-            // This may succeed if the file has restrictive permissions
-            // but the caller has delete child permission on the parent directory.
-            err = NtOpenFile(
-                Ꮡh,
-                DELETE,
-                objAttrs,
-                Ꮡ(new IO_STATUS_BLOCK()),
-                (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
-                (uint32)((uint32)FILE_OPEN_REPARSE_POINT | (uint32)FILE_OPEN_FOR_BACKUP_INTENT) | options);
-            if (err != nil) {
-                return ntCreateFileError(err, 0);
-            }
+            return ntCreateFileError(err, 0);
         }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-
-        if (TestDeleteatFallback) {
-            return deleteatFallback(h);
-        }
-
-        const uint32 FileDispositionInformationEx = 64;
-
-        // First, attempt to delete the file using POSIX semantics
-        // (which permit a file to be deleted while it is still open).
-        // This matches the behavior of DeleteFileW.
-        //
-        // The following call uses features available on different Windows versions:
-        // - FILE_DISPOSITION_INFORMATION_EX: Windows 10, version 1607 (aka RS1)
-        // - FILE_DISPOSITION_POSIX_SEMANTICS: Windows 10, version 1607 (aka RS1)
-        // - FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE: Windows 10, version 1809 (aka RS5)
-        //
-        // Also, some file systems, like FAT32, don't support POSIX semantics.
-        err = NtSetInformationFile(
-            h,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            @unsafe.Pointer.FromPinnedBox(Ꮡ(new FILE_DISPOSITION_INFORMATION_EX(
-                Flags: (uint32)((UntypedInt)((UntypedInt)(FILE_DISPOSITION_DELETE | FILE_DISPOSITION_FORCE_IMAGE_SECTION_CHECK) | FILE_DISPOSITION_POSIX_SEMANTICS) |
-                    // This differs from DeleteFileW, but matches os.Remove's
-                    // behavior on Unix platforms of permitting deletion of
-                    // read-only files.
-                    (uint32)FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE)
-            ))),
-            (uint32)/* unsafe.Sizeof(FILE_DISPOSITION_INFORMATION_EX{}) */ (uintptr)4,
-            FileDispositionInformationEx);
-        switch (err) {
-        case var ᴛ when AreEqual(ᴛ, default): {
-            return default;
-        }
-        case var ᴛ when AreEqual(ᴛ, STATUS_INVALID_INFO_CLASS) || AreEqual(ᴛ, STATUS_INVALID_PARAMETER) || AreEqual(ᴛ, STATUS_NOT_SUPPORTED): { // the file system doesn't support FILE_DISPOSITION_INFORMATION_EX or one of the flags
-            // the operating system doesn't support FileDispositionInformationEx
-            // the operating system doesn't support one of the flags
-            return deleteatFallback(h);
-        }
-        default: {
-            return err._<NTStatus>().Errno();
-        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    if (TestDeleteatFallback) {
+        return deleteatFallback(h);
+    }
+
+    const uint32 FileDispositionInformationEx = 64;
+
+    // First, attempt to delete the file using POSIX semantics
+    // (which permit a file to be deleted while it is still open).
+    // This matches the behavior of DeleteFileW.
+    //
+    // The following call uses features available on different Windows versions:
+    // - FILE_DISPOSITION_INFORMATION_EX: Windows 10, version 1607 (aka RS1)
+    // - FILE_DISPOSITION_POSIX_SEMANTICS: Windows 10, version 1607 (aka RS1)
+    // - FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE: Windows 10, version 1809 (aka RS5)
+    //
+    // Also, some file systems, like FAT32, don't support POSIX semantics.
+    err = NtSetInformationFile(
+        h,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        @unsafe.Pointer.FromPinnedBox(Ꮡ(new FILE_DISPOSITION_INFORMATION_EX(
+            Flags: (uint32)((UntypedInt)((UntypedInt)(FILE_DISPOSITION_DELETE | FILE_DISPOSITION_FORCE_IMAGE_SECTION_CHECK) | FILE_DISPOSITION_POSIX_SEMANTICS) |
+                // This differs from DeleteFileW, but matches os.Remove's
+                // behavior on Unix platforms of permitting deletion of
+                // read-only files.
+                (uint32)FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE)
+        ))),
+        (uint32)/* unsafe.Sizeof(FILE_DISPOSITION_INFORMATION_EX{}) */ (uintptr)4,
+        FileDispositionInformationEx);
+    switch (err) {
+    case var ᴛ when AreEqual(ᴛ, default): {
+        return default;
+    }
+    case var ᴛ when AreEqual(ᴛ, STATUS_INVALID_INFO_CLASS) || AreEqual(ᴛ, STATUS_INVALID_PARAMETER) || AreEqual(ᴛ, STATUS_NOT_SUPPORTED): { // the file system doesn't support FILE_DISPOSITION_INFORMATION_EX or one of the flags
+        // the operating system doesn't support FileDispositionInformationEx
+        // the operating system doesn't support one of the flags
+        return deleteatFallback(h);
+    }
+    default: {
+        return err._<NTStatus>().Errno();
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // TestDeleteatFallback should only be used for testing purposes.
 // When set, [Deleteat] uses the fallback path unconditionally.
@@ -455,127 +445,117 @@ internal static error deleteatFallback(syscall.Handle h) {
         (uint32)/* unsafe.Sizeof(FILE_DISPOSITION_INFO{}) */ (uintptr)1);
 }
 
-public static error Renameat(syscall.Handle olddirfd, @string oldpath, syscall.Handle newdirfd, @string newpath) {
-    GoFrame ᒐ = default;
-    try {
-        var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
-        var errΔ1 = objAttrs.init(olddirfd, oldpath); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        var err = NtOpenFile(
-            Ꮡh,
-            (uint32)((uint32)SYNCHRONIZE | (uint32)DELETE),
-            objAttrs,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
-            (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT));
-        if (err != nil) {
-            return ntCreateFileError(err, 0);
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
+public static error Renameat(syscall.Handle olddirfd, @string oldpath, syscall.Handle newdirfd, @string newpath) { GoFrame ᒐ = default; try {
+    var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
+    var errΔ1 = objAttrs.init(olddirfd, oldpath); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    var err = NtOpenFile(
+        Ꮡh,
+        (uint32)((uint32)SYNCHRONIZE | (uint32)DELETE),
+        objAttrs,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
+        (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT));
+    if (err != nil) {
+        return ntCreateFileError(err, 0);
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
 
-        ref var renameInfoEx = ref heap<FILE_RENAME_INFORMATION_EX>(new FILE_RENAME_INFORMATION_EX(
-            Flags: (uint32)((uint32)FILE_RENAME_REPLACE_IF_EXISTS | (uint32)FILE_RENAME_POSIX_SEMANTICS),
-            RootDirectory: newdirfd
-        ), out var ᏑrenameInfoEx);
-        (var p16, err) = syscall.UTF16FromString(newpath);
-        if (err != nil) {
-            return err;
-        }
-        if (len(p16) > len(renameInfoEx.FileName)) {
-            return syscall.EINVAL;
-        }
-        copy(renameInfoEx.FileName[..], p16);
-        renameInfoEx.FileNameLength = (uint32)((len(p16) - 1) * 2);
-
-        const uint32 FileRenameInformation = 10;
-        const uint32 FileRenameInformationEx = 65;
-        err = NtSetInformationFile(
-            h,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            @unsafe.Pointer.FromPinnedBox(ᏑrenameInfoEx),
-            (uint32)/* unsafe.Sizeof(FILE_RENAME_INFORMATION_EX{}) */ (uintptr)544,
-            FileRenameInformationEx);
-        if (err == nil) {
-            return default;
-        }
-
-        // If the prior rename failed, the filesystem might not support
-        // POSIX semantics (for example, FAT), or might not have implemented
-        // FILE_RENAME_INFORMATION_EX.
-        //
-        // Try again.
-        ref var renameInfo = ref heap<FILE_RENAME_INFORMATION>(new FILE_RENAME_INFORMATION(
-            ReplaceIfExists: true,
-            RootDirectory: newdirfd
-        ), out var ᏑrenameInfo);
-        copy(renameInfo.FileName[..], p16);
-        renameInfo.FileNameLength = renameInfoEx.FileNameLength;
-
-        err = NtSetInformationFile(
-            h,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            @unsafe.Pointer.FromPinnedBox(ᏑrenameInfo),
-            (uint32)/* unsafe.Sizeof(FILE_RENAME_INFORMATION{}) */ (uintptr)544,
-            FileRenameInformation);
-        var (st, ok) = err._<NTStatus>(ᐧ); if (ok) {
-            return st.Errno();
-        }
+    ref var renameInfoEx = ref heap<FILE_RENAME_INFORMATION_EX>(new FILE_RENAME_INFORMATION_EX(
+        Flags: (uint32)((uint32)FILE_RENAME_REPLACE_IF_EXISTS | (uint32)FILE_RENAME_POSIX_SEMANTICS),
+        RootDirectory: newdirfd
+    ), out var ᏑrenameInfoEx);
+    (var p16, err) = syscall.UTF16FromString(newpath);
+    if (err != nil) {
         return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (len(p16) > len(renameInfoEx.FileName)) {
+        return syscall.EINVAL;
+    }
+    copy(renameInfoEx.FileName[..], p16);
+    renameInfoEx.FileNameLength = (uint32)((len(p16) - 1) * 2);
 
-public static error Linkat(syscall.Handle olddirfd, @string oldpath, syscall.Handle newdirfd, @string newpath) {
-    GoFrame ᒐ = default;
-    try {
-        var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
-        var errΔ1 = objAttrs.init(olddirfd, oldpath); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        var err = NtOpenFile(
-            Ꮡh,
-            (uint32)((uint32)SYNCHRONIZE | (uint32)FILE_WRITE_ATTRIBUTES),
-            objAttrs,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
-            (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT));
-        if (err != nil) {
-            return ntCreateFileError(err, 0);
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
+    const uint32 FileRenameInformation = 10;
+    const uint32 FileRenameInformationEx = 65;
+    err = NtSetInformationFile(
+        h,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        @unsafe.Pointer.FromPinnedBox(ᏑrenameInfoEx),
+        (uint32)/* unsafe.Sizeof(FILE_RENAME_INFORMATION_EX{}) */ (uintptr)544,
+        FileRenameInformationEx);
+    if (err == nil) {
+        return default;
+    }
 
-        ref var linkInfo = ref heap<FILE_LINK_INFORMATION>(new FILE_LINK_INFORMATION(
-            RootDirectory: newdirfd
-        ), out var ᏑlinkInfo);
-        (var p16, err) = syscall.UTF16FromString(newpath);
-        if (err != nil) {
-            return err;
-        }
-        if (len(p16) > len(linkInfo.FileName)) {
-            return syscall.EINVAL;
-        }
-        copy(linkInfo.FileName[..], p16);
-        linkInfo.FileNameLength = (uint32)((len(p16) - 1) * 2);
+    // If the prior rename failed, the filesystem might not support
+    // POSIX semantics (for example, FAT), or might not have implemented
+    // FILE_RENAME_INFORMATION_EX.
+    //
+    // Try again.
+    ref var renameInfo = ref heap<FILE_RENAME_INFORMATION>(new FILE_RENAME_INFORMATION(
+        ReplaceIfExists: true,
+        RootDirectory: newdirfd
+    ), out var ᏑrenameInfo);
+    copy(renameInfo.FileName[..], p16);
+    renameInfo.FileNameLength = renameInfoEx.FileNameLength;
 
-        const uint32 FileLinkInformation = 11;
-        err = NtSetInformationFile(
-            h,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            @unsafe.Pointer.FromPinnedBox(ᏑlinkInfo),
-            (uint32)/* unsafe.Sizeof(FILE_LINK_INFORMATION{}) */ (uintptr)544,
-            FileLinkInformation);
-        var (st, ok) = err._<NTStatus>(ᐧ); if (ok) {
-            return st.Errno();
-        }
+    err = NtSetInformationFile(
+        h,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        @unsafe.Pointer.FromPinnedBox(ᏑrenameInfo),
+        (uint32)/* unsafe.Sizeof(FILE_RENAME_INFORMATION{}) */ (uintptr)544,
+        FileRenameInformation);
+    var (st, ok) = err._<NTStatus>(ᐧ); if (ok) {
+        return st.Errno();
+    }
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+public static error Linkat(syscall.Handle olddirfd, @string oldpath, syscall.Handle newdirfd, @string newpath) { GoFrame ᒐ = default; try {
+    var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
+    var errΔ1 = objAttrs.init(olddirfd, oldpath); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    var err = NtOpenFile(
+        Ꮡh,
+        (uint32)((uint32)SYNCHRONIZE | (uint32)FILE_WRITE_ATTRIBUTES),
+        objAttrs,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        (uint32)((UntypedInt)(FILE_SHARE_DELETE | FILE_SHARE_READ) | (uint32)FILE_SHARE_WRITE),
+        (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT));
+    if (err != nil) {
+        return ntCreateFileError(err, 0);
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    ref var linkInfo = ref heap<FILE_LINK_INFORMATION>(new FILE_LINK_INFORMATION(
+        RootDirectory: newdirfd
+    ), out var ᏑlinkInfo);
+    (var p16, err) = syscall.UTF16FromString(newpath);
+    if (err != nil) {
         return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (len(p16) > len(linkInfo.FileName)) {
+        return syscall.EINVAL;
+    }
+    copy(linkInfo.FileName[..], p16);
+    linkInfo.FileNameLength = (uint32)((len(p16) - 1) * 2);
+
+    const uint32 FileLinkInformation = 11;
+    err = NtSetInformationFile(
+        h,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        @unsafe.Pointer.FromPinnedBox(ᏑlinkInfo),
+        (uint32)/* unsafe.Sizeof(FILE_LINK_INFORMATION{}) */ (uintptr)544,
+        FileLinkInformation);
+    var (st, ok) = err._<NTStatus>(ᐧ); if (ok) {
+        return st.Errno();
+    }
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // SymlinkatFlags configure Symlinkat.
 //
@@ -614,140 +594,130 @@ public static error Symlinkat(@string oldname, syscall.Handle newdirfd, @string 
     [FieldOffset(16)] public uint32 Flags;
 }
 
-internal static error symlinkat(@string oldname, syscall.Handle newdirfd, @string newname, SymlinkatFlags flags) {
-    GoFrame ᒐ = default;
-    try {
-        var (oldnameu16, err) = syscall.UTF16FromString(oldname);
-        if (err != nil) {
-            return err;
-        }
-        oldnameu16 = oldnameu16.slice(0, len(oldnameu16) - 1); // trim off terminal NUL
-
-        uint32 options = default;
-        if ((SymlinkatFlags)(flags & SYMLINKAT_DIRECTORY) != 0) {
-            options |= (uint32)(FILE_DIRECTORY_FILE);
-        } else {
-            options |= (uint32)(FILE_NON_DIRECTORY_FILE);
-        }
-
-        var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
-        var errΔ1 = objAttrs.init(newdirfd, newname); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        err = NtCreateFile(
-            Ꮡh,
-            (uint32)((UntypedInt)(SYNCHRONIZE | FILE_WRITE_ATTRIBUTES) | (uint32)DELETE),
-            objAttrs,
-            Ꮡ(new IO_STATUS_BLOCK()),
-            nil,
-            syscall.FILE_ATTRIBUTE_NORMAL,
-            0,
-            FILE_CREATE,
-            (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT) | options,
-            nil,
-            0);
-        if (err != nil) {
-            return ntCreateFileError(err, 0);
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-
-        const uint16 headerSize = /* uint16(unsafe.Offsetof(reparseDataBufferT{}.SubstituteNameOffset)) */ 8;
-        const uint16 bufferSize = /* uint16(unsafe.Sizeof(reparseDataBufferT{})) */ 20;
-
-        // Data buffer containing a SymbolicLinkReparseBuffer followed by the link target.
-        var rdbbuf = new slice<byte>((uint16)(bufferSize + (uint16)(2 * len(oldnameu16))));
-
-        var rdb = Ꮡ(rdbbuf, 0).Reinterpret<byte, symlinkat_reparseDataBufferT>();
-        rdb.ReparseTag = syscall.IO_REPARSE_TAG_SYMLINK;
-        rdb.ReparseDataLength = (uint16)((uint16)len(rdbbuf) - (uint16)headerSize);
-        rdb.SubstituteNameOffset = 0;
-        rdb.SubstituteNameLength = (uint16)(2 * len(oldnameu16));
-        rdb.PrintNameOffset = 0;
-        rdb.PrintNameLength = rdb.SubstituteNameLength;
-        if ((SymlinkatFlags)(flags & SYMLINKAT_RELATIVE) != 0) {
-            rdb.Flags = SYMLINK_FLAG_RELATIVE;
-        }
-
-        var namebuf = rdbbuf[(int)(bufferSize)..];
-        copy(namebuf, @unsafe.String(Ꮡ(oldnameu16, 0).Reinterpret<uint16, byte>(), 2 * len(oldnameu16)));
-
-        err = syscall.DeviceIoControl(
-            h,
-            FSCTL_SET_REPARSE_POINT,
-            Ꮡ(rdbbuf, 0),
-            (uint32)len(rdbbuf),
-            nil,
-            0,
-            nil,
-            nil);
-        if (err != nil) {
-            // Creating the symlink has failed, so try to remove the file.
-            const uint32 FileDispositionInformation = 13;
-            NtSetInformationFile(
-                h,
-                Ꮡ(new IO_STATUS_BLOCK()),
-                @unsafe.Pointer.FromPinnedBox(Ꮡ(new FILE_DISPOSITION_INFORMATION(
-                    DeleteFile: true
-                ))),
-                (uint32)/* unsafe.Sizeof(FILE_DISPOSITION_INFORMATION{}) */ (uintptr)1,
-                FileDispositionInformation);
-            return err;
-        }
-
-        return default;
+internal static error symlinkat(@string oldname, syscall.Handle newdirfd, @string newname, SymlinkatFlags flags) { GoFrame ᒐ = default; try {
+    var (oldnameu16, err) = syscall.UTF16FromString(oldname);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    oldnameu16 = oldnameu16.slice(0, len(oldnameu16) - 1); // trim off terminal NUL
+
+    uint32 options = default;
+    if ((SymlinkatFlags)(flags & SYMLINKAT_DIRECTORY) != 0) {
+        options |= (uint32)(FILE_DIRECTORY_FILE);
+    } else {
+        options |= (uint32)(FILE_NON_DIRECTORY_FILE);
+    }
+
+    var objAttrs = Ꮡ(new OBJECT_ATTRIBUTES());
+    var errΔ1 = objAttrs.init(newdirfd, newname); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    err = NtCreateFile(
+        Ꮡh,
+        (uint32)((UntypedInt)(SYNCHRONIZE | FILE_WRITE_ATTRIBUTES) | (uint32)DELETE),
+        objAttrs,
+        Ꮡ(new IO_STATUS_BLOCK()),
+        nil,
+        syscall.FILE_ATTRIBUTE_NORMAL,
+        0,
+        FILE_CREATE,
+        (uint32)((UntypedInt)(FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT) | (uint32)FILE_SYNCHRONOUS_IO_NONALERT) | options,
+        nil,
+        0);
+    if (err != nil) {
+        return ntCreateFileError(err, 0);
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    const uint16 headerSize = /* uint16(unsafe.Offsetof(reparseDataBufferT{}.SubstituteNameOffset)) */ 8;
+    const uint16 bufferSize = /* uint16(unsafe.Sizeof(reparseDataBufferT{})) */ 20;
+
+    // Data buffer containing a SymbolicLinkReparseBuffer followed by the link target.
+    var rdbbuf = new slice<byte>((uint16)(bufferSize + (uint16)(2 * len(oldnameu16))));
+
+    var rdb = Ꮡ(rdbbuf, 0).Reinterpret<byte, symlinkat_reparseDataBufferT>();
+    rdb.ReparseTag = syscall.IO_REPARSE_TAG_SYMLINK;
+    rdb.ReparseDataLength = (uint16)((uint16)len(rdbbuf) - (uint16)headerSize);
+    rdb.SubstituteNameOffset = 0;
+    rdb.SubstituteNameLength = (uint16)(2 * len(oldnameu16));
+    rdb.PrintNameOffset = 0;
+    rdb.PrintNameLength = rdb.SubstituteNameLength;
+    if ((SymlinkatFlags)(flags & SYMLINKAT_RELATIVE) != 0) {
+        rdb.Flags = SYMLINK_FLAG_RELATIVE;
+    }
+
+    var namebuf = rdbbuf[(int)(bufferSize)..];
+    copy(namebuf, @unsafe.String(Ꮡ(oldnameu16, 0).Reinterpret<uint16, byte>(), 2 * len(oldnameu16)));
+
+    err = syscall.DeviceIoControl(
+        h,
+        FSCTL_SET_REPARSE_POINT,
+        Ꮡ(rdbbuf, 0),
+        (uint32)len(rdbbuf),
+        nil,
+        0,
+        nil,
+        nil);
+    if (err != nil) {
+        // Creating the symlink has failed, so try to remove the file.
+        const uint32 FileDispositionInformation = 13;
+        NtSetInformationFile(
+            h,
+            Ꮡ(new IO_STATUS_BLOCK()),
+            @unsafe.Pointer.FromPinnedBox(Ꮡ(new FILE_DISPOSITION_INFORMATION(
+                DeleteFile: true
+            ))),
+            (uint32)/* unsafe.Sizeof(FILE_DISPOSITION_INFORMATION{}) */ (uintptr)1,
+            FileDispositionInformation);
+        return err;
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // withPrivilege temporariliy acquires the named privilege and runs f.
 // If the privilege cannot be acquired it runs f anyway,
 // which should fail with an appropriate error.
-internal static error withPrivilege(@string privilege, Func<error> f) {
-    GoFrame ᒐ = default;
-    try {
-        runtime.LockOSThread();
-        defer(runtime.UnlockOSThread, ref ᒐ);
+internal static error withPrivilege(@string privilege, Func<error> f) { GoFrame ᒐ = default; try {
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
 
-        var err = ImpersonateSelf(SecurityImpersonation);
-        if (err != nil) {
-            return f();
-        }
-        defer(() => RevertToSelf(), ref ᒐ);
-
-        (var curThread, err) = GetCurrentThread();
-        if (err != nil) {
-            return f();
-        }
-        ref var token = ref heap(new syscall.Token(), out var Ꮡtoken);
-        err = OpenThreadToken(curThread, (uint32)((uint32)syscall.TOKEN_QUERY | (uint32)TOKEN_ADJUST_PRIVILEGES), false, Ꮡtoken);
-        if (err != nil) {
-            return f();
-        }
-        defer(syscall.CloseHandle, (syscall.Handle)(uintptr)token, ref ᒐ);
-
-        (var privStr, err) = syscall.UTF16PtrFromString(privilege);
-        if (err != nil) {
-            return f();
-        }
-        ref var tokenPriv = ref heap(new TOKEN_PRIVILEGES(), out var ᏑtokenPriv);
-        err = LookupPrivilegeValue(nil, privStr, ᏑtokenPriv.at(TOKEN_PRIVILEGES.ᏑPrivileges, 0).ᏑLuid);
-        if (err != nil) {
-            return f();
-        }
-
-        tokenPriv.PrivilegeCount = 1;
-        tokenPriv.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-        err = AdjustTokenPrivileges(token, false, ᏑtokenPriv, 0, nil, nil);
-        if (err != nil) {
-            return f();
-        }
-
+    var err = ImpersonateSelf(SecurityImpersonation);
+    if (err != nil) {
         return f();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(() => RevertToSelf(), ref ᒐ);
+
+    (var curThread, err) = GetCurrentThread();
+    if (err != nil) {
+        return f();
+    }
+    ref var token = ref heap(new syscall.Token(), out var Ꮡtoken);
+    err = OpenThreadToken(curThread, (uint32)((uint32)syscall.TOKEN_QUERY | (uint32)TOKEN_ADJUST_PRIVILEGES), false, Ꮡtoken);
+    if (err != nil) {
+        return f();
+    }
+    defer(syscall.CloseHandle, (syscall.Handle)(uintptr)token, ref ᒐ);
+
+    (var privStr, err) = syscall.UTF16PtrFromString(privilege);
+    if (err != nil) {
+        return f();
+    }
+    ref var tokenPriv = ref heap(new TOKEN_PRIVILEGES(), out var ᏑtokenPriv);
+    err = LookupPrivilegeValue(nil, privStr, ᏑtokenPriv.at(TOKEN_PRIVILEGES.ᏑPrivileges, 0).ᏑLuid);
+    if (err != nil) {
+        return f();
+    }
+
+    tokenPriv.PrivilegeCount = 1;
+    tokenPriv.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    err = AdjustTokenPrivileges(token, false, ᏑtokenPriv, 0, nil, nil);
+    if (err != nil) {
+        return f();
+    }
+
+    return f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end windows_package

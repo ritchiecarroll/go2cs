@@ -218,32 +218,24 @@ partial struct exprParser {
 }
 
 // parseExpr parses a boolean build tag expression.
-internal static (Expr x, error err) parseExpr(@string text) {
-    Expr x = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("parseExpr.func1")] () => {
-            var e = recover(); if (e != nil) {
-                var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok) {
-                    err = new SyntaxErrorжerror(eΔ1);
-                    return;
-                }
-                throw panic(e); // unreachable unless parser has a bug
+internal static (Expr x, error err) parseExpr(@string text) { Expr x = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("parseExpr.func1")] () => {
+        var e = recover(); if (e != nil) {
+            var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok) {
+                err = new SyntaxErrorжerror(eΔ1);
+                return;
             }
-        }, ref ᒐ);
-
-        var p = Ꮡ(new exprParser(s: text));
-        x = p.or();
-        if (p.tok != ""u8) {
-            throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected token "u8 + p.tok)));
+            throw panic(e); // unreachable unless parser has a bug
         }
-        (x, err) = (x, default);
+    }, ref ᒐ);
+
+    var p = Ꮡ(new exprParser(s: text));
+    x = p.or();
+    if (p.tok != ""u8) {
+        throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected token "u8 + p.tok)));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (x, err);
-}
+    (x, err) = (x, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (x, err); }
 
 // or parses a sequence of || expressions.
 // On entry, the next input token has not yet been lexed.
@@ -299,43 +291,38 @@ private static readonly @string missingCloseParenˢᵇ = "missing close paren"u8
 // atom parses a tag or a parenthesized expression.
 // On entry, the next input token HAS been lexed.
 // On exit, the next input token has been lexed and is in p.tok.
-internal static Expr atom⁔(/*this*/ ж<exprParser> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static Expr atom⁔(/*this*/ ж<exprParser> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        // first token already in p.tok
-        if (p.tok == "("u8) {
-            ref var pos = ref heap<nint>(p.pos, out var Ꮡpos);
-            defer([GoFunc("(*exprParser).atom.func1")] () => {
-                var e = recover(); if (e != nil) {
-                    var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok && eΔ1.Err == "unexpected end of expression"u8) {
-                        eΔ1.Err = missingCloseParenˢ;
-                    }
-                    throw panic(e);
+    // first token already in p.tok
+    if (p.tok == "("u8) {
+        ref var pos = ref heap<nint>(p.pos, out var Ꮡpos);
+        defer([GoFunc("(*exprParser).atom.func1")] () => {
+            var e = recover(); if (e != nil) {
+                var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok && eΔ1.Err == "unexpected end of expression"u8) {
+                    eΔ1.Err = missingCloseParenˢ;
                 }
-            }, ref ᒐ);
-            var x = Ꮡp.or();
-            if (p.tok != ")"u8) {
-                throw panic(Ꮡ(new SyntaxError(Offset: pos, Err: "missing close paren")));
+                throw panic(e);
             }
-            p.lex();
-            return x;
+        }, ref ᒐ);
+        var x = Ꮡp.or();
+        if (p.tok != ")"u8) {
+            throw panic(Ꮡ(new SyntaxError(Offset: pos, Err: "missing close paren")));
         }
-
-        if (!p.isTag) {
-            if (p.tok == ""u8) {
-                throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected end of expression")));
-            }
-            throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected token "u8 + p.tok)));
-        }
-        @string tok = p.tok;
         p.lex();
-        return tag(tok);
+        return x;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (!p.isTag) {
+        if (p.tok == ""u8) {
+            throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected end of expression")));
+        }
+        throw panic(Ꮡ(new SyntaxError(Offset: p.pos, Err: "unexpected token "u8 + p.tok)));
+    }
+    @string tok = p.tok;
+    p.lex();
+    return tag(tok);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // lex finds and consumes the next token in the input stream.
 // On return, p.tok is set to the token text,

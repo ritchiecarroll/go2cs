@@ -232,209 +232,204 @@ internal static ref readonly @string x00X10ffffˢ2 => ref x00X10ffffˢ2ᵇ;
 private static readonly @string x00X10ffffˢ2ᵇ = @"^\x00-\x{10FFFF}"u8;
 
 // writeRegexp writes the Perl syntax for the regular expression re to b.
-internal static void writeRegexp(ж<strings.Builder> b, ж<Regexp> Ꮡre, printFlags f, map<ж<Regexp>, printFlags> flags) {
-    GoFrame ᒐ = default;
-    try {
-        ref var re = ref Ꮡre.DerefOrNull();
+internal static void writeRegexp(ж<strings.Builder> b, ж<Regexp> Ꮡre, printFlags f, map<ж<Regexp>, printFlags> flags) { GoFrame ᒐ = default; try {
+    ref var re = ref Ꮡre.DerefOrNull();
 
-        f |= (printFlags)(flags[Ꮡre]);
-        if ((printFlags)(f & flagPrec) != 0 && (printFlags)(f & ~((printFlags)(flagOff | flagPrec))) != 0 && (printFlags)(f & flagOff) != 0) {
-            // flagPrec is redundant with other flags being added and terminated
-            f &= unchecked((printFlags)~(printFlags)(flagPrec));
+    f |= (printFlags)(flags[Ꮡre]);
+    if ((printFlags)(f & flagPrec) != 0 && (printFlags)(f & ~((printFlags)(flagOff | flagPrec))) != 0 && (printFlags)(f & flagOff) != 0) {
+        // flagPrec is redundant with other flags being added and terminated
+        f &= unchecked((printFlags)~(printFlags)(flagPrec));
+    }
+    if ((printFlags)(f & ~((printFlags)(flagOff | flagPrec))) != 0) {
+        b.WriteString(@"(?");
+        if ((printFlags)(f & flagI) != 0) {
+            b.WriteString(@"i");
         }
-        if ((printFlags)(f & ~((printFlags)(flagOff | flagPrec))) != 0) {
-            b.WriteString(@"(?");
-            if ((printFlags)(f & flagI) != 0) {
-                b.WriteString(@"i");
-            }
-            if ((printFlags)(f & flagM) != 0) {
+        if ((printFlags)(f & flagM) != 0) {
+            b.WriteString(@"m");
+        }
+        if ((printFlags)(f & flagS) != 0) {
+            b.WriteString(@"s");
+        }
+        if ((printFlags)(f & (((printFlags)(flagM | flagS)) << (int)(negShift))) != 0) {
+            b.WriteString(@"-");
+            if ((printFlags)(f & (flagM << (int)(negShift))) != 0) {
                 b.WriteString(@"m");
             }
-            if ((printFlags)(f & flagS) != 0) {
+            if ((printFlags)(f & (flagS << (int)(negShift))) != 0) {
                 b.WriteString(@"s");
             }
-            if ((printFlags)(f & (((printFlags)(flagM | flagS)) << (int)(negShift))) != 0) {
-                b.WriteString(@"-");
-                if ((printFlags)(f & (flagM << (int)(negShift))) != 0) {
-                    b.WriteString(@"m");
-                }
-                if ((printFlags)(f & (flagS << (int)(negShift))) != 0) {
-                    b.WriteString(@"s");
+        }
+        b.WriteString(@":");
+    }
+    if ((printFlags)(f & flagOff) != 0) {
+        defer(b.WriteString, (@string)@")", ref ᒐ);
+    }
+    if ((printFlags)(f & flagPrec) != 0) {
+        b.WriteString(@"(?:");
+        defer(b.WriteString, (@string)@")", ref ᒐ);
+    }
+
+    switch (re.Op) {
+    default: {
+        b.WriteString("<invalid op"u8 + strconv.Itoa((nint)re.Op) + ">"u8);
+        break;
+    }
+    case var ᴛ when ᴛ == OpNoMatch: {
+        b.WriteString(x00X10ffffˢ);
+        break;
+    }
+    case var ᴛ when ᴛ == OpEmptyMatch: {
+        b.WriteString(@"(?:)");
+        break;
+    }
+    case var ᴛ when ᴛ == OpLiteral: {
+        foreach (var (_, r) in range(re.Rune)) {
+            escape(b, r, false);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == OpCharClass: {
+        if (len(re.Rune) % 2 != 0) {
+            b.WriteString(invalidCharClassˢ);
+            break;
+        }
+        b.WriteRune('[');
+        if (len(re.Rune) == 0) {
+            b.WriteString(x00X10ffffˢ2);
+        } else if (re.Rune[0] == 0 && re.Rune[len(re.Rune) - 1] == unicode.MaxRune && len(re.Rune) > 2) {
+            // Contains 0 and MaxRune. Probably a negated class.
+            // Print the gaps.
+            b.WriteRune('^');
+            for (nint i = 1; i < len(re.Rune) - 1; i += 2) {
+                var (lo, hi) = (re.Rune[i] + 1, re.Rune[i + 1] - 1);
+                escape(b, lo, lo == '-');
+                if (lo != hi) {
+                    if (hi != lo + 1) {
+                        b.WriteRune('-');
+                    }
+                    escape(b, hi, hi == '-');
                 }
             }
-            b.WriteString(@":");
+        } else {
+            for (nint i = 0; i < len(re.Rune); i += 2) {
+                var (lo, hi) = (re.Rune[i], re.Rune[i + 1]);
+                escape(b, lo, lo == '-');
+                if (lo != hi) {
+                    if (hi != lo + 1) {
+                        b.WriteRune('-');
+                    }
+                    escape(b, hi, hi == '-');
+                }
+            }
         }
-        if ((printFlags)(f & flagOff) != 0) {
-            defer(b.WriteString, (@string)@")", ref ᒐ);
+        b.WriteRune(']');
+        break;
+    }
+    case var ᴛ when ᴛ == OpAnyCharNotNL || ᴛ == OpAnyChar: {
+        b.WriteString(@".");
+        break;
+    }
+    case var ᴛ when ᴛ == OpBeginLine: {
+        b.WriteString(@"^");
+        break;
+    }
+    case var ᴛ when ᴛ == OpEndLine: {
+        b.WriteString(@"$");
+        break;
+    }
+    case var ᴛ when ᴛ == OpBeginText: {
+        b.WriteString(@"\A");
+        break;
+    }
+    case var ᴛ when ᴛ == OpEndText: {
+        if ((Flags)(re.Flags & WasDollar) != 0) {
+            b.WriteString(@"$");
+        } else {
+            b.WriteString(@"\z");
         }
-        if ((printFlags)(f & flagPrec) != 0) {
-            b.WriteString(@"(?:");
-            defer(b.WriteString, (@string)@")", ref ᒐ);
+        break;
+    }
+    case var ᴛ when ᴛ == OpWordBoundary: {
+        b.WriteString(@"\b");
+        break;
+    }
+    case var ᴛ when ᴛ == OpNoWordBoundary: {
+        b.WriteString(@"\B");
+        break;
+    }
+    case var ᴛ when ᴛ == OpCapture: {
+        if (re.Name != ""u8) {
+            b.WriteString(@"(?P<");
+            b.WriteString(re.Name);
+            b.WriteRune('>');
+        } else {
+            b.WriteRune('(');
         }
+        if (re.Sub[0].Op != OpEmptyMatch) {
+            writeRegexp(b, re.Sub[0], flags[re.Sub[0]], flags);
+        }
+        b.WriteRune(')');
+        break;
+    }
+    case var ᴛ when ᴛ == OpStar || ᴛ == OpPlus || ᴛ == OpQuest || ᴛ == OpRepeat: {
+        var p = (printFlags)0;
+        var sub = re.Sub[0];
+        if (sub.Op > OpCapture || sub.Op == OpLiteral && len(sub.Rune) > 1) {
+            p = flagPrec;
+        }
+        writeRegexp(b, sub, p, flags);
 
         switch (re.Op) {
-        default: {
-            b.WriteString("<invalid op"u8 + strconv.Itoa((nint)re.Op) + ">"u8);
+        case var ᴛ2 when ᴛ2 == OpStar: {
+            b.WriteRune('*');
             break;
         }
-        case var ᴛ when ᴛ == OpNoMatch: {
-            b.WriteString(x00X10ffffˢ);
+        case var ᴛ2 when ᴛ2 == OpPlus: {
+            b.WriteRune('+');
             break;
         }
-        case var ᴛ when ᴛ == OpEmptyMatch: {
-            b.WriteString(@"(?:)");
+        case var ᴛ2 when ᴛ2 == OpQuest: {
+            b.WriteRune('?');
             break;
         }
-        case var ᴛ when ᴛ == OpLiteral: {
-            foreach (var (_, r) in range(re.Rune)) {
-                escape(b, r, false);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == OpCharClass: {
-            if (len(re.Rune) % 2 != 0) {
-                b.WriteString(invalidCharClassˢ);
-                break;
-            }
-            b.WriteRune('[');
-            if (len(re.Rune) == 0) {
-                b.WriteString(x00X10ffffˢ2);
-            } else if (re.Rune[0] == 0 && re.Rune[len(re.Rune) - 1] == unicode.MaxRune && len(re.Rune) > 2) {
-                // Contains 0 and MaxRune. Probably a negated class.
-                // Print the gaps.
-                b.WriteRune('^');
-                for (nint i = 1; i < len(re.Rune) - 1; i += 2) {
-                    var (lo, hi) = (re.Rune[i] + 1, re.Rune[i + 1] - 1);
-                    escape(b, lo, lo == '-');
-                    if (lo != hi) {
-                        if (hi != lo + 1) {
-                            b.WriteRune('-');
-                        }
-                        escape(b, hi, hi == '-');
-                    }
-                }
-            } else {
-                for (nint i = 0; i < len(re.Rune); i += 2) {
-                    var (lo, hi) = (re.Rune[i], re.Rune[i + 1]);
-                    escape(b, lo, lo == '-');
-                    if (lo != hi) {
-                        if (hi != lo + 1) {
-                            b.WriteRune('-');
-                        }
-                        escape(b, hi, hi == '-');
-                    }
+        case var ᴛ2 when ᴛ2 == OpRepeat: {
+            b.WriteRune('{');
+            b.WriteString(strconv.Itoa(re.Min));
+            if (re.Max != re.Min) {
+                b.WriteRune(',');
+                if (re.Max >= 0) {
+                    b.WriteString(strconv.Itoa(re.Max));
                 }
             }
-            b.WriteRune(']');
+            b.WriteRune('}');
             break;
+        }}
+        if ((Flags)(re.Flags & NonGreedy) != 0) {
+            b.WriteRune('?');
         }
-        case var ᴛ when ᴛ == OpAnyCharNotNL || ᴛ == OpAnyChar: {
-            b.WriteString(@".");
-            break;
-        }
-        case var ᴛ when ᴛ == OpBeginLine: {
-            b.WriteString(@"^");
-            break;
-        }
-        case var ᴛ when ᴛ == OpEndLine: {
-            b.WriteString(@"$");
-            break;
-        }
-        case var ᴛ when ᴛ == OpBeginText: {
-            b.WriteString(@"\A");
-            break;
-        }
-        case var ᴛ when ᴛ == OpEndText: {
-            if ((Flags)(re.Flags & WasDollar) != 0) {
-                b.WriteString(@"$");
-            } else {
-                b.WriteString(@"\z");
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == OpWordBoundary: {
-            b.WriteString(@"\b");
-            break;
-        }
-        case var ᴛ when ᴛ == OpNoWordBoundary: {
-            b.WriteString(@"\B");
-            break;
-        }
-        case var ᴛ when ᴛ == OpCapture: {
-            if (re.Name != ""u8) {
-                b.WriteString(@"(?P<");
-                b.WriteString(re.Name);
-                b.WriteRune('>');
-            } else {
-                b.WriteRune('(');
-            }
-            if (re.Sub[0].Op != OpEmptyMatch) {
-                writeRegexp(b, re.Sub[0], flags[re.Sub[0]], flags);
-            }
-            b.WriteRune(')');
-            break;
-        }
-        case var ᴛ when ᴛ == OpStar || ᴛ == OpPlus || ᴛ == OpQuest || ᴛ == OpRepeat: {
+        break;
+    }
+    case var ᴛ when ᴛ == OpConcat: {
+        foreach (var (_, sub) in range(re.Sub)) {
             var p = (printFlags)0;
-            var sub = re.Sub[0];
-            if (sub.Op > OpCapture || sub.Op == OpLiteral && len(sub.Rune) > 1) {
+            if (sub.Op == OpAlternate) {
                 p = flagPrec;
             }
             writeRegexp(b, sub, p, flags);
-
-            switch (re.Op) {
-            case var ᴛ2 when ᴛ2 == OpStar: {
-                b.WriteRune('*');
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == OpPlus: {
-                b.WriteRune('+');
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == OpQuest: {
-                b.WriteRune('?');
-                break;
-            }
-            case var ᴛ2 when ᴛ2 == OpRepeat: {
-                b.WriteRune('{');
-                b.WriteString(strconv.Itoa(re.Min));
-                if (re.Max != re.Min) {
-                    b.WriteRune(',');
-                    if (re.Max >= 0) {
-                        b.WriteString(strconv.Itoa(re.Max));
-                    }
-                }
-                b.WriteRune('}');
-                break;
-            }}
-            if ((Flags)(re.Flags & NonGreedy) != 0) {
-                b.WriteRune('?');
-            }
-            break;
         }
-        case var ᴛ when ᴛ == OpConcat: {
-            foreach (var (_, sub) in range(re.Sub)) {
-                var p = (printFlags)0;
-                if (sub.Op == OpAlternate) {
-                    p = flagPrec;
-                }
-                writeRegexp(b, sub, p, flags);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == OpAlternate: {
-            foreach (var (i, sub) in range(re.Sub)) {
-                if (i > 0) {
-                    b.WriteRune('|');
-                }
-                writeRegexp(b, sub, 0, flags);
-            }
-            break;
-        }}
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == OpAlternate: {
+        foreach (var (i, sub) in range(re.Sub)) {
+            if (i > 0) {
+                b.WriteRune('|');
+            }
+            writeRegexp(b, sub, 0, flags);
+        }
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string String⁔(/*this*/ ж<Regexp> Ꮡre) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);

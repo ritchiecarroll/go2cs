@@ -149,26 +149,18 @@ internal static ref readonly @string profileImagePathˢ => ref profileImagePath�
 private static readonly @string profileImagePathˢᵇ = "ProfileImagePath"u8;
 
 // findHomeDirInRegistry finds the user home path based on the uid.
-internal static (@string dir, error e) findHomeDirInRegistry(@string uid) {
-    @string dir = default;
-    error e = default;
-    GoFrame ᒐ = default;
-    try {
-        (var k, e) = registry.OpenKey(registry.LOCAL_MACHINE, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\"u8 + uid, registry.QUERY_VALUE);
-        if (e != nil) {
-            (dir, e) = ("", e); goto ᒐdone;
-        }
-        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
-        (dir, _, e) = k.GetStringValue(profileImagePathˢ);
-        if (e != nil) {
-            (dir, e) = ("", e); goto ᒐdone;
-        }
-        (dir, e) = (dir, default);
+internal static (@string dir, error e) findHomeDirInRegistry(@string uid) { @string dir = default; error e = default; GoFrame ᒐ = default; try {
+    (var k, e) = registry.OpenKey(registry.LOCAL_MACHINE, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\"u8 + uid, registry.QUERY_VALUE);
+    if (e != nil) {
+        (dir, e) = ("", e); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (dir, e);
-}
+    defer(() => k.Close(), ref ᒐ);
+    (dir, _, e) = k.GetStringValue(profileImagePathˢ);
+    if (e != nil) {
+        (dir, e) = ("", e); goto ᒐdone;
+    }
+    (dir, e) = (dir, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (dir, e); }
 
 // lookupGroupName accepts the name of a group and retrieves the group SID.
 internal static (@string, error) lookupGroupName(@string groupname) {
@@ -211,101 +203,91 @@ internal static (ж<User>, error) current() {
     // when calling syscall.OpenCurrentProcessToken if the current thread
     // is impersonating a different user. See https://go.dev/issue/68647.
     ref var usr = ref heap<ж<User>>(out var Ꮡusr);
-    var err = runAsProcessOwner([GoFunc("current.func1")] error () => {
-        GoFrame ᒐ = default;
-        try {
-            var (t, e) = syscall.OpenCurrentProcessToken();
-            if (e != nil) {
-                return e;
-            }
-            defer(ᴛ0 => ᴛ0.Close(), t, ref ᒐ);
-            (var u, e) = t.GetTokenUser();
-            if (e != nil) {
-                return e;
-            }
-            (var pg, e) = t.GetTokenPrimaryGroup();
-            if (e != nil) {
-                return e;
-            }
-            ref var uid = ref heap<@string>(out var Ꮡuid);
-            (uid, e) = u.User.Sid.String();
-            if (e != nil) {
-                return e;
-            }
-            ref var gid = ref heap<@string>(out var Ꮡgid);
-            (gid, e) = pg.PrimaryGroup.String();
-            if (e != nil) {
-                return e;
-            }
-            ref var dir = ref heap<@string>(out var Ꮡdir);
-            (dir, e) = t.GetUserProfileDirectory();
-            if (e != nil) {
-                return e;
-            }
-            ref var username = ref heap<@string>(out var Ꮡusername);
-            (username, e) = windows.GetUserName(syscall.NameSamCompatible);
-            if (e != nil) {
-                return e;
-            }
-            ref var displayName = ref heap<@string>(out var ᏑdisplayName);
-            (displayName, e) = windows.GetUserName(syscall.NameDisplay);
-            if (e != nil) {
-                // Historically, the username is used as fallback
-                // when the display name can't be retrieved.
-                displayName = username;
-            }
-            Ꮡusr.ValueSlot = Ꮡ(new User(
-                Uid: uid,
-                Gid: gid,
-                Username: username,
-                Name: displayName,
-                HomeDir: dir
-            ));
-            return default;
+    var err = runAsProcessOwner([GoFunc("current.func1")] error () => { GoFrame ᒐ = default; try {
+        var (t, e) = syscall.OpenCurrentProcessToken();
+        if (e != nil) {
+            return e;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        defer(() => t.Close(), ref ᒐ);
+        (var u, e) = t.GetTokenUser();
+        if (e != nil) {
+            return e;
+        }
+        (var pg, e) = t.GetTokenPrimaryGroup();
+        if (e != nil) {
+            return e;
+        }
+        ref var uid = ref heap<@string>(out var Ꮡuid);
+        (uid, e) = u.User.Sid.String();
+        if (e != nil) {
+            return e;
+        }
+        ref var gid = ref heap<@string>(out var Ꮡgid);
+        (gid, e) = pg.PrimaryGroup.String();
+        if (e != nil) {
+            return e;
+        }
+        ref var dir = ref heap<@string>(out var Ꮡdir);
+        (dir, e) = t.GetUserProfileDirectory();
+        if (e != nil) {
+            return e;
+        }
+        ref var username = ref heap<@string>(out var Ꮡusername);
+        (username, e) = windows.GetUserName(syscall.NameSamCompatible);
+        if (e != nil) {
+            return e;
+        }
+        ref var displayName = ref heap<@string>(out var ᏑdisplayName);
+        (displayName, e) = windows.GetUserName(syscall.NameDisplay);
+        if (e != nil) {
+            // Historically, the username is used as fallback
+            // when the display name can't be retrieved.
+            displayName = username;
+        }
+        Ꮡusr.ValueSlot = Ꮡ(new User(
+            Uid: uid,
+            Gid: gid,
+            Username: username,
+            Name: displayName,
+            HomeDir: dir
+        ));
+        return default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     return (usr, err);
 }
 
 // runAsProcessOwner runs f in the context of the current process owner,
 // that is, removing any impersonation that may be in effect before calling f,
 // and restoring the impersonation afterwards.
-internal static error runAsProcessOwner(Func<error> f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var impersonationRollbackErr = ref heap<error>(out var ᏑimpersonationRollbackErr);
-        runtime.LockOSThread();
-        defer([GoFunc("runAsProcessOwner.func1")] () => {
-            // If impersonation failed, the thread is running with the wrong token,
-            // so it's better to terminate it.
-            // This is achieved by not calling runtime.UnlockOSThread.
-            if (ᏑimpersonationRollbackErr.ValueSlot != nil) {
-                println((@string)"os/user: failed to revert to previous token:", ᏑimpersonationRollbackErr.ValueSlot.Error());
-                runtime.Goexit();
-            } else {
-                runtime.UnlockOSThread();
-            }
-        }, ref ᒐ);
-        var (prevToken, isProcessToken, err) = getCurrentToken();
-        if (err != nil) {
-            return fmt.Errorf("os/user: failed to get current token: %w"u8, err);
+internal static error runAsProcessOwner(Func<error> f) { GoFrame ᒐ = default; try {
+    ref var impersonationRollbackErr = ref heap<error>(out var ᏑimpersonationRollbackErr);
+    runtime.LockOSThread();
+    defer([GoFunc("runAsProcessOwner.func1")] () => {
+        // If impersonation failed, the thread is running with the wrong token,
+        // so it's better to terminate it.
+        // This is achieved by not calling runtime.UnlockOSThread.
+        if (ᏑimpersonationRollbackErr.ValueSlot != nil) {
+            println((@string)"os/user: failed to revert to previous token:", ᏑimpersonationRollbackErr.ValueSlot.Error());
+            runtime.Goexit();
+        } else {
+            runtime.UnlockOSThread();
         }
-        defer(ᴛ0 => ᴛ0.Close(), prevToken, ref ᒐ);
-        if (!isProcessToken) {
-            err = windows.RevertToSelf(); if (err != nil) {
-                return fmt.Errorf("os/user: failed to revert to self: %w"u8, err);
-            }
-            defer([GoFunc("runAsProcessOwner.func2")] () => {
-                ᏑimpersonationRollbackErr.ValueSlot = windows.ImpersonateLoggedOnUser(prevToken);
-            }, ref ᒐ);
-        }
-        return f();
+    }, ref ᒐ);
+    var (prevToken, isProcessToken, err) = getCurrentToken();
+    if (err != nil) {
+        return fmt.Errorf("os/user: failed to get current token: %w"u8, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(() => prevToken.Close(), ref ᒐ);
+    if (!isProcessToken) {
+        err = windows.RevertToSelf(); if (err != nil) {
+            return fmt.Errorf("os/user: failed to revert to self: %w"u8, err);
+        }
+        defer([GoFunc("runAsProcessOwner.func2")] () => {
+            ᏑimpersonationRollbackErr.ValueSlot = windows.ImpersonateLoggedOnUser(prevToken);
+        }, ref ᒐ);
+    }
+    return f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // getCurrentToken returns the current thread token, or
 // the process token if the thread doesn't have a token.
@@ -423,30 +405,25 @@ internal static (slice<@string>, error) listGroups(ref User user) {
         var (u, err) = Current(); if (err == nil && u.Uid == user.Uid) {
             // It is faster and more reliable to get the groups
             // of the current user from the current process token.
-            var errΔ1 = runAsProcessOwner([GoFunc("listGroups.func1")] error () => {
-                GoFrame ᒐ = default;
-                try {
-                    var (t, errΔ2) = syscall.OpenCurrentProcessToken();
-                    if (errΔ2 != nil) {
-                        return errΔ2;
-                    }
-                    defer(ᴛ0 => ᴛ0.Close(), t, ref ᒐ);
-                    (var groups, errΔ2) = windows.GetTokenGroups(t);
-                    if (errΔ2 != nil) {
-                        return errΔ2;
-                    }
-                    foreach (var (_, g) in range(groups.AllGroups())) {
-                        var (sid, errΔ3) = g.Sid.String();
-                        if (errΔ3 != nil) {
-                            return errΔ3;
-                        }
-                        Ꮡsids.ValueSlot = append(Ꮡsids.ValueSlot, sid);
-                    }
-                    return default;
+            var errΔ1 = runAsProcessOwner([GoFunc("listGroups.func1")] error () => { GoFrame ᒐ = default; try {
+                var (t, errΔ2) = syscall.OpenCurrentProcessToken();
+                if (errΔ2 != nil) {
+                    return errΔ2;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-                finally { ᒐ.Run(); }
-            });
+                defer(() => t.Close(), ref ᒐ);
+                (var groups, errΔ2) = windows.GetTokenGroups(t);
+                if (errΔ2 != nil) {
+                    return errΔ2;
+                }
+                foreach (var (_, g) in range(groups.AllGroups())) {
+                    var (sid, errΔ3) = g.Sid.String();
+                    if (errΔ3 != nil) {
+                        return errΔ3;
+                    }
+                    Ꮡsids.ValueSlot = append(Ꮡsids.ValueSlot, sid);
+                }
+                return default;
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
             if (errΔ1 != nil) {
                 return (default, errΔ1);
             }

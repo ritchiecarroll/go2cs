@@ -48,128 +48,100 @@ internal static Action copyenv = Δsync.OnceFunc([GoFunc("init.func1")] () => {
     }
 });
 
-public static error Unsetenv(@string key) {
-    GoFrame ᒐ = default;
-    try {
-        copyenv();
+public static error Unsetenv(@string key) { GoFrame ᒐ = default; try {
+    copyenv();
 
-        ᏑenvLock.Lock();
-        defer(ᏑenvLock.Unlock, ref ᒐ);
+    ᏑenvLock.Lock();
+    defer(ᏑenvLock.Unlock, ref ᒐ);
 
-        var (i, ok) = env[key, ꟷ]; if (ok) {
-            envs[i] = ""u8;
-            delete(env, key);
-        }
-        runtimeUnsetenv(key);
-        return default;
+    var (i, ok) = env[key, ꟷ]; if (ok) {
+        envs[i] = ""u8;
+        delete(env, key);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    runtimeUnsetenv(key);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-public static (@string value, bool found) Getenv(@string key) {
-    @string value = default;
-    bool found = default;
-    GoFrame ᒐ = default;
-    try {
-        copyenv();
-        if (len(key) == 0) {
-            (value, found) = ("", false); goto ᒐdone;
-        }
-
-        ᏑenvLock.RLock();
-        defer(ᏑenvLock.RUnlock, ref ᒐ);
-
-        var (i, ok) = env[key, ꟷ];
-        if (!ok) {
-            (value, found) = ("", false); goto ᒐdone;
-        }
-        @string s = envs[i];
-        for (nint iΔ1 = 0; iΔ1 < len(s); iΔ1++) {
-            if (s[iΔ1] == '=') {
-                (value, found) = (s.slice(iΔ1 + 1), true); goto ᒐdone;
-            }
-        }
-        (value, found) = ("", false);
+public static (@string value, bool found) Getenv(@string key) { @string value = default; bool found = default; GoFrame ᒐ = default; try {
+    copyenv();
+    if (len(key) == 0) {
+        (value, found) = ("", false); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (value, found);
-}
 
-public static error Setenv(@string key, @string value) {
-    GoFrame ᒐ = default;
-    try {
-        copyenv();
-        if (len(key) == 0) {
+    ᏑenvLock.RLock();
+    defer(ᏑenvLock.RUnlock, ref ᒐ);
+
+    var (i, ok) = env[key, ꟷ];
+    if (!ok) {
+        (value, found) = ("", false); goto ᒐdone;
+    }
+    @string s = envs[i];
+    for (nint iΔ1 = 0; iΔ1 < len(s); iΔ1++) {
+        if (s[iΔ1] == '=') {
+            (value, found) = (s.slice(iΔ1 + 1), true); goto ᒐdone;
+        }
+    }
+    (value, found) = ("", false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (value, found); }
+
+public static error Setenv(@string key, @string value) { GoFrame ᒐ = default; try {
+    copyenv();
+    if (len(key) == 0) {
+        return EINVAL;
+    }
+    for (nint iΔ1 = 0; iΔ1 < len(key); iΔ1++) {
+        if (key[iΔ1] == '=' || key[iΔ1] == 0) {
             return EINVAL;
         }
-        for (nint iΔ1 = 0; iΔ1 < len(key); iΔ1++) {
-            if (key[iΔ1] == '=' || key[iΔ1] == 0) {
+    }
+    // On Plan 9, null is used as a separator, eg in $path.
+    if (runtime.GOOS != "plan9"u8) {
+        for (nint iΔ2 = 0; iΔ2 < len(value); iΔ2++) {
+            if (value[iΔ2] == 0) {
                 return EINVAL;
             }
         }
-        // On Plan 9, null is used as a separator, eg in $path.
-        if (runtime.GOOS != "plan9"u8) {
-            for (nint iΔ2 = 0; iΔ2 < len(value); iΔ2++) {
-                if (value[iΔ2] == 0) {
-                    return EINVAL;
-                }
-            }
-        }
-
-        ᏑenvLock.Lock();
-        defer(ᏑenvLock.Unlock, ref ᒐ);
-
-        var (i, ok) = env[key, ꟷ];
-        @string kv = key + "="u8 + value;
-        if (ok) {
-            envs[i] = kv;
-        } else {
-            i = len(envs);
-            envs = append(envs, kv);
-        }
-        env[key] = i;
-        runtimeSetenv(key, value);
-        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
 
-public static void Clearenv() {
-    GoFrame ᒐ = default;
-    try {
-        copyenv();
+    ᏑenvLock.Lock();
+    defer(ᏑenvLock.Unlock, ref ᒐ);
 
-        ᏑenvLock.Lock();
-        defer(ᏑenvLock.Unlock, ref ᒐ);
-
-        runtimeClearenv(env);
-
-        env = new map<@string, nint>();
-        envs = [];
+    var (i, ok) = env[key, ꟷ];
+    @string kv = key + "="u8 + value;
+    if (ok) {
+        envs[i] = kv;
+    } else {
+        i = len(envs);
+        envs = append(envs, kv);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    env[key] = i;
+    runtimeSetenv(key, value);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-public static slice<@string> Environ() {
-    GoFrame ᒐ = default;
-    try {
-        copyenv();
-        ᏑenvLock.RLock();
-        defer(ᏑenvLock.RUnlock, ref ᒐ);
-        var a = new slice<@string>(0, len(envs));
-        foreach (var (_, env) in range(envs)) {
-            if (env != ""u8) {
-                a = append(a, env);
-            }
+public static void Clearenv() { GoFrame ᒐ = default; try {
+    copyenv();
+
+    ᏑenvLock.Lock();
+    defer(ᏑenvLock.Unlock, ref ᒐ);
+
+    runtimeClearenv(env);
+
+    env = new map<@string, nint>();
+    envs = [];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static slice<@string> Environ() { GoFrame ᒐ = default; try {
+    copyenv();
+    ᏑenvLock.RLock();
+    defer(ᏑenvLock.RUnlock, ref ᒐ);
+    var a = new slice<@string>(0, len(envs));
+    foreach (var (_, env) in range(envs)) {
+        if (env != ""u8) {
+            a = append(a, env);
         }
-        return a;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return a;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end syscall_package

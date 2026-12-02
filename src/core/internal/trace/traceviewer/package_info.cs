@@ -84,7 +84,7 @@ using static go.@internal.trace.traceviewer_package;
 [assembly: GoPositionMap("internal/trace/traceviewer/histogram.go", "histogram.cs", "ABculpKCgpSCgpSCgpSClKiSqLKCppSCgoK4goKUgpSmgpSCqIKC")]
 [assembly: GoPositionMap("internal/trace/traceviewer/http.go", "http.cs", "ABEegpKCggAtVgDJAYoDgoKUAAoWguaCgoKClJIAiAGOAoI=", "16-21:1;279-286:1")]
 [assembly: GoPositionMap("internal/trace/traceviewer/mmu.go", "mmu.cs", "ADFWgsqSpIKkgpS4AAsQgoKAgICAgoKQggAQIqKCgoKClJSSgoKUgraokoKCgqaCgICAgIKCgpSQpoKCgpSmlIKCgpSCpoKmgoKCgoKCgqSClLiCgoIAzAGQA7KCgoKmgoKCgpSWkoKmgoKCAAgShJKigqY=", "49-59:1;72-74:1;101-109:1;122-127:1")]
-[assembly: GoPositionMap("internal/trace/traceviewer/pprof.go", "pprof.cs", "ADQykqKClJKCgqSCgoKUgoKUpoKCkpSSgpSCgqSCgIKSpICCkqSCkpSCgpKUgoKiAAkSggAHEIKCgoKCgoKCgtyClAAJFIKUlMoACAaCgoKUgoKU", "26-81:1;30-34:1.1;52-55:1.2", "", "", "", "87:67,88:17")]
+[assembly: GoPositionMap("internal/trace/traceviewer/pprof.go", "pprof.cs", "ADQykoKClJKCgqSCgoKUgoKUpoKCkpSSgpSCgqSCgIKSpICCkqSCkpSCgpKUgoKCAAgSggAHEIKCgoKCgoKCgtyClAAJFIKUlMoACAaCgoKUgoKU", "26-81:1;30-34:1.1;52-55:1.2", "", "", "", "85:63,86:13")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.trace;

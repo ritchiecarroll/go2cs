@@ -65,67 +65,62 @@ internal static void main() {
     walkChain(der);
 }
 
-internal static void walkChain(slice<byte> der) {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, err) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(der, 0), (uint32)len(der));
-        if (err != nil) {
-            fmt.Println("create context error:", err);
-            return;
-        }
-        defer(syscall.CertFreeCertificateContext, ctx, ref ᒐ);
-
-        (var store, err) = syscall.CertOpenStore(syscall.CERT_STORE_PROV_MEMORY, 0, 0, syscall.CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0);
-        if (err != nil) {
-            fmt.Println("open store error:", err);
-            return;
-        }
-        defer(ᴛ1 => syscall.CertCloseStore(ᴛ1, 0), store, ref ᒐ);
-
-        ref var storeCtx = ref heap<ж<syscall.CertContext>>(out var ᏑstoreCtx);
-        var errΔ1 = syscall.CertAddCertificateContextToStore(store, ctx, syscall.CERT_STORE_ADD_ALWAYS, ᏑstoreCtx); if (errΔ1 != nil) {
-            fmt.Println("add to store error:", errΔ1);
-            return;
-        }
-        defer(syscall.CertFreeCertificateContext, storeCtx, ref ᒐ);
-
-        fmt.Println("store context non-nil:", storeCtx != nil);
-        fmt.Println("store handle round-trips:", storeCtx.Store == store);
-        fmt.Println("store context der length:", (nint)storeCtx.Length == len(der));
-
-        var serverAuth = slice<byte>("1.3.6.1.5.5.7.3.1\x00"u8);
-        var oids = slice<ж<byte>>([Ꮡ(serverAuth, 0)]);
-
-        var para = @new<syscall.CertChainPara>();
-        para.Size = (uint32)/* unsafe.Sizeof(*para) */ (uintptr)80;
-        para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_OR;
-        para.RequestedUsage.Usage.Length = (uint32)len(oids);
-        para.RequestedUsage.Usage.UsageIdentifiers = Ꮡ(oids, 0);
-
-        ref var chainCtx = ref heap<ж<syscall.CertChainContext>>(out var ᏑchainCtx);
-        var errΔ2 = syscall.CertGetCertificateChain((syscall.Handle)0, storeCtx, nil, storeCtx.Store, para, 0, 0, ᏑchainCtx); if (errΔ2 != nil) {
-            fmt.Println("get chain error:", errΔ2);
-            return;
-        }
-        defer(syscall.CertFreeCertificateChain, chainCtx, ref ᒐ);
-
-        fmt.Println("chain count:", chainCtx.ChainCount);
-        fmt.Println("chain reports untrusted root:", (chainCtx.TrustStatus.ErrorStatus & (uint32)syscall.CERT_TRUST_IS_UNTRUSTED_ROOT) != 0);
-
-        var simpleChains = @unsafe.Slice(chainCtx.Chains, chainCtx.ChainCount);
-        var last = simpleChains[chainCtx.ChainCount - 1];
-        fmt.Println("simple chain elements:", last.NumElements);
-
-        var elements = @unsafe.Slice(last.Elements, last.NumElements);
-        var leaf = elements[0].CertContext;
-        var encoded = @unsafe.Slice(leaf.EncodedCert, leaf.Length);
-        fmt.Println("leaf der round-trips:", bytes.Equal(encoded, der));
-
-        checkSSLPolicy(chainCtx);
+internal static void walkChain(slice<byte> der) { GoFrame ᒐ = default; try {
+    var (ctx, err) = syscall.CertCreateCertificateContext((uint32)((uint32)syscall.X509_ASN_ENCODING | (uint32)syscall.PKCS_7_ASN_ENCODING), Ꮡ(der, 0), (uint32)len(der));
+    if (err != nil) {
+        fmt.Println("create context error:", err);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CertFreeCertificateContext, ctx, ref ᒐ);
+
+    (var store, err) = syscall.CertOpenStore(syscall.CERT_STORE_PROV_MEMORY, 0, 0, syscall.CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0);
+    if (err != nil) {
+        fmt.Println("open store error:", err);
+        return;
+    }
+    defer(ᴛ1 => syscall.CertCloseStore(ᴛ1, 0), store, ref ᒐ);
+
+    ref var storeCtx = ref heap<ж<syscall.CertContext>>(out var ᏑstoreCtx);
+    var errΔ1 = syscall.CertAddCertificateContextToStore(store, ctx, syscall.CERT_STORE_ADD_ALWAYS, ᏑstoreCtx); if (errΔ1 != nil) {
+        fmt.Println("add to store error:", errΔ1);
+        return;
+    }
+    defer(syscall.CertFreeCertificateContext, storeCtx, ref ᒐ);
+
+    fmt.Println("store context non-nil:", storeCtx != nil);
+    fmt.Println("store handle round-trips:", storeCtx.Store == store);
+    fmt.Println("store context der length:", (nint)storeCtx.Length == len(der));
+
+    var serverAuth = slice<byte>("1.3.6.1.5.5.7.3.1\x00"u8);
+    var oids = slice<ж<byte>>([Ꮡ(serverAuth, 0)]);
+
+    var para = @new<syscall.CertChainPara>();
+    para.Size = (uint32)/* unsafe.Sizeof(*para) */ (uintptr)80;
+    para.RequestedUsage.Type = syscall.USAGE_MATCH_TYPE_OR;
+    para.RequestedUsage.Usage.Length = (uint32)len(oids);
+    para.RequestedUsage.Usage.UsageIdentifiers = Ꮡ(oids, 0);
+
+    ref var chainCtx = ref heap<ж<syscall.CertChainContext>>(out var ᏑchainCtx);
+    var errΔ2 = syscall.CertGetCertificateChain((syscall.Handle)0, storeCtx, nil, storeCtx.Store, para, 0, 0, ᏑchainCtx); if (errΔ2 != nil) {
+        fmt.Println("get chain error:", errΔ2);
+        return;
+    }
+    defer(syscall.CertFreeCertificateChain, chainCtx, ref ᒐ);
+
+    fmt.Println("chain count:", chainCtx.ChainCount);
+    fmt.Println("chain reports untrusted root:", (chainCtx.TrustStatus.ErrorStatus & (uint32)syscall.CERT_TRUST_IS_UNTRUSTED_ROOT) != 0);
+
+    var simpleChains = @unsafe.Slice(chainCtx.Chains, chainCtx.ChainCount);
+    var last = simpleChains[chainCtx.ChainCount - 1];
+    fmt.Println("simple chain elements:", last.NumElements);
+
+    var elements = @unsafe.Slice(last.Elements, last.NumElements);
+    var leaf = elements[0].CertContext;
+    var encoded = @unsafe.Slice(leaf.EncodedCert, leaf.Length);
+    fmt.Println("leaf der round-trips:", bytes.Equal(encoded, der));
+
+    checkSSLPolicy(chainCtx);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void checkSSLPolicy(ж<syscall.CertChainContext> chainCtx) {
     const uint32 allowUnknownCA = 0x00000010;

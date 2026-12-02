@@ -232,27 +232,22 @@ internal static void unexpected⁔(/*this*/ ref Tree t, item token, @string cont
 }
 
 // recover is the handler that turns panics into returns from the top level of Parse.
-internal static void recover⁔(/*this*/ ж<Tree> Ꮡt, ж<error> Ꮡerrp) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var t = ref Ꮡt.DerefOrNull();
-        ref var errp = ref Ꮡerrp.DerefOrNull();
+internal static void recover⁔(/*this*/ ж<Tree> Ꮡt, ж<error> Ꮡerrp) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var t = ref Ꮡt.DerefOrNull();
+    ref var errp = ref Ꮡerrp.DerefOrNull();
 
-        var e = recover(calledByDefer);
-        if (e != nil) {
-            var (_, ok) = e._<runtime.Error>(ᐧ); if (ok) {
-                throw panic(e);
-            }
-            if (Ꮡt != nil) {
-                t.stopParse();
-            }
-            errp = e._<error>();
+    var e = recover(calledByDefer);
+    if (e != nil) {
+        var (_, ok) = e._<runtime.Error>(ᐧ); if (ok) {
+            throw panic(e);
         }
+        if (Ꮡt != nil) {
+            t.stopParse();
+        }
+        errp = e._<error>();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string breakˢ2 => ref breakˢ2ᵇ;
@@ -291,29 +286,21 @@ internal static void stopParse⁔(/*this*/ ref Tree t) {
 // the template for execution. If either action delimiter string is empty, the
 // default ("{{" or "}}") is used. Embedded template definitions are added to
 // the treeSet map.
-internal static (ж<Tree> tree, error err) Parse⁔(/*this*/ ж<Tree> Ꮡt, @string text, @string leftDelim, @string rightDelim, map<@string, ж<Tree>> treeSet, params variadic<map<@string, any>> funcsʗp) {
-    ж<Tree> tree = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        var funcs = funcsʗp.slice();
-        ref var t = ref Ꮡt.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (ж<Tree> tree, error err) Parse⁔(/*this*/ ж<Tree> Ꮡt, @string text, @string leftDelim, @string rightDelim, map<@string, ж<Tree>> treeSet, params variadic<map<@string, any>> funcsʗp) { ж<Tree> tree = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    var funcs = funcsʗp.slice();
+    ref var t = ref Ꮡt.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(Ꮡt.recover, Ꮡerr, ref ᒐ, recovers: true);
-        t.ParseName = t.Name;
-        var lexer = lex(t.Name, text, leftDelim, rightDelim);
-        t.startParse(funcs, lexer, treeSet);
-        t.text = text;
-        Ꮡt.parse();
-        Ꮡt.add();
-        t.stopParse();
-        (tree, err) = (Ꮡt, default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (tree, Ꮡerr.ValueSlot);
-}
+    defer(Ꮡt.recover, Ꮡerr, ref ᒐ, recovers: true);
+    t.ParseName = t.Name;
+    var lexer = lex(t.Name, text, leftDelim, rightDelim);
+    t.startParse(funcs, lexer, treeSet);
+    t.text = text;
+    Ꮡt.parse();
+    Ꮡt.add();
+    t.stopParse();
+    (tree, err) = (Ꮡt, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (tree, Ꮡerr.ValueSlot); }
 
 // add adds tree to t.treeSet.
 internal static void add⁔(/*this*/ ж<Tree> Ꮡt) {
@@ -467,36 +454,30 @@ private static readonly @string inputˢᵇ = "input"u8;
 // textOrAction:
 //
 //	text | comment | action
-internal static Node textOrAction⁔(/*this*/ ж<Tree> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static Node textOrAction⁔(/*this*/ ж<Tree> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        {
-            var token = t.nextNonSpace();
-            switch (token.typ) {
-            case var ᴛ when ᴛ == itemText: {
-                return new TextNodeжNode(Ꮡt.newText(token.pos, token.val));
-            }
-            case var ᴛ when ᴛ == itemLeftDelim: {
-                t.actionLine = token.line;
-                ᒐd1 = true;
-                return Ꮡt.action();
-            }
-            case var ᴛ when ᴛ == itemComment: {
-                return new CommentNodeжNode(Ꮡt.newComment(token.pos, token.val));
-            }
-            default: {
-                t.unexpected(token, inputˢ);
-                break;
-            }}
+    {
+        var token = t.nextNonSpace();
+        switch (token.typ) {
+        case var ᴛ when ᴛ == itemText: {
+            return new TextNodeжNode(Ꮡt.newText(token.pos, token.val));
         }
-        return default;
+        case var ᴛ when ᴛ == itemLeftDelim: {
+            t.actionLine = token.line;
+            /* defer t.clearActionLine() */ ᒐd1 = true;
+            return Ꮡt.action();
+        }
+        case var ᴛ when ᴛ == itemComment: {
+            return new CommentNodeжNode(Ꮡt.newComment(token.pos, token.val));
+        }
+        default: {
+            t.unexpected(token, inputˢ);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().clearActionLine(); ᒐ.Run(); }
-}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().clearActionLine(); ᒐ.Run(); } }
 
 internal static void clearActionLine⁔(/*this*/ ref Tree t) {
     t.actionLine = 0;
@@ -680,63 +661,52 @@ internal static void checkPipeline⁔(/*this*/ ref Tree t, ж<PipeNode> Ꮡpipe,
     }
 }
 
-internal static (Pos pos, nint line, ж<PipeNode> pipe, ж<ListNode> list, ж<ListNode> elseList) parseControl⁔(/*this*/ ж<Tree> Ꮡt, @string context) {
-    Pos pos = default;
-    nint line = default;
-    ж<PipeNode> pipe = default;
-    ж<ListNode> list = default;
-    ж<ListNode> elseList = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static (Pos pos, nint line, ж<PipeNode> pipe, ж<ListNode> list, ж<ListNode> elseList) parseControl⁔(/*this*/ ж<Tree> Ꮡt, @string context) { Pos pos = default; nint line = default; ж<PipeNode> pipe = default; ж<ListNode> list = default; ж<ListNode> elseList = default; GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(Ꮡt.popVars, len(Ꮡt.Value.vars), ref ᒐ);
-        pipe = Ꮡt.pipeline(context, itemRightDelim);
-        if (context == "range"u8) {
-            t.rangeDepth++;
-        }
-        Node next = default;
-        (list, next) = Ꮡt.itemList();
-        if (context == "range"u8) {
-            t.rangeDepth--;
-        }
-        switch (next.Type()) {
-        case var ᴛ when ᴛ == nodeEnd: { //done
-            break;
-        }
-        case var ᴛ when ᴛ == nodeElse: {
-            // Special case for "else if" and "else with".
-            // If the "else" is followed immediately by an "if" or "with",
-            // the elseControl will have left the "if" or "with" token pending. Treat
-            //	{{if a}}_{{else if b}}_{{end}}
-            //  {{with a}}_{{else with b}}_{{end}}
-            // as
-            //	{{if a}}_{{else}}{{if b}}_{{end}}{{end}}
-            //  {{with a}}_{{else}}{{with b}}_{{end}}{{end}}.
-            // To do this, parse the "if" or "with" as usual and stop at it {{end}};
-            // the subsequent{{end}} is assumed. This technique works even for long if-else-if chains.
-            if (context == "if"u8 && t.peek().typ == itemIf) {
-                t.next(); // Consume the "if" token.
-                elseList = Ꮡt.newList(next.Position());
-                elseList.append(Ꮡt.ifControl());
-            } else if (context == "with"u8 && t.peek().typ == itemWith) {
-                t.next();
-                elseList = Ꮡt.newList(next.Position());
-                elseList.append(Ꮡt.withControl());
-            } else {
-                (elseList, next) = Ꮡt.itemList();
-                if (next.Type() != nodeEnd) {
-                    t.errorf("expected end; found %s", next);
-                }
-            }
-            break;
-        }}
-        (pos, line, pipe, list, elseList) = (pipe.Position(), pipe.Line, pipe, list, elseList);
+    defer(Ꮡt.popVars, len(Ꮡt.Value.vars), ref ᒐ);
+    pipe = Ꮡt.pipeline(context, itemRightDelim);
+    if (context == "range"u8) {
+        t.rangeDepth++;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (pos, line, pipe, list, elseList);
-}
+    Node next = default;
+    (list, next) = Ꮡt.itemList();
+    if (context == "range"u8) {
+        t.rangeDepth--;
+    }
+    switch (next.Type()) {
+    case var ᴛ when ᴛ == nodeEnd: { //done
+        break;
+    }
+    case var ᴛ when ᴛ == nodeElse: {
+        // Special case for "else if" and "else with".
+        // If the "else" is followed immediately by an "if" or "with",
+        // the elseControl will have left the "if" or "with" token pending. Treat
+        //	{{if a}}_{{else if b}}_{{end}}
+        //  {{with a}}_{{else with b}}_{{end}}
+        // as
+        //	{{if a}}_{{else}}{{if b}}_{{end}}{{end}}
+        //  {{with a}}_{{else}}{{with b}}_{{end}}{{end}}.
+        // To do this, parse the "if" or "with" as usual and stop at it {{end}};
+        // the subsequent{{end}} is assumed. This technique works even for long if-else-if chains.
+        if (context == "if"u8 && t.peek().typ == itemIf) {
+            t.next(); // Consume the "if" token.
+            elseList = Ꮡt.newList(next.Position());
+            elseList.append(Ꮡt.ifControl());
+        } else if (context == "with"u8 && t.peek().typ == itemWith) {
+            t.next();
+            elseList = Ꮡt.newList(next.Position());
+            elseList.append(Ꮡt.withControl());
+        } else {
+            (elseList, next) = Ꮡt.itemList();
+            if (next.Type() != nodeEnd) {
+                t.errorf("expected end; found %s", next);
+            }
+        }
+        break;
+    }}
+    (pos, line, pipe, list, elseList) = (pipe.Position(), pipe.Line, pipe, list, elseList);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (pos, line, pipe, list, elseList); }
 
 // If:
 //
@@ -996,67 +966,62 @@ private static readonly @string parenthesizedPipelineˢᵇ = "parenthesized pipe
 //
 // A term is a simple "expression".
 // A nil return means the next item is not a term.
-internal static Node term⁔(/*this*/ ж<Tree> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static Node term⁔(/*this*/ ж<Tree> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        {
-            var token = t.nextNonSpace();
-            switch (token.typ) {
-            case var ᴛ when ᴛ == itemIdentifier: {
-                var checkFunc = (Mode)(t.Mode & SkipFuncCheck) == 0;
-                if (checkFunc && !t.hasFunction(token.val)) {
-                    t.errorf("function %q not defined", token.val);
-                }
-                return new IdentifierNodeжNode(NewIdentifier(token.val).SetTree(Ꮡt).SetPos(token.pos));
+    {
+        var token = t.nextNonSpace();
+        switch (token.typ) {
+        case var ᴛ when ᴛ == itemIdentifier: {
+            var checkFunc = (Mode)(t.Mode & SkipFuncCheck) == 0;
+            if (checkFunc && !t.hasFunction(token.val)) {
+                t.errorf("function %q not defined", token.val);
             }
-            case var ᴛ when ᴛ == itemDot: {
-                return new DotNodeжNode(Ꮡt.newDot(token.pos));
-            }
-            case var ᴛ when ᴛ == itemNil: {
-                return new NilNodeжNode(Ꮡt.newNil(token.pos));
-            }
-            case var ᴛ when ᴛ == itemVariable: {
-                return Ꮡt.useVar(token.pos, token.val);
-            }
-            case var ᴛ when ᴛ == itemField: {
-                return new FieldNodeжNode(Ꮡt.newField(token.pos, token.val));
-            }
-            case var ᴛ when ᴛ == itemBool: {
-                return new BoolNodeжNode(Ꮡt.newBool(token.pos, token.val == "true"u8));
-            }
-            case var ᴛ when ᴛ == itemCharConstant || ᴛ == itemComplex || ᴛ == itemNumber: {
-                var (number, err) = Ꮡt.newNumber(token.pos, token.val, token.typ);
-                if (err != nil) {
-                    t.error(err);
-                }
-                return new NumberNodeжNode(number);
-            }
-            case var ᴛ when ᴛ == itemLeftParen: {
-                if (t.stackDepth >= maxStackDepth) {
-                    t.errorf("max expression depth exceeded");
-                }
-                t.stackDepth++;
-                defer([GoFunc("(*Tree).term.func1")] () => {
-                    Ꮡt.Value.stackDepth--;
-                }, ref ᒐ);
-                return new PipeNodeжNode(Ꮡt.pipeline(parenthesizedPipelineˢ, itemRightParen));
-            }
-            case var ᴛ when ᴛ == itemString || ᴛ == itemRawString: {
-                var (s, err) = strconv.Unquote(token.val);
-                if (err != nil) {
-                    t.error(err);
-                }
-                return new StringNodeжNode(Ꮡt.newString(token.pos, token.val, s));
-            }}
+            return new IdentifierNodeжNode(NewIdentifier(token.val).SetTree(Ꮡt).SetPos(token.pos));
         }
-        t.backup();
-        return default;
+        case var ᴛ when ᴛ == itemDot: {
+            return new DotNodeжNode(Ꮡt.newDot(token.pos));
+        }
+        case var ᴛ when ᴛ == itemNil: {
+            return new NilNodeжNode(Ꮡt.newNil(token.pos));
+        }
+        case var ᴛ when ᴛ == itemVariable: {
+            return Ꮡt.useVar(token.pos, token.val);
+        }
+        case var ᴛ when ᴛ == itemField: {
+            return new FieldNodeжNode(Ꮡt.newField(token.pos, token.val));
+        }
+        case var ᴛ when ᴛ == itemBool: {
+            return new BoolNodeжNode(Ꮡt.newBool(token.pos, token.val == "true"u8));
+        }
+        case var ᴛ when ᴛ == itemCharConstant || ᴛ == itemComplex || ᴛ == itemNumber: {
+            var (number, err) = Ꮡt.newNumber(token.pos, token.val, token.typ);
+            if (err != nil) {
+                t.error(err);
+            }
+            return new NumberNodeжNode(number);
+        }
+        case var ᴛ when ᴛ == itemLeftParen: {
+            if (t.stackDepth >= maxStackDepth) {
+                t.errorf("max expression depth exceeded");
+            }
+            t.stackDepth++;
+            defer([GoFunc("(*Tree).term.func1")] () => {
+                Ꮡt.Value.stackDepth--;
+            }, ref ᒐ);
+            return new PipeNodeжNode(Ꮡt.pipeline(parenthesizedPipelineˢ, itemRightParen));
+        }
+        case var ᴛ when ᴛ == itemString || ᴛ == itemRawString: {
+            var (s, err) = strconv.Unquote(token.val);
+            if (err != nil) {
+                t.error(err);
+            }
+            return new StringNodeжNode(Ꮡt.newString(token.pos, token.val, s));
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    t.backup();
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // hasFunction reports if a function name exists in the Tree's maps.
 internal static bool hasFunction⁔(/*this*/ ref Tree t, @string name) {

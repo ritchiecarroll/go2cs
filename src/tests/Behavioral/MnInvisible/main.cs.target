@@ -324,38 +324,33 @@ internal static void acceptor(channel<EmptyStruct> gate, Δnet.Listener l, chann
     done.ᐸꟷ(0);
 }
 
-internal static partial nint censusAccept(nint k) {
-    GoFrame ᒐ = default;
-    try {
-        var (l, err) = Δnet.Listen("tcp", "127.0.0.1:0");
-        if (err != nil) {
-            return -1;
-        }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-        var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(k));
-        for (nint i = 0; i < k; i++) {
-            goǃ(acceptor, gate, l, done.AsSendOnly());
-        }
-        close(gate);
-        time.Sleep(300 * time.Millisecond);
-        for (nint i = 0; i < k; i++) {
-            {
-                var (c, errΔ1) = Δnet.Dial("tcp", l.Addr().String()); if (errΔ1 == nil) {
-                    var cʗ1 = c;
-                    defer(() => cʗ1.Close(), ref ᒐ);
-                }
+internal static partial nint censusAccept(nint k) { GoFrame ᒐ = default; try {
+    var (l, err) = Δnet.Listen("tcp", "127.0.0.1:0");
+    if (err != nil) {
+        return -1;
+    }
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+    var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(k));
+    for (nint i = 0; i < k; i++) {
+        goǃ(acceptor, gate, l, done.AsSendOnly());
+    }
+    close(gate);
+    time.Sleep(300 * time.Millisecond);
+    for (nint i = 0; i < k; i++) {
+        {
+            var (c, errΔ1) = Δnet.Dial("tcp", l.Addr().String()); if (errΔ1 == nil) {
+                var cʗ1 = c;
+                defer(() => cʗ1.Close(), ref ᒐ);
             }
         }
-        nint n = 0;
-        for (nint i = 0; i < k; i++) {
-            n += ᐸꟷ(done);
-        }
-        return n;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    nint n = 0;
+    for (nint i = 0; i < k; i++) {
+        n += ᐸꟷ(done);
+    }
+    return n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void connReader(channel<EmptyStruct> gate, Δnet.Conn c, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);
@@ -364,54 +359,49 @@ internal static void connReader(channel<EmptyStruct> gate, Δnet.Conn c, channel
     done.ᐸꟷ(n);
 }
 
-internal static partial nint censusNetRead(nint k) {
-    GoFrame ᒐ = default;
-    try {
-        var (l, err) = Δnet.Listen("tcp", "127.0.0.1:0");
-        if (err != nil) {
+internal static partial nint censusNetRead(nint k) { GoFrame ᒐ = default; try {
+    var (l, err) = Δnet.Listen("tcp", "127.0.0.1:0");
+    if (err != nil) {
+        return -1;
+    }
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+    var accepted = new channel<Δnet.Conn>(k);
+    var acceptedʗ1 = accepted;
+    var lʗ2 = l;
+    goǃ([GoFunc("censusNetRead.func1")] () => {
+        for (nint i = 0; i < k; i++) {
+            var (c, errΔ1) = lʗ2.Accept();
+            if (errΔ1 != nil) {
+                close(acceptedʗ1);
+                return;
+            }
+            acceptedʗ1.ᐸꟷ(c);
+        }
+    });
+    var writers = new slice<Δnet.Conn>(0, k);
+    for (nint i = 0; i < k; i++) {
+        var (c, errΔ2) = Δnet.Dial("tcp", l.Addr().String());
+        if (errΔ2 != nil) {
             return -1;
         }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-        var accepted = new channel<Δnet.Conn>(k);
-        var acceptedʗ1 = accepted;
-        var lʗ2 = l;
-        goǃ([GoFunc("censusNetRead.func1")] () => {
-            for (nint i = 0; i < k; i++) {
-                var (c, errΔ1) = lʗ2.Accept();
-                if (errΔ1 != nil) {
-                    close(acceptedʗ1);
-                    return;
-                }
-                acceptedʗ1.ᐸꟷ(c);
-            }
-        });
-        var writers = new slice<Δnet.Conn>(0, k);
-        for (nint i = 0; i < k; i++) {
-            var (c, errΔ2) = Δnet.Dial("tcp", l.Addr().String());
-            if (errΔ2 != nil) {
-                return -1;
-            }
-            writers = append(writers, c);
-        }
-        var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(k));
-        for (nint i = 0; i < k; i++) {
-            goǃ(connReader, gate, ᐸꟷ(accepted), done.AsSendOnly());
-        }
-        close(gate);
-        time.Sleep(300 * time.Millisecond);
-        foreach (var (_, c) in range(writers)) {
-            c.Write([1]);
-        }
-        nint n = 0;
-        for (nint i = 0; i < k; i++) {
-            n += ᐸꟷ(done);
-        }
-        return n;
+        writers = append(writers, c);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(k));
+    for (nint i = 0; i < k; i++) {
+        goǃ(connReader, gate, ᐸꟷ(accepted), done.AsSendOnly());
+    }
+    close(gate);
+    time.Sleep(300 * time.Millisecond);
+    foreach (var (_, c) in range(writers)) {
+        c.Write([1]);
+    }
+    nint n = 0;
+    for (nint i = 0; i < k; i++) {
+        n += ᐸꟷ(done);
+    }
+    return n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void waiter(channel<EmptyStruct> gate, ж<exec.Cmd> cmd, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);

@@ -49,47 +49,30 @@ internal static nint countCap(params ꓸꓸꓸжbox bsʗp) {
     return cap(bs);
 }
 
-internal static nint deferredLen(params ꓸꓸꓸжbox bsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var bs = bsʗp.sslice();
+internal static nint deferredLen(params ꓸꓸꓸжbox bsʗp) { GoFrame ᒐ = default; try {
+    var bs = bsʗp.sslice();
 
-        defer([GoFunc("deferredLen.func1")] () => {
-        }, ref ᒐ);
-        return len(bs);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("deferredLen.func1")] () => {
+    }, ref ᒐ);
+    return len(bs);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void deferredReplaceFirst(params ꓸꓸꓸжbox bsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var bs = bsʗp.slice();
+internal static void deferredReplaceFirst(params ꓸꓸꓸжbox bsʗp) { GoFrame ᒐ = default; try {
+    var bs = bsʗp.slice();
 
-        defer([GoFunc("deferredReplaceFirst.func1")] () => {
-        }, ref ᒐ);
-        bs[0] = Ꮡ(new box(v: 45));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("deferredReplaceFirst.func1")] () => {
+    }, ref ᒐ);
+    bs[0] = Ꮡ(new box(v: 45));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static nint /*n*/ deferredNamedLen(params ꓸꓸꓸжbox bsʗp) {
-    nint n = default;
-    GoFrame ᒐ = default;
-    try {
-        var bs = bsʗp.sslice();
+internal static nint /*n*/ deferredNamedLen(params ꓸꓸꓸжbox bsʗp) { nint n = default; GoFrame ᒐ = default; try {
+    var bs = bsʗp.sslice();
 
-        defer([GoFunc("deferredNamedLen.func1")] () => {
-            n++;
-        }, ref ᒐ);
-        n = len(bs);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return n;
-}
+    defer([GoFunc("deferredNamedLen.func1")] () => {
+        n++;
+    }, ref ᒐ);
+    n = len(bs);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 
 internal static nint capturedLen(params ꓸꓸꓸжbox bsʗp) {
     var bs = bsʗp.slice();

@@ -18,39 +18,34 @@ partial struct storm {
     internal Δsync.WaitGroup done;
 }
 
-internal static void worker(this ж<storm> Ꮡs, nint id) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void worker(this ж<storm> Ꮡs, nint id) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer(Ꮡs.Ꮡdone.Done, ref ᒐ);
-        Ꮡs.Ꮡarrived.Done();
+    defer(Ꮡs.Ꮡdone.Done, ref ᒐ);
+    Ꮡs.Ꮡarrived.Done();
 
-        nint got = 0;
+    nint got = 0;
 
-        var selᴛ1 = s.start;
-        var selᴛ2 = s.tokens;
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
-            break;
-        }
-        case 1 when selᴛ2.ꟷᐳ(out var t): {
-            got = t;
-            ᐸꟷ(s.start);
-            break;
-        }}
-
-        time.Sleep(time.Millisecond);
-
-        s.mu.Lock();
-        s.counter += id;
-        s.mu.Unlock();
-
-        s.results.ᐸꟷ(id + got);
+    var selᴛ1 = s.start;
+    var selᴛ2 = s.tokens;
+    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when selᴛ1.ꟷᐳ(out _): {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ2.ꟷᐳ(out var t): {
+        got = t;
+        ᐸꟷ(s.start);
+        break;
+    }}
+
+    time.Sleep(time.Millisecond);
+
+    s.mu.Lock();
+    s.counter += id;
+    s.mu.Unlock();
+
+    s.results.ᐸꟷ(id + got);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint envInt(@string name, nint fallback) {
     var (v, err) = strconv.Atoi(os.Getenv(name)); if (err == nil && v > 0) {

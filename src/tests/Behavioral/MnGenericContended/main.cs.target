@@ -112,19 +112,14 @@ internal static void add<T>(this ж<counter<T>> Ꮡc, T x)
 }
 
 internal static void adder<T>(/*<-*/channel<EmptyStruct> gate, ж<counter<T>> c, T x, ж<Δsync.WaitGroup> wg)
-    where T : /* number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() {
-    GoFrame ᒐ = default;
-    try
-    {
-        defer(wg.Done, ref ᒐ);
-        ᐸꟷ(gate);
-        for (nint i = 0; i < adds; i++) {
-            c.add(x);
-        }
+    where T : /* number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() { GoFrame ᒐ = default; try
+{
+    defer(wg.Done, ref ᒐ);
+    ᐸꟷ(gate);
+    for (nint i = 0; i < adds; i++) {
+        c.add(x);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial T contend<T>(nint n, T x)
     where T : /* number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()

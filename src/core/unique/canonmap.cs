@@ -37,7 +37,7 @@ internal static ж<canonMap<T>> newCanonMap<T>() {
 
 internal static ж<T> Load⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) {
     ref var m = ref Ꮡm.DerefOrNull();
-    ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
     var hash = m.hash(abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey)), m.seed);
     System.GC.KeepAlive(Ꮡkey);
@@ -60,102 +60,97 @@ internal static ж<T> Load⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) {
     throw panic("unique.canonMap: ran out of hash bits while iterating");
 }
 
-internal static ж<T> LoadOrStore⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-        ref var key = ref heap(keyʗp.ΔCopy(), out var Ꮡkey);
+internal static ж<T> LoadOrStore⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) { GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+    ref var key = ref heap(keyʗp, out var Ꮡkey);
 
-        var evalᴛ1 = abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey));
-        var hash = m.hash(evalᴛ1, m.seed);
-        System.GC.KeepAlive(Ꮡkey);
+    var evalᴛ1 = abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡkey));
+    var hash = m.hash(evalᴛ1, m.seed);
+    System.GC.KeepAlive(Ꮡkey);
 
-        ж<indirect<T>> i = default;
-        nuint hashShift = default;
-        ж<atomic.Pointer<node<T>>> slot = default;
-        ж<node<T>> n = default;
-        for (;;) {
-            // Find the key or a candidate location for insertion.
-            i = Ꮡm.Ꮡroot.Load();
-            hashShift = 8 * goarch.PtrSize;
-            var haveInsertPoint = false;
-            while (hashShift != 0) {
-                hashShift -= nChildrenLog2;
+    ж<indirect<T>> i = default;
+    nuint hashShift = default;
+    ж<atomic.Pointer<node<T>>> slot = default;
+    ж<node<T>> n = default;
+    for (;;) {
+        // Find the key or a candidate location for insertion.
+        i = Ꮡm.Ꮡroot.Load();
+        hashShift = 8 * goarch.PtrSize;
+        var haveInsertPoint = false;
+        while (hashShift != 0) {
+            hashShift -= nChildrenLog2;
 
-                slot = i.at(indirect<T>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
-                n = slot.Load();
-                if (n == nil) {
-                    // We found a nil slot which is a candidate for insertion.
-                    haveInsertPoint = true;
-                    break;
-                }
-                if (n.isEntry) {
-                    // We found an existing entry, which is as far as we can go.
-                    // If it stays this way, we'll have to replace it with an
-                    // indirect node.
-                    var (v, _) = n.entry().lookup(key); if (v != nil) {
-                        return v;
-                    }
-                    haveInsertPoint = true;
-                    break;
-                }
-                i = n.indirect();
-            }
-            if (!haveInsertPoint) {
-                throw panic("unique.canonMap: ran out of hash bits while iterating");
-            }
-
-            // Grab the lock and double-check what we saw.
-            i.Ꮡmu.Lock();
+            slot = i.at(indirect<T>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask)));
             n = slot.Load();
-            if ((n == nil || n.isEntry) && !i.Ꮡdead.Load()) {
-                // What we saw is still true, so we can continue with the insert.
+            if (n == nil) {
+                // We found a nil slot which is a candidate for insertion.
+                haveInsertPoint = true;
                 break;
             }
-            // We have to start over.
-            i.Ꮡmu.Unlock();
-        }
-        // N.B. This lock is held from when we broke out of the outer loop above.
-        // We specifically break this out so that we can use defer here safely.
-        // One option is to break this out into a new function instead, but
-        // there's so much local iteration state used below that this turns out
-        // to be cleaner.
-        var iʗ1 = i;
-        defer(iʗ1.Ꮡmu.Unlock, ref ᒐ);
-
-        ж<entry<T>> oldEntry = default;
-        if (n != nil) {
-            oldEntry = n.entry();
-            var (v, _) = oldEntry.lookup(key); if (v != nil) {
-                // Easy case: by loading again, it turns out exactly what we wanted is here!
-                return v;
+            if (n.isEntry) {
+                // We found an existing entry, which is as far as we can go.
+                // If it stays this way, we'll have to replace it with an
+                // indirect node.
+                var (v, _) = n.entry().lookup(key); if (v != nil) {
+                    return v;
+                }
+                haveInsertPoint = true;
+                break;
             }
+            i = n.indirect();
         }
-        ref var wp = ref heap<weak.Pointer<T>>(out var Ꮡwp);
-        (var newEntry, var canon, wp) = newEntryNode(key, hash);
-        // Prune dead pointers. This is to avoid O(n) lookups when we store the exact same
-        // value in the set but the cleanup hasn't run yet because it got delayed for some
-        // reason.
-        oldEntry = oldEntry.prune();
-        if (oldEntry == nil) {
-            // Easy case: create a new entry and store it.
-            slot.Store(newEntry.Ꮡnode);
-        } else {
-            // We possibly need to expand the entry already there into one or more new nodes.
-            //
-            // Publish the node last, which will make both oldEntry and newEntry visible. We
-            // don't want readers to be able to observe that oldEntry isn't in the tree.
-            slot.Store(m.expand(oldEntry, newEntry, hash, hashShift, i));
+        if (!haveInsertPoint) {
+            throw panic("unique.canonMap: ran out of hash bits while iterating");
         }
-        var wpʗ1 = wp;
-        runtime.AddCleanup(canon, [GoFunc("(*canonMap[...]).LoadOrStore.func1")] (EmptyStruct _Δp0) => {
-            Ꮡm.cleanup(hash, wpʗ1);
-        }, new EmptyStruct(), new object?[] { Ꮡm }, new object?[] { wp });
-        return canon;
+
+        // Grab the lock and double-check what we saw.
+        i.Ꮡmu.Lock();
+        n = slot.Load();
+        if ((n == nil || n.isEntry) && !i.Ꮡdead.Load()) {
+            // What we saw is still true, so we can continue with the insert.
+            break;
+        }
+        // We have to start over.
+        i.Ꮡmu.Unlock();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // N.B. This lock is held from when we broke out of the outer loop above.
+    // We specifically break this out so that we can use defer here safely.
+    // One option is to break this out into a new function instead, but
+    // there's so much local iteration state used below that this turns out
+    // to be cleaner.
+    var iʗ1 = i;
+    defer(iʗ1.Ꮡmu.Unlock, ref ᒐ);
+
+    ж<entry<T>> oldEntry = default;
+    if (n != nil) {
+        oldEntry = n.entry();
+        var (v, _) = oldEntry.lookup(key); if (v != nil) {
+            // Easy case: by loading again, it turns out exactly what we wanted is here!
+            return v;
+        }
+    }
+    ref var wp = ref heap<weak.Pointer<T>>(out var Ꮡwp);
+    (var newEntry, var canon, wp) = newEntryNode(key, hash);
+    // Prune dead pointers. This is to avoid O(n) lookups when we store the exact same
+    // value in the set but the cleanup hasn't run yet because it got delayed for some
+    // reason.
+    oldEntry = oldEntry.prune();
+    if (oldEntry == nil) {
+        // Easy case: create a new entry and store it.
+        slot.Store(newEntry.Ꮡnode);
+    } else {
+        // We possibly need to expand the entry already there into one or more new nodes.
+        //
+        // Publish the node last, which will make both oldEntry and newEntry visible. We
+        // don't want readers to be able to observe that oldEntry isn't in the tree.
+        slot.Store(m.expand(oldEntry, newEntry, hash, hashShift, i));
+    }
+    var wpʗ1 = wp;
+    runtime.AddCleanup(canon, [GoFunc("(*canonMap[...]).LoadOrStore.func1")] (EmptyStruct _Δp0) => {
+        Ꮡm.cleanup(hash, wpʗ1);
+    }, new EmptyStruct(), new object?[] { Ꮡm }, new object?[] { wp });
+    return canon;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // expand takes oldEntry and newEntry whose hashes conflict from bit 64 down to hashShift and
 // produces a subtree of indirect nodes to hold the two new entries. newHash is the hash of
@@ -335,10 +330,8 @@ partial struct entry<T> {
 }
 
 internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, uintptr hash) {
-    key = key.ΔCopy();
-
     var k = @new<T>();
-    k.ValueSlot = key.ΔCopy();
+    k.ValueSlot = key;
     ref var wp = ref heap<weak.Pointer<T>>(weak.Make<T>(k), out var Ꮡwp);
     return (Ꮡ(new entry<T>(
         node: new node<T>(isEntry: true),
@@ -351,7 +344,6 @@ internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, ui
 //
 // Returns the key's canonical pointer and the weak pointer for that canonical pointer.
 internal static (ж<T>, weak.Pointer<T>) lookup⁔<T>(/*this*/ ж<entry<T>> Ꮡe, T key) {
-    key = key.ΔCopy();
     ref var e = ref Ꮡe.DerefOrNull();
 
     while (Ꮡe != nil) {

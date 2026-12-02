@@ -203,64 +203,44 @@ internal static (ж<User>, error) findUsername(@string name, io.Reader r) {
     return (default, ((UnknownUserError)name));
 }
 
-internal static (ж<Group>, error) lookupGroup(@string groupname) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(groupFile);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return findGroupName(groupname, new os_FileжReader(f));
+internal static (ж<Group>, error) lookupGroup(@string groupname) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(groupFile);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return findGroupName(groupname, new os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (ж<Group>, error) lookupGroupId(@string id) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(groupFile);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return findGroupId(id, new os_FileжReader(f));
+internal static (ж<Group>, error) lookupGroupId(@string id) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(groupFile);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return findGroupId(id, new os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (ж<User>, error) lookupUser(@string username) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(userFile);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return findUsername(username, new os_FileжReader(f));
+internal static (ж<User>, error) lookupUser(@string username) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(userFile);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return findUsername(username, new os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (ж<User>, error) lookupUserId(@string uid) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(userFile);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return findUserId(uid, new os_FileжReader(f));
+internal static (ж<User>, error) lookupUserId(@string uid) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(userFile);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return findUserId(uid, new os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end user_package

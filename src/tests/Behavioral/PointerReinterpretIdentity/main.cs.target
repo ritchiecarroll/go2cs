@@ -41,23 +41,18 @@ internal static void main() {
     Ꮡb.write("world");
     fmt.Println(b.String());
 
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("caught:", r);
-                }
-            }, ref ᒐ);
-            ref var src = ref heap(new builder(), out var Ꮡsrc);
-            Ꮡsrc.write("seed");
-            ref var cp = ref heap<builder>(src, out var Ꮡcp);
-            Ꮡcp.write("more");
-            fmt.Println("unreachable");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("caught:", r);
+            }
+        }, ref ᒐ);
+        ref var src = ref heap(new builder(), out var Ꮡsrc);
+        Ꮡsrc.write("seed");
+        ref var cp = ref heap<builder>(src, out var Ꮡcp);
+        Ꮡcp.write("more");
+        fmt.Println("unreachable");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

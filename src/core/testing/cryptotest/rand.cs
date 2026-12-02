@@ -74,20 +74,12 @@ partial struct lockedReader {
     internal ж<mathrand.ChaCha8> r;
 }
 
-internal static (nint n, error err) Read⁔(/*this*/ ж<lockedReader> Ꮡlr, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var lr = ref Ꮡlr.DerefOrNull();
+internal static (nint n, error err) Read⁔(/*this*/ ж<lockedReader> Ꮡlr, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var lr = ref Ꮡlr.DerefOrNull();
 
-        Ꮡlr.of(lockedReader.ᏑMutex).Lock();
-        defer(Ꮡlr.of(lockedReader.ᏑMutex).Unlock, ref ᒐ);
-        (n, err) = lr.r.Read(b);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (n, err);
-}
+    Ꮡlr.of(lockedReader.ᏑMutex).Lock();
+    defer(Ꮡlr.of(lockedReader.ᏑMutex).Unlock, ref ᒐ);
+    (n, err) = lr.r.Read(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, err); }
 
 } // end cryptotest_package

@@ -260,26 +260,21 @@ internal static void debugCallWrap1() {
     });
 }
 
-internal static void debugCallWrap2(uintptr dispatch) {
-    GoFrame ᒐ = default;
-    try {
-        // Call the dispatch function and trap panics.
-        ref var dispatchF = ref heap<Action>(out var ᏑdispatchF);
-        ref var dispatchFV = ref heap<funcval>(new funcval(dispatch), out var ᏑdispatchFV);
-        dispatchF = @unsafe.Pointer.FuncOfWord<Action>(noescape(@unsafe.Pointer.FromPinnedBox(ᏑdispatchFV)));
+internal static void debugCallWrap2(uintptr dispatch) { GoFrame ᒐ = default; try {
+    // Call the dispatch function and trap panics.
+    ref var dispatchF = ref heap<Action>(out var ᏑdispatchF);
+    ref var dispatchFV = ref heap<funcval>(new funcval(dispatch), out var ᏑdispatchFV);
+    dispatchF = @unsafe.Pointer.FuncOfWord<Action>(noescape(@unsafe.Pointer.FromPinnedBox(ᏑdispatchFV)));
 
-        bool ok = default;
-        defer([GoFunc("debugCallWrap2.func1")] () => {
-            if (!ok) {
-                var err = recover();
-                debugCallPanicked(err);
-            }
-        }, ref ᒐ);
-        dispatchF();
-        ok = true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    bool ok = default;
+    defer([GoFunc("debugCallWrap2.func1")] () => {
+        if (!ok) {
+            var err = recover();
+            debugCallPanicked(err);
+        }
+    }, ref ᒐ);
+    dispatchF();
+    ok = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_package

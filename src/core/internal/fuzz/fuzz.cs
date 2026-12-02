@@ -84,360 +84,353 @@ partial struct CoordinateFuzzingOpts {
 //
 // If a crash occurs, the function will return an error containing information
 // about the crash, which can be reported to the user.
-public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, CoordinateFuzzingOpts opts) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, CoordinateFuzzingOpts opts) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        var errΔ1 = ctx.Err(); if (errΔ1 != nil) {
-            err = errΔ1; goto ᒐdone;
-        }
-        if (opts.Log == nil) {
-            opts.Log = io.Discard;
-        }
-        if (opts.Parallel == 0) {
-            opts.Parallel = Δruntime.GOMAXPROCS(0);
-        }
-        if (opts.Limit > 0 && (int64)opts.Parallel > opts.Limit) {
-            // Don't start more workers than we need.
-            opts.Parallel = (nint)opts.Limit;
-        }
+    var errΔ1 = ctx.Err(); if (errΔ1 != nil) {
+        err = errΔ1; goto ᒐdone;
+    }
+    if (opts.Log == nil) {
+        opts.Log = io.Discard;
+    }
+    if (opts.Parallel == 0) {
+        opts.Parallel = Δruntime.GOMAXPROCS(0);
+    }
+    if (opts.Limit > 0 && (int64)opts.Parallel > opts.Limit) {
+        // Don't start more workers than we need.
+        opts.Parallel = (nint)opts.Limit;
+    }
 
-        (var c, err) = newCoordinator(opts);
-        if (err != nil) {
-            goto ᒐdone;
-        }
+    (var c, err) = newCoordinator(opts);
+    if (err != nil) {
+        goto ᒐdone;
+    }
 
-        if (opts.Timeout > 0) {
-            Action cancel = default;
-            (ctx, var cancelᴛ1) = context.WithTimeout(ctx, opts.Timeout);
-            cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
-            var cancelʗ1 = cancel;
-            defer(cancelʗ1, ref ᒐ);
-        }
+    if (opts.Timeout > 0) {
+        Action cancel = default;
+        (ctx, var cancelᴛ1) = context.WithTimeout(ctx, opts.Timeout);
+        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        var cancelʗ1 = cancel;
+        defer(cancelʗ1, ref ᒐ);
+    }
 
-        // fuzzCtx is used to stop workers, for example, after finding a crasher.
-        var (fuzzCtx, cancelWorkers) = context.WithCancel(ctx);
-        var cancelWorkersʗ1 = cancelWorkers;
-        defer(() => cancelWorkersʗ1(), ref ᒐ);
-        ref var doneC = ref heap</*<-*/channel<EmptyStruct>>(ctx.Done(), out var ᏑdoneC);
+    // fuzzCtx is used to stop workers, for example, after finding a crasher.
+    var (fuzzCtx, cancelWorkers) = context.WithCancel(ctx);
+    var cancelWorkersʗ1 = cancelWorkers;
+    defer(() => cancelWorkersʗ1(), ref ᒐ);
+    ref var doneC = ref heap</*<-*/channel<EmptyStruct>>(ctx.Done(), out var ᏑdoneC);
 
-        // stop is called when a worker encounters a fatal error.
-        ref var fuzzErr = ref heap<error>(out var ᏑfuzzErr);
-        var stopping = false;
-        var cʗ1 = c;
-        var cancelWorkersʗ2 = cancelWorkers;
-        var fuzzCtxʗ1 = fuzzCtx;
-        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("CoordinateFuzzing.func1")] void stop(error errΔ2) {
-            if (shouldPrintDebugInfo()) {
-                var (_, @file, line, ok) = Δruntime.Caller(1);
-                if (ok) {
-                    cʗ1.debugLogf("stop called at %s:%d. stopping: %t", @file, line, stopping);
-                } else {
-                    cʗ1.debugLogf("stop called at unknown. stopping: %t", stopping);
-                }
+    // stop is called when a worker encounters a fatal error.
+    ref var fuzzErr = ref heap<error>(out var ᏑfuzzErr);
+    var stopping = false;
+    var cʗ1 = c;
+    var cancelWorkersʗ2 = cancelWorkers;
+    var fuzzCtxʗ1 = fuzzCtx;
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("CoordinateFuzzing.func1")] void stop(error errΔ2) {
+        if (shouldPrintDebugInfo()) {
+            var (_, @file, line, ok) = Δruntime.Caller(1);
+            if (ok) {
+                cʗ1.debugLogf("stop called at %s:%d. stopping: %t", @file, line, stopping);
+            } else {
+                cʗ1.debugLogf("stop called at unknown. stopping: %t", stopping);
             }
+        }
 
-            if (AreEqual(errΔ2, fuzzCtxʗ1.Err()) || isInterruptError(errΔ2)) {
-                // Suppress cancellation errors and terminations due to SIGINT.
-                // The messages are not helpful since either the user triggered the error
-                // (with ^C) or another more helpful message will be printed (a crasher).
-                errΔ2 = default;
+        if (AreEqual(errΔ2, fuzzCtxʗ1.Err()) || isInterruptError(errΔ2)) {
+            // Suppress cancellation errors and terminations due to SIGINT.
+            // The messages are not helpful since either the user triggered the error
+            // (with ^C) or another more helpful message will be printed (a crasher).
+            errΔ2 = default;
+        }
+        if (errΔ2 != nil && (ᏑfuzzErr.ValueSlot == nil || AreEqual(ᏑfuzzErr.ValueSlot, ctx.Err()))) {
+            ᏑfuzzErr.ValueSlot = errΔ2;
+        }
+        if (stopping) {
+            return;
+        }
+        stopping = true;
+        cancelWorkersʗ2();
+        ᏑdoneC.ValueSlot = default;
+    }
+
+    // Ensure that any crash we find is written to the corpus, even if an error
+    // or interruption occurs while minimizing it.
+    var crashWritten = false;
+    var cʗ2 = c;
+    var optsʗ1 = opts;
+    defer([GoFunc("CoordinateFuzzing.func2")] () => {
+        if (cʗ2.crashMinimizing == nil || crashWritten) {
+            return;
+        }
+        var werr = writeToCorpus(cʗ2.crashMinimizing.Ꮡentry, optsʗ1.CorpusDir);
+        if (werr != nil) {
+            Ꮡerr.ValueSlot = fmt.Errorf("%w\n%v"u8, Ꮡerr.ValueSlot, werr);
+            return;
+        }
+        if (Ꮡerr.ValueSlot == nil) {
+            var evalᴛ1 = errors.New(cʗ2.crashMinimizing.crasherMsg);
+            Ꮡerr.ValueSlot = new crashErrorжerror(Ꮡ(new crashError(
+                path: cʗ2.crashMinimizing.entry.Path,
+                err: evalᴛ1
+            )));
+        }
+    }, ref ᒐ);
+
+    // Start workers.
+    // TODO(jayconrod): do we want to support fuzzing different binaries?
+    @string dir = ""u8; // same as self
+    @string binPath = os.Args[0];
+    var args = appendꓸꓸꓸ(slice<@string>(["-test.fuzzworker"]), os.Args[1..]);
+    var env = os.Environ(); // same as self
+
+    var errC = new channel<error>(0);
+    var workers = new slice<ж<worker>>(opts.Parallel);
+    foreach (var i in range(len(workers))) {
+        error errΔ3 = default;
+        (workers[i], errΔ3) = newWorker(c, dir, binPath, args, env);
+        if (errΔ3 != nil) {
+            err = errΔ3; goto ᒐdone;
+        }
+    }
+    foreach (var i in range(len(workers))) {
+        var w = workers[i];
+        var errCʗ1 = errC;
+        var fuzzCtxʗ2 = fuzzCtx;
+        var wʗ1 = w;
+        goǃ([GoFunc("CoordinateFuzzing.func3")] () => {
+            var errΔ4 = wʗ1.coordinate(fuzzCtxʗ2);
+            if (fuzzCtxʗ2.Err() != nil || isInterruptError(errΔ4)) {
+                errΔ4 = default;
             }
-            if (errΔ2 != nil && (ᏑfuzzErr.ValueSlot == nil || AreEqual(ᏑfuzzErr.ValueSlot, ctx.Err()))) {
-                ᏑfuzzErr.ValueSlot = errΔ2;
+            var cleanErr = wʗ1.cleanup();
+            if (errΔ4 == nil) {
+                errΔ4 = cleanErr;
             }
+            errCʗ1.ᐸꟷ(errΔ4);
+        });
+    }
+
+    // Main event loop.
+    // Do not return until all workers have terminated. We avoid a deadlock by
+    // receiving messages from workers even after ctx is canceled.
+    nint activeWorkers = len(workers);
+    var statTicker = time.NewTicker((time.Duration)(3000000000L));
+    var statTickerʗ1 = statTicker;
+    defer(statTickerʗ1.Stop, ref ᒐ);
+    var cʗ3 = c;
+    defer(cʗ3.logStats, ref ᒐ);
+
+    c.logStats();
+    for (;;) {
+        // If there is an execution limit, and we've reached it, stop.
+        if (c.opts.Limit > 0 && c.count >= c.opts.Limit) {
+            stop(default);
+        }
+
+        channel<fuzzInput> inputC = default;
+        var (input, ok) = c.peekInput();
+        if (ok && c.crashMinimizing == nil && !stopping) {
+            inputC = c.inputC;
+        }
+
+        channel<fuzzMinimizeInput> minimizeC = default;
+        (var minimizeInput, ok) = c.peekMinimizeInput();
+        if (ok && !stopping) {
+            minimizeC = c.minimizeC;
+        }
+
+        var doneCᴛ1 = doneC;
+        var errCᴛ1 = errC;
+        var selᴛ3 = c.resultC;
+        var inputCᴛ1 = inputC.ᐸꟷ(input, ꓸꓸꓸ);
+        var minimizeCᴛ1 = minimizeC.ᐸꟷ(minimizeInput, ꓸꓸꓸ);
+        var selᴛ6 = statTicker.C;
+        switch (select(ᐸꟷ(doneCᴛ1, ꓸꓸꓸ), ᐸꟷ(errCᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), inputCᴛ1, minimizeCᴛ1, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+        case 0 when doneCᴛ1.ꟷᐳ(out _): {
+            // Interrupted, canceled, or timed out.
+            // stop sets doneC to nil, so we don't busy wait here.
+            stop(ctx.Err());
+            break;
+        }
+        case 1 when errCᴛ1.ꟷᐳ(out var errΔ5): {
+            // A worker terminated, possibly after encountering a fatal error.
+            stop(errΔ5);
+            activeWorkers--;
+            if (activeWorkers == 0) {
+                err = fuzzErr; goto ᒐdone;
+            }
+            break;
+        }
+        case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
+            ref var result = ref heap(resultᴛ1, out var Ꮡresult);
+            // Received response from worker.
             if (stopping) {
-                return;
-            }
-            stopping = true;
-            cancelWorkersʗ2();
-            ᏑdoneC.ValueSlot = default;
-        }
-
-        // Ensure that any crash we find is written to the corpus, even if an error
-        // or interruption occurs while minimizing it.
-        var crashWritten = false;
-        var cʗ2 = c;
-        var optsʗ1 = opts;
-        defer([GoFunc("CoordinateFuzzing.func2")] () => {
-            if (cʗ2.crashMinimizing == nil || crashWritten) {
-                return;
-            }
-            var werr = writeToCorpus(cʗ2.crashMinimizing.Ꮡentry, optsʗ1.CorpusDir);
-            if (werr != nil) {
-                Ꮡerr.ValueSlot = fmt.Errorf("%w\n%v"u8, Ꮡerr.ValueSlot, werr);
-                return;
-            }
-            if (Ꮡerr.ValueSlot == nil) {
-                var evalᴛ1 = errors.New(cʗ2.crashMinimizing.crasherMsg);
-                Ꮡerr.ValueSlot = new crashErrorжerror(Ꮡ(new crashError(
-                    path: cʗ2.crashMinimizing.entry.Path,
-                    err: evalᴛ1
-                )));
-            }
-        }, ref ᒐ);
-
-        // Start workers.
-        // TODO(jayconrod): do we want to support fuzzing different binaries?
-        @string dir = ""u8; // same as self
-        @string binPath = os.Args[0];
-        var args = appendꓸꓸꓸ(slice<@string>(["-test.fuzzworker"]), os.Args[1..]);
-        var env = os.Environ(); // same as self
-
-        var errC = new channel<error>(0);
-        var workers = new slice<ж<worker>>(opts.Parallel);
-        foreach (var i in range(len(workers))) {
-            error errΔ3 = default;
-            (workers[i], errΔ3) = newWorker(c, dir, binPath, args, env);
-            if (errΔ3 != nil) {
-                err = errΔ3; goto ᒐdone;
-            }
-        }
-        foreach (var i in range(len(workers))) {
-            var w = workers[i];
-            var errCʗ1 = errC;
-            var fuzzCtxʗ2 = fuzzCtx;
-            var wʗ1 = w;
-            goǃ([GoFunc("CoordinateFuzzing.func3")] () => {
-                var errΔ4 = wʗ1.coordinate(fuzzCtxʗ2);
-                if (fuzzCtxʗ2.Err() != nil || isInterruptError(errΔ4)) {
-                    errΔ4 = default;
-                }
-                var cleanErr = wʗ1.cleanup();
-                if (errΔ4 == nil) {
-                    errΔ4 = cleanErr;
-                }
-                errCʗ1.ᐸꟷ(errΔ4);
-            });
-        }
-
-        // Main event loop.
-        // Do not return until all workers have terminated. We avoid a deadlock by
-        // receiving messages from workers even after ctx is canceled.
-        nint activeWorkers = len(workers);
-        var statTicker = time.NewTicker((time.Duration)(3000000000L));
-        var statTickerʗ1 = statTicker;
-        defer(statTickerʗ1.Stop, ref ᒐ);
-        var cʗ3 = c;
-        defer(cʗ3.logStats, ref ᒐ);
-
-        c.logStats();
-        for (;;) {
-            // If there is an execution limit, and we've reached it, stop.
-            if (c.opts.Limit > 0 && c.count >= c.opts.Limit) {
-                stop(default);
-            }
-
-            channel<fuzzInput> inputC = default;
-            var (input, ok) = c.peekInput();
-            if (ok && c.crashMinimizing == nil && !stopping) {
-                inputC = c.inputC;
-            }
-
-            channel<fuzzMinimizeInput> minimizeC = default;
-            (var minimizeInput, ok) = c.peekMinimizeInput();
-            if (ok && !stopping) {
-                minimizeC = c.minimizeC;
-            }
-
-            var doneCᴛ1 = doneC;
-            var errCᴛ1 = errC;
-            var selᴛ3 = c.resultC;
-            var inputCᴛ1 = inputC.ᐸꟷ(input, ꓸꓸꓸ);
-            var minimizeCᴛ1 = minimizeC.ᐸꟷ(minimizeInput, ꓸꓸꓸ);
-            var selᴛ6 = statTicker.C;
-            switch (select(ᐸꟷ(doneCᴛ1, ꓸꓸꓸ), ᐸꟷ(errCᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), inputCᴛ1, minimizeCᴛ1, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
-            case 0 when doneCᴛ1.ꟷᐳ(out _): {
-                // Interrupted, canceled, or timed out.
-                // stop sets doneC to nil, so we don't busy wait here.
-                stop(ctx.Err());
                 break;
             }
-            case 1 when errCᴛ1.ꟷᐳ(out var errΔ5): {
-                // A worker terminated, possibly after encountering a fatal error.
-                stop(errΔ5);
-                activeWorkers--;
-                if (activeWorkers == 0) {
-                    err = fuzzErr; goto ᒐdone;
-                }
-                break;
-            }
-            case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
-                ref var result = ref heap(resultᴛ1, out var Ꮡresult);
-                // Received response from worker.
-                if (stopping) {
+            c.updateStats(result);
+
+            if (result.crasherMsg != ""u8) {
+                if (c.warmupRun() && result.entry.IsSeed) {
+                    @string target = filepath.Base(c.opts.CorpusDir);
+                    var evalᴛ2 = testName(result.entry.Parent);
+                    fmt.Fprintf(c.opts.Log, "failure while testing seed corpus entry: %s/%s\n"u8, target, evalᴛ2);
+                    stop(errors.New(result.crasherMsg));
                     break;
                 }
-                c.updateStats(result);
-
-                if (result.crasherMsg != ""u8) {
-                    if (c.warmupRun() && result.entry.IsSeed) {
-                        @string target = filepath.Base(c.opts.CorpusDir);
-                        var evalᴛ2 = testName(result.entry.Parent);
-                        fmt.Fprintf(c.opts.Log, "failure while testing seed corpus entry: %s/%s\n"u8, target, evalᴛ2);
-                        stop(errors.New(result.crasherMsg));
+                if (c.canMinimize() && result.canMinimize) {
+                    if (c.crashMinimizing != nil) {
+                        // This crash is not minimized, and another crash is being minimized.
+                        // Ignore this one and wait for the other one to finish.
+                        if (shouldPrintDebugInfo()) {
+                            c.debugLogf("found unminimized crasher, skipping in favor of minimizable crasher");
+                        }
                         break;
                     }
-                    if (c.canMinimize() && result.canMinimize) {
-                        if (c.crashMinimizing != nil) {
-                            // This crash is not minimized, and another crash is being minimized.
-                            // Ignore this one and wait for the other one to finish.
+                    // Found a crasher but haven't yet attempted to minimize it.
+                    // Send it back to a worker for minimization. Disable inputC so
+                    // other workers don't continue fuzzing.
+                    c.crashMinimizing = Ꮡresult;
+                    fmt.Fprintf(c.opts.Log, "fuzz: minimizing %d-byte failing input file\n"u8, len(result.entry.Data));
+                    c.queueForMinimization(result, default);
+                } else if (!crashWritten) {
+                    // Found a crasher that's either minimized or not minimizable.
+                    // Write to corpus and stop.
+                    var errΔ6 = writeToCorpus(Ꮡresult.Ꮡentry, opts.CorpusDir);
+                    if (errΔ6 == nil) {
+                        crashWritten = true;
+                        var evalᴛ3 = errors.New(result.crasherMsg);
+                        errΔ6 = new crashErrorжerror(Ꮡ(new crashError(
+                            path: result.entry.Path,
+                            err: evalᴛ3
+                        )));
+                    }
+                    if (shouldPrintDebugInfo()) {
+                        c.debugLogf(
+                            "found crasher, id: %s, parent: %s, gen: %d, size: %d, exec time: %s",
+                            result.entry.Path,
+                            result.entry.Parent,
+                            result.entry.Generation,
+                            len(result.entry.Data),
+                            result.entryDuration);
+                    }
+                    stop(errΔ6);
+                }
+            } else if (result.coverageData != nil) {
+                if (c.warmupRun()) {
+                    if (shouldPrintDebugInfo()) {
+                        var evalᴛ4 = diffCoverage(c.coverageMask, result.coverageData);
+                        var evalᴛ5 = countBits(evalᴛ4);
+                        c.debugLogf(
+                            "processed an initial input, id: %s, new bits: %d, size: %d, exec time: %s",
+                            result.entry.Parent,
+                            evalᴛ5,
+                            len(result.entry.Data),
+                            result.entryDuration);
+                    }
+                    c.updateCoverage(result.coverageData);
+                    c.warmupInputLeft--;
+                    if (c.warmupInputLeft == 0) {
+                        var evalᴛ6 = c.elapsed();
+                        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ6, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
+                        if (shouldPrintDebugInfo()) {
+                            var evalᴛ7 = len(c.corpus.entries);
+                            var evalᴛ8 = countBits(c.coverageMask);
+                            c.debugLogf(
+                                "finished processing input corpus, entries: %d, initial coverage bits: %d",
+                                evalᴛ7,
+                                evalᴛ8);
+                        }
+                    }
+                } else if (diffCoverage(c.coverageMask, result.coverageData) is var keepCoverage && keepCoverage != nil) {
+                    // Found a value that expanded coverage.
+                    // It's not a crasher, but we may want to add it to the on-disk
+                    // corpus and prioritize it for future fuzzing.
+                    // TODO(jayconrod, katiehockman): Prioritize fuzzing these
+                    // values which expanded coverage, perhaps based on the
+                    // number of new edges that this result expanded.
+                    // TODO(jayconrod, katiehockman): Don't write a value that's already
+                    // in the corpus.
+                    if (c.canMinimize() && result.canMinimize && c.crashMinimizing == nil) {
+                        // Send back to workers to find a smaller value that preserves
+                        // at least one new coverage bit.
+                        c.queueForMinimization(result, keepCoverage);
+                    } else {
+                        // Update the coordinator's coverage mask and save the value.
+                        nint inputSize = len(result.entry.Data);
+                        var (entryNew, errΔ7) = c.addCorpusEntries(true, result.entry);
+                        if (errΔ7 != nil) {
+                            stop(errΔ7);
+                            break;
+                        }
+                        if (!entryNew) {
                             if (shouldPrintDebugInfo()) {
-                                c.debugLogf("found unminimized crasher, skipping in favor of minimizable crasher");
+                                c.debugLogf(
+                                    "ignoring duplicate input which increased coverage, id: %s",
+                                    result.entry.Path);
                             }
                             break;
                         }
-                        // Found a crasher but haven't yet attempted to minimize it.
-                        // Send it back to a worker for minimization. Disable inputC so
-                        // other workers don't continue fuzzing.
-                        c.crashMinimizing = Ꮡresult;
-                        fmt.Fprintf(c.opts.Log, "fuzz: minimizing %d-byte failing input file\n"u8, len(result.entry.Data));
-                        c.queueForMinimization(result, default);
-                    } else if (!crashWritten) {
-                        // Found a crasher that's either minimized or not minimizable.
-                        // Write to corpus and stop.
-                        var errΔ6 = writeToCorpus(Ꮡresult.Ꮡentry, opts.CorpusDir);
-                        if (errΔ6 == nil) {
-                            crashWritten = true;
-                            var evalᴛ3 = errors.New(result.crasherMsg);
-                            errΔ6 = new crashErrorжerror(Ꮡ(new crashError(
-                                path: result.entry.Path,
-                                err: evalᴛ3
-                            )));
-                        }
+                        c.updateCoverage(keepCoverage);
+                        c.ᏑinputQueue.enqueue(result.entry);
+                        c.interestingCount++;
                         if (shouldPrintDebugInfo()) {
+                            var evalᴛ9 = countBits(keepCoverage);
+                            var evalᴛ10 = countBits(c.coverageMask);
                             c.debugLogf(
-                                "found crasher, id: %s, parent: %s, gen: %d, size: %d, exec time: %s",
+                                "new interesting input, id: %s, parent: %s, gen: %d, new bits: %d, total bits: %d, size: %d, exec time: %s",
                                 result.entry.Path,
                                 result.entry.Parent,
                                 result.entry.Generation,
-                                len(result.entry.Data),
+                                evalᴛ9,
+                                evalᴛ10,
+                                inputSize,
                                 result.entryDuration);
                         }
-                        stop(errΔ6);
                     }
-                } else if (result.coverageData != nil) {
-                    if (c.warmupRun()) {
-                        if (shouldPrintDebugInfo()) {
-                            var evalᴛ4 = diffCoverage(c.coverageMask, result.coverageData);
-                            var evalᴛ5 = countBits(evalᴛ4);
-                            c.debugLogf(
-                                "processed an initial input, id: %s, new bits: %d, size: %d, exec time: %s",
-                                result.entry.Parent,
-                                evalᴛ5,
-                                len(result.entry.Data),
-                                result.entryDuration);
-                        }
-                        c.updateCoverage(result.coverageData);
-                        c.warmupInputLeft--;
-                        if (c.warmupInputLeft == 0) {
-                            var evalᴛ6 = c.elapsed();
-                            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ6, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
-                            if (shouldPrintDebugInfo()) {
-                                var evalᴛ7 = len(c.corpus.entries);
-                                var evalᴛ8 = countBits(c.coverageMask);
-                                c.debugLogf(
-                                    "finished processing input corpus, entries: %d, initial coverage bits: %d",
-                                    evalᴛ7,
-                                    evalᴛ8);
-                            }
-                        }
-                    } else if (diffCoverage(c.coverageMask, result.coverageData) is var keepCoverage && keepCoverage != nil) {
-                        // Found a value that expanded coverage.
-                        // It's not a crasher, but we may want to add it to the on-disk
-                        // corpus and prioritize it for future fuzzing.
-                        // TODO(jayconrod, katiehockman): Prioritize fuzzing these
-                        // values which expanded coverage, perhaps based on the
-                        // number of new edges that this result expanded.
-                        // TODO(jayconrod, katiehockman): Don't write a value that's already
-                        // in the corpus.
-                        if (c.canMinimize() && result.canMinimize && c.crashMinimizing == nil) {
-                            // Send back to workers to find a smaller value that preserves
-                            // at least one new coverage bit.
-                            c.queueForMinimization(result, keepCoverage);
-                        } else {
-                            // Update the coordinator's coverage mask and save the value.
-                            nint inputSize = len(result.entry.Data);
-                            var (entryNew, errΔ7) = c.addCorpusEntries(true, result.entry);
-                            if (errΔ7 != nil) {
-                                stop(errΔ7);
-                                break;
-                            }
-                            if (!entryNew) {
-                                if (shouldPrintDebugInfo()) {
-                                    c.debugLogf(
-                                        "ignoring duplicate input which increased coverage, id: %s",
-                                        result.entry.Path);
-                                }
-                                break;
-                            }
-                            c.updateCoverage(keepCoverage);
-                            c.ᏑinputQueue.enqueue(result.entry);
-                            c.interestingCount++;
-                            if (shouldPrintDebugInfo()) {
-                                var evalᴛ9 = countBits(keepCoverage);
-                                var evalᴛ10 = countBits(c.coverageMask);
-                                c.debugLogf(
-                                    "new interesting input, id: %s, parent: %s, gen: %d, new bits: %d, total bits: %d, size: %d, exec time: %s",
-                                    result.entry.Path,
-                                    result.entry.Parent,
-                                    result.entry.Generation,
-                                    evalᴛ9,
-                                    evalᴛ10,
-                                    inputSize,
-                                    result.entryDuration);
-                            }
-                        }
-                    } else {
-                        if (shouldPrintDebugInfo()) {
-                            c.debugLogf(
-                                "worker reported interesting input that doesn't expand coverage, id: %s, parent: %s, canMinimize: %t",
-                                result.entry.Path,
-                                result.entry.Parent,
-                                result.canMinimize);
-                        }
-                    }
-                } else if (c.warmupRun()) {
-                    // No error or coverage data was reported for this input during
-                    // warmup, so continue processing results.
-                    c.warmupInputLeft--;
-                    if (c.warmupInputLeft == 0) {
-                        var evalᴛ11 = c.elapsed();
-                        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ11, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
-                        if (shouldPrintDebugInfo()) {
-                            c.debugLogf(
-                                "finished testing-only phase, entries: %d",
-                                len(c.corpus.entries));
-                        }
+                } else {
+                    if (shouldPrintDebugInfo()) {
+                        c.debugLogf(
+                            "worker reported interesting input that doesn't expand coverage, id: %s, parent: %s, canMinimize: %t",
+                            result.entry.Path,
+                            result.entry.Parent,
+                            result.canMinimize);
                     }
                 }
-                break;
+            } else if (c.warmupRun()) {
+                // No error or coverage data was reported for this input during
+                // warmup, so continue processing results.
+                c.warmupInputLeft--;
+                if (c.warmupInputLeft == 0) {
+                    var evalᴛ11 = c.elapsed();
+                    fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ11, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
+                    if (shouldPrintDebugInfo()) {
+                        c.debugLogf(
+                            "finished testing-only phase, entries: %d",
+                            len(c.corpus.entries));
+                    }
+                }
             }
-            case 3: {
-                // Sent the next input to a worker.
-                c.sentInput(input);
-                break;
-            }
-            case 4: {
-                // Sent the next input for minimization to a worker.
-                c.sentMinimizeInput(minimizeInput);
-                break;
-            }
-            case 5 when selᴛ6.ꟷᐳ(out _): {
-                c.logStats();
-                break;
-            }}
+            break;
         }
-
-        // TODO(jayconrod,katiehockman): if a crasher can't be written to the corpus,
-        // write to the cache instead.
+        case 3: {
+            // Sent the next input to a worker.
+            c.sentInput(input);
+            break;
+        }
+        case 4: {
+            // Sent the next input for minimization to a worker.
+            c.sentMinimizeInput(minimizeInput);
+            break;
+        }
+        case 5 when selᴛ6.ꟷᐳ(out _): {
+            c.logStats();
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+
+    // TODO(jayconrod,katiehockman): if a crasher can't be written to the corpus,
+    // write to the cache instead.
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 // crashError wraps a crasher written to the seed corpus. It saves the name
 // of the file where the input causing the crasher was saved. The testing

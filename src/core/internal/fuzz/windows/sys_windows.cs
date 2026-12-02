@@ -18,58 +18,50 @@ partial struct sharedMemSys {
     internal Δsyscall.Handle mapObj;
 }
 
-internal static (ж<sharedMem> mem, error err) sharedMemMapFile(ж<os.File> f, nint size, bool removeOnClose) {
-    ж<sharedMem> mem = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (ж<sharedMem> mem, error err) sharedMemMapFile(ж<os.File> f, nint size, bool removeOnClose) { ж<sharedMem> mem = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer([GoFunc("sharedMemMapFile.func1")] () => {
-            if (Ꮡerr.ValueSlot != nil) {
-                Ꮡerr.ValueSlot = fmt.Errorf("mapping temporary file %s: %w"u8, f.Value.Name(), Ꮡerr.ValueSlot);
-            }
-        }, ref ᒐ);
-
-        // Create a file mapping object. The object itself is not shared.
-        (var mapObj, err) = Δsyscall.CreateFileMapping(
-            (Δsyscall.Handle)f.Fd(), // fhandle
-            nil,                     // sa
-            Δsyscall.PAGE_READWRITE, // prot
-            0,                       // maxSizeHigh
-            0,                       // maxSizeLow
-            nil                      // name
-        );
-        if (err != nil) {
-            (mem, err) = (default, err); goto ᒐdone;
+    defer([GoFunc("sharedMemMapFile.func1")] () => {
+        if (Ꮡerr.ValueSlot != nil) {
+            Ꮡerr.ValueSlot = fmt.Errorf("mapping temporary file %s: %w"u8, f.Value.Name(), Ꮡerr.ValueSlot);
         }
+    }, ref ᒐ);
 
-        // Create a view from the file mapping object.
-        var access = (uint32)((uint32)((uint32)Δsyscall.FILE_MAP_READ | (uint32)Δsyscall.FILE_MAP_WRITE));
-        (var addr, err) = Δsyscall.MapViewOfFile(
-            mapObj,       // handle
-            access,       // access
-            0,            // offsetHigh
-            0,            // offsetLow
-            (uintptr)size // length
-        );
-        if (err != nil) {
-            Δsyscall.CloseHandle(mapObj);
-            (mem, err) = (default, err); goto ᒐdone;
-        }
-
-        var region = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr), size);
-        (mem, err) = (Ꮡ(new sharedMem(
-            f: f,
-            region: region,
-            removeOnClose: removeOnClose,
-            sys: new sharedMemSys(mapObj: mapObj)
-        )), default);
+    // Create a file mapping object. The object itself is not shared.
+    (var mapObj, err) = Δsyscall.CreateFileMapping(
+        (Δsyscall.Handle)f.Fd(), // fhandle
+        nil,                     // sa
+        Δsyscall.PAGE_READWRITE, // prot
+        0,                       // maxSizeHigh
+        0,                       // maxSizeLow
+        nil                      // name
+    );
+    if (err != nil) {
+        (mem, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (mem, Ꮡerr.ValueSlot);
-}
+
+    // Create a view from the file mapping object.
+    var access = (uint32)((uint32)((uint32)Δsyscall.FILE_MAP_READ | (uint32)Δsyscall.FILE_MAP_WRITE));
+    (var addr, err) = Δsyscall.MapViewOfFile(
+        mapObj,       // handle
+        access,       // access
+        0,            // offsetHigh
+        0,            // offsetLow
+        (uintptr)size // length
+    );
+    if (err != nil) {
+        Δsyscall.CloseHandle(mapObj);
+        (mem, err) = (default, err); goto ᒐdone;
+    }
+
+    var region = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr), size);
+    (mem, err) = (Ꮡ(new sharedMem(
+        f: f,
+        region: region,
+        removeOnClose: removeOnClose,
+        sys: new sharedMemSys(mapObj: mapObj)
+    )), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (mem, Ꮡerr.ValueSlot); }
 
 // Close unmaps the shared memory and closes the temporary file. If this
 // sharedMem was created with sharedMemTempFile, Close also removes the file.

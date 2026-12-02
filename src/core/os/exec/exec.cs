@@ -512,17 +512,12 @@ internal static @string String⁔(/*this*/ ref Cmd c) {
 
 // interfaceEqual protects against panics from doing equality tests on
 // two interfaces with non-comparable underlying types.
-internal static bool interfaceEqual(any a, any b) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("interfaceEqual.func1")] () => {
-            recover();
-        }, ref ᒐ);
-        return AreEqual(a, b);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static bool interfaceEqual(any a, any b) { GoFrame ᒐ = default; try {
+    defer([GoFunc("interfaceEqual.func1")] () => {
+        recover();
+    }, ref ᒐ);
+    return AreEqual(a, b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static slice<@string> argv⁔(/*this*/ ref Cmd c) {
     if (len(c.Args) > 0) {
@@ -662,161 +657,156 @@ internal partial struct Start_goroutineStatus /*dyn*/ {
 //
 // After a successful call to Start the [Cmd.Wait] method must be called in
 // order to release associated system resources.
-internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        // Check for doubled Start calls before we defer failure cleanup. If the prior
-        // call to Start succeeded, we don't want to spuriously close its pipes.
-        // It is an error to call Start twice even if the first call did not create a process.
-        if (atomic.SwapInt32(Ꮡc.ᏑstartCalled, 1) != 0) {
-            return errors.New(execAlreadyStartedˢ);
-        }
-
-        var started = false;
-        defer([GoFunc("(*Cmd).Start.func1")] () => {
-            closeDescriptors(Ꮡc.Value.childIOFiles);
-            Ꮡc.Value.childIOFiles = default;
-
-            if (!started) {
-                closeDescriptors(Ꮡc.Value.parentIOPipes);
-                Ꮡc.Value.parentIOPipes = default;
-                Ꮡc.Value.goroutine = default; // aid GC, finalization of pipe fds
-            }
-        }, ref ᒐ);
-
-        if (c.Path == ""u8 && c.Err == nil && c.lookPathErr == nil) {
-            var evalᴛ1 = errors.New(execNoCommandˢ);
-            c.Err = evalᴛ1;
-        }
-        if (c.Err != nil || c.lookPathErr != nil) {
-            if (c.lookPathErr != nil) {
-                return c.lookPathErr;
-            }
-            return c.Err;
-        }
-        @string lp = c.Path;
-        if (runtime.GOOS == "windows"u8) {
-            if (c.Path == c.cachedLookExtensions.@in) {
-                // If Command was called with an absolute path, we already resolved
-                // its extension and shouldn't need to do so again (provided c.Path
-                // wasn't set to another value between the calls to Command and Start).
-                lp = c.cachedLookExtensions.@out;
-            } else {
-                // If *Cmd was made without using Command at all, or if Command was
-                // called with a relative path, we had to wait until now to resolve
-                // it in case c.Dir was changed.
-                //
-                // Unfortunately, we cannot write the result back to c.Path because programs
-                // may assume that they can call Start concurrently with reading the path.
-                // (It is safe and non-racy to do so on Unix platforms, and users might not
-                // test with the race detector on all platforms;
-                // see https://go.dev/issue/62596.)
-                //
-                // So we will pass the fully resolved path to os.StartProcess, but leave
-                // c.Path as is: missing a bit of logging information seems less harmful
-                // than triggering a surprising data race, and if the user really cares
-                // about that bit of logging they can always use LookPath to resolve it.
-                error errΔ1 = default;
-                (lp, errΔ1) = lookExtensions(c.Path, c.Dir);
-                if (errΔ1 != nil) {
-                    return errΔ1;
-                }
-            }
-        }
-        if (c.Cancel != nil && c.ctx == nil) {
-            return errors.New(execCommandWithANonNilˢ);
-        }
-        if (c.ctx != nil) {
-            var selᴛ1 = c.ctx.Done();
-            switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
-            case 0 when selᴛ1.ꟷᐳ(out _): {
-                return c.ctx.Err();
-            }
-            default: {
-                break;
-            }}
-        }
-
-        var childFiles = new slice<ж<os.File>>(0, 3 + len(c.ExtraFiles));
-        var (stdin, err) = Ꮡc.childStdin();
-        if (err != nil) {
-            return err;
-        }
-        childFiles = append(childFiles, stdin);
-        (var stdout, err) = c.childStdout();
-        if (err != nil) {
-            return err;
-        }
-        childFiles = append(childFiles, stdout);
-        (var stderr, err) = c.childStderr(stdout);
-        if (err != nil) {
-            return err;
-        }
-        childFiles = append(childFiles, stderr);
-        childFiles = appendꓸꓸꓸ(childFiles, c.ExtraFiles);
-
-        (var env, err) = c.environ();
-        if (err != nil) {
-            return err;
-        }
-
-        (c.Process, err) = os.StartProcess(lp, c.argv(), Ꮡ(new os.ProcAttr(
-            Dir: c.Dir,
-            Files: childFiles,
-            Env: env,
-            Sys: c.SysProcAttr
-        )));
-        if (err != nil) {
-            return err;
-        }
-        started = true;
-
-        // Don't allocate the goroutineErr channel unless there are goroutines to start.
-        if (len(c.goroutine) > 0) {
-            var goroutineErr = new channel<error>(1);
-            c.goroutineErr = goroutineErr.AsRecvOnly();
-            var statusc = new channel<Start_goroutineStatus>(1);
-            statusc.ᐸꟷ(new Start_goroutineStatus(running: len(c.goroutine)));
-            foreach (var (_, fn) in range(c.goroutine)) {
-                var goroutineErrʗ1 = goroutineErr;
-                var statuscʗ1 = statusc;
-                goǃ([GoFunc("(*Cmd).Start.func2")] (Func<error> fnΔ1) => {
-                    var errΔ2 = fnΔ1();
-
-                    ref var status = ref heap<Start_goroutineStatus>(ᐸꟷ(statuscʗ1), out var Ꮡstatus);
-                    if (status.firstErr == nil) {
-                        status.firstErr = errΔ2;
-                    }
-                    status.running--;
-                    if (status.running == 0) {
-                        goroutineErrʗ1.ᐸꟷ(status.firstErr);
-                    } else {
-                        statuscʗ1.ᐸꟷ(status);
-                    }
-                }, fn);
-            }
-            c.goroutine = default; // Allow the goroutines' closures to be GC'd when they complete.
-        }
-
-        // If we have anything to do when the command's Context expires,
-        // start a goroutine to watch for cancellation.
-        //
-        // (Even if the command was created by CommandContext, a helper library may
-        // have explicitly set its Cancel field back to nil, indicating that it should
-        // be allowed to continue running after cancellation after all.)
-        if ((c.Cancel != nil || c.WaitDelay != 0) && c.ctx != nil && c.ctx.Done() != nil) {
-            var resultc = new channel<ctxResult>(0);
-            c.ctxResult = resultc.AsRecvOnly();
-            goǃ(Ꮡc.watchCtx, resultc.AsSendOnly());
-        }
-
-        return default;
+    // Check for doubled Start calls before we defer failure cleanup. If the prior
+    // call to Start succeeded, we don't want to spuriously close its pipes.
+    // It is an error to call Start twice even if the first call did not create a process.
+    if (atomic.SwapInt32(Ꮡc.ᏑstartCalled, 1) != 0) {
+        return errors.New(execAlreadyStartedˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var started = false;
+    defer([GoFunc("(*Cmd).Start.func1")] () => {
+        closeDescriptors(Ꮡc.Value.childIOFiles);
+        Ꮡc.Value.childIOFiles = default;
+
+        if (!started) {
+            closeDescriptors(Ꮡc.Value.parentIOPipes);
+            Ꮡc.Value.parentIOPipes = default;
+            Ꮡc.Value.goroutine = default; // aid GC, finalization of pipe fds
+        }
+    }, ref ᒐ);
+
+    if (c.Path == ""u8 && c.Err == nil && c.lookPathErr == nil) {
+        var evalᴛ1 = errors.New(execNoCommandˢ);
+        c.Err = evalᴛ1;
+    }
+    if (c.Err != nil || c.lookPathErr != nil) {
+        if (c.lookPathErr != nil) {
+            return c.lookPathErr;
+        }
+        return c.Err;
+    }
+    @string lp = c.Path;
+    if (runtime.GOOS == "windows"u8) {
+        if (c.Path == c.cachedLookExtensions.@in) {
+            // If Command was called with an absolute path, we already resolved
+            // its extension and shouldn't need to do so again (provided c.Path
+            // wasn't set to another value between the calls to Command and Start).
+            lp = c.cachedLookExtensions.@out;
+        } else {
+            // If *Cmd was made without using Command at all, or if Command was
+            // called with a relative path, we had to wait until now to resolve
+            // it in case c.Dir was changed.
+            //
+            // Unfortunately, we cannot write the result back to c.Path because programs
+            // may assume that they can call Start concurrently with reading the path.
+            // (It is safe and non-racy to do so on Unix platforms, and users might not
+            // test with the race detector on all platforms;
+            // see https://go.dev/issue/62596.)
+            //
+            // So we will pass the fully resolved path to os.StartProcess, but leave
+            // c.Path as is: missing a bit of logging information seems less harmful
+            // than triggering a surprising data race, and if the user really cares
+            // about that bit of logging they can always use LookPath to resolve it.
+            error errΔ1 = default;
+            (lp, errΔ1) = lookExtensions(c.Path, c.Dir);
+            if (errΔ1 != nil) {
+                return errΔ1;
+            }
+        }
+    }
+    if (c.Cancel != nil && c.ctx == nil) {
+        return errors.New(execCommandWithANonNilˢ);
+    }
+    if (c.ctx != nil) {
+        var selᴛ1 = c.ctx.Done();
+        switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+        case 0 when selᴛ1.ꟷᐳ(out _): {
+            return c.ctx.Err();
+        }
+        default: {
+            break;
+        }}
+    }
+
+    var childFiles = new slice<ж<os.File>>(0, 3 + len(c.ExtraFiles));
+    var (stdin, err) = Ꮡc.childStdin();
+    if (err != nil) {
+        return err;
+    }
+    childFiles = append(childFiles, stdin);
+    (var stdout, err) = c.childStdout();
+    if (err != nil) {
+        return err;
+    }
+    childFiles = append(childFiles, stdout);
+    (var stderr, err) = c.childStderr(stdout);
+    if (err != nil) {
+        return err;
+    }
+    childFiles = append(childFiles, stderr);
+    childFiles = appendꓸꓸꓸ(childFiles, c.ExtraFiles);
+
+    (var env, err) = c.environ();
+    if (err != nil) {
+        return err;
+    }
+
+    (c.Process, err) = os.StartProcess(lp, c.argv(), Ꮡ(new os.ProcAttr(
+        Dir: c.Dir,
+        Files: childFiles,
+        Env: env,
+        Sys: c.SysProcAttr
+    )));
+    if (err != nil) {
+        return err;
+    }
+    started = true;
+
+    // Don't allocate the goroutineErr channel unless there are goroutines to start.
+    if (len(c.goroutine) > 0) {
+        var goroutineErr = new channel<error>(1);
+        c.goroutineErr = goroutineErr.AsRecvOnly();
+        var statusc = new channel<Start_goroutineStatus>(1);
+        statusc.ᐸꟷ(new Start_goroutineStatus(running: len(c.goroutine)));
+        foreach (var (_, fn) in range(c.goroutine)) {
+            var goroutineErrʗ1 = goroutineErr;
+            var statuscʗ1 = statusc;
+            goǃ([GoFunc("(*Cmd).Start.func2")] (Func<error> fnΔ1) => {
+                var errΔ2 = fnΔ1();
+
+                ref var status = ref heap<Start_goroutineStatus>(ᐸꟷ(statuscʗ1), out var Ꮡstatus);
+                if (status.firstErr == nil) {
+                    status.firstErr = errΔ2;
+                }
+                status.running--;
+                if (status.running == 0) {
+                    goroutineErrʗ1.ᐸꟷ(status.firstErr);
+                } else {
+                    statuscʗ1.ᐸꟷ(status);
+                }
+            }, fn);
+        }
+        c.goroutine = default; // Allow the goroutines' closures to be GC'd when they complete.
+    }
+
+    // If we have anything to do when the command's Context expires,
+    // start a goroutine to watch for cancellation.
+    //
+    // (Even if the command was created by CommandContext, a helper library may
+    // have explicitly set its Cancel field back to nil, indicating that it should
+    // be allowed to continue running after cancellation after all.)
+    if ((c.Cancel != nil || c.WaitDelay != 0) && c.ctx != nil && c.ctx.Done() != nil) {
+        var resultc = new channel<ctxResult>(0);
+        c.ctxResult = resultc.AsRecvOnly();
+        goǃ(Ꮡc.watchCtx, resultc.AsSendOnly());
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // watchCtx watches c.ctx until it is able to send a result to resultc.
 //
@@ -1015,61 +1005,56 @@ internal static error Wait⁔(/*this*/ ж<Cmd> Ꮡc) {
 // forcibly closes their pipes and returns ErrWaitDelay.
 //
 // If timer is non-nil, it must send to timer.C at the end of c.WaitDelay.
-internal static error awaitGoroutines⁔(/*this*/ ж<Cmd> Ꮡc, ж<time.Timer> Ꮡtimer) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var timer = ref Ꮡtimer.DerefOrNull();
+internal static error awaitGoroutines⁔(/*this*/ ж<Cmd> Ꮡc, ж<time.Timer> Ꮡtimer) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var timer = ref Ꮡtimer.DerefOrNull();
 
-        defer([GoFunc("(*Cmd).awaitGoroutines.func1")] () => {
-            if (Ꮡtimer != nil) {
-                Ꮡtimer.Stop();
-            }
-            Ꮡc.Value.goroutineErr = default;
-        }, ref ᒐ);
-
-        if (c.goroutineErr == nil) {
-            return default; // No running goroutines to await.
+    defer([GoFunc("(*Cmd).awaitGoroutines.func1")] () => {
+        if (Ꮡtimer != nil) {
+            Ꮡtimer.Stop();
         }
+        Ꮡc.Value.goroutineErr = default;
+    }, ref ᒐ);
 
-        if (Ꮡtimer == nil) {
-            if (c.WaitDelay == 0) {
-                return ᐸꟷ(c.goroutineErr);
-            }
-
-            var selᴛ7 = c.goroutineErr;
-            switch (builtin.trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
-            case 0 when selᴛ7.ꟷᐳ(out var err): {
-                // Avoid the overhead of starting a timer.
-                return err;
-            }
-            default: {
-                break;
-            }}
-
-            // No existing timer was started: either there is no Context associated with
-            // the command, or c.Process.Wait completed before the Context was done.
-            Ꮡtimer = time.NewTimer(c.WaitDelay); timer = ref Ꮡtimer.DerefOrNull();
-        }
-
-        var selᴛ8 = timer.C;
-        var selᴛ9 = c.goroutineErr;
-        switch (select(ᐸꟷ(selᴛ8, ꓸꓸꓸ), ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
-        case 0 when selᴛ8.ꟷᐳ(out _): {
-            closeDescriptors(c.parentIOPipes);
-            // Wait for the copying goroutines to finish, but ignore any error
-            // (since it was probably caused by closing the pipes).
-            _ = ᐸꟷ(c.goroutineErr);
-            return ErrWaitDelay;
-        }
-        case 1 when selᴛ9.ꟷᐳ(out var err): {
-            return err;
-        }}
-        return default;
+    if (c.goroutineErr == nil) {
+        return default; // No running goroutines to await.
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (Ꮡtimer == nil) {
+        if (c.WaitDelay == 0) {
+            return ᐸꟷ(c.goroutineErr);
+        }
+
+        var selᴛ7 = c.goroutineErr;
+        switch (builtin.trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
+        case 0 when selᴛ7.ꟷᐳ(out var err): {
+            // Avoid the overhead of starting a timer.
+            return err;
+        }
+        default: {
+            break;
+        }}
+
+        // No existing timer was started: either there is no Context associated with
+        // the command, or c.Process.Wait completed before the Context was done.
+        Ꮡtimer = time.NewTimer(c.WaitDelay); timer = ref Ꮡtimer.DerefOrNull();
+    }
+
+    var selᴛ8 = timer.C;
+    var selᴛ9 = c.goroutineErr;
+    switch (select(ᐸꟷ(selᴛ8, ꓸꓸꓸ), ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
+    case 0 when selᴛ8.ꟷᐳ(out _): {
+        closeDescriptors(c.parentIOPipes);
+        // Wait for the copying goroutines to finish, but ignore any error
+        // (since it was probably caused by closing the pipes).
+        _ = ᐸꟷ(c.goroutineErr);
+        return ErrWaitDelay;
+    }
+    case 1 when selᴛ9.ꟷᐳ(out var err): {
+        return err;
+    }}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string execStdoutAlreadySetˢ => ref execStdoutAlreadySetˢᵇ;

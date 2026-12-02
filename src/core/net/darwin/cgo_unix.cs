@@ -48,48 +48,38 @@ internal partial struct doBlockingWithCtx_result<T> /*dyn*/ {
 // cancellation (cgo, syscalls). blocking func may still be running after this function finishes.
 // For the duration of the execution of the blocking function, the thread is 'acquired' using [acquireThread],
 // blocking might not be executed when the context gets canceled early.
-internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @string lookupName, Func<(T, error)> blocking) {
-    GoFrame ᒐ = default;
-    try {
-        var err = acquireThread(ctx); if (err != nil) {
-            T zero = builtin.GoZero<T>();
-            return (zero, new DNSErrorжerror(newDNSError(mapErr(err), lookupName, ""u8)));
-        }
-
-        if (ctx.Done() == nil) {
-            defer(releaseThread, ref ᒐ);
-            return blocking();
-        }
-
-        var res = new channel<doBlockingWithCtx_result<T>>(1);
-        var resʗ1 = res;
-        goǃ([GoFunc("doBlockingWithCtx[...].func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(releaseThread, ref ᒐ);
-                ref var r = ref heap(builtin.GoZero<doBlockingWithCtx_result<T>, T>(), out var Ꮡr);
-                (r.res, r.err) = blocking();
-                resʗ1.ᐸꟷ(r.ΔClone());
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var resᴛ1 = res;
-        var selᴛ2 = ctx.Done();
-        switch (select(ᐸꟷ(resᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when resᴛ1.ꟷᐳ(out var r): {
-            return (r.res.ΔCopy(), r.err);
-        }
-        case 1 when selᴛ2.ꟷᐳ(out _): {
-            T zero = builtin.GoZero<T>();
-            return (zero, new DNSErrorжerror(newDNSError(mapErr(ctx.Err()), lookupName, ""u8)));
-        }}
-        return default;
+internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @string lookupName, Func<(T, error)> blocking) { GoFrame ᒐ = default; try {
+    var err = acquireThread(ctx); if (err != nil) {
+        T zero = builtin.GoZero<T>();
+        return (zero, new DNSErrorжerror(newDNSError(mapErr(err), lookupName, ""u8)));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    if (ctx.Done() == nil) {
+        defer(releaseThread, ref ᒐ);
+        return blocking();
+    }
+
+    var res = new channel<doBlockingWithCtx_result<T>>(1);
+    var resʗ1 = res;
+    goǃ([GoFunc("doBlockingWithCtx[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer(releaseThread, ref ᒐ);
+        ref var r = ref heap(new doBlockingWithCtx_result<T>(), out var Ꮡr);
+        (r.res, r.err) = blocking();
+        resʗ1.ᐸꟷ(r);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    var resᴛ1 = res;
+    var selᴛ2 = ctx.Done();
+    switch (select(ᐸꟷ(resᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when resᴛ1.ꟷᐳ(out var r): {
+        return (r.res, r.err);
+    }
+    case 1 when selᴛ2.ꟷᐳ(out _): {
+        T zero = builtin.GoZero<T>();
+        return (zero, new DNSErrorжerror(newDNSError(mapErr(ctx.Err()), lookupName, ""u8)));
+    }}
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (slice<@string> hosts, error err) cgoLookupHost(context.Context ctx, @string name) {
     slice<@string> hosts = default;
@@ -143,143 +133,127 @@ internal static (nint port, error err) cgoLookupPort(context.Context ctx, @strin
     return doBlockingWithCtx(ctx, network + "/"u8 + service, [GoFunc("cgoLookupPort.func1")] (nint, error) () => cgoLookupServicePort(Ꮡhints, network, service));
 }
 
-internal static (nint port, error err) cgoLookupServicePort(ж<_C_struct_addrinfo> hints, @string network, @string service) {
-    nint port = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        (var cservice, err) = syscall.ByteSliceFromString(service);
-        if (err != nil) {
-            (port, err) = (0, new DNSErrorжerror(Ꮡ(new DNSError(Err: err.Error(), Name: network + "/"u8 + service)))); goto ᒐdone;
-        }
-        // Lowercase the C service name.
-        foreach (var (i, b) in range(cservice.slice(0, len(service)))) {
-            cservice[i] = lowerASCII(b);
-        }
-        ref var res = ref heap<ж<_C_struct_addrinfo>>(out var Ꮡres);
-        (var gerrno, err) = _C_getaddrinfo(nil, Ꮡ(cservice, 0), hints, Ꮡres);
-        if (gerrno != 0) {
-            switch (gerrno) {
-            case var ᴛ when ᴛ == _C_EAI_SYSTEM: {
-                if (err == nil) { // see golang.org/issue/6232
-                    err = syscall.EMFILE;
-                }
-                (port, err) = (0, new DNSErrorжerror(newDNSError(err, network + "/"u8 + service, ""u8))); goto ᒐdone;
-            }
-            case var ᴛ when ᴛ == _C_EAI_SERVICE || ᴛ == _C_EAI_NONAME: { // Darwin returns EAI_NONAME.
-                (port, err) = (0, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errUnknownPort), network + "/"u8 + service, ""u8))); goto ᒐdone;
-            }
-            default: {
-                (port, err) = (0, new DNSErrorжerror(newDNSError((addrinfoErrno)gerrno, network + "/"u8 + service, ""u8))); goto ᒐdone;
-            }}
-        }
-        defer(_C_freeaddrinfo, res, ref ᒐ);
-
-        for (var r = res; r != nil; r = _C_ai_next(r).ValueSlot) {
-            switch (_C_ai_family(r).Value) {
-            case var ᴛ when ᴛ == _C_AF_INET: {
-                var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet4>();
-                var p = @unsafe.ArrayPointer<byte>.Of(sa.ᏑPort, 2);
-                (port, err) = ((nint)p.ElementRef(0) << 8 | (nint)p.ElementRef(1), default); goto ᒐdone;
-            }
-            case var ᴛ when ᴛ == _C_AF_INET6: {
-                var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet6>();
-                var p = @unsafe.ArrayPointer<byte>.Of(sa.ᏑPort, 2);
-                (port, err) = ((nint)p.ElementRef(0) << 8 | (nint)p.ElementRef(1), default); goto ᒐdone;
-            }}
-        }
-        (port, err) = (0, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errUnknownPort), network + "/"u8 + service, ""u8)));
+internal static (nint port, error err) cgoLookupServicePort(ж<_C_struct_addrinfo> hints, @string network, @string service) { nint port = default; error err = default; GoFrame ᒐ = default; try {
+    (var cservice, err) = syscall.ByteSliceFromString(service);
+    if (err != nil) {
+        (port, err) = (0, new DNSErrorжerror(Ꮡ(new DNSError(Err: err.Error(), Name: network + "/"u8 + service)))); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (port, err);
-}
-
-internal static (slice<IPAddr> addrs, error err) cgoLookupHostIP(@string network, @string name) {
-    slice<IPAddr> addrs = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var hints = ref heap(new _C_struct_addrinfo(), out var Ꮡhints);
-        _C_ai_flags(Ꮡhints).Value = cgoAddrInfoFlags;
-        _C_ai_socktype(Ꮡhints).Value = _C_SOCK_STREAM;
-        _C_ai_family(Ꮡhints).Value = _C_AF_UNSPEC;
-        switch (ipVersion(network)) {
-        case (byte)'4': {
-            _C_ai_family(Ꮡhints).Value = _C_AF_INET;
-            break;
-        }
-        case (byte)'6': {
-            _C_ai_family(Ꮡhints).Value = _C_AF_INET6;
-            break;
-        }}
-
-        (var h, err) = syscall.BytePtrFromString(name);
-        if (err != nil) {
-            (addrs, err) = (default, new DNSErrorжerror(Ꮡ(new DNSError(Err: err.Error(), Name: name)))); goto ᒐdone;
-        }
-        ref var res = ref heap<ж<_C_struct_addrinfo>>(out var Ꮡres);
-        (var gerrno, err) = _C_getaddrinfo(h, nil, Ꮡhints, Ꮡres);
-        if (gerrno != 0) {
-            var matchᴛ1 = false;
-            if (gerrno == _C_EAI_SYSTEM) { matchᴛ1 = true;
-                if (err == nil) {
-                    // err should not be nil, but sometimes getaddrinfo returns
-                    // gerrno == _C_EAI_SYSTEM with err == nil on Linux.
-                    // The report claims that it happens when we have too many
-                    // open files, so use syscall.EMFILE (too many open files in system).
-                    // Most system calls would return ENFILE (too many open files),
-                    // so at the least EMFILE should be easy to recognize if this
-                    // comes up again. golang.org/issue/6232.
-                    err = syscall.EMFILE;
-                }
-                (addrs, err) = (default, new DNSErrorжerror(newDNSError(err, name, ""u8))); goto ᒐdone;
+    // Lowercase the C service name.
+    foreach (var (i, b) in range(cservice.slice(0, len(service)))) {
+        cservice[i] = lowerASCII(b);
+    }
+    ref var res = ref heap<ж<_C_struct_addrinfo>>(out var Ꮡres);
+    (var gerrno, err) = _C_getaddrinfo(nil, Ꮡ(cservice, 0), hints, Ꮡres);
+    if (gerrno != 0) {
+        switch (gerrno) {
+        case var ᴛ when ᴛ == _C_EAI_SYSTEM: {
+            if (err == nil) { // see golang.org/issue/6232
+                err = syscall.EMFILE;
             }
-            if (gerrno == _C_EAI_NONAME || gerrno == _C_EAI_NODATA) { matchᴛ1 = true;
+            (port, err) = (0, new DNSErrorжerror(newDNSError(err, network + "/"u8 + service, ""u8))); goto ᒐdone;
+        }
+        case var ᴛ when ᴛ == _C_EAI_SERVICE || ᴛ == _C_EAI_NONAME: { // Darwin returns EAI_NONAME.
+            (port, err) = (0, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errUnknownPort), network + "/"u8 + service, ""u8))); goto ᒐdone;
+        }
+        default: {
+            (port, err) = (0, new DNSErrorжerror(newDNSError((addrinfoErrno)gerrno, network + "/"u8 + service, ""u8))); goto ᒐdone;
+        }}
+    }
+    defer(_C_freeaddrinfo, res, ref ᒐ);
+
+    for (var r = res; r != nil; r = _C_ai_next(r).ValueSlot) {
+        switch (_C_ai_family(r).Value) {
+        case var ᴛ when ᴛ == _C_AF_INET: {
+            var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet4>();
+            var p = @unsafe.ArrayPointer<byte>.Of(sa.ᏑPort, 2);
+            (port, err) = ((nint)p.ElementRef(0) << 8 | (nint)p.ElementRef(1), default); goto ᒐdone;
+        }
+        case var ᴛ when ᴛ == _C_AF_INET6: {
+            var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet6>();
+            var p = @unsafe.ArrayPointer<byte>.Of(sa.ᏑPort, 2);
+            (port, err) = ((nint)p.ElementRef(0) << 8 | (nint)p.ElementRef(1), default); goto ᒐdone;
+        }}
+    }
+    (port, err) = (0, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errUnknownPort), network + "/"u8 + service, ""u8)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (port, err); }
+
+internal static (slice<IPAddr> addrs, error err) cgoLookupHostIP(@string network, @string name) { slice<IPAddr> addrs = default; error err = default; GoFrame ᒐ = default; try {
+    ref var hints = ref heap(new _C_struct_addrinfo(), out var Ꮡhints);
+    _C_ai_flags(Ꮡhints).Value = cgoAddrInfoFlags;
+    _C_ai_socktype(Ꮡhints).Value = _C_SOCK_STREAM;
+    _C_ai_family(Ꮡhints).Value = _C_AF_UNSPEC;
+    switch (ipVersion(network)) {
+    case (byte)'4': {
+        _C_ai_family(Ꮡhints).Value = _C_AF_INET;
+        break;
+    }
+    case (byte)'6': {
+        _C_ai_family(Ꮡhints).Value = _C_AF_INET6;
+        break;
+    }}
+
+    (var h, err) = syscall.BytePtrFromString(name);
+    if (err != nil) {
+        (addrs, err) = (default, new DNSErrorжerror(Ꮡ(new DNSError(Err: err.Error(), Name: name)))); goto ᒐdone;
+    }
+    ref var res = ref heap<ж<_C_struct_addrinfo>>(out var Ꮡres);
+    (var gerrno, err) = _C_getaddrinfo(h, nil, Ꮡhints, Ꮡres);
+    if (gerrno != 0) {
+        var matchᴛ1 = false;
+        if (gerrno == _C_EAI_SYSTEM) { matchᴛ1 = true;
+            if (err == nil) {
+                // err should not be nil, but sometimes getaddrinfo returns
+                // gerrno == _C_EAI_SYSTEM with err == nil on Linux.
+                // The report claims that it happens when we have too many
+                // open files, so use syscall.EMFILE (too many open files in system).
+                // Most system calls would return ENFILE (too many open files),
+                // so at the least EMFILE should be easy to recognize if this
+                // comes up again. golang.org/issue/6232.
+                err = syscall.EMFILE;
+            }
+            (addrs, err) = (default, new DNSErrorжerror(newDNSError(err, name, ""u8))); goto ᒐdone;
+        }
+        if (gerrno == _C_EAI_NONAME || gerrno == _C_EAI_NODATA) { matchᴛ1 = true;
+            (addrs, err) = (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, ""u8))); goto ᒐdone;
+        }
+        if (gerrno == _C_EAI_ADDRFAMILY) { matchᴛ1 = true;
+            if (runtime.GOOS == "freebsd"u8) {
+                // FreeBSD began returning EAI_ADDRFAMILY for valid hosts without
+                // an A record in 13.2. We previously returned "no such host" for
+                // this case.
+                //
+                // https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=273912
                 (addrs, err) = (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, ""u8))); goto ᒐdone;
             }
-            if (gerrno == _C_EAI_ADDRFAMILY) { matchᴛ1 = true;
-                if (runtime.GOOS == "freebsd"u8) {
-                    // FreeBSD began returning EAI_ADDRFAMILY for valid hosts without
-                    // an A record in 13.2. We previously returned "no such host" for
-                    // this case.
-                    //
-                    // https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=273912
-                    (addrs, err) = (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, ""u8))); goto ᒐdone;
-                }
-                fallthrough = true;
-            }
-            if (fallthrough || !matchᴛ1) { /* default: */
-                (addrs, err) = (default, new DNSErrorжerror(newDNSError((addrinfoErrno)gerrno, name, ""u8))); goto ᒐdone;
-            }
+            fallthrough = true;
         }
-        defer(_C_freeaddrinfo, res, ref ᒐ);
-
-        for (var r = res; r != nil; r = _C_ai_next(r).ValueSlot) {
-            // We only asked for SOCK_STREAM, but check anyhow.
-            if (_C_ai_socktype(r).Value != _C_SOCK_STREAM) {
-                continue;
-            }
-            switch (_C_ai_family(r).Value) {
-            case var ᴛ when ᴛ == _C_AF_INET: {
-                var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet4>();
-                var addr = new IPAddr(IP: copyIP(sa.of(syscall.RawSockaddrInet4.ᏑAddr).slice()));
-                addrs = append(addrs, addr);
-                break;
-            }
-            case var ᴛ when ᴛ == _C_AF_INET6: {
-                var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet6>();
-                var addr = new IPAddr(IP: copyIP(sa.of(syscall.RawSockaddrInet6.ᏑAddr).slice()), Zone: zoneCache.name((nint)sa.Scope_id));
-                addrs = append(addrs, addr);
-                break;
-            }}
+        if (fallthrough || !matchᴛ1) { /* default: */
+            (addrs, err) = (default, new DNSErrorжerror(newDNSError((addrinfoErrno)gerrno, name, ""u8))); goto ᒐdone;
         }
-        (addrs, err) = (addrs, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (addrs, err);
-}
+    defer(_C_freeaddrinfo, res, ref ᒐ);
+
+    for (var r = res; r != nil; r = _C_ai_next(r).ValueSlot) {
+        // We only asked for SOCK_STREAM, but check anyhow.
+        if (_C_ai_socktype(r).Value != _C_SOCK_STREAM) {
+            continue;
+        }
+        switch (_C_ai_family(r).Value) {
+        case var ᴛ when ᴛ == _C_AF_INET: {
+            var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet4>();
+            var addr = new IPAddr(IP: copyIP(sa.of(syscall.RawSockaddrInet4.ᏑAddr).slice()));
+            addrs = append(addrs, addr);
+            break;
+        }
+        case var ᴛ when ᴛ == _C_AF_INET6: {
+            var sa = _C_ai_addr(r).ValueSlot.Reinterpret<_C_struct_sockaddr, syscall.RawSockaddrInet6>();
+            var addr = new IPAddr(IP: copyIP(sa.of(syscall.RawSockaddrInet6.ᏑAddr).slice()), Zone: zoneCache.name((nint)sa.Scope_id));
+            addrs = append(addrs, addr);
+            break;
+        }}
+    }
+    (addrs, err) = (addrs, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (addrs, err); }
 
 internal static (slice<IPAddr> addrs, error err) cgoLookupIP(context.Context ctx, @string network, @string name) {
     return doBlockingWithCtx(ctx, name, [GoFunc("cgoLookupIP.func1")] (slice<IPAddr>, error) () => cgoLookupHostIP(network, name));
@@ -380,72 +354,67 @@ internal static (slice<dnsmessage.Resource>, error) resSearch(context.Context ct
 internal static ref readonly @string resNsearchFailureˢ => ref resNsearchFailureˢᵇ;
 private static readonly @string resNsearchFailureˢᵇ = "res_nsearch failure"u8;
 
-internal static (slice<dnsmessage.Resource>, error) cgoResSearch(@string hostname, nint rtype, nint @class) {
-    GoFrame ᒐ = default;
-    try {
-        var resStateSize = /* unsafe.Sizeof(_C_struct___res_state{}) */ (uintptr)552;
-        ж<_C_struct___res_state> state = default;
-        if (resStateSize > 0) {
-            @unsafe.Pointer mem = _C_malloc(resStateSize);
-            defer(_C_free, mem, ref ᒐ);
-            var memSlice = @unsafe.Slice(@unsafe.Pointer.To<byte>(mem), resStateSize);
-            clear(memSlice);
-            state = Ꮡ(memSlice, 0).Reinterpret<byte, _C_struct___res_state>();
-        }
-        var errΔ1 = _C_res_ninit(state); if (errΔ1 != nil) {
-            return (default, errors.New("res_ninit failure: "u8 + errΔ1.Error()));
-        }
-        defer(_C_res_nclose, state, ref ᒐ);
-
-        // Some res_nsearch implementations (like macOS) do not set errno.
-        // They set h_errno, which is not per-thread and useless to us.
-        // res_nsearch returns the size of the DNS response packet.
-        // But if the DNS response packet contains failure-like response codes,
-        // res_search returns -1 even though it has copied the packet into buf,
-        // giving us no way to find out how big the packet is.
-        // For now, we are willing to take res_search's word that there's nothing
-        // useful in the response, even though there *is* a response.
-        nint bufSize = maxDNSPacketSize;
-        ref var buf = ref heap<ж<_C_uchar>>(@unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize)), out var Ꮡbuf);
-        defer([GoFunc("cgoResSearch.func1")] () => {
-            // Free in a closure which captures buf to pick up a reallocated buffer from below.
-            _C_free(@unsafe.Pointer.FromPinnedBox(Ꮡbuf.ValueSlot));
-        }, ref ᒐ);
-
-        var (s, err) = syscall.BytePtrFromString(hostname);
-        if (err != nil) {
-            return (default, err);
-        }
-
-        nint size = default;
-        for (;;) {
-            size = _C_res_nsearch(state, s, @class, rtype, buf, bufSize);
-            if (size <= 0 || size > 0xffff) {
-                return (default, errors.New(resNsearchFailureˢ));
-            }
-            if (size <= bufSize) {
-                break;
-            }
-
-            // Allocate a bigger buffer to fit the entire msg.
-            _C_free(@unsafe.Pointer.FromPinnedBox(buf));
-            bufSize = size;
-            buf = @unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize));
-        }
-
-        dnsmessage.Parser p = default;
-        var (_, errΔ2) = p.Start(@unsafe.Slice(buf, size)); if (errΔ2 != nil) {
-            return (default, errΔ2);
-        }
-        p.SkipAllQuestions();
-        (var resources, err) = p.AllAnswers();
-        if (err != nil) {
-            return (default, err);
-        }
-        return (resources, default);
+internal static (slice<dnsmessage.Resource>, error) cgoResSearch(@string hostname, nint rtype, nint @class) { GoFrame ᒐ = default; try {
+    var resStateSize = /* unsafe.Sizeof(_C_struct___res_state{}) */ (uintptr)552;
+    ж<_C_struct___res_state> state = default;
+    if (resStateSize > 0) {
+        @unsafe.Pointer mem = _C_malloc(resStateSize);
+        defer(_C_free, mem, ref ᒐ);
+        var memSlice = @unsafe.Slice(@unsafe.Pointer.To<byte>(mem), resStateSize);
+        clear(memSlice);
+        state = Ꮡ(memSlice, 0).Reinterpret<byte, _C_struct___res_state>();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var errΔ1 = _C_res_ninit(state); if (errΔ1 != nil) {
+        return (default, errors.New("res_ninit failure: "u8 + errΔ1.Error()));
+    }
+    defer(_C_res_nclose, state, ref ᒐ);
+
+    // Some res_nsearch implementations (like macOS) do not set errno.
+    // They set h_errno, which is not per-thread and useless to us.
+    // res_nsearch returns the size of the DNS response packet.
+    // But if the DNS response packet contains failure-like response codes,
+    // res_search returns -1 even though it has copied the packet into buf,
+    // giving us no way to find out how big the packet is.
+    // For now, we are willing to take res_search's word that there's nothing
+    // useful in the response, even though there *is* a response.
+    nint bufSize = maxDNSPacketSize;
+    ref var buf = ref heap<ж<_C_uchar>>(@unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize)), out var Ꮡbuf);
+    defer([GoFunc("cgoResSearch.func1")] () => {
+        // Free in a closure which captures buf to pick up a reallocated buffer from below.
+        _C_free(@unsafe.Pointer.FromPinnedBox(Ꮡbuf.ValueSlot));
+    }, ref ᒐ);
+
+    var (s, err) = syscall.BytePtrFromString(hostname);
+    if (err != nil) {
+        return (default, err);
+    }
+
+    nint size = default;
+    for (;;) {
+        size = _C_res_nsearch(state, s, @class, rtype, buf, bufSize);
+        if (size <= 0 || size > 0xffff) {
+            return (default, errors.New(resNsearchFailureˢ));
+        }
+        if (size <= bufSize) {
+            break;
+        }
+
+        // Allocate a bigger buffer to fit the entire msg.
+        _C_free(@unsafe.Pointer.FromPinnedBox(buf));
+        bufSize = size;
+        buf = @unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize));
+    }
+
+    dnsmessage.Parser p = default;
+    var (_, errΔ2) = p.Start(@unsafe.Slice(buf, size)); if (errΔ2 != nil) {
+        return (default, errΔ2);
+    }
+    p.SkipAllQuestions();
+    (var resources, err) = p.AllAnswers();
+    if (err != nil) {
+        return (default, err);
+    }
+    return (resources, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end net_package

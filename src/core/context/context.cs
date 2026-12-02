@@ -486,28 +486,22 @@ internal static any Value⁔(/*this*/ ж<cancelCtx> Ꮡc, any key) {
     return value(c.Context, key);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var d = Ꮡc.Ꮡdone.Load();
-        if (d != nil) {
-            return d._<channel<EmptyStruct>>().AsRecvOnly();
-        }
-        c.mu.Lock();
-        ᒐd1 = true;
-        d = Ꮡc.Ꮡdone.Load();
-        if (d == nil) {
-            d = new channel<EmptyStruct>(0);
-            Ꮡc.Ꮡdone.Store(d);
-        }
+    var d = Ꮡc.Ꮡdone.Load();
+    if (d != nil) {
         return d._<channel<EmptyStruct>>().AsRecvOnly();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    d = Ꮡc.Ꮡdone.Load();
+    if (d == nil) {
+        d = new channel<EmptyStruct>(0);
+        Ꮡc.Ꮡdone.Store(d);
+    }
+    return d._<channel<EmptyStruct>>().AsRecvOnly();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static error Err⁔(/*this*/ ж<cancelCtx> Ꮡc) {
     // An atomic load is ~5x faster than a mutex, which can matter in tight loops.
@@ -703,46 +697,41 @@ public static (Context, CancelFunc) WithDeadline(Context parent, time.Time d) {
 // WithDeadlineCause behaves like [WithDeadline] but also sets the cause of the
 // returned Context when the deadline is exceeded. The returned [CancelFunc] does
 // not set the cause.
-public static (Context, CancelFunc) WithDeadlineCause(Context parent, time.Time d, error cause) {
-    GoFrame ᒐ = default;
-    try {
-        if (parent == nil) {
-            throw panic("cannot create context from nil parent");
-        }
-        var (cur, ok) = parent.Deadline(); if (ok && cur.Before(d)) {
-            // The current deadline is already sooner than the new one.
-            return WithCancel(parent);
-        }
-        var c = Ꮡ(new timerCtx(
-            deadline: d
-        ));
-        c.ᏑcancelCtx.propagateCancel(parent, new timerCtxжcanceler(c));
-        var dur = time.Until(d);
-        if (dur <= 0) {
-            c.cancel(true, DeadlineExceeded, cause); // deadline has already passed
-            var cʗ1 = c;
-            return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func1")] () => {
-                cʗ1.cancel(false, Canceled, default);
-            });
-        }
-        c.of(timerCtx.Ꮡmu).Lock();
-        var cʗ2 = c;
-        defer(cʗ2.of(timerCtx.Ꮡmu).Unlock, ref ᒐ);
-        if (c.of(timerCtx.Ꮡerr).Load() == nil) {
-            var cʗ3 = c;
-            var evalᴛ1 = time.AfterFunc(dur, [GoFunc("WithDeadlineCause.func2")] () => {
-                cʗ3.cancel(true, DeadlineExceeded, cause);
-            });
-            c.timer = evalᴛ1;
-        }
-        var cʗ4 = c;
-        return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func3")] () => {
-            cʗ4.cancel(true, Canceled, default);
+public static (Context, CancelFunc) WithDeadlineCause(Context parent, time.Time d, error cause) { GoFrame ᒐ = default; try {
+    if (parent == nil) {
+        throw panic("cannot create context from nil parent");
+    }
+    var (cur, ok) = parent.Deadline(); if (ok && cur.Before(d)) {
+        // The current deadline is already sooner than the new one.
+        return WithCancel(parent);
+    }
+    var c = Ꮡ(new timerCtx(
+        deadline: d
+    ));
+    c.ᏑcancelCtx.propagateCancel(parent, new timerCtxжcanceler(c));
+    var dur = time.Until(d);
+    if (dur <= 0) {
+        c.cancel(true, DeadlineExceeded, cause); // deadline has already passed
+        var cʗ1 = c;
+        return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func1")] () => {
+            cʗ1.cancel(false, Canceled, default);
         });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    c.of(timerCtx.Ꮡmu).Lock();
+    var cʗ2 = c;
+    defer(cʗ2.of(timerCtx.Ꮡmu).Unlock, ref ᒐ);
+    if (c.of(timerCtx.Ꮡerr).Load() == nil) {
+        var cʗ3 = c;
+        var evalᴛ1 = time.AfterFunc(dur, [GoFunc("WithDeadlineCause.func2")] () => {
+            cʗ3.cancel(true, DeadlineExceeded, cause);
+        });
+        c.timer = evalᴛ1;
+    }
+    var cʗ4 = c;
+    return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func3")] () => {
+        cʗ4.cancel(true, Canceled, default);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // A timerCtx carries a timer and a deadline. It embeds a cancelCtx to
 // implement Done and Err. It implements cancel by stopping its timer then

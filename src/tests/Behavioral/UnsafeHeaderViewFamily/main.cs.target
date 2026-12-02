@@ -38,20 +38,15 @@ internal static void writeU64(ptr p, ui o, uint64 v) {
     }
 }
 
-internal static void @try(@string name, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: panic: %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
-        var evalᴛ1 = f();
-        fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: panic: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var s = ref heap<@string>("abcdefghijklmnop", out var Ꮡs);

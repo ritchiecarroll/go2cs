@@ -16,19 +16,14 @@ internal partial interface try_type /*dyn*/ {
     void RuntimeError();
 }
 
-internal static void @try(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover();
-            var (_, isErr) = r._<try_type>(ᐧ);
-            fmt.Printf("%-24s %v | runtime.Error=%v\n"u8, name, r, isErr);
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover();
+        var (_, isErr) = r._<try_type>(ᐧ);
+        fmt.Printf("%-24s %v | runtime.Error=%v\n"u8, name, r, isErr);
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string abcˢ = "abc"u8;

@@ -37,29 +37,24 @@ partial class subtle_package {
 // with no other side-effects.
 //
 //go:noinline
-public static partial void WithDataIndependentTiming(Action f) {
-    GoFrame ᒐ = default;
-    try {
-        if (!sys.DITSupported) {
-            f();
-            return;
-        }
-
-        var alreadyEnabled = setDITEnabled();
-
-        // disableDIT is called in a deferred function so that if f panics we will
-        // still disable DIT, in case the panic is recovered further up the stack.
-        defer([GoFunc("WithDataIndependentTiming.func1")] () => {
-            if (!alreadyEnabled) {
-                setDITDisabled();
-            }
-        }, ref ᒐ);
-
+public static partial void WithDataIndependentTiming(Action f) { GoFrame ᒐ = default; try {
+    if (!sys.DITSupported) {
         f();
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var alreadyEnabled = setDITEnabled();
+
+    // disableDIT is called in a deferred function so that if f panics we will
+    // still disable DIT, in case the panic is recovered further up the stack.
+    defer([GoFunc("WithDataIndependentTiming.func1")] () => {
+        if (!alreadyEnabled) {
+            setDITDisabled();
+        }
+    }, ref ᒐ);
+
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 //go:linkname setDITEnabled
 /*linkname*/ internal static partial bool setDITEnabled() {

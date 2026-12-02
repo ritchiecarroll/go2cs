@@ -54,28 +54,16 @@ internal static (any, error) retPair() {
     return ((p ?? (P)nil), default);
 }
 
-internal static any /*r*/ panicP(P p) {
-    any r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("panicP.func1")] () => {
-            r = recover();
-        }, ref ᒐ);
-        throw panic((p ?? (P)nil));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+internal static any /*r*/ panicP(P p) { any r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicP.func1")] () => {
+        r = recover();
+    }, ref ᒐ);
+    throw panic((p ?? (P)nil));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static void deferP(P p) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᴛ1 => report("defer P", ᴛ1), (p ?? (P)nil), ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferP(P p) { GoFrame ᒐ = default; try {
+    defer(ᴛ1 => report("defer P", ᴛ1), (p ?? (P)nil), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void reportDone(@string label, any x, channel<bool> done) {
     report(label, x);

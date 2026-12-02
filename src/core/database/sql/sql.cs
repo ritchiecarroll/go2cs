@@ -59,46 +59,31 @@ internal static Func<time.Time> nowFunc = time.Now;
 // Register makes a database driver available by the provided name.
 // If Register is called twice with the same name or if driver is nil,
 // it panics.
-public static void Register(@string name, driver.Driver driverΔ1) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑdriversMu.Lock();
-        defer(ᏑdriversMu.Unlock, ref ᒐ);
-        if (driverΔ1 == nil) {
-            throw panic("sql: Register driver is nil");
-        }
-        var (_, dup) = drivers[name, ꟷ]; if (dup) {
-            throw panic("sql: Register called twice for driver " + name);
-        }
-        drivers[name] = driverΔ1;
+public static void Register(@string name, driver.Driver driverΔ1) { GoFrame ᒐ = default; try {
+    ᏑdriversMu.Lock();
+    defer(ᏑdriversMu.Unlock, ref ᒐ);
+    if (driverΔ1 == nil) {
+        throw panic("sql: Register driver is nil");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (_, dup) = drivers[name, ꟷ]; if (dup) {
+        throw panic("sql: Register called twice for driver " + name);
+    }
+    drivers[name] = driverΔ1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void unregisterAllDrivers() {
-    GoFrame ᒐ = default;
-    try {
-        ᏑdriversMu.Lock();
-        defer(ᏑdriversMu.Unlock, ref ᒐ);
-        // For tests.
-        drivers = new map<@string, driver.Driver>();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void unregisterAllDrivers() { GoFrame ᒐ = default; try {
+    ᏑdriversMu.Lock();
+    defer(ᏑdriversMu.Unlock, ref ᒐ);
+    // For tests.
+    drivers = new map<@string, driver.Driver>();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Drivers returns a sorted list of the names of the registered drivers.
-public static slice<@string> Drivers() {
-    GoFrame ᒐ = default;
-    try {
-        ᏑdriversMu.RLock();
-        defer(ᏑdriversMu.RUnlock, ref ᒐ);
-        return slices.Sorted(maps.Keys<map<@string, driver.Driver>, @string, driver.Driver>(drivers));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+public static slice<@string> Drivers() { GoFrame ᒐ = default; try {
+    ᏑdriversMu.RLock();
+    defer(ᏑdriversMu.RUnlock, ref ᒐ);
+    return slices.Sorted(maps.Keys<map<@string, driver.Driver>, @string, driver.Driver>(drivers));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // A NamedArg is a named argument. NamedArg values may be used as
 // arguments to [DB.Query] or [DB.Exec] and bind to the corresponding named
@@ -634,19 +619,13 @@ internal static void releaseConn⁔(/*this*/ ж<driverConn> Ꮡdc, error err) {
     dc.db.putConn(Ꮡdc, err, true);
 }
 
-internal static void removeOpenStmt⁔(/*this*/ ж<driverConn> Ꮡdc, ж<driverStmt> ds) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dc = ref Ꮡdc.DerefOrNull();
+internal static void removeOpenStmt⁔(/*this*/ ж<driverConn> Ꮡdc, ж<driverStmt> ds) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dc = ref Ꮡdc.DerefOrNull();
 
-        Ꮡdc.of(driverConn.ᏑMutex).Lock();
-        ᒐd1 = true;
-        delete(dc.openStmt, ds);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    Ꮡdc.of(driverConn.ᏑMutex).Lock();
+    /* defer dc.Unlock() */ ᒐd1 = true;
+    delete(dc.openStmt, ds);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 internal static bool expired⁔(/*this*/ ref driverConn dc, time.Duration timeout) {
     if (timeout <= 0) {
@@ -657,49 +636,37 @@ internal static bool expired⁔(/*this*/ ref driverConn dc, time.Duration timeou
 
 // resetSession checks if the driver connection needs the
 // session to be reset and if required, resets it.
-internal static error resetSession⁔(/*this*/ ж<driverConn> Ꮡdc, context.Context ctx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dc = ref Ꮡdc.DerefOrNull();
+internal static error resetSession⁔(/*this*/ ж<driverConn> Ꮡdc, context.Context ctx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dc = ref Ꮡdc.DerefOrNull();
 
-        Ꮡdc.of(driverConn.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡdc.of(driverConn.ᏑMutex).Lock();
+    /* defer dc.Unlock() */ ᒐd1 = true;
 
-        if (!dc.needReset) {
-            return default;
-        }
-        var (cr, ok) = dc.ci._<driver.SessionResetter>(ᐧ); if (ok) {
-            return cr.ResetSession(ctx);
-        }
+    if (!dc.needReset) {
         return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    var (cr, ok) = dc.ci._<driver.SessionResetter>(ᐧ); if (ok) {
+        return cr.ResetSession(ctx);
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // validateConnection checks if the connection is valid and can
 // still be used. It also marks the session for reset if required.
-internal static bool validateConnection⁔(/*this*/ ж<driverConn> Ꮡdc, bool needsReset) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dc = ref Ꮡdc.DerefOrNull();
+internal static bool validateConnection⁔(/*this*/ ж<driverConn> Ꮡdc, bool needsReset) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dc = ref Ꮡdc.DerefOrNull();
 
-        Ꮡdc.of(driverConn.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡdc.of(driverConn.ᏑMutex).Lock();
+    /* defer dc.Unlock() */ ᒐd1 = true;
 
-        if (needsReset) {
-            dc.needReset = true;
-        }
-        var (cv, ok) = dc.ci._<driver.Validator>(ᐧ); if (ok) {
-            return cv.IsValid();
-        }
-        return true;
+    if (needsReset) {
+        dc.needReset = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    var (cv, ok) = dc.ci._<driver.Validator>(ᐧ); if (ok) {
+        return cv.IsValid();
+    }
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // prepareLocked prepares the query on dc. When cg == nil the dc must keep track of
 // the prepared statements in a pool.
@@ -733,23 +700,17 @@ internal static ref readonly @string sqlDuplicateDriverConnˢ => ref sqlDuplicat
 private static readonly @string sqlDuplicateDriverConnˢᵇ = "sql: duplicate driverConn close"u8;
 
 // the dc.db's Mutex is held.
-internal static Func<error> closeDBLocked⁔(/*this*/ ж<driverConn> Ꮡdc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dc = ref Ꮡdc.DerefOrNull();
+internal static Func<error> closeDBLocked⁔(/*this*/ ж<driverConn> Ꮡdc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dc = ref Ꮡdc.DerefOrNull();
 
-        Ꮡdc.of(driverConn.ᏑMutex).Lock();
-        ᒐd1 = true;
-        if (dc.closed) {
-            return [GoFunc("(*driverConn).closeDBLocked.func1")] () => errors.New(sqlDuplicateDriverConnˢ);
-        }
-        dc.closed = true;
-        return dc.db.removeDepLocked(new driverConnжfinalCloser(Ꮡdc), Ꮡdc.OrTypedNil());
+    Ꮡdc.of(driverConn.ᏑMutex).Lock();
+    /* defer dc.Unlock() */ ᒐd1 = true;
+    if (dc.closed) {
+        return [GoFunc("(*driverConn).closeDBLocked.func1")] () => errors.New(sqlDuplicateDriverConnˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    dc.closed = true;
+    return dc.db.removeDepLocked(new driverConnжfinalCloser(Ꮡdc), Ꮡdc.OrTypedNil());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdc.of(driverConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 internal static error Close⁔(/*this*/ ж<driverConn> Ꮡdc) {
     ref var dc = ref Ꮡdc.DerefOrNull();
@@ -815,24 +776,18 @@ partial struct driverStmt {
 
 // Close ensures driver.Stmt is only closed once and always returns the same
 // result.
-internal static error Close⁔(/*this*/ ж<driverStmt> Ꮡds) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ds = ref Ꮡds.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<driverStmt> Ꮡds) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ds = ref Ꮡds.DerefOrNull();
 
-        ds.Locker.Lock();
-        ᒐd1 = true;
-        if (ds.closed) {
-            return ds.closeErr;
-        }
-        ds.closed = true;
-        ds.closeErr = ds.si.Close();
+    ds.Locker.Lock();
+    /* defer ds.Unlock() */ ᒐd1 = true;
+    if (ds.closed) {
         return ds.closeErr;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡds.DerefOrNull().Locker.Unlock(); ᒐ.Run(); }
-}
+    ds.closed = true;
+    ds.closeErr = ds.si.Close();
+    return ds.closeErr;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡds.DerefOrNull().Locker.Unlock(); ᒐ.Run(); } }
 
 // depSet is a finalCloser's outstanding dependencies
 partial struct depSet /*map[any, bool]*/; // set of true bools
@@ -847,19 +802,13 @@ partial interface finalCloser {
 
 // addDep notes that x now depends on dep, and x's finalClose won't be
 // called until all of x's dependencies are removed with removeDep.
-internal static void addDep⁔(/*this*/ ж<DB> Ꮡdb, finalCloser x, any dep) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static void addDep⁔(/*this*/ ж<DB> Ꮡdb, finalCloser x, any dep) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        db.mu.Lock();
-        ᒐd1 = true;
-        db.addDepLocked(x, dep);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+    db.addDepLocked(x, dep);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static void addDepLocked⁔(/*this*/ ref DB db, finalCloser x, any dep) {
     if (db.dep == nil) {
@@ -1208,35 +1157,29 @@ internal static void SetConnMaxLifetime⁔(/*this*/ ж<DB> Ꮡdb, time.Duration 
 // Expired connections may be closed lazily before reuse.
 //
 // If d <= 0, connections are not closed due to a connection's idle time.
-internal static void SetConnMaxIdleTime⁔(/*this*/ ж<DB> Ꮡdb, time.Duration d) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static void SetConnMaxIdleTime⁔(/*this*/ ж<DB> Ꮡdb, time.Duration d) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        if (d < 0) {
-            d = 0;
-        }
-        db.mu.Lock();
-        ᒐd1 = true;
-
-        // Wake cleaner up when idle time is shortened.
-        if (d > 0 && d < db.shortestIdleTimeLocked() && db.cleanerCh != nil) {
-            var selᴛ8 = db.cleanerCh.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-            switch (builtin.trySelect(selᴛ8)) {
-            case 0: {
-                break;
-            }
-            default: {
-                break;
-            }}
-        }
-        db.maxIdleTime = d;
-        Ꮡdb.startCleanerLocked();
+    if (d < 0) {
+        d = 0;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+
+    // Wake cleaner up when idle time is shortened.
+    if (d > 0 && d < db.shortestIdleTimeLocked() && db.cleanerCh != nil) {
+        var selᴛ8 = db.cleanerCh.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
+        switch (builtin.trySelect(selᴛ8)) {
+        case 0: {
+            break;
+        }
+        default: {
+            break;
+        }}
+    }
+    db.maxIdleTime = d;
+    Ꮡdb.startCleanerLocked();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // startCleanerLocked starts connectionCleaner if needed.
 internal static partial void startCleanerLocked⁔(/*this*/ ж<DB> Ꮡdb) {
@@ -1377,35 +1320,29 @@ partial struct DBStats {
 }
 
 // Stats returns database statistics.
-internal static DBStats Stats⁔(/*this*/ ж<DB> Ꮡdb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static DBStats Stats⁔(/*this*/ ж<DB> Ꮡdb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        var wait = Ꮡdb.ᏑwaitDuration.Load();
+    var wait = Ꮡdb.ᏑwaitDuration.Load();
 
-        db.mu.Lock();
-        ᒐd1 = true;
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
 
-        var stats = new DBStats(
-            MaxOpenConnections: db.maxOpen,
+    var stats = new DBStats(
+        MaxOpenConnections: db.maxOpen,
 
-            Idle: len(db.freeConn),
-            OpenConnections: db.numOpen,
-            InUse: db.numOpen - len(db.freeConn),
+        Idle: len(db.freeConn),
+        OpenConnections: db.numOpen,
+        InUse: db.numOpen - len(db.freeConn),
 
-            WaitCount: db.waitCount,
-            WaitDuration: ((time.Duration)wait),
-            MaxIdleClosed: db.maxIdleClosed,
-            MaxIdleTimeClosed: db.maxIdleTimeClosed,
-            MaxLifetimeClosed: db.maxLifetimeClosed
-        );
-        return stats;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+        WaitCount: db.waitCount,
+        WaitDuration: ((time.Duration)wait),
+        MaxIdleClosed: db.maxIdleClosed,
+        MaxIdleTimeClosed: db.maxIdleTimeClosed,
+        MaxLifetimeClosed: db.maxLifetimeClosed
+    );
+    return stats;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // Assumes db.mu is locked.
 // If there are connRequests and the connection limit hasn't been reached,
@@ -1447,47 +1384,41 @@ internal static void connectionOpener⁔(/*this*/ ж<DB> Ꮡdb, context.Context 
 }
 
 // Open one new connection
-internal static void openNewConnection⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static void openNewConnection⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        // maybeOpenNewConnections has already executed db.numOpen++ before it sent
-        // on db.openerCh. This function must execute db.numOpen-- if the
-        // connection fails or is closed before returning.
-        var (ci, err) = db.connector.Connect(ctx);
-        db.mu.Lock();
-        ᒐd1 = true;
-        if (db.closed) {
-            if (err == nil) {
-                ci.Close();
-            }
-            db.numOpen--;
-            return;
-        }
-        if (err != nil) {
-            db.numOpen--;
-            Ꮡdb.putConnDBLocked(nil, err);
-            db.maybeOpenNewConnections();
-            return;
-        }
-        var dc = Ꮡ(new driverConn(
-            db: Ꮡdb,
-            createdAt: nowFunc(),
-            returnedAt: nowFunc(),
-            ci: ci
-        ));
-        if (Ꮡdb.putConnDBLocked(dc, err)) {
-            db.addDepLocked(new driverConnжfinalCloser(dc), dc.OrTypedNil());
-        } else {
-            db.numOpen--;
+    // maybeOpenNewConnections has already executed db.numOpen++ before it sent
+    // on db.openerCh. This function must execute db.numOpen-- if the
+    // connection fails or is closed before returning.
+    var (ci, err) = db.connector.Connect(ctx);
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+    if (db.closed) {
+        if (err == nil) {
             ci.Close();
         }
+        db.numOpen--;
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (err != nil) {
+        db.numOpen--;
+        Ꮡdb.putConnDBLocked(nil, err);
+        db.maybeOpenNewConnections();
+        return;
+    }
+    var dc = Ꮡ(new driverConn(
+        db: Ꮡdb,
+        createdAt: nowFunc(),
+        returnedAt: nowFunc(),
+        ci: ci
+    ));
+    if (Ꮡdb.putConnDBLocked(dc, err)) {
+        db.addDepLocked(new driverConnжfinalCloser(dc), dc.OrTypedNil());
+    } else {
+        db.numOpen--;
+        ci.Close();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // connRequest represents one request for a new connection
 // When there are no idle connections available, DB.conn will create
@@ -1655,31 +1586,25 @@ internal static Action<ж<DB>, ж<driverConn>> putConnHook;
 // noteUnusedDriverStatement notes that ds is no longer used and should
 // be closed whenever possible (when c is next not in use), unless c is
 // already closed.
-internal static void noteUnusedDriverStatement⁔(/*this*/ ж<DB> Ꮡdb, ж<driverConn> Ꮡc, ж<driverStmt> ds) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void noteUnusedDriverStatement⁔(/*this*/ ж<DB> Ꮡdb, ж<driverConn> Ꮡc, ж<driverStmt> ds) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        db.mu.Lock();
-        ᒐd1 = true;
-        if (c.inUse) {
-            c.onPut = append(c.onPut, [GoFunc("(*DB).noteUnusedDriverStatement.func1")] () => {
-                ds.Close();
-            });
-        } else {
-            Ꮡc.of(driverConn.ᏑMutex).Lock();
-            var fc = c.finalClosed;
-            Ꮡc.of(driverConn.ᏑMutex).Unlock();
-            if (!fc) {
-                ds.Close();
-            }
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+    if (c.inUse) {
+        c.onPut = append(c.onPut, [GoFunc("(*DB).noteUnusedDriverStatement.func1")] () => {
+            ds.Close();
+        });
+    } else {
+        Ꮡc.of(driverConn.ᏑMutex).Lock();
+        var fc = c.finalClosed;
+        Ꮡc.of(driverConn.ᏑMutex).Unlock();
+        if (!fc) {
+            ds.Close();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // debugGetPut determines whether getConn & putConn calls' stack traces
 // are returned for more verbose crashes.
@@ -1850,40 +1775,35 @@ internal static (ж<Stmt>, error) prepare⁔(/*this*/ ж<DB> Ꮡdb, context.Cont
 // prepareDC prepares a query on the driverConn and calls release before
 // returning. When cg == nil it implies that a connection pool is used, and
 // when cg != nil only a single driver connection is used.
-internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx, ж<driverConn> dc, Action<error> release, stmtConnGrabber cg, @string query) {
-    GoFrame ᒐ = default;
-    try {
-        ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
-        ref var err = ref heap<error>(out var Ꮡerr);
-        defer([GoFunc("(*DB).prepareDC.func1")] () => {
-            release(Ꮡerr.ValueSlot);
-        }, ref ᒐ);
-        withLock(new driverConnжLocker(dc), [GoFunc("(*DB).prepareDC.func2")] () => {
-            (Ꮡds.ValueSlot, Ꮡerr.ValueSlot) = dc.prepareLocked(ctx, cg, query);
-        });
-        if (err != nil) {
-            return (default, err);
-        }
-        var stmt = Ꮡ(new Stmt(
-            db: Ꮡdb,
-            query: query,
-            cg: cg,
-            cgds: ds
-        ));
-
-        // When cg == nil this statement will need to keep track of various
-        // connections they are prepared on and record the stmt dependency on
-        // the DB.
-        if (cg == nil) {
-            stmt.css = [new(dc, ds)];
-            stmt.lastNumClosed = Ꮡdb.ᏑnumClosed.Load();
-            Ꮡdb.addDep(new StmtжfinalCloser(stmt), stmt.OrTypedNil());
-        }
-        return (stmt, default);
+internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx, ж<driverConn> dc, Action<error> release, stmtConnGrabber cg, @string query) { GoFrame ᒐ = default; try {
+    ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
+    ref var err = ref heap<error>(out var Ꮡerr);
+    defer([GoFunc("(*DB).prepareDC.func1")] () => {
+        release(Ꮡerr.ValueSlot);
+    }, ref ᒐ);
+    withLock(new driverConnжLocker(dc), [GoFunc("(*DB).prepareDC.func2")] () => {
+        (Ꮡds.ValueSlot, Ꮡerr.ValueSlot) = dc.prepareLocked(ctx, cg, query);
+    });
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var stmt = Ꮡ(new Stmt(
+        db: Ꮡdb,
+        query: query,
+        cg: cg,
+        cgds: ds
+    ));
+
+    // When cg == nil this statement will need to keep track of various
+    // connections they are prepared on and record the stmt dependency on
+    // the DB.
+    if (cg == nil) {
+        stmt.css = [new(dc, ds)];
+        stmt.lastNumClosed = Ꮡdb.ᏑnumClosed.Load();
+        Ꮡdb.addDep(new StmtжfinalCloser(stmt), stmt.OrTypedNil());
+    }
+    return (stmt, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ExecContext executes a query without returning any rows.
 // The args are for any placeholder parameters in the query.
@@ -1924,58 +1844,50 @@ internal static (Result, error) exec⁔(/*this*/ ж<DB> Ꮡdb, context.Context c
     return db.execDC(ctx, dc, dc.releaseConn, query, args);
 }
 
-internal static (Result res, error err) execDC⁔(/*this*/ ref DB db, context.Context ctx, ж<driverConn> Ꮡdc, Action<error> release, @string query, slice<any> args) {
-    Result res = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var dc = ref Ꮡdc.DerefOrNull();
+internal static (Result res, error err) execDC⁔(/*this*/ ref DB db, context.Context ctx, ж<driverConn> Ꮡdc, Action<error> release, @string query, slice<any> args) { Result res = default; error err = default; GoFrame ᒐ = default; try {
+    ref var dc = ref Ꮡdc.DerefOrNull();
 
-        defer([GoFunc("(*DB).execDC.func1")] () => {
-            release(err);
-        }, ref ᒐ);
-        var (execerCtx, ok) = dc.ci._<driver.ExecerContext>(ᐧ);
-        driver.Execer execer = default;
-        if (!ok) {
-            (execer, ok) = dc.ci._<driver.Execer>(ᐧ);
-        }
-        if (ok) {
-            ref var nvdargs = ref heap<slice<driver.NamedValue>>(out var Ꮡnvdargs);
-            ref var resi = ref heap<driver.Result>(out var Ꮡresi);
-            var argsʗ1 = args;
-            var execerʗ1 = execer;
-            var execerCtxʗ1 = execerCtx;
-            withLock(new driverConnжLocker(Ꮡdc), [GoFunc("(*DB).execDC.func2")] () => {
-                (Ꮡnvdargs.ValueSlot, err) = driverArgsConnLocked(Ꮡdc.Value.ci, nil, argsʗ1);
-                if (err != nil) {
-                    return;
-                }
-                (Ꮡresi.ValueSlot, err) = ctxDriverExec(ctx, execerCtxʗ1, execerʗ1, query, Ꮡnvdargs.ValueSlot);
-            });
-            if (!AreEqual(err, driver.ErrSkip)) {
-                if (err != nil) {
-                    (res, err) = (default, err); goto ᒐdone;
-                }
-                (res, err) = (new driverResult(new driverConnжLocker(Ꮡdc), resi), default); goto ᒐdone;
-            }
-        }
-
-        ref var si = ref heap<driver.Stmt>(out var Ꮡsi);
-        withLock(new driverConnжLocker(Ꮡdc), [GoFunc("(*DB).execDC.func3")] () => {
-            (Ꮡsi.ValueSlot, err) = ctxDriverPrepare(ctx, Ꮡdc.Value.ci, query);
-        });
-        if (err != nil) {
-            (res, err) = (default, err); goto ᒐdone;
-        }
-        var ds = Ꮡ(new driverStmt(Locker: new driverConnжLocker(Ꮡdc), si: si));
-        var dsʗ1 = ds;
-        defer(() => dsʗ1.Close(), ref ᒐ);
-        (res, err) = resultFromStatement(ctx, dc.ci, ds, args.ꓸꓸꓸ);
+    defer([GoFunc("(*DB).execDC.func1")] () => {
+        release(err);
+    }, ref ᒐ);
+    var (execerCtx, ok) = dc.ci._<driver.ExecerContext>(ᐧ);
+    driver.Execer execer = default;
+    if (!ok) {
+        (execer, ok) = dc.ci._<driver.Execer>(ᐧ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (res, err);
-}
+    if (ok) {
+        ref var nvdargs = ref heap<slice<driver.NamedValue>>(out var Ꮡnvdargs);
+        ref var resi = ref heap<driver.Result>(out var Ꮡresi);
+        var argsʗ1 = args;
+        var execerʗ1 = execer;
+        var execerCtxʗ1 = execerCtx;
+        withLock(new driverConnжLocker(Ꮡdc), [GoFunc("(*DB).execDC.func2")] () => {
+            (Ꮡnvdargs.ValueSlot, err) = driverArgsConnLocked(Ꮡdc.Value.ci, nil, argsʗ1);
+            if (err != nil) {
+                return;
+            }
+            (Ꮡresi.ValueSlot, err) = ctxDriverExec(ctx, execerCtxʗ1, execerʗ1, query, Ꮡnvdargs.ValueSlot);
+        });
+        if (!AreEqual(err, driver.ErrSkip)) {
+            if (err != nil) {
+                (res, err) = (default, err); goto ᒐdone;
+            }
+            (res, err) = (new driverResult(new driverConnжLocker(Ꮡdc), resi), default); goto ᒐdone;
+        }
+    }
+
+    ref var si = ref heap<driver.Stmt>(out var Ꮡsi);
+    withLock(new driverConnжLocker(Ꮡdc), [GoFunc("(*DB).execDC.func3")] () => {
+        (Ꮡsi.ValueSlot, err) = ctxDriverPrepare(ctx, Ꮡdc.Value.ci, query);
+    });
+    if (err != nil) {
+        (res, err) = (default, err); goto ᒐdone;
+    }
+    var ds = Ꮡ(new driverStmt(Locker: new driverConnжLocker(Ꮡdc), si: si));
+    var dsʗ1 = ds;
+    defer(() => dsʗ1.Close(), ref ᒐ);
+    (res, err) = resultFromStatement(ctx, dc.ci, ds, args.ꓸꓸꓸ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (res, err); }
 
 // QueryContext executes a query that returns rows, typically a SELECT.
 // The args are for any placeholder parameters in the query.
@@ -2351,40 +2263,33 @@ internal static (ж<Stmt>, error) PrepareContext⁔(/*this*/ ж<Conn> Ꮡc, cont
 //
 // Once f returns and err is not [driver.ErrBadConn], the [Conn] will continue to be usable
 // until [Conn.Close] is called.
-internal static error /*err*/ Raw⁔(/*this*/ ж<Conn> Ꮡc, Func<any, error> f) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ж<driverConn> dc = default;
-        releaseConn release = default;
+internal static error /*err*/ Raw⁔(/*this*/ ж<Conn> Ꮡc, Func<any, error> f) { error err = default; GoFrame ᒐ = default; try {
+    ж<driverConn> dc = default;
+    releaseConn release = default;
 
-        // grabConn takes a context to implement stmtConnGrabber, but the context is not used.
-        (dc, release, err) = Ꮡc.grabConn(default);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        var fPanic = true;
-        dc.ᏑMutex.Lock();
-        var dcʗ1 = dc;
-        var releaseʗ1 = release;
-        defer([GoFunc("(*Conn).Raw.func1")] () => {
-            dcʗ1.ᏑMutex.Unlock();
-
-            // If f panics fPanic will remain true.
-            // Ensure an error is passed to release so the connection
-            // may be discarded.
-            if (fPanic) {
-                err = driver.ErrBadConn;
-            }
-            releaseʗ1(err);
-        }, ref ᒐ);
-        err = f(dc.ci);
-        fPanic = false;
+    // grabConn takes a context to implement stmtConnGrabber, but the context is not used.
+    (dc, release, err) = Ꮡc.grabConn(default);
+    if (err != nil) {
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    var fPanic = true;
+    dc.ᏑMutex.Lock();
+    var dcʗ1 = dc;
+    var releaseʗ1 = release;
+    defer([GoFunc("(*Conn).Raw.func1")] () => {
+        dcʗ1.ᏑMutex.Unlock();
+
+        // If f panics fPanic will remain true.
+        // Ensure an error is passed to release so the connection
+        // may be discarded.
+        if (fPanic) {
+            err = driver.ErrBadConn;
+        }
+        releaseʗ1(err);
+    }, ref ᒐ);
+    err = f(dc.ci);
+    fPanic = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // BeginTx starts a transaction.
 //
@@ -2419,29 +2324,23 @@ internal static context.Context txCtx⁔(/*this*/ ref Conn c) {
     return default;
 }
 
-internal static error close⁔(/*this*/ ж<Conn> Ꮡc, error err) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error close⁔(/*this*/ ж<Conn> Ꮡc, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (!Ꮡc.Ꮡdone.CompareAndSwap(false, true)) {
-            return ErrConnDone;
-        }
-
-        // Lock around releasing the driver connection
-        // to ensure all queries have been stopped before doing so.
-        Ꮡc.Ꮡclosemu.Lock();
-        ᒐd1 = true;
-
-        c.dc.releaseConn(err);
-        c.dc = default;
-        c.db = default;
-        return err;
+    if (!Ꮡc.Ꮡdone.CompareAndSwap(false, true)) {
+        return ErrConnDone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡclosemu.Unlock(); ᒐ.Run(); }
-}
+
+    // Lock around releasing the driver connection
+    // to ensure all queries have been stopped before doing so.
+    Ꮡc.Ꮡclosemu.Lock();
+    /* defer c.closemu.Unlock() */ ᒐd1 = true;
+
+    c.dc.releaseConn(err);
+    c.dc = default;
+    c.db = default;
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡclosemu.Unlock(); ᒐ.Run(); } }
 
 // Close returns the connection to the connection pool.
 // All operations after a Close will return with [ErrConnDone].
@@ -2575,21 +2474,15 @@ internal static void closemuRUnlockRelease⁔(/*this*/ ж<Tx> Ꮡtx, error _) {
 }
 
 // Closes all Stmts prepared for this transaction.
-internal static void closePrepared⁔(/*this*/ ж<Tx> Ꮡtx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tx = ref Ꮡtx.DerefOrNull();
+internal static void closePrepared⁔(/*this*/ ж<Tx> Ꮡtx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tx = ref Ꮡtx.DerefOrNull();
 
-        Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Lock();
-        ᒐd1 = true;
-        foreach (var (_, stmt) in range(tx.stmts.v)) {
-            stmt.Close();
-        }
+    Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Lock();
+    /* defer tx.stmts.Unlock() */ ᒐd1 = true;
+    foreach (var (_, stmt) in range(tx.stmts.v)) {
+        stmt.Close();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // Commit commits the transaction.
 internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
@@ -2735,89 +2628,84 @@ private static readonly @string sqlTxStmtStatementFromˢᵇ = "sql: Tx.Stmt: sta
 //
 // The returned statement operates within the transaction and will be closed
 // when the transaction has been committed or rolled back.
-internal static ж<Stmt> StmtContext⁔(/*this*/ ж<Tx> Ꮡtx, context.Context ctx, ж<Stmt> Ꮡstmt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var tx = ref Ꮡtx.DerefOrNull();
-        ref var stmt = ref Ꮡstmt.DerefOrNull();
+internal static ж<Stmt> StmtContext⁔(/*this*/ ж<Tx> Ꮡtx, context.Context ctx, ж<Stmt> Ꮡstmt) { GoFrame ᒐ = default; try {
+    ref var tx = ref Ꮡtx.DerefOrNull();
+    ref var stmt = ref Ꮡstmt.DerefOrNull();
 
-        ref var err = ref heap<error>(out var Ꮡerr);
-        (var dc, var release, err) = Ꮡtx.grabConn(ctx);
+    ref var err = ref heap<error>(out var Ꮡerr);
+    (var dc, var release, err) = Ꮡtx.grabConn(ctx);
+    if (err != nil) {
+        return Ꮡ(new Stmt(stickyErr: err));
+    }
+    var releaseʗ1 = release;
+    defer(builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(releaseʗ1), (error)(default), ref ᒐ);
+
+    if (tx.db != stmt.db) {
+        return Ꮡ(new Stmt(stickyErr: errors.New(sqlTxStmtStatementFromˢ)));
+    }
+    ref var si = ref heap<driver.Stmt>(out var Ꮡsi);
+    ж<Stmt> parentStmt = default;
+    stmt.mu.Lock();
+    if (stmt.closed || stmt.cg != nil) {
+        // If the statement has been closed or already belongs to a
+        // transaction, we can't reuse it in this connection.
+        // Since tx.StmtContext should never need to be called with a
+        // Stmt already belonging to tx, we ignore this edge case and
+        // re-prepare the statement in this case. No need to add
+        // code-complexity for this.
+        stmt.mu.Unlock();
+        var dcʗ1 = dc;
+        withLock(new driverConnжLocker(dc), [GoFunc("(*Tx).StmtContext.func1")] () => {
+            (Ꮡsi.ValueSlot, Ꮡerr.ValueSlot) = ctxDriverPrepare(ctx, dcʗ1.ci, Ꮡstmt.Value.query);
+        });
         if (err != nil) {
             return Ꮡ(new Stmt(stickyErr: err));
         }
-        var releaseʗ1 = release;
-        defer(builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(releaseʗ1), (error)(default), ref ᒐ);
-
-        if (tx.db != stmt.db) {
-            return Ꮡ(new Stmt(stickyErr: errors.New(sqlTxStmtStatementFromˢ)));
+    } else {
+        stmt.removeClosedStmtLocked();
+        // See if the statement has already been prepared on this connection,
+        // and reuse it if possible.
+        foreach (var (_, v) in range(stmt.css)) {
+            if (v.dc == dc) {
+                si = v.ds.si;
+                break;
+            }
         }
-        ref var si = ref heap<driver.Stmt>(out var Ꮡsi);
-        ж<Stmt> parentStmt = default;
-        stmt.mu.Lock();
-        if (stmt.closed || stmt.cg != nil) {
-            // If the statement has been closed or already belongs to a
-            // transaction, we can't reuse it in this connection.
-            // Since tx.StmtContext should never need to be called with a
-            // Stmt already belonging to tx, we ignore this edge case and
-            // re-prepare the statement in this case. No need to add
-            // code-complexity for this.
-            stmt.mu.Unlock();
-            var dcʗ1 = dc;
-            withLock(new driverConnжLocker(dc), [GoFunc("(*Tx).StmtContext.func1")] () => {
-                (Ꮡsi.ValueSlot, Ꮡerr.ValueSlot) = ctxDriverPrepare(ctx, dcʗ1.ci, Ꮡstmt.Value.query);
+
+        stmt.mu.Unlock();
+
+        if (si == nil) {
+            ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
+            var dcʗ2 = dc;
+            withLock(new driverConnжLocker(dc), [GoFunc("(*Tx).StmtContext.func2")] () => {
+                (Ꮡds.ValueSlot, Ꮡerr.ValueSlot) = Ꮡstmt.prepareOnConnLocked(ctx, dcʗ2);
             });
             if (err != nil) {
                 return Ꮡ(new Stmt(stickyErr: err));
             }
-        } else {
-            stmt.removeClosedStmtLocked();
-            // See if the statement has already been prepared on this connection,
-            // and reuse it if possible.
-            foreach (var (_, v) in range(stmt.css)) {
-                if (v.dc == dc) {
-                    si = v.ds.si;
-                    break;
-                }
-            }
-
-            stmt.mu.Unlock();
-
-            if (si == nil) {
-                ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
-                var dcʗ2 = dc;
-                withLock(new driverConnжLocker(dc), [GoFunc("(*Tx).StmtContext.func2")] () => {
-                    (Ꮡds.ValueSlot, Ꮡerr.ValueSlot) = Ꮡstmt.prepareOnConnLocked(ctx, dcʗ2);
-                });
-                if (err != nil) {
-                    return Ꮡ(new Stmt(stickyErr: err));
-                }
-                si = ds.si;
-            }
-            parentStmt = Ꮡstmt;
+            si = ds.si;
         }
-
-        var txs = Ꮡ(new Stmt(
-            db: tx.db,
-            cg: new TxжstmtConnGrabber(Ꮡtx),
-            cgds: Ꮡ(new driverStmt(
-                Locker: new driverConnжLocker(dc),
-                si: si
-            )),
-            parentStmt: parentStmt,
-            query: stmt.query
-        ));
-        if (parentStmt != nil) {
-            tx.db.addDep(new StmtжfinalCloser(parentStmt), txs.OrTypedNil());
-        }
-        Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Lock();
-        tx.stmts.v = append(tx.stmts.v, txs);
-        Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Unlock();
-        return txs;
+        parentStmt = Ꮡstmt;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var txs = Ꮡ(new Stmt(
+        db: tx.db,
+        cg: new TxжstmtConnGrabber(Ꮡtx),
+        cgds: Ꮡ(new driverStmt(
+            Locker: new driverConnжLocker(dc),
+            si: si
+        )),
+        parentStmt: parentStmt,
+        query: stmt.query
+    ));
+    if (parentStmt != nil) {
+        tx.db.addDep(new StmtжfinalCloser(parentStmt), txs.OrTypedNil());
+    }
+    Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Lock();
+    tx.stmts.v = append(tx.stmts.v, txs);
+    Ꮡtx.Ꮡstmts.of(Tx_stmts.ᏑMutex).Unlock();
+    return txs;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Stmt returns a transaction-specific prepared statement from
 // an existing statement.
@@ -2978,34 +2866,28 @@ partial struct Stmt {
 
 // ExecContext executes a prepared statement with the given arguments and
 // returns a [Result] summarizing the effect of the statement.
-internal static (Result, error) ExecContext⁔(/*this*/ ж<Stmt> Ꮡs, context.Context ctx, params ꓸꓸꓸany argsʗp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var args = argsʗp.slice();
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static (Result, error) ExecContext⁔(/*this*/ ж<Stmt> Ꮡs, context.Context ctx, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var args = argsʗp.slice();
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        Ꮡs.Ꮡclosemu.RLock();
-        ᒐd1 = true;
+    Ꮡs.Ꮡclosemu.RLock();
+    /* defer s.closemu.RUnlock() */ ᒐd1 = true;
 
-        ref var res = ref heap<Result>(out var Ꮡres);
-        var argsʗ1 = args;
-        var err = s.db.retry([GoFunc("(*Stmt).ExecContext.func1")] (connReuseStrategy strategy) => {
-            var (dc, releaseConn, ds, errΔ1) = Ꮡs.connStmt(ctx, strategy);
-            if (errΔ1 != nil) {
-                return errΔ1;
-            }
-
-            (Ꮡres.ValueSlot, errΔ1) = resultFromStatement(ctx, dc.ci, ds, argsʗ1.ꓸꓸꓸ);
-            releaseConn(errΔ1);
+    ref var res = ref heap<Result>(out var Ꮡres);
+    var argsʗ1 = args;
+    var err = s.db.retry([GoFunc("(*Stmt).ExecContext.func1")] (connReuseStrategy strategy) => {
+        var (dc, releaseConn, ds, errΔ1) = Ꮡs.connStmt(ctx, strategy);
+        if (errΔ1 != nil) {
             return errΔ1;
-        });
+        }
 
-        return (res, err);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.Ꮡclosemu.RUnlock(); ᒐ.Run(); }
-}
+        (Ꮡres.ValueSlot, errΔ1) = resultFromStatement(ctx, dc.ci, ds, argsʗ1.ꓸꓸꓸ);
+        releaseConn(errΔ1);
+        return errΔ1;
+    });
+
+    return (res, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
 
 // Exec executes a prepared statement with the given arguments and
 // returns a [Result] summarizing the effect of the statement.
@@ -3018,29 +2900,24 @@ internal static (Result, error) Exec⁔(/*this*/ ж<Stmt> Ꮡs, params ꓸꓸꓸ
     return Ꮡs.ExecContext(context.Background(), args.ꓸꓸꓸ);
 }
 
-internal static (Result, error) resultFromStatement(context.Context ctx, driver.Conn ci, ж<driverStmt> Ꮡds, params ꓸꓸꓸany argsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var args = argsʗp.slice();
-        ref var ds = ref Ꮡds.DerefOrNull();
+internal static (Result, error) resultFromStatement(context.Context ctx, driver.Conn ci, ж<driverStmt> Ꮡds, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+    var args = argsʗp.slice();
+    ref var ds = ref Ꮡds.DerefOrNull();
 
-        ds.Locker.Lock();
-        defer(Ꮡds.Value.Locker.Unlock, ref ᒐ);
+    ds.Locker.Lock();
+    defer(Ꮡds.Value.Locker.Unlock, ref ᒐ);
 
-        var (dargs, err) = driverArgsConnLocked(ci, Ꮡds, args);
-        if (err != nil) {
-            return (default, err);
-        }
-
-        (var resi, err) = ctxDriverStmtExec(ctx, ds.si, dargs);
-        if (err != nil) {
-            return (default, err);
-        }
-        return (new driverResult(ds.Locker, resi), default);
+    var (dargs, err) = driverArgsConnLocked(ci, Ꮡds, args);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    (var resi, err) = ctxDriverStmtExec(ctx, ds.si, dargs);
+    if (err != nil) {
+        return (default, err);
+    }
+    return (new driverResult(ds.Locker, resi), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // removeClosedStmtLocked removes closed conns in s.css.
 //
@@ -3153,63 +3030,57 @@ internal static (ж<driverStmt>, error) prepareOnConnLocked⁔(/*this*/ ж<Stmt>
 
 // QueryContext executes a prepared query statement with the given arguments
 // and returns the query results as a [*Rows].
-internal static (ж<Rows>, error) QueryContext⁔(/*this*/ ж<Stmt> Ꮡs, context.Context ctx, params ꓸꓸꓸany argsʗp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var args = argsʗp.slice();
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static (ж<Rows>, error) QueryContext⁔(/*this*/ ж<Stmt> Ꮡs, context.Context ctx, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var args = argsʗp.slice();
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        Ꮡs.Ꮡclosemu.RLock();
-        ᒐd1 = true;
+    Ꮡs.Ꮡclosemu.RLock();
+    /* defer s.closemu.RUnlock() */ ᒐd1 = true;
 
-        ref var rowsi = ref heap<driver.Rows>(out var Ꮡrowsi);
-        ref var rows = ref heap<ж<Rows>>(out var Ꮡrows);
+    ref var rowsi = ref heap<driver.Rows>(out var Ꮡrowsi);
+    ref var rows = ref heap<ж<Rows>>(out var Ꮡrows);
 
-        var argsʗ1 = args;
-        var err = s.db.retry([GoFunc("(*Stmt).QueryContext.func1")] error (connReuseStrategy strategy) => {
-            var (dc, releaseConn, ds, errΔ1) = Ꮡs.connStmt(ctx, strategy);
-            if (errΔ1 != nil) {
-                return errΔ1;
-            }
-
-            (Ꮡrowsi.ValueSlot, errΔ1) = rowsiFromStatement(ctx, dc.ci, ds, argsʗ1.ꓸꓸꓸ);
-            if (errΔ1 == nil) {
-                // Note: ownership of ci passes to the *Rows, to be freed
-                // with releaseConn.
-                Ꮡrows.ValueSlot = Ꮡ(new Rows(
-                    dc: dc,
-                    rowsi: Ꮡrowsi.ValueSlot
-                    // releaseConn set below
-                ));
-                // addDep must be added before initContextClose or it could attempt
-                // to removeDep before it has been added.
-                Ꮡs.Value.db.addDep(new StmtжfinalCloser(Ꮡs), Ꮡrows.ValueSlot.OrTypedNil());
-
-                // releaseConn must be set before initContextClose or it could
-                // release the connection before it is set.
-                var releaseConnʗ1 = releaseConn;
-                Ꮡrows.ValueSlot.releaseConn = [GoFunc("(*Stmt).QueryContext.func1.1")] (error errΔ2) => {
-                    releaseConnʗ1(errΔ2);
-                    Ꮡs.Value.db.removeDep(new StmtжfinalCloser(Ꮡs), Ꮡrows.ValueSlot.OrTypedNil());
-                };
-                context.Context txctx = default;
-                if (Ꮡs.Value.cg != nil) {
-                    txctx = Ꮡs.Value.cg.txCtx();
-                }
-                Ꮡrows.ValueSlot.initContextClose(ctx, txctx);
-                return default;
-            }
-
-            releaseConn(errΔ1);
+    var argsʗ1 = args;
+    var err = s.db.retry([GoFunc("(*Stmt).QueryContext.func1")] error (connReuseStrategy strategy) => {
+        var (dc, releaseConn, ds, errΔ1) = Ꮡs.connStmt(ctx, strategy);
+        if (errΔ1 != nil) {
             return errΔ1;
-        });
+        }
 
-        return (rows, err);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.Ꮡclosemu.RUnlock(); ᒐ.Run(); }
-}
+        (Ꮡrowsi.ValueSlot, errΔ1) = rowsiFromStatement(ctx, dc.ci, ds, argsʗ1.ꓸꓸꓸ);
+        if (errΔ1 == nil) {
+            // Note: ownership of ci passes to the *Rows, to be freed
+            // with releaseConn.
+            Ꮡrows.ValueSlot = Ꮡ(new Rows(
+                dc: dc,
+                rowsi: Ꮡrowsi.ValueSlot
+                // releaseConn set below
+            ));
+            // addDep must be added before initContextClose or it could attempt
+            // to removeDep before it has been added.
+            Ꮡs.Value.db.addDep(new StmtжfinalCloser(Ꮡs), Ꮡrows.ValueSlot.OrTypedNil());
+
+            // releaseConn must be set before initContextClose or it could
+            // release the connection before it is set.
+            var releaseConnʗ1 = releaseConn;
+            Ꮡrows.ValueSlot.releaseConn = [GoFunc("(*Stmt).QueryContext.func1.1")] (error errΔ2) => {
+                releaseConnʗ1(errΔ2);
+                Ꮡs.Value.db.removeDep(new StmtжfinalCloser(Ꮡs), Ꮡrows.ValueSlot.OrTypedNil());
+            };
+            context.Context txctx = default;
+            if (Ꮡs.Value.cg != nil) {
+                txctx = Ꮡs.Value.cg.txCtx();
+            }
+            Ꮡrows.ValueSlot.initContextClose(ctx, txctx);
+            return default;
+        }
+
+        releaseConn(errΔ1);
+        return errΔ1;
+    });
+
+    return (rows, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
 
 // Query executes a prepared query statement with the given arguments
 // and returns the query results as a *Rows.
@@ -3222,23 +3093,18 @@ internal static (ж<Rows>, error) Query⁔(/*this*/ ж<Stmt> Ꮡs, params ꓸꓸ
     return Ꮡs.QueryContext(context.Background(), args.ꓸꓸꓸ);
 }
 
-internal static (driver.Rows, error) rowsiFromStatement(context.Context ctx, driver.Conn ci, ж<driverStmt> Ꮡds, params ꓸꓸꓸany argsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var args = argsʗp.slice();
-        ref var ds = ref Ꮡds.DerefOrNull();
+internal static (driver.Rows, error) rowsiFromStatement(context.Context ctx, driver.Conn ci, ж<driverStmt> Ꮡds, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+    var args = argsʗp.slice();
+    ref var ds = ref Ꮡds.DerefOrNull();
 
-        ds.Locker.Lock();
-        defer(Ꮡds.Value.Locker.Unlock, ref ᒐ);
-        var (dargs, err) = driverArgsConnLocked(ci, Ꮡds, args);
-        if (err != nil) {
-            return (default, err);
-        }
-        return ctxDriverStmtQuery(ctx, ds.si, dargs);
+    ds.Locker.Lock();
+    defer(Ꮡds.Value.Locker.Unlock, ref ᒐ);
+    var (dargs, err) = driverArgsConnLocked(ci, Ꮡds, args);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return ctxDriverStmtQuery(ctx, ds.si, dargs);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // QueryRowContext executes a prepared query statement with the given arguments.
 // If an error occurs during the execution of the statement, that error will
@@ -3277,64 +3143,52 @@ internal static ж<Row> QueryRow⁔(/*this*/ ж<Stmt> Ꮡs, params ꓸꓸꓸany 
 }
 
 // Close closes the statement.
-internal static error Close⁔(/*this*/ ж<Stmt> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static error Close⁔(/*this*/ ж<Stmt> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        Ꮡs.Ꮡclosemu.Lock();
-        ᒐd1 = true;
+    Ꮡs.Ꮡclosemu.Lock();
+    /* defer s.closemu.Unlock() */ ᒐd1 = true;
 
-        if (s.stickyErr != nil) {
-            return s.stickyErr;
-        }
-        s.mu.Lock();
-        if (s.closed) {
-            s.mu.Unlock();
-            return default;
-        }
-        s.closed = true;
-        var txds = s.cgds;
-        s.cgds = default;
-
-        s.mu.Unlock();
-
-        if (s.cg == nil) {
-            return s.db.removeDep(new StmtжfinalCloser(Ꮡs), Ꮡs.OrTypedNil());
-        }
-
-        if (s.parentStmt != nil) {
-            // If parentStmt is set, we must not close s.txds since it's stored
-            // in the css array of the parentStmt.
-            return s.db.removeDep(new StmtжfinalCloser(s.parentStmt), Ꮡs.OrTypedNil());
-        }
-        return txds.Close();
+    if (s.stickyErr != nil) {
+        return s.stickyErr;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.Ꮡclosemu.Unlock(); ᒐ.Run(); }
-}
-
-internal static error finalClose⁔(/*this*/ ж<Stmt> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-
-        s.mu.Lock();
-        ᒐd1 = true;
-        if (s.css != nil) {
-            foreach (var (_, v) in range(s.css)) {
-                s.db.noteUnusedDriverStatement(v.dc, v.ds);
-                v.dc.removeOpenStmt(v.ds);
-            }
-            s.css = default;
-        }
+    s.mu.Lock();
+    if (s.closed) {
+        s.mu.Unlock();
         return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    s.closed = true;
+    var txds = s.cgds;
+    s.cgds = default;
+
+    s.mu.Unlock();
+
+    if (s.cg == nil) {
+        return s.db.removeDep(new StmtжfinalCloser(Ꮡs), Ꮡs.OrTypedNil());
+    }
+
+    if (s.parentStmt != nil) {
+        // If parentStmt is set, we must not close s.txds since it's stored
+        // in the css array of the parentStmt.
+        return s.db.removeDep(new StmtжfinalCloser(s.parentStmt), Ꮡs.OrTypedNil());
+    }
+    return txds.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.Ꮡclosemu.Unlock(); ᒐ.Run(); } }
+
+internal static error finalClose⁔(/*this*/ ж<Stmt> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    if (s.css != nil) {
+        foreach (var (_, v) in range(s.css)) {
+            s.db.noteUnusedDriverStatement(v.dc, v.ds);
+            v.dc.removeOpenStmt(v.ds);
+        }
+        s.css = default;
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // Rows is the result of a query. Its cursor starts before the first row
 // of the result set. Use [Rows.Next] to advance from row to row.
@@ -3468,50 +3322,42 @@ internal static bool Next⁔(/*this*/ ж<Rows> Ꮡrs) {
     return ok;
 }
 
-internal static (bool doClose, bool ok) nextLocked⁔(/*this*/ ж<Rows> Ꮡrs) {
-    bool doClose = default;
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
+internal static (bool doClose, bool ok) nextLocked⁔(/*this*/ ж<Rows> Ꮡrs) { bool doClose = default; bool ok = default; GoFrame ᒐ = default; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
 
-        if (rs.closed) {
-            (doClose, ok) = (false, false); goto ᒐdone;
-        }
-
-        // Lock the driver connection before calling the driver interface
-        // rowsi to prevent a Tx from rolling back the connection at the same time.
-        rs.dc.of(driverConn.ᏑMutex).Lock();
-        defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
-
-        if (rs.lastcols == nil) {
-            rs.lastcols = new slice<driverꓸValue>(len(rs.rowsi.Columns()));
-        }
-
-        rs.lasterr = rs.rowsi.Next(rs.lastcols);
-        if (rs.lasterr != nil) {
-            // Close the connection if there is a driver error.
-            if (!AreEqual(rs.lasterr, io.EOF)) {
-                (doClose, ok) = (true, false); goto ᒐdone;
-            }
-            var (nextResultSet, okΔ1) = rs.rowsi._<driver.RowsNextResultSet>(ᐧ);
-            if (!okΔ1) {
-                (doClose, ok) = (true, false); goto ᒐdone;
-            }
-            // The driver is at the end of the current result set.
-            // Test to see if there is another result set after the current one.
-            // Only close Rows if there is no further result sets to read.
-            if (!nextResultSet.HasNextResultSet()) {
-                doClose = true;
-            }
-            (doClose, ok) = (doClose, false); goto ᒐdone;
-        }
-        (doClose, ok) = (false, true);
+    if (rs.closed) {
+        (doClose, ok) = (false, false); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (doClose, ok);
-}
+
+    // Lock the driver connection before calling the driver interface
+    // rowsi to prevent a Tx from rolling back the connection at the same time.
+    rs.dc.of(driverConn.ᏑMutex).Lock();
+    defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
+
+    if (rs.lastcols == nil) {
+        rs.lastcols = new slice<driverꓸValue>(len(rs.rowsi.Columns()));
+    }
+
+    rs.lasterr = rs.rowsi.Next(rs.lastcols);
+    if (rs.lasterr != nil) {
+        // Close the connection if there is a driver error.
+        if (!AreEqual(rs.lasterr, io.EOF)) {
+            (doClose, ok) = (true, false); goto ᒐdone;
+        }
+        var (nextResultSet, okΔ1) = rs.rowsi._<driver.RowsNextResultSet>(ᐧ);
+        if (!okΔ1) {
+            (doClose, ok) = (true, false); goto ᒐdone;
+        }
+        // The driver is at the end of the current result set.
+        // Test to see if there is another result set after the current one.
+        // Only close Rows if there is no further result sets to read.
+        if (!nextResultSet.HasNextResultSet()) {
+            doClose = true;
+        }
+        (doClose, ok) = (doClose, false); goto ᒐdone;
+    }
+    (doClose, ok) = (false, true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (doClose, ok); }
 
 // NextResultSet prepares the next result set for reading. It reports whether
 // there is further result sets, or false if there is no further result set
@@ -3521,78 +3367,67 @@ internal static (bool doClose, bool ok) nextLocked⁔(/*this*/ ж<Rows> Ꮡrs) {
 // After calling NextResultSet, the [Rows.Next] method should always be called before
 // scanning. If there are further result sets they may not have rows in the result
 // set.
-internal static bool NextResultSet⁔(/*this*/ ж<Rows> Ꮡrs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
+internal static bool NextResultSet⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
 
-        // If the user's calling NextResultSet, they're done with their previous
-        // row's Scan results (any RawBytes memory), so we can release the read lock
-        // that would be preventing awaitDone from calling close.
-        Ꮡrs.closemuRUnlockIfHeldByScan();
+    // If the user's calling NextResultSet, they're done with their previous
+    // row's Scan results (any RawBytes memory), so we can release the read lock
+    // that would be preventing awaitDone from calling close.
+    Ꮡrs.closemuRUnlockIfHeldByScan();
 
-        bool doClose = default;
-        defer([GoFunc("(*Rows).NextResultSet.func1")] () => {
-            if (doClose) {
-                Ꮡrs.Close();
-            }
-        }, ref ᒐ);
-        Ꮡrs.Ꮡclosemu.RLock();
-        defer(Ꮡrs.Ꮡclosemu.RUnlock, ref ᒐ);
-
-        if (rs.closed) {
-            return false;
+    bool doClose = default;
+    defer([GoFunc("(*Rows).NextResultSet.func1")] () => {
+        if (doClose) {
+            Ꮡrs.Close();
         }
+    }, ref ᒐ);
+    Ꮡrs.Ꮡclosemu.RLock();
+    defer(Ꮡrs.Ꮡclosemu.RUnlock, ref ᒐ);
 
-        rs.lastcols = default;
-        var (nextResultSet, ok) = rs.rowsi._<driver.RowsNextResultSet>(ᐧ);
-        if (!ok) {
-            doClose = true;
-            return false;
-        }
-
-        // Lock the driver connection before calling the driver interface
-        // rowsi to prevent a Tx from rolling back the connection at the same time.
-        rs.dc.of(driverConn.ᏑMutex).Lock();
-        defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
-
-        var evalᴛ1 = nextResultSet.NextResultSet();
-        rs.lasterr = evalᴛ1;
-        if (rs.lasterr != nil) {
-            doClose = true;
-            return false;
-        }
-        return true;
+    if (rs.closed) {
+        return false;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    rs.lastcols = default;
+    var (nextResultSet, ok) = rs.rowsi._<driver.RowsNextResultSet>(ᐧ);
+    if (!ok) {
+        doClose = true;
+        return false;
+    }
+
+    // Lock the driver connection before calling the driver interface
+    // rowsi to prevent a Tx from rolling back the connection at the same time.
+    rs.dc.of(driverConn.ᏑMutex).Lock();
+    defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
+
+    var evalᴛ1 = nextResultSet.NextResultSet();
+    rs.lasterr = evalᴛ1;
+    if (rs.lasterr != nil) {
+        doClose = true;
+        return false;
+    }
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Err returns the error, if any, that was encountered during iteration.
 // Err may be called after an explicit or implicit [Rows.Close].
-internal static error Err⁔(/*this*/ ж<Rows> Ꮡrs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
+internal static error Err⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
 
-        // Return any context error that might've happened during row iteration,
-        // but only if we haven't reported the final Next() = false after rows
-        // are done, in which case the user might've canceled their own context
-        // before calling Rows.Err.
-        if (!rs.hitEOF) {
-            var errp = Ꮡrs.ᏑcontextDone.Load(); if (errp != nil) {
-                return errp.ValueSlot;
-            }
+    // Return any context error that might've happened during row iteration,
+    // but only if we haven't reported the final Next() = false after rows
+    // are done, in which case the user might've canceled their own context
+    // before calling Rows.Err.
+    if (!rs.hitEOF) {
+        var errp = Ꮡrs.ᏑcontextDone.Load(); if (errp != nil) {
+            return errp.ValueSlot;
         }
-
-        Ꮡrs.Ꮡclosemu.RLock();
-        ᒐd1 = true;
-        return rs.lasterrOrErrLocked(default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); }
-}
+
+    Ꮡrs.Ꮡclosemu.RLock();
+    /* defer rs.closemu.RUnlock() */ ᒐd1 = true;
+    return rs.lasterrOrErrLocked(default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
 
 // rawbuf returns the buffer to append RawBytes values to.
 // This buffer is reused across calls to Rows.Scan.
@@ -3629,55 +3464,41 @@ internal static error errNoRows = errors.New("sql: no Rows available");
 
 // Columns returns the column names.
 // Columns returns an error if the rows are closed.
-internal static (slice<@string>, error) Columns⁔(/*this*/ ж<Rows> Ꮡrs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
+internal static (slice<@string>, error) Columns⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
 
-        Ꮡrs.Ꮡclosemu.RLock();
-        ᒐd1 = true;
-        if (rs.closed) {
-            return (default, rs.lasterrOrErrLocked(errRowsClosed));
-        }
-        if (rs.rowsi == nil) {
-            return (default, rs.lasterrOrErrLocked(errNoRows));
-        }
-        rs.dc.of(driverConn.ᏑMutex).Lock();
-        ᒐd2 = true;
-
-        return (rs.rowsi.Columns(), default);
+    Ꮡrs.Ꮡclosemu.RLock();
+    /* defer rs.closemu.RUnlock() */ ᒐd1 = true;
+    if (rs.closed) {
+        return (default, rs.lasterrOrErrLocked(errRowsClosed));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); }
-}
+    if (rs.rowsi == nil) {
+        return (default, rs.lasterrOrErrLocked(errNoRows));
+    }
+    rs.dc.of(driverConn.ᏑMutex).Lock();
+    /* defer rs.dc.Unlock() */ ᒐd2 = true;
+
+    return (rs.rowsi.Columns(), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
 
 // ColumnTypes returns column information such as column type, length,
 // and nullable. Some information may not be available from some drivers.
-internal static (slice<ж<ColumnType>>, error) ColumnTypes⁔(/*this*/ ж<Rows> Ꮡrs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
+internal static (slice<ж<ColumnType>>, error) ColumnTypes⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
 
-        Ꮡrs.Ꮡclosemu.RLock();
-        ᒐd1 = true;
-        if (rs.closed) {
-            return (default, rs.lasterrOrErrLocked(errRowsClosed));
-        }
-        if (rs.rowsi == nil) {
-            return (default, rs.lasterrOrErrLocked(errNoRows));
-        }
-        rs.dc.of(driverConn.ᏑMutex).Lock();
-        ᒐd2 = true;
-
-        return (rowsColumnInfoSetupConnLocked(rs.rowsi), default);
+    Ꮡrs.Ꮡclosemu.RLock();
+    /* defer rs.closemu.RUnlock() */ ᒐd1 = true;
+    if (rs.closed) {
+        return (default, rs.lasterrOrErrLocked(errRowsClosed));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); }
-}
+    if (rs.rowsi == nil) {
+        return (default, rs.lasterrOrErrLocked(errNoRows));
+    }
+    rs.dc.of(driverConn.ᏑMutex).Lock();
+    /* defer rs.dc.Unlock() */ ᒐd2 = true;
+
+    return (rowsColumnInfoSetupConnLocked(rs.rowsi), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
 
 // ColumnType contains the name and type of a column.
 partial struct ColumnType {
@@ -3926,47 +3747,41 @@ internal static error Close⁔(/*this*/ ж<Rows> Ꮡrs) {
     return Ꮡrs.close(default);
 }
 
-internal static error close⁔(/*this*/ ж<Rows> Ꮡrs, error errʗp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var rs = ref Ꮡrs.DerefOrNull();
-        ref var err = ref heap(errʗp, out var Ꮡerr);
+internal static error close⁔(/*this*/ ж<Rows> Ꮡrs, error errʗp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var rs = ref Ꮡrs.DerefOrNull();
+    ref var err = ref heap(errʗp, out var Ꮡerr);
 
-        Ꮡrs.Ꮡclosemu.Lock();
-        ᒐd1 = true;
+    Ꮡrs.Ꮡclosemu.Lock();
+    /* defer rs.closemu.Unlock() */ ᒐd1 = true;
 
-        if (rs.closed) {
-            return default;
-        }
-        rs.closed = true;
-
-        if (rs.lasterr == nil) {
-            rs.lasterr = err;
-        }
-
-        withLock(new driverConnжLocker(rs.dc), [GoFunc("(*Rows).close.func1")] () => {
-            Ꮡerr.ValueSlot = Ꮡrs.Value.rowsi.Close();
-        });
-        var fn = rowsCloseHook(); if (fn != nil) {
-            fn(Ꮡrs, Ꮡerr);
-        }
-        if (rs.cancel != nil) {
-            rs.cancel();
-        }
-
-        if (rs.closeStmt != nil) {
-            rs.closeStmt.Close();
-        }
-        rs.releaseConn(err);
-
-        var evalᴛ1 = rs.lasterrOrErrLocked(err);
-        rs.lasterr = evalᴛ1;
-        return err;
+    if (rs.closed) {
+        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡrs.Ꮡclosemu.Unlock(); ᒐ.Run(); }
-}
+    rs.closed = true;
+
+    if (rs.lasterr == nil) {
+        rs.lasterr = err;
+    }
+
+    withLock(new driverConnжLocker(rs.dc), [GoFunc("(*Rows).close.func1")] () => {
+        Ꮡerr.ValueSlot = Ꮡrs.Value.rowsi.Close();
+    });
+    var fn = rowsCloseHook(); if (fn != nil) {
+        fn(Ꮡrs, Ꮡerr);
+    }
+    if (rs.cancel != nil) {
+        rs.cancel();
+    }
+
+    if (rs.closeStmt != nil) {
+        rs.closeStmt.Close();
+    }
+    rs.releaseConn(err);
+
+    var evalᴛ1 = rs.lasterrOrErrLocked(err);
+    rs.lasterr = evalᴛ1;
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡrs.Ꮡclosemu.Unlock(); ᒐ.Run(); } }
 
 // Row is the result of calling [DB.QueryRow] to select a single row.
 partial struct Row {
@@ -3984,50 +3799,45 @@ private static readonly @string sqlRawBytesIsnTAllowedOnˢᵇ = "sql: RawBytes i
 // If more than one row matches the query,
 // Scan uses the first row and discards the rest. If no row matches
 // the query, Scan returns [ErrNoRows].
-internal static error Scan⁔(/*this*/ ж<Row> Ꮡr, params ꓸꓸꓸany destʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var dest = destʗp.slice();
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static error Scan⁔(/*this*/ ж<Row> Ꮡr, params ꓸꓸꓸany destʗp) { GoFrame ᒐ = default; try {
+    var dest = destʗp.slice();
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        if (r.err != nil) {
-            return r.err;
-        }
-
-        // TODO(bradfitz): for now we need to defensively clone all
-        // []byte that the driver returned (not permitting
-        // *RawBytes in Rows.Scan), since we're about to close
-        // the Rows in our defer, when we return from this function.
-        // the contract with the driver.Next(...) interface is that it
-        // can return slices into read-only temporary memory that's
-        // only valid until the next Scan/Close. But the TODO is that
-        // for a lot of drivers, this copy will be unnecessary. We
-        // should provide an optional interface for drivers to
-        // implement to say, "don't worry, the []bytes that I return
-        // from Next will not be modified again." (for instance, if
-        // they were obtained from the network anyway) But for now we
-        // don't care.
-        defer(ᴛ0 => ᴛ0.Close(), Ꮡr.Value.rows, ref ᒐ);
-        if (scanArgsContainRawBytes(dest)) {
-            return errors.New(sqlRawBytesIsnTAllowedOnˢ);
-        }
-
-        if (!r.rows.Next()) {
-            var errΔ1 = r.rows.Err(); if (errΔ1 != nil) {
-                return errΔ1;
-            }
-            return ErrNoRows;
-        }
-        var err = r.rows.Scan(dest.ꓸꓸꓸ);
-        if (err != nil) {
-            return err;
-        }
-        // Make sure the query can be processed to completion with no errors.
-        return r.rows.Close();
+    if (r.err != nil) {
+        return r.err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // TODO(bradfitz): for now we need to defensively clone all
+    // []byte that the driver returned (not permitting
+    // *RawBytes in Rows.Scan), since we're about to close
+    // the Rows in our defer, when we return from this function.
+    // the contract with the driver.Next(...) interface is that it
+    // can return slices into read-only temporary memory that's
+    // only valid until the next Scan/Close. But the TODO is that
+    // for a lot of drivers, this copy will be unnecessary. We
+    // should provide an optional interface for drivers to
+    // implement to say, "don't worry, the []bytes that I return
+    // from Next will not be modified again." (for instance, if
+    // they were obtained from the network anyway) But for now we
+    // don't care.
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡr.Value.rows, ref ᒐ);
+    if (scanArgsContainRawBytes(dest)) {
+        return errors.New(sqlRawBytesIsnTAllowedOnˢ);
+    }
+
+    if (!r.rows.Next()) {
+        var errΔ1 = r.rows.Err(); if (errΔ1 != nil) {
+            return errΔ1;
+        }
+        return ErrNoRows;
+    }
+    var err = r.rows.Scan(dest.ꓸꓸꓸ);
+    if (err != nil) {
+        return err;
+    }
+    // Make sure the query can be processed to completion with no errors.
+    return r.rows.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Err provides a way for wrapping packages to check for
 // query errors without calling [Row.Scan].
@@ -4056,29 +3866,17 @@ partial struct driverResult {
     internal driver.Result resi;
 }
 
-internal static (int64, error) LastInsertId⁔(/*this*/ driverResult dr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        dr.Locker.Lock();
-        ᒐd1 = true;
-        return dr.resi.LastInsertId();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); }
-}
+internal static (int64, error) LastInsertId⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    dr.Locker.Lock();
+    /* defer dr.Unlock() */ ᒐd1 = true;
+    return dr.resi.LastInsertId();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); } }
 
-internal static (int64, error) RowsAffected⁔(/*this*/ driverResult dr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        dr.Locker.Lock();
-        ᒐd1 = true;
-        return dr.resi.RowsAffected();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); }
-}
+internal static (int64, error) RowsAffected⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    dr.Locker.Lock();
+    /* defer dr.Unlock() */ ᒐd1 = true;
+    return dr.resi.RowsAffected();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); } }
 
 internal static partial @string stack() {
     array<byte> buf = new(2048); /* (2 << 10) */
@@ -4088,16 +3886,11 @@ internal static partial @string stack() {
 }
 
 // withLock runs while holding lk.
-internal static void withLock(sync.Locker lk, Action fn) {
-    GoFrame ᒐ = default;
-    try {
-        lk.Lock();
-        defer(lk.Unlock, ref ᒐ); // in case fn panics
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void withLock(sync.Locker lk, Action fn) { GoFrame ᒐ = default; try {
+    lk.Lock();
+    defer(lk.Unlock, ref ᒐ); // in case fn panics
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // connRequestSet is a set of chan connRequest that's
 // optimized for:

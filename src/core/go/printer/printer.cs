@@ -143,28 +143,23 @@ internal static bool commentBefore⁔(/*this*/ ref printer p, token.Position nex
 
 // commentSizeBefore returns the estimated size of the
 // comments on the same line before the next position.
-internal static nint commentSizeBefore⁔(/*this*/ ж<printer> Ꮡp, token.Position next) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static nint commentSizeBefore⁔(/*this*/ ж<printer> Ꮡp, token.Position next) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        // save/restore current p.commentInfo (p.nextComment() modifies it)
-        defer([GoFunc("(*printer).commentSizeBefore.func1")] (commentInfo info) => {
-            Ꮡp.Value.commentInfo = info;
-        }, Ꮡp.Value.commentInfo, ref ᒐ);
+    // save/restore current p.commentInfo (p.nextComment() modifies it)
+    defer([GoFunc("(*printer).commentSizeBefore.func1")] (commentInfo info) => {
+        Ꮡp.Value.commentInfo = info;
+    }, Ꮡp.Value.commentInfo, ref ᒐ);
 
-        nint size = 0;
-        while (p.commentBefore(next)) {
-            foreach (var (_, c) in range(p.comment.List)) {
-                size += len(c.Text);
-            }
-            p.nextComment();
+    nint size = 0;
+    while (p.commentBefore(next)) {
+        foreach (var (_, c) in range(p.comment.List)) {
+            size += len(c.Text);
         }
-        return size;
+        p.nextComment();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return size;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // recordLine records the output line number for the next non-whitespace
 // token in *linePtr. It is used to compute an accurate line number for a
@@ -650,72 +645,67 @@ internal static void stripCommonPrefix(slice<@string> lines) {
 internal static ref readonly @string linePrefixᶜ => ref linePrefixᶜᵇ;
 private static readonly @string linePrefixᶜᵇ = "//line "u8;
 
-internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomment) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
-        ref var comment = ref Ꮡcomment.DerefOrNull();
+internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomment) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var comment = ref Ꮡcomment.DerefOrNull();
 
-        @string text = comment.Text;
-        var evalᴛ1 = comment.Pos();
-        var pos = p.posFor(evalᴛ1);
+    @string text = comment.Text;
+    var evalᴛ1 = comment.Pos();
+    var pos = p.posFor(evalᴛ1);
 
-        @string linePrefix = linePrefixᶜ;
-        if (strings.HasPrefix(text, linePrefix) && (!pos.IsValid() || pos.Column == 1)) {
-            // Possibly a //-style line directive.
-            // Suspend indentation temporarily to keep line directive valid.
-            defer([GoFunc("(*printer).writeComment.func1")] (nint indent) => {
-                Ꮡp.Value.indent = indent;
-            }, Ꮡp.Value.indent, ref ᒐ);
-            p.indent = 0;
+    @string linePrefix = linePrefixᶜ;
+    if (strings.HasPrefix(text, linePrefix) && (!pos.IsValid() || pos.Column == 1)) {
+        // Possibly a //-style line directive.
+        // Suspend indentation temporarily to keep line directive valid.
+        defer([GoFunc("(*printer).writeComment.func1")] (nint indent) => {
+            Ꮡp.Value.indent = indent;
+        }, Ꮡp.Value.indent, ref ᒐ);
+        p.indent = 0;
+    }
+
+    // shortcut common case of //-style comments
+    if (text[1] == '/') {
+        if (constraint.IsGoBuild(text)) {
+            p.goBuild = append(p.goBuild, len(p.output));
+        } else if (constraint.IsPlusBuild(text)) {
+            p.plusBuild = append(p.plusBuild, len(p.output));
         }
+        var evalᴛ2 = trimRight(text);
+        p.writeString(pos, evalᴛ2, true);
+        return;
+    }
 
-        // shortcut common case of //-style comments
-        if (text[1] == '/') {
-            if (constraint.IsGoBuild(text)) {
-                p.goBuild = append(p.goBuild, len(p.output));
-            } else if (constraint.IsPlusBuild(text)) {
-                p.plusBuild = append(p.plusBuild, len(p.output));
-            }
-            var evalᴛ2 = trimRight(text);
-            p.writeString(pos, evalᴛ2, true);
-            return;
-        }
+    // for /*-style comments, print line by line and let the
+    // write function take care of the proper indentation
+    var lines = strings.Split(text, "\n");
 
-        // for /*-style comments, print line by line and let the
-        // write function take care of the proper indentation
-        var lines = strings.Split(text, "\n");
-
-        // The comment started in the first column but is going
-        // to be indented. For an idempotent result, add indentation
-        // to all lines such that they look like they were indented
-        // before - this will make sure the common prefix computation
-        // is the same independent of how many times formatting is
-        // applied (was issue 1835).
-        if (pos.IsValid() && pos.Column == 1 && p.indent > 0) {
-            foreach (var (i, line) in range(lines[1..])) {
-                lines[1 + i] = "   "u8 + line;
-            }
-        }
-
-        stripCommonPrefix(lines);
-
-        // write comment lines, separated by formfeed,
-        // without a line break after the last line
-        foreach (var (i, line) in range(lines)) {
-            if (i > 0) {
-                p.writeByte((byte)'\f', 1);
-                pos = p.pos;
-            }
-            if (len(line) > 0) {
-                var evalᴛ3 = trimRight(line);
-                p.writeString(pos, evalᴛ3, true);
-            }
+    // The comment started in the first column but is going
+    // to be indented. For an idempotent result, add indentation
+    // to all lines such that they look like they were indented
+    // before - this will make sure the common prefix computation
+    // is the same independent of how many times formatting is
+    // applied (was issue 1835).
+    if (pos.IsValid() && pos.Column == 1 && p.indent > 0) {
+        foreach (var (i, line) in range(lines[1..])) {
+            lines[1 + i] = "   "u8 + line;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    stripCommonPrefix(lines);
+
+    // write comment lines, separated by formfeed,
+    // without a line break after the last line
+    foreach (var (i, line) in range(lines)) {
+        if (i > 0) {
+            p.writeByte((byte)'\f', 1);
+            pos = p.pos;
+        }
+        if (len(line) > 0) {
+            var evalᴛ3 = trimRight(line);
+            p.writeString(pos, evalᴛ3, true);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // writeCommentSuffix writes a line break after a comment if indicated
 // and processes any leftover indentation information. If a line break
@@ -1497,65 +1487,58 @@ internal static void free⁔(/*this*/ ж<printer> Ꮡp) {
 }
 
 // fprint implements Fprint and takes a nodesSizes map for setting up the printer state.
-internal static error /*err*/ fprint⁔(/*this*/ ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node, map<ast.Node, nint> nodeSizes) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var cfg = ref Ꮡcfg.DerefOrNull();
+internal static error /*err*/ fprint⁔(/*this*/ ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node, map<ast.Node, nint> nodeSizes) { error err = default; GoFrame ᒐ = default; try {
+    ref var cfg = ref Ꮡcfg.DerefOrNull();
 
-        // print node
-        var p = newPrinter(ref (Ꮡcfg).DerefOrNull(), fset, nodeSizes);
-        var pʗ1 = p;
-        defer(pʗ1.free, ref ᒐ);
-        err = p.printNode(node); if (err != nil) {
-            goto ᒐdone;
-        }
-        // print outstanding comments
-        p.impliedSemi = false; // EOF acts like a newline
-        p.flush(new token.Position(Offset: infinity, Line: infinity), token.EOF);
-
-        // output is buffered in p.output now.
-        // fix //go:build and // +build comments if needed.
-        p.fixGoBuildLines();
-
-        // redirect output through a trimmer to eliminate trailing whitespace
-        // (Input to a tabwriter must be untrimmed since trailing tabs provide
-        // formatting information. The tabwriter could provide trimming
-        // functionality but no tabwriter is used when RawFormat is set.)
-        output = new trimmerжWriter(Ꮡ(new trimmer(output: output)));
-
-        // redirect output through a tabwriter if necessary
-        if ((Mode)(cfg.Mode & RawFormat) == 0) {
-            nint minwidth = cfg.Tabwidth;
-
-            var padchar = (byte)'\t';
-            if ((Mode)(cfg.Mode & UseSpaces) != 0) {
-                padchar = (byte)' ';
-            }
-
-            nuint twmode = tabwriter.DiscardEmptyColumns;
-            if ((Mode)(cfg.Mode & TabIndent) != 0) {
-                minwidth = 0;
-                twmode |= (nuint)(tabwriter.TabIndent);
-            }
-
-            output = new tabwriter_WriterжWriter(tabwriter.NewWriter(output, minwidth, cfg.Tabwidth, 1, padchar, twmode));
-        }
-
-        // write printer result via tabwriter/trimmer to output
-        (_, err) = output.Write(p.output); if (err != nil) {
-            goto ᒐdone;
-        }
-
-        // flush tabwriter, if any
-        var (tw, _) = output._<ж<tabwriter.Writer>>(ᐧ); if (tw != nil) {
-            err = tw.Flush();
-        }
+    // print node
+    var p = newPrinter(ref (Ꮡcfg).DerefOrNull(), fset, nodeSizes);
+    var pʗ1 = p;
+    defer(pʗ1.free, ref ᒐ);
+    err = p.printNode(node); if (err != nil) {
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
+    // print outstanding comments
+    p.impliedSemi = false; // EOF acts like a newline
+    p.flush(new token.Position(Offset: infinity, Line: infinity), token.EOF);
+
+    // output is buffered in p.output now.
+    // fix //go:build and // +build comments if needed.
+    p.fixGoBuildLines();
+
+    // redirect output through a trimmer to eliminate trailing whitespace
+    // (Input to a tabwriter must be untrimmed since trailing tabs provide
+    // formatting information. The tabwriter could provide trimming
+    // functionality but no tabwriter is used when RawFormat is set.)
+    output = new trimmerжWriter(Ꮡ(new trimmer(output: output)));
+
+    // redirect output through a tabwriter if necessary
+    if ((Mode)(cfg.Mode & RawFormat) == 0) {
+        nint minwidth = cfg.Tabwidth;
+
+        var padchar = (byte)'\t';
+        if ((Mode)(cfg.Mode & UseSpaces) != 0) {
+            padchar = (byte)' ';
+        }
+
+        nuint twmode = tabwriter.DiscardEmptyColumns;
+        if ((Mode)(cfg.Mode & TabIndent) != 0) {
+            minwidth = 0;
+            twmode |= (nuint)(tabwriter.TabIndent);
+        }
+
+        output = new tabwriter_WriterжWriter(tabwriter.NewWriter(output, minwidth, cfg.Tabwidth, 1, padchar, twmode));
+    }
+
+    // write printer result via tabwriter/trimmer to output
+    (_, err) = output.Write(p.output); if (err != nil) {
+        goto ᒐdone;
+    }
+
+    // flush tabwriter, if any
+    var (tw, _) = output._<ж<tabwriter.Writer>>(ᐧ); if (tw != nil) {
+        err = tw.Flush();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 // A CommentedNode bundles an AST node and corresponding comments.
 // It may be provided as argument to any of the [Fprint] functions.

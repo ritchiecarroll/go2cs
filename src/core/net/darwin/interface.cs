@@ -195,41 +195,34 @@ internal static ref ipv6ZoneCache zoneCache => ref ((StaticBox<ipv6ZoneCache>)�
 // update refreshes the network interface information if the cache was last
 // updated more than 1 minute ago, or if force is set. It reports whether the
 // cache was updated.
-internal static bool /*updated*/ update⁔(/*this*/ ж<ipv6ZoneCache> Ꮡzc, slice<Interface> ift, bool force) {
-    bool updated = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var zc = ref Ꮡzc.DerefOrNull();
+internal static bool /*updated*/ update⁔(/*this*/ ж<ipv6ZoneCache> Ꮡzc, slice<Interface> ift, bool force) { bool updated = default; GoFrame ᒐ = default; try {
+    ref var zc = ref Ꮡzc.DerefOrNull();
 
-        Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Lock();
-        defer(Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Unlock, ref ᒐ);
-        var now = time.Now();
-        if (!force && zc.lastFetched.After(now.Add((time.Duration)(-60000000000L)))) {
+    Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Lock();
+    defer(Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Unlock, ref ᒐ);
+    var now = time.Now();
+    if (!force && zc.lastFetched.After(now.Add((time.Duration)(-60000000000L)))) {
+        updated = false; goto ᒐdone;
+    }
+    zc.lastFetched = now;
+    if (len(ift) == 0) {
+        error err = default;
+        (ift, err) = interfaceTable(0); if (err != nil) {
             updated = false; goto ᒐdone;
         }
-        zc.lastFetched = now;
-        if (len(ift) == 0) {
-            error err = default;
-            (ift, err) = interfaceTable(0); if (err != nil) {
-                updated = false; goto ᒐdone;
-            }
-        }
-        zc.toIndex = new map<@string, nint>(len(ift));
-        zc.toName = new map<nint, @string>(len(ift));
-        foreach (var (_, ifi) in range(ift)) {
-            if (ifi.Name != ""u8) {
-                zc.toIndex[ifi.Name] = ifi.Index;
-                var (_, ok) = zc.toName[ifi.Index, ꟷ]; if (!ok) {
-                    zc.toName[ifi.Index] = ifi.Name;
-                }
-            }
-        }
-        updated = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return updated;
-}
+    zc.toIndex = new map<@string, nint>(len(ift));
+    zc.toName = new map<nint, @string>(len(ift));
+    foreach (var (_, ifi) in range(ift)) {
+        if (ifi.Name != ""u8) {
+            zc.toIndex[ifi.Name] = ifi.Index;
+            var (_, ok) = zc.toName[ifi.Index, ꟷ]; if (!ok) {
+                zc.toName[ifi.Index] = ifi.Name;
+            }
+        }
+    }
+    updated = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return updated; }
 
 internal static @string name⁔(/*this*/ ref ipv6ZoneCache zc, nint index) {
     if (index == 0) {

@@ -55,36 +55,30 @@ public static ж<CrossOriginProtection> NewCrossOriginProtection() {
 // or request handling, and applies to future requests.
 //
 // [Origin]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Origin
-internal static error AddTrustedOrigin⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, @string origin) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error AddTrustedOrigin⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, @string origin) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var (u, err) = url.Parse(origin);
-        if (err != nil) {
-            return fmt.Errorf("invalid origin %q: %w"u8, origin, err);
-        }
-        if (u.Scheme == ""u8) {
-            return fmt.Errorf("invalid origin %q: scheme is required"u8, origin);
-        }
-        if (u.Host == ""u8) {
-            return fmt.Errorf("invalid origin %q: host is required"u8, origin);
-        }
-        if (u.Path != ""u8 || u.RawQuery != ""u8 || u.Fragment != ""u8) {
-            return fmt.Errorf("invalid origin %q: path, query, and fragment are not allowed"u8, origin);
-        }
-        Ꮡc.ᏑtrustedMu.Lock();
-        ᒐd1 = true;
-        if (c.trusted == nil) {
-            c.trusted = new map<@string, bool>();
-        }
-        c.trusted[origin] = true;
-        return default;
+    var (u, err) = url.Parse(origin);
+    if (err != nil) {
+        return fmt.Errorf("invalid origin %q: %w"u8, origin, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.ᏑtrustedMu.Unlock(); ᒐ.Run(); }
-}
+    if (u.Scheme == ""u8) {
+        return fmt.Errorf("invalid origin %q: scheme is required"u8, origin);
+    }
+    if (u.Host == ""u8) {
+        return fmt.Errorf("invalid origin %q: host is required"u8, origin);
+    }
+    if (u.Path != ""u8 || u.RawQuery != ""u8 || u.Fragment != ""u8) {
+        return fmt.Errorf("invalid origin %q: path, query, and fragment are not allowed"u8, origin);
+    }
+    Ꮡc.ᏑtrustedMu.Lock();
+    /* defer c.trustedMu.Unlock() */ ᒐd1 = true;
+    if (c.trusted == nil) {
+        c.trusted = new map<@string, bool>();
+    }
+    c.trusted[origin] = true;
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.ᏑtrustedMu.Unlock(); ᒐ.Run(); } }
 
 partial struct noopHandler {
 }
@@ -204,29 +198,23 @@ internal static error errCrossOriginRequestFromOldBrowser = errors.New("cross-or
 
 // isRequestExempt checks the bypasses which require taking a lock, and should
 // be deferred until the last moment.
-internal static bool isRequestExempt⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var req = ref Ꮡreq.DerefOrNull();
+internal static bool isRequestExempt⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var req = ref Ꮡreq.DerefOrNull();
 
-        var bypass = Ꮡc.Ꮡbypass.Load(); if (bypass != nil) {
-            var (h, _) = bypass.Handler(Ꮡreq); if (AreEqual(h, sentinelHandler)) {
-                // The request matches a bypass pattern.
-                return true;
-            }
+    var bypass = Ꮡc.Ꮡbypass.Load(); if (bypass != nil) {
+        var (h, _) = bypass.Handler(Ꮡreq); if (AreEqual(h, sentinelHandler)) {
+            // The request matches a bypass pattern.
+            return true;
         }
-
-        Ꮡc.ᏑtrustedMu.RLock();
-        ᒐd1 = true;
-        @string origin = req.Header.Get(originˢ);
-        // The request matches a trusted origin.
-        return origin != ""u8 && c.trusted[origin];
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.ᏑtrustedMu.RUnlock(); ᒐ.Run(); }
-}
+
+    Ꮡc.ᏑtrustedMu.RLock();
+    /* defer c.trustedMu.RUnlock() */ ᒐd1 = true;
+    @string origin = req.Header.Get(originˢ);
+    // The request matches a trusted origin.
+    return origin != ""u8 && c.trusted[origin];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.ᏑtrustedMu.RUnlock(); ᒐ.Run(); } }
 
 // Handler returns a handler that applies cross-origin checks
 // before invoking the handler h.

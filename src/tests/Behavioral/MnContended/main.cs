@@ -42,24 +42,19 @@ internal static partial void contendedMutex(nint workers) {
         Ꮡwg.Add(1);
         var sinkʗ1 = sink;
         var startʗ1 = start;
-        goǃ([GoFunc("contendedMutex.func1")] (nint wΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ᐸꟷ(startʗ1);
-                for (nint i = 0; i < lockIters; i++) {
-                    Ꮡmu.Lock();
-                    counter++;
-                    var evalᴛ1 = spin(20);
-                    sinkʗ1[wΔ1] += evalᴛ1;
-                    Ꮡmu.Unlock();
-                    var evalᴛ2 = spin(50);
-                    sinkʗ1[wΔ1] += evalᴛ2;
-                }
+        goǃ([GoFunc("contendedMutex.func1")] (nint wΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ᐸꟷ(startʗ1);
+            for (nint i = 0; i < lockIters; i++) {
+                Ꮡmu.Lock();
+                counter++;
+                var evalᴛ1 = spin(20);
+                sinkʗ1[wΔ1] += evalᴛ1;
+                Ꮡmu.Unlock();
+                var evalᴛ2 = spin(50);
+                sinkʗ1[wΔ1] += evalᴛ2;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, w);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, w);
     }
 
     var began = time.Now();
@@ -80,18 +75,13 @@ internal static partial void contendedChannel(nint pairs) {
         Ꮡwg.Add(1);
         var chʗ1 = ch;
         var startʗ1 = start;
-        goǃ([GoFunc("contendedChannel.func1")] (nint sΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ᐸꟷ(startʗ1);
-                for (nint i = 1; i <= chanItems; i++) {
-                    chʗ1.ᐸꟷ(i);
-                }
+        goǃ([GoFunc("contendedChannel.func1")] (nint sΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ᐸꟷ(startʗ1);
+            for (nint i = 1; i <= chanItems; i++) {
+                chʗ1.ᐸꟷ(i);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, s);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, s);
     }
 
     ref var rg = ref heap(new Δsync.WaitGroup(), out var Ꮡrg);
@@ -100,19 +90,14 @@ internal static partial void contendedChannel(nint pairs) {
         var chʗ2 = ch;
         var startʗ2 = start;
         var sumsʗ1 = sums;
-        goǃ([GoFunc("contendedChannel.func2")] (nint rΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡrg.Done, ref ᒐ);
-                ᐸꟷ(startʗ2);
-                for (nint i = 0; i < chanItems; i++) {
-                    var evalᴛ1 = ᐸꟷ(chʗ2);
-                    sumsʗ1[rΔ1] += evalᴛ1;
-                }
+        goǃ([GoFunc("contendedChannel.func2")] (nint rΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡrg.Done, ref ᒐ);
+            ᐸꟷ(startʗ2);
+            for (nint i = 0; i < chanItems; i++) {
+                var evalᴛ1 = ᐸꟷ(chʗ2);
+                sumsʗ1[rΔ1] += evalᴛ1;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, r);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, r);
     }
 
     var began = time.Now();
@@ -137,42 +122,37 @@ internal static partial void readySelect(nint selectors) {
         Ꮡwg.Add(1);
         var gotʗ1 = got;
         var startʗ1 = start;
-        goǃ([GoFunc("readySelect.func1")] (nint gΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var chs = ref heap(new array<channel<nint>>(4), out var Ꮡchs);
-                foreach (var c in range(len(chs))) {
-                    chs[c] = new channel<nint>(1);
-                    chs[c].ᐸꟷ(c);
-                }
-                ᐸꟷ(startʗ1);
-                for (nint i = 0; i < picks; i++) {
-                    nint v = default;
-                    var selᴛ1 = chs[0];
-                    var selᴛ2 = chs[1];
-                    var selᴛ3 = chs[2];
-                    var selᴛ4 = chs[3];
-                    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-                    case 0 when selᴛ1.ꟷᐳ(out v): {
-                        break;
-                    }
-                    case 1 when selᴛ2.ꟷᐳ(out v): {
-                        break;
-                    }
-                    case 2 when selᴛ3.ꟷᐳ(out v): {
-                        break;
-                    }
-                    case 3 when selᴛ4.ꟷᐳ(out v): {
-                        break;
-                    }}
-                    gotʗ1[gΔ1][v]++;
-                    chs[v].ᐸꟷ(v);
-                }
+        goǃ([GoFunc("readySelect.func1")] (nint gΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var chs = ref heap(new array<channel<nint>>(4), out var Ꮡchs);
+            foreach (var c in range(len(chs))) {
+                chs[c] = new channel<nint>(1);
+                chs[c].ᐸꟷ(c);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, g);
+            ᐸꟷ(startʗ1);
+            for (nint i = 0; i < picks; i++) {
+                nint v = default;
+                var selᴛ1 = chs[0];
+                var selᴛ2 = chs[1];
+                var selᴛ3 = chs[2];
+                var selᴛ4 = chs[3];
+                switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+                case 0 when selᴛ1.ꟷᐳ(out v): {
+                    break;
+                }
+                case 1 when selᴛ2.ꟷᐳ(out v): {
+                    break;
+                }
+                case 2 when selᴛ3.ꟷᐳ(out v): {
+                    break;
+                }
+                case 3 when selᴛ4.ꟷᐳ(out v): {
+                    break;
+                }}
+                gotʗ1[gΔ1][v]++;
+                chs[v].ᐸꟷ(v);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, g);
     }
 
     var began = time.Now();

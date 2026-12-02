@@ -15,20 +15,15 @@ internal static handle big => /* appErr + 5 */ 536870917;
 
 internal static nint idx(this handle h) { return (nint)(h - (handle)appErr); }
 
-internal static (ж<item>, error) find(slice<item> xs, nint want) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => fmt.Println("find done"), ref ᒐ);
-        foreach (var i in range(len(xs))) {
-            if (xs[i].n == want) {
-                return (Ꮡ(xs, i), default);
-            }
+internal static (ж<item>, error) find(slice<item> xs, nint want) { GoFrame ᒐ = default; try {
+    defer(() => fmt.Println("find done"), ref ᒐ);
+    foreach (var i in range(len(xs))) {
+        if (xs[i].n == want) {
+            return (Ꮡ(xs, i), default);
         }
-        return (default, fmt.Errorf("not found"u8));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return (default, fmt.Errorf("not found"u8));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error closeIt(ж<nint> p, nint tag) {
     fmt.Println("closeIt", p == nil, tag);
@@ -46,42 +41,32 @@ internal static error errNil;
 
 internal static uint32 width() { return 9; }
 
-internal static (uint32, error) mixedRet(bool ok) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᴛ1 => closeIt(ᴛ1, 4), nil, ref ᒐ);
-        if (!ok) {
-            return (0, fmt.Errorf("nope"u8));
-        }
-        return (width(), errNil);
+internal static (uint32, error) mixedRet(bool ok) { GoFrame ᒐ = default; try {
+    defer(ᴛ1 => closeIt(ᴛ1, 4), nil, ref ᒐ);
+    if (!ok) {
+        return (0, fmt.Errorf("nope"u8));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return (width(), errNil);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᴛ1 => closeIt(ᴛ1, 3), nil, ref ᒐ);
-        ref var h = ref heap<res>(new res(id: 4), out var Ꮡh);
-        var hʗ1 = h;
-        defer(() => hʗ1.close(), ref ᒐ);
-        var (w, werr) = mixedRet(true);
-        fmt.Println(w, werr == nil);
-        var (_, werr2) = mixedRet(false);
-        fmt.Println(werr2);
-        var xs = slice<item>([new(1), new(2)]);
-        var (p, err) = find(xs, 2);
-        fmt.Println(p != nil, err == nil);
-        (_, err) = find(xs, 9);
-        fmt.Println(err);
-        fmt.Println(first(array<byte>([7, 8, 9, 10])));
-        fmt.Println(big.idx());
-        fmt.Println(invalid == big, invalid == invalid);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void main() { GoFrame ᒐ = default; try {
+    defer(ᴛ1 => closeIt(ᴛ1, 3), nil, ref ᒐ);
+    ref var h = ref heap<res>(new res(id: 4), out var Ꮡh);
+    var hʗ1 = h;
+    defer(() => hʗ1.close(), ref ᒐ);
+    var (w, werr) = mixedRet(true);
+    fmt.Println(w, werr == nil);
+    var (_, werr2) = mixedRet(false);
+    fmt.Println(werr2);
+    var xs = slice<item>([new(1), new(2)]);
+    var (p, err) = find(xs, 2);
+    fmt.Println(p != nil, err == nil);
+    (_, err) = find(xs, 9);
+    fmt.Println(err);
+    fmt.Println(first(array<byte>([7, 8, 9, 10])));
+    fmt.Println(big.idx());
+    fmt.Println(invalid == big, invalid == invalid);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct res {
     internal nint id;

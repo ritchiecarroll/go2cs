@@ -126,39 +126,25 @@ internal static nint chainRef(ref rnest n) {
     return readRCell(ref builtin.nonnil(ref n).h.c);
 }
 
-internal static @string /*out*/ nilChain(ref nest n) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilChain.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @out = fmt.Sprint("panic: ", r);
-            }
-        }, ref ᒐ);
-        nint v = readCell(ref builtin.nonnil(ref n).h.c);
-        @out = fmt.Sprint(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+internal static @string /*out*/ nilChain(ref nest n) { @string @out = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("nilChain.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @out = fmt.Sprint("panic: ", r);
+        }
+    }, ref ᒐ);
+    nint v = readCell(ref builtin.nonnil(ref n).h.c);
+    @out = fmt.Sprint(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
-internal static @string /*out*/ nilParam(ref holder nh) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilParam.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @out = fmt.Sprint("panic: ", r);
-            }
-        }, ref ᒐ);
-        nint v = readCell(ref builtin.nonnil(ref nh).c);
-        @out = fmt.Sprint(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+internal static @string /*out*/ nilParam(ref holder nh) { @string @out = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("nilParam.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @out = fmt.Sprint("panic: ", r);
+        }
+    }, ref ᒐ);
+    nint v = readCell(ref builtin.nonnil(ref nh).c);
+    @out = fmt.Sprint(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 internal static nint readCellK(ref cell c, nint k) {
     ready.ᐸꟷ(new EmptyStruct());
@@ -193,43 +179,29 @@ internal static void writer(Action write) {
     resume.ᐸꟷ(new EmptyStruct());
 }
 
-internal static @string /*out*/ nilRoot(ж<acct> Ꮡnp) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var np = ref Ꮡnp.DerefOrNull();
+internal static @string /*out*/ nilRoot(ж<acct> Ꮡnp) { @string @out = default; GoFrame ᒐ = default; try {
+    ref var np = ref Ꮡnp.DerefOrNull();
 
-        defer([GoFunc("nilRoot.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @out = fmt.Sprint("panic: ", r);
-            }
-        }, ref ᒐ);
-        nint v = np.waitAndRead();
-        @out = fmt.Sprint(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+    defer([GoFunc("nilRoot.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @out = fmt.Sprint("panic: ", r);
+        }
+    }, ref ᒐ);
+    nint v = np.waitAndRead();
+    @out = fmt.Sprint(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
-internal static @string /*out*/ nilField(ж<holder> Ꮡnh) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var nh = ref Ꮡnh.DerefOrNull();
+internal static @string /*out*/ nilField(ж<holder> Ꮡnh) { @string @out = default; GoFrame ᒐ = default; try {
+    ref var nh = ref Ꮡnh.DerefOrNull();
 
-        defer([GoFunc("nilField.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @out = fmt.Sprint("panic: ", r);
-            }
-        }, ref ᒐ);
-        nint v = nh.c.waitAndRead();
-        @out = fmt.Sprint(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+    defer([GoFunc("nilField.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @out = fmt.Sprint("panic: ", r);
+        }
+    }, ref ᒐ);
+    nint v = nh.c.waitAndRead();
+    @out = fmt.Sprint(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 internal static partial void main() {
     var a = Ꮡ(new acct(bal: 1, sub: new inner(n: 1)));

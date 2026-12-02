@@ -10,20 +10,15 @@ partial struct Tally {
     internal @string log;
 }
 
-public static void Add(this ж<Tally> Ꮡt, nint n) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void Add(this ж<Tally> Ꮡt, nint n) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer([GoFunc("(*Tally).Add.func1")] () => {
-            var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
-            Ꮡt.Value.log = evalᴛ1;
-        }, ref ᒐ);
-        t.total += n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("(*Tally).Add.func1")] () => {
+        var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
+        Ꮡt.Value.log = evalᴛ1;
+    }, ref ᒐ);
+    t.total += n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void report(@string prefix, Tally tʗp, nint n) {
     ref var t = ref heap(tʗp, out var Ꮡt);
@@ -36,26 +31,16 @@ internal static void main() {
     ref var @base = ref heap<Tally>(new Tally(total: 2, log: "d"), out var Ꮡbase);
 
     var baseʗ1 = @base;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] (Tally t) => {
-                report("deferred:", t, 4);
-            }, baseʗ1, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] (Tally t) => {
+            report("deferred:", t, 4);
+        }, baseʗ1, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     var baseʗ2 = @base;
-    func([GoFunc("main.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => report("named:", ᴛ1, 5), baseʗ2, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => report("named:", ᴛ1, 5), baseʗ2, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     var done = new channel<bool>(0);
 

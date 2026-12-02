@@ -11,20 +11,14 @@ partial struct Logger {
     internal slice<@string> lines;
 }
 
-public static void Log(this ж<Logger> Ꮡl, @string line) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var l = ref Ꮡl.DerefOrNull();
+public static void Log(this ж<Logger> Ꮡl, @string line) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var l = ref Ꮡl.DerefOrNull();
 
-        Ꮡl.Ꮡmu.Lock();
-        ᒐd1 = true;
+    Ꮡl.Ꮡmu.Lock();
+    /* defer l.mu.Unlock() */ ᒐd1 = true;
 
-        l.lines = append(l.lines, line);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡl.Ꮡmu.Unlock(); ᒐ.Run(); }
-}
+    l.lines = append(l.lines, line);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡl.Ꮡmu.Unlock(); ᒐ.Run(); } }
 
 internal static void main() {
     ref var l = ref heap(new Logger(), out var Ꮡl);

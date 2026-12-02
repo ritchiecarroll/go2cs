@@ -33,17 +33,12 @@ internal static void main() {
     fmt.Println(s.setting == nil);
 
     var sʗ1 = s;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                fmt.Println("recovered:", recover());
-            }, ref ᒐ);
-            fmt.Println(sʗ1.name);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("recovered:", recover());
+        }, ref ᒐ);
+        fmt.Println(sʗ1.name);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     ж<setting> p = default;
     s.setting = p;

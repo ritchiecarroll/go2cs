@@ -70,75 +70,65 @@ jel6uj2FOP9g54s+GzlSVg/T
 
 internal static @string testingKey(@string s) { return strings.ReplaceAll(s, "TESTING KEY", "PRIVATE KEY"); }
 
-internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificate cert) {
-    GoFrame ᒐ = default;
-    try {
-        var serverConf = Ꮡ(new tls.Config(
-            Certificates: [cert],
-            MinVersion: tls.VersionTLS13,
-            MaxVersion: tls.VersionTLS13
-        ));
-        var clientConf = Ꮡ(new tls.Config(
-            InsecureSkipVerify: true,
-            MinVersion: tls.VersionTLS13,
-            MaxVersion: tls.VersionTLS13
-        ));
+internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificate cert) { GoFrame ᒐ = default; try {
+    var serverConf = Ꮡ(new tls.Config(
+        Certificates: [cert],
+        MinVersion: tls.VersionTLS13,
+        MaxVersion: tls.VersionTLS13
+    ));
+    var clientConf = Ꮡ(new tls.Config(
+        InsecureSkipVerify: true,
+        MinVersion: tls.VersionTLS13,
+        MaxVersion: tls.VersionTLS13
+    ));
 
-        var (ln, err) = Δnet.Listen("tcp", "127.0.0.1:0");
-        if (err != nil) {
-            throw panic(err);
-        }
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        var done = new channel<EmptyStruct>(0);
-        var doneʗ1 = done;
-        var lnʗ2 = ln;
-        var serverConfʗ1 = serverConf;
-        goǃ([GoFunc("handshakes.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-                for (nint i = 0; i < n; i++) {
-                    var (c, errΔ1) = lnʗ2.Accept();
-                    if (errΔ1 != nil) {
-                        return;
-                    }
-                    var s = tls.Server(c, serverConfʗ1);
-                    var errΔ2 = s.Handshake(); if (errΔ2 == nil) {
-                        Δio.CopyN(Δio.Discard, new tls_ConnжReader(s), 1);
-                    }
-                    s.Close();
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        nint count = 0;
-        uint16 version = default;
-        uint16 suite = default;
-        for (nint i = 0; i < n; i++) {
-            var (c, errΔ3) = Δnet.Dial("tcp", ln.Addr().String());
-            if (errΔ3 != nil) {
-                throw panic(errΔ3);
-            }
-            var t = tls.Client(c, clientConf);
-            var errΔ4 = t.Handshake(); if (errΔ4 != nil) {
-                throw panic(errΔ4);
-            }
-            var st = t.ConnectionState();
-            (version, suite) = (st.Version, st.CipherSuite);
-            t.Write([0]);
-            t.Close();
-            count++;
-        }
-        ᐸꟷ(done);
-        return (count, version, suite);
+    var (ln, err) = Δnet.Listen("tcp", "127.0.0.1:0");
+    if (err != nil) {
+        throw panic(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var done = new channel<EmptyStruct>(0);
+    var doneʗ1 = done;
+    var lnʗ2 = ln;
+    var serverConfʗ1 = serverConf;
+    goǃ([GoFunc("handshakes.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+        for (nint i = 0; i < n; i++) {
+            var (c, errΔ1) = lnʗ2.Accept();
+            if (errΔ1 != nil) {
+                return;
+            }
+            var s = tls.Server(c, serverConfʗ1);
+            var errΔ2 = s.Handshake(); if (errΔ2 == nil) {
+                Δio.CopyN(Δio.Discard, new tls_ConnжReader(s), 1);
+            }
+            s.Close();
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    nint count = 0;
+    uint16 version = default;
+    uint16 suite = default;
+    for (nint i = 0; i < n; i++) {
+        var (c, errΔ3) = Δnet.Dial("tcp", ln.Addr().String());
+        if (errΔ3 != nil) {
+            throw panic(errΔ3);
+        }
+        var t = tls.Client(c, clientConf);
+        var errΔ4 = t.Handshake(); if (errΔ4 != nil) {
+            throw panic(errΔ4);
+        }
+        var st = t.ConnectionState();
+        (version, suite) = (st.Version, st.CipherSuite);
+        t.Write([0]);
+        t.Close();
+        count++;
+    }
+    ᐸꟷ(done);
+    return (count, version, suite);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var (cert, err) = tls.X509KeyPair(localhostCert, localhostKey);

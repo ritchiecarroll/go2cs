@@ -55,30 +55,18 @@ internal static void setVal(ref uint64 p, uint64 v, channel<bool> done) {
     done.ᐸꟷ(true);
 }
 
-internal static void deferReads() {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref heap(new uint64(), out var Ꮡx);
-        defer(ᴛ1 => printVal(ref ᴛ1.DerefOrNull()), Ꮡx, ref ᒐ);
-        x = 7;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferReads() { GoFrame ᒐ = default; try {
+    ref var x = ref heap(new uint64(), out var Ꮡx);
+    defer(ᴛ1 => printVal(ref ᴛ1.DerefOrNull()), Ꮡx, ref ᒐ);
+    x = 7;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static uint64 /*result*/ deferWrites() {
-    heap<uint64>(out var Ꮡresult);
-    GoFrame ᒐ = default;
-    try {
-        ref var result = ref Ꮡresult.Value;
+internal static uint64 /*result*/ deferWrites() { heap<uint64>(out var Ꮡresult); GoFrame ᒐ = default; try {
+    ref var result = ref Ꮡresult.Value;
 
-        defer(ᴛ1 => bump(ref ᴛ1.DerefOrNull()), Ꮡresult, ref ᒐ);
-        result = 6;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡresult.Value;
-}
+    defer(ᴛ1 => bump(ref ᴛ1.DerefOrNull()), Ꮡresult, ref ᒐ);
+    result = 6;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡresult.Value; }
 
 internal static partial uint64 goWrites() {
     ref var x = ref heap(new uint64(), out var Ꮡx);

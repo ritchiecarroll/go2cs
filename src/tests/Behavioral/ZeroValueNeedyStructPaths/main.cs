@@ -39,19 +39,14 @@ internal static T zeroAddressed<T>() {
     return p.ValueSlot.ΔCopy();
 }
 
-internal static void arm(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("arm.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(name, "PANIC", r);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void arm(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("arm.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "PANIC", r);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     arm("map missing key:", [GoFunc("main.func1")] () => {

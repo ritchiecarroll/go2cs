@@ -63,19 +63,14 @@ internal static partial nint selfRefCapture() {
     return ᐸꟷ(done);
 }
 
-internal static void deferArgCapture(ж<box> @out) {
-    GoFrame ᒐ = default;
-    try {
-        var pf = @out;
-        var pfʗ1 = pf;
-        defer(run, [GoFunc("deferArgCapture.func1")] () => {
-            pfʗ1.x = 77;
-        }, ref ᒐ);
-        pf.x = 5;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferArgCapture(ж<box> @out) { GoFrame ᒐ = default; try {
+    var pf = @out;
+    var pfʗ1 = pf;
+    defer(run, [GoFunc("deferArgCapture.func1")] () => {
+        pfʗ1.x = 77;
+    }, ref ᒐ);
+    pf.x = 5;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint nestedArgLiteralCapture() {
     var total = new channel<nint>(1);

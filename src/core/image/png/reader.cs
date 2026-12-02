@@ -436,60 +436,55 @@ internal static ref readonly @string tooMuchPixelDataˢ => ref tooMuchPixelData�
 private static readonly @string tooMuchPixelDataˢᵇ = "too much pixel data"u8;
 
 // decode decodes the IDAT data into an image.
-internal static (image.Image, error) decode⁔(/*this*/ ж<decoder> Ꮡd) {
-    GoFrame ᒐ = default;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static (image.Image, error) decode⁔(/*this*/ ж<decoder> Ꮡd) { GoFrame ᒐ = default; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        var (r, err) = zlib.NewReader(new decoderжReader(Ꮡd));
+    var (r, err) = zlib.NewReader(new decoderжReader(Ꮡd));
+    if (err != nil) {
+        return (default, err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    image.Image img = default;
+    if (d.interlace == itNone) {
+        (img, err) = d.readImagePass(r, 0, false);
         if (err != nil) {
             return (default, err);
         }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        image.Image img = default;
-        if (d.interlace == itNone) {
-            (img, err) = d.readImagePass(r, 0, false);
-            if (err != nil) {
-                return (default, err);
+    } else if (d.interlace == itAdam7) {
+        // Allocate a blank image of the full size.
+        (img, err) = d.readImagePass(default, 0, true);
+        if (err != nil) {
+            return (default, err);
+        }
+        for (nint pass = 0; pass < 7; pass++) {
+            var (imagePass, errΔ1) = d.readImagePass(r, pass, false);
+            if (errΔ1 != nil) {
+                return (default, errΔ1);
             }
-        } else if (d.interlace == itAdam7) {
-            // Allocate a blank image of the full size.
-            (img, err) = d.readImagePass(default, 0, true);
-            if (err != nil) {
-                return (default, err);
-            }
-            for (nint pass = 0; pass < 7; pass++) {
-                var (imagePass, errΔ1) = d.readImagePass(r, pass, false);
-                if (errΔ1 != nil) {
-                    return (default, errΔ1);
-                }
-                if (imagePass != nil) {
-                    d.mergePassInto(img, imagePass, pass);
-                }
+            if (imagePass != nil) {
+                d.mergePassInto(img, imagePass, pass);
             }
         }
-
-        // Check for EOF, to verify the zlib checksum.
-        nint n = 0;
-        for (nint i = 0; n == 0 && err == nil; i++) {
-            if (i == 100) {
-                return (default, io.ErrNoProgress);
-            }
-            (n, err) = r.Read(d.tmp[..1]);
-        }
-        if (err != nil && !AreEqual(err, io.EOF)) {
-            return (default, ((FormatError)err.Error()));
-        }
-        if (n != 0 || d.idatLength != 0) {
-            return (default, ((FormatError)(@string)tooMuchPixelDataˢ));
-        }
-
-        return (img, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Check for EOF, to verify the zlib checksum.
+    nint n = 0;
+    for (nint i = 0; n == 0 && err == nil; i++) {
+        if (i == 100) {
+            return (default, io.ErrNoProgress);
+        }
+        (n, err) = r.Read(d.tmp[..1]);
+    }
+    if (err != nil && !AreEqual(err, io.EOF)) {
+        return (default, ((FormatError)err.Error()));
+    }
+    if (n != 0 || d.idatLength != 0) {
+        return (default, ((FormatError)(@string)tooMuchPixelDataˢ));
+    }
+
+    return (img, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string badFilterTypeˢ => ref badFilterTypeˢᵇ;

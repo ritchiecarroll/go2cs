@@ -9,18 +9,12 @@ using Δsyscall = syscall_package;
 partial class poll_package {
 
 // Fsync wraps syscall.Fsync.
-internal static error Fsync⁔(/*this*/ ж<FD> Ꮡfd) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        var err = Ꮡfd.incref(); if (err != nil) {
-            return err;
-        }
-        ᒐd1 = true;
-        return ignoringEINTR([GoFunc("(*FD).Fsync.func1")] () => Δsyscall.Fsync(Ꮡfd.Value.Sysfd));
+internal static error Fsync⁔(/*this*/ ж<FD> Ꮡfd) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    var err = Ꮡfd.incref(); if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
-}
+    /* defer fd.decref() */ ᒐd1 = true;
+    return ignoringEINTR([GoFunc("(*FD).Fsync.func1")] () => Δsyscall.Fsync(Ꮡfd.Value.Sysfd));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); } }
 
 } // end poll_package

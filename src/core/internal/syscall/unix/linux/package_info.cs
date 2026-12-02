@@ -66,7 +66,7 @@ using System.ComponentModel;
 [assembly: GoPositionMap("internal/syscall/unix/copy_file_range_unix.go", "copy_file_range_unix.cs", "AAscsgAEEIKClA==")]
 [assembly: GoPositionMap("internal/syscall/unix/eaccess.go", "eaccess.cs", "AAscgtyU")]
 [assembly: GoPositionMap("internal/syscall/unix/faccessat_syscall.go", "faccessat_syscall.cs", "AAoW")]
-[assembly: GoPositionMap("internal/syscall/unix/fchmodat_linux.go", "fchmodat_linux.cs", "AAwc2IIABxCCgpSCmKKClJSUpqY=")]
+[assembly: GoPositionMap("internal/syscall/unix/fchmodat_linux.go", "fchmodat_linux.cs", "AAwcuIIABxCCgpSCmKKClJSUpqY=")]
 [assembly: GoPositionMap("internal/syscall/unix/fcntl_unix.go", "fcntl_unix.cs", "AAsi9IKCgpQ=")]
 [assembly: GoPositionMap("internal/syscall/unix/getrandom.go", "getrandom.cs", "AA0iAAwQkoKCgpSUgpSogoKUlA==")]
 [assembly: GoPositionMap("internal/syscall/unix/kernel_version_ge.go", "kernel_version_ge.cs", "AAcSopQ=")]

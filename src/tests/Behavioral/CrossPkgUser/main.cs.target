@@ -138,218 +138,213 @@ internal static Func<@string, (@string, slice<byte>, error)> makeScanner(@string
 
 internal static (slice<byte>, error) readWith(@string @base, @string @file) { return (slice<byte>(@base + @file), default); }
 
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => note(CrossPkgLib.Precision), ref ᒐ);
+internal static void main() { GoFrame ᒐ = default; try {
+    defer(() => note(CrossPkgLib.Precision), ref ᒐ);
 
-        var b = CrossPkgLib.Boiling();
-        var r = b.Add(10D);
-        fmt.Println((float64)b);
-        fmt.Println((float64)r);
+    var b = CrossPkgLib.Boiling();
+    var r = b.Add(10D);
+    fmt.Println((float64)b);
+    fmt.Println((float64)r);
 
-        CrossPkgLibꓸTemperature t = CrossPkgLib.Freezing();
-        t = t.Add(32D);
-        fmt.Println((float64)t);
+    CrossPkgLibꓸTemperature t = CrossPkgLib.Freezing();
+    t = t.Add(32D);
+    fmt.Println((float64)t);
 
-        var s = new CrossPkgLib.Sensor(Name: "kitchen", Temp: CrossPkgLib.Boiling());
-        fmt.Println(s.Name, (float64)s.Temp, s.Hot());
+    var s = new CrossPkgLib.Sensor(Name: "kitchen", Temp: CrossPkgLib.Boiling());
+    fmt.Println(s.Name, (float64)s.Temp, s.Hot());
 
-        CrossPkgLib.Labeled l = s;
-        fmt.Println(l.Label());
-        fmt.Println(CrossPkgLib.Describe(s));
+    CrossPkgLib.Labeled l = s;
+    fmt.Println(l.Label());
+    fmt.Println(CrossPkgLib.Describe(s));
 
-        ref var s2 = ref heap<CrossPkgLib.Sensor>(new CrossPkgLib.Sensor(Name: "attic", Temp: 20D), out var Ꮡs2);
-        var p = new probe(Sensor: Ꮡs2, id: 7);
-        fmt.Println(p.Name, (float64)p.Temp, p.id);
-        p.Temp = 75D;
-        var evalᴛ1 = s2.Hot();
-        fmt.Println((float64)s2.Temp, evalᴛ1);
+    ref var s2 = ref heap<CrossPkgLib.Sensor>(new CrossPkgLib.Sensor(Name: "attic", Temp: 20D), out var Ꮡs2);
+    var p = new probe(Sensor: Ꮡs2, id: 7);
+    fmt.Println(p.Name, (float64)p.Temp, p.id);
+    p.Temp = 75D;
+    var evalᴛ1 = s2.Hot();
+    fmt.Println((float64)s2.Temp, evalᴛ1);
 
-        p.Sensor.Value.Calibrate(5D);
-        fmt.Println((float64)s2.Temp);
+    p.Sensor.Value.Calibrate(5D);
+    fmt.Println((float64)s2.Temp);
 
-        var g = new tagged(Sensor: new CrossPkgLib.Sensor(Name: "cellar", Temp: 5D), n: 3);
-        fmt.Println(g.Name, (float64)g.Temp, g.n);
-        g.Temp = 60D;
-        fmt.Println((float64)g.Temp, g.Sensor.Hot());
+    var g = new tagged(Sensor: new CrossPkgLib.Sensor(Name: "cellar", Temp: 5D), n: 3);
+    fmt.Println(g.Name, (float64)g.Temp, g.n);
+    g.Temp = 60D;
+    fmt.Println((float64)g.Temp, g.Sensor.Hot());
 
-        Labeled lb2 = g;
-        fmt.Println("promoted label:", lb2.Label());
+    Labeled lb2 = g;
+    fmt.Println("promoted label:", lb2.Label());
 
-        var c = new counter(Meter: CrossPkgLib.NewMeter());
-        fmt.Println(c.Meter.Value.Bump());
-        Meter m = c;
-        fmt.Println(m.Bump());
-        fmt.Println(c.Meter.Value.Bump());
-        fmt.Println(g.Meter());
+    var c = new counter(Meter: CrossPkgLib.NewMeter());
+    fmt.Println(c.Meter.Value.Bump());
+    Meter m = c;
+    fmt.Println(m.Bump());
+    fmt.Println(c.Meter.Value.Bump());
+    fmt.Println(g.Meter());
 
-        var rd = (reading)(float64)CrossPkgLib.Boiling();
-        var cback = (CrossPkgLib.Celsius)(float64)rd;
-        fmt.Println((float64)cback, cback == CrossPkgLib.Boiling());
-        var (st1, err1) = stampOrErr(false);
-        var (st2, err2) = stampOrErr(true);
-        fmt.Println(st1 == st2, err1 != nil, st2 == bigStamp, err2 == nil);
+    var rd = (reading)CrossPkgLib.Boiling();
+    var cback = (CrossPkgLib.Celsius)rd;
+    fmt.Println((float64)cback, cback == CrossPkgLib.Boiling());
+    var (st1, err1) = stampOrErr(false);
+    var (st2, err2) = stampOrErr(true);
+    fmt.Println(st1 == st2, err1 != nil, st2 == bigStamp, err2 == nil);
 
-        var rg = new rig(Device: new CrossPkgLib.Device(Sensor: new CrossPkgLib.Sensor(Name: "deep", Temp: 55D), Serial: 9), id: 1);
-        fmt.Println((float64)rg.Temp, rg.Serial, rg.id);
-        rg.Temp = 66D;
-        fmt.Println((float64)rg.Device.Sensor.Temp);
-        fmt.Println(rg.Device.Sensor.Hot());
-        rg.Device.Sensor.Calibrate(3D);
-        fmt.Println((float64)rg.Device.Sensor.Temp);
+    var rg = new rig(Device: new CrossPkgLib.Device(Sensor: new CrossPkgLib.Sensor(Name: "deep", Temp: 55D), Serial: 9), id: 1);
+    fmt.Println((float64)rg.Temp, rg.Serial, rg.id);
+    rg.Temp = 66D;
+    fmt.Println((float64)rg.Device.Sensor.Temp);
+    fmt.Println(rg.Device.Sensor.Hot());
+    rg.Device.Sensor.Calibrate(3D);
+    fmt.Println((float64)rg.Device.Sensor.Temp);
 
-        switch (CrossPkgLib.Precision) {
-        case var ᴛ when ᴛ == 1: {
-            fmt.Println("coarse");
-            break;
-        }
-        case var ᴛ when ᴛ == 2: {
-            fmt.Println("fine");
-            break;
-        }
-        default: {
-            fmt.Println("unknown");
-            break;
-        }}
-
-        fmt.Println("a" + ((@string)(rune)CrossPkgLib.Sep) + "b");
-
-        fmt.Println(CheckFunc(new CrossPkgLib.Status(Code: 21)), new CrossPkgLib.Sensor(Temp: 9D).Status());
-        var (g1, c1) = gauge(new CrossPkgLib.Status(Code: 5));
-        fmt.Println(g1.Code, c1);
-        var mb = new meterBox(st: new CrossPkgLib.Status(Code: 3), sat: 1);
-        fmt.Println(mb.st.Code + mb.sat);
-        var evalᴛ2 = CrossPkgLib.Peek();
-        fmt.Println(CrossPkgLib.Latest.At, evalᴛ2.At);
-
-        var sptr = Ꮡ(new CrossPkgLib.Status(Code: 10));
-        var led = new ledger(cur: statusPtr(sptr));
-        fmt.Println(led.cur.Code);
-
-        CrossPkgLib.Grade gv = (CrossPkgLib.Grade)7;
-        CrossPkgLib.Status stv = default;
-        stv.Code = (nint)gv;
-        fmt.Println(stv.Code);
-
-        var ccel = (CrossPkgLib.Celsius)(float64)((localCelsius)2.5D);
-        fmt.Println((float64)ccel);
-        CrossPkgLib.Labeled l1 = new badge(name: "a");
-        Tagged l2 = new badge(name: "b");
-        fmt.Println(l1.Label(), l2.Label());
-        CrossPkgLib.Reporter rep = default;
-        var mtr = CrossPkgLib.NewMeter();
-        rep = new CrossPkgLib.MeterжReporter(mtr);
-        fmt.Println(rep.Report());
-        error boom = new CrossPkgLib.Alarmжerror(Ꮡ(new CrossPkgLib.Alarm(Msg: "boom")));
-        fmt.Println(boom.Error());
-        var tk = (tick)(uintptr)((3 | (nint)gv));
-        fmt.Println((uint64)tk);
-
-        namedLabel nl = new emblem(name: "gold", rank: 1);
-        fmt.Println(CrossPkgLib.Describe(nl), nl.Rank());
-
-        stamped st = new seal(name: "notary");
-        CrossPkgLib.Labeled lb = new seal(name: "base");
-        fmt.Println(st.Label(), st.Stamp(), CrossPkgLib.Describe(st), lb.Label());
-
-        Labeled wide = new seal(name: "w");
-        fmt.Println(AreEqual(((CrossPkgLib.Labeled)wide), lb));
-
-        var sp2 = Ꮡ(new CrossPkgLib.Sensor(Name: "porch", Temp: 40D));
-        fmt.Println(((CrossPkgLib.Labeled)new CrossPkgLib.SensorжLabeled(sp2)).Label(), CrossPkgLib.LabeledOf(sp2).Label());
-        Labeled localLb = new CrossPkgLib_SensorжLabeled(sp2);
-        fmt.Println(localLb.Label());
-
-        CrossPkgLib.Labeled fgl = new dialжLabeled(Ꮡ(new dial(n: "psi")));
-        fmt.Println(fgl.Label(), CrossPkgLib.Describe(fgl));
-
-        var (rp, rerr) = getReporter();
-        fmt.Println(rp.Report(), rerr == nil);
-
-        certificate ct = new cert(id: 42);
-        fmt.Println(ct.Label(), ct.Seal(), ct.Rating(), ct.Serial());
-        CrossPkgLib.Sealed sd = ct;
-        CrossPkgLib.Rated rt = ct;
-        fmt.Println(sd.Label(), rt.Rating());
-
-        var pr = Ꮡ(new CrossPkgLib.Probe());
-        CrossPkgLib.Sampler sam = new CrossPkgLib.ProbeжSampler(pr);
-        fmt.Println(sam.Sample(), sam.Sample(), pr.Hits);
-
-        var h = Ꮡ(new holder<nint>(Cache: Ꮡ(new CrossPkgLib.Cache<nint>()), name: "h"));
-        fmt.Println(h.Value.Cache.Value.Bump(), h.Value.Cache.Value.Bump(), h.name);
-
-        var mk = CrossPkgLib.MakeMarker("tag");
-        fmt.Println(mk.ΔMarker);
-
-        CrossPkgLibꓸToken tok = CrossPkgLib.AsToken(42);
-        fmt.Println("token:", tok);
-
-        var wrapped = CrossPkgLib.Wrap<nint>(5);
-        fmt.Println(len(wrapped), wrapped[0]);
-        fmt.Println(CrossPkgLib.Pair<@string, nint>((@string)"k", 8));
-
-        CrossPkgLib.Sift isHot = [GoFunc("main.func1")] (nint tΔ1) => tΔ1 > 50;
-        fmt.Println(isHot(60), isHot(40));
-
-        var (nd, nerr) = CrossPkgLib.Resolve(new CrossPkgLib.Resolver(simpleResolve), "abcde");
-        fmt.Println(nd.ID, nerr == nil);
-
-        sensorHolder.item = Ꮡ(new CrossPkgLib.Sensor(Name: "garage", Temp: 30D));
-        fmt.Println(sensorHolder.item.Name);
-        var sbx = new sensorBox(tag: "b");
-        sbx.Holder.item = Ꮡ(new CrossPkgLib.Sensor(Name: "shed", Temp: 40D));
-        fmt.Println(sbx.Holder.item.Name, sbx.tag);
-
-        fmt.Println("leaf:", leafEmitter.Emit());
-
-        fmt.Println("branch:", branchEmitter.Emit());
-
-        fmt.Println("described leaf:", CrossPkgLib.DescribeEmitter(leafEmitter));
-        fmt.Println("described branch:", CrossPkgLib.DescribeEmitter(branchEmitter));
-
-        var scan = makeScanner("p:");
-        var (scanName, scanData, scanErr) = scan("hello");
-        fmt.Println(scanName, (@string)scanData, scanErr == nil);
-
-        var bbuf = slice<byte>("key"u8);
-        bbuf = append(bbuf, (byte)(CrossPkgLib.Sep));
-        var rbuf = slice<rune>(['a']);
-        rbuf = append(rbuf, (rune)(CrossPkgLib.Precision));
-        fmt.Println((@string)bbuf, len(rbuf), rbuf[1]);
-
-        var sc = ((CrossPkgLib.Scored)((CrossPkgLib.Verdict)4));
-        fmt.Println("verdict score:", sc.Score());
-        sc = new talliesжScored(Ꮡ(new tallies(pts: 7)));
-        fmt.Println("tallies score:", sc.Score());
-
-        var cal = ((Action<ж<CrossPkgLib.Sensor>, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛSensor.Calibrate));
-        var mx = Ꮡ(new CrossPkgLib.Sensor(Name: "mx", Temp: 10D));
-        cal(mx, 4D);
-        fmt.Println((float64)mx.Temp);
-        var hot = ((Func<CrossPkgLib.Sensor, bool>)(global::go.CrossPkgLibᴛSensor.Hot));
-        fmt.Println(hot(mx.Value), hot(new CrossPkgLib.Sensor(Temp: 60D)));
-        var madd = ((Func<CrossPkgLib.Celsius, CrossPkgLib.Celsius, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛCelsius.Add));
-        fmt.Println((float64)madd(2D, 3D));
+    switch (CrossPkgLib.Precision) {
+    case var ᴛ when ᴛ == 1: {
+        fmt.Println("coarse");
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == 2: {
+        fmt.Println("fine");
+        break;
+    }
+    default: {
+        fmt.Println("unknown");
+        break;
+    }}
+
+    fmt.Println("a" + ((@string)(rune)CrossPkgLib.Sep) + "b");
+
+    fmt.Println(CheckFunc(new CrossPkgLib.Status(Code: 21)), new CrossPkgLib.Sensor(Temp: 9D).Status());
+    var (g1, c1) = gauge(new CrossPkgLib.Status(Code: 5));
+    fmt.Println(g1.Code, c1);
+    var mb = new meterBox(st: new CrossPkgLib.Status(Code: 3), sat: 1);
+    fmt.Println(mb.st.Code + mb.sat);
+    var evalᴛ2 = CrossPkgLib.Peek();
+    fmt.Println(CrossPkgLib.Latest.At, evalᴛ2.At);
+
+    var sptr = Ꮡ(new CrossPkgLib.Status(Code: 10));
+    var led = new ledger(cur: statusPtr(sptr));
+    fmt.Println(led.cur.Code);
+
+    CrossPkgLib.Grade gv = (CrossPkgLib.Grade)7;
+    CrossPkgLib.Status stv = default;
+    stv.Code = (nint)gv;
+    fmt.Println(stv.Code);
+
+    var ccel = (CrossPkgLib.Celsius)(float64)((localCelsius)2.5D);
+    fmt.Println((float64)ccel);
+    CrossPkgLib.Labeled l1 = new badge(name: "a");
+    Tagged l2 = new badge(name: "b");
+    fmt.Println(l1.Label(), l2.Label());
+    CrossPkgLib.Reporter rep = default;
+    var mtr = CrossPkgLib.NewMeter();
+    rep = new CrossPkgLib.MeterжReporter(mtr);
+    fmt.Println(rep.Report());
+    error boom = new CrossPkgLib.Alarmжerror(Ꮡ(new CrossPkgLib.Alarm(Msg: "boom")));
+    fmt.Println(boom.Error());
+    var tk = (tick)(uintptr)((3 | (nint)gv));
+    fmt.Println((uint64)tk);
+
+    namedLabel nl = new emblem(name: "gold", rank: 1);
+    fmt.Println(CrossPkgLib.Describe(nl), nl.Rank());
+
+    stamped st = new seal(name: "notary");
+    CrossPkgLib.Labeled lb = new seal(name: "base");
+    fmt.Println(st.Label(), st.Stamp(), CrossPkgLib.Describe(st), lb.Label());
+
+    Labeled wide = new seal(name: "w");
+    fmt.Println(AreEqual(((CrossPkgLib.Labeled)wide), lb));
+
+    var sp2 = Ꮡ(new CrossPkgLib.Sensor(Name: "porch", Temp: 40D));
+    fmt.Println(((CrossPkgLib.Labeled)new CrossPkgLib.SensorжLabeled(sp2)).Label(), CrossPkgLib.LabeledOf(sp2).Label());
+    Labeled localLb = new CrossPkgLib_SensorжLabeled(sp2);
+    fmt.Println(localLb.Label());
+
+    CrossPkgLib.Labeled fgl = new dialжLabeled(Ꮡ(new dial(n: "psi")));
+    fmt.Println(fgl.Label(), CrossPkgLib.Describe(fgl));
+
+    var (rp, rerr) = getReporter();
+    fmt.Println(rp.Report(), rerr == nil);
+
+    certificate ct = new cert(id: 42);
+    fmt.Println(ct.Label(), ct.Seal(), ct.Rating(), ct.Serial());
+    CrossPkgLib.Sealed sd = ct;
+    CrossPkgLib.Rated rt = ct;
+    fmt.Println(sd.Label(), rt.Rating());
+
+    var pr = Ꮡ(new CrossPkgLib.Probe());
+    CrossPkgLib.Sampler sam = new CrossPkgLib.ProbeжSampler(pr);
+    fmt.Println(sam.Sample(), sam.Sample(), pr.Hits);
+
+    var h = Ꮡ(new holder<nint>(Cache: Ꮡ(new CrossPkgLib.Cache<nint>()), name: "h"));
+    fmt.Println(h.Value.Cache.Value.Bump(), h.Value.Cache.Value.Bump(), h.name);
+
+    var mk = CrossPkgLib.MakeMarker("tag");
+    fmt.Println(mk.ΔMarker);
+
+    CrossPkgLibꓸToken tok = CrossPkgLib.AsToken(42);
+    fmt.Println("token:", tok);
+
+    var wrapped = CrossPkgLib.Wrap<nint>(5);
+    fmt.Println(len(wrapped), wrapped[0]);
+    fmt.Println(CrossPkgLib.Pair<@string, nint>((@string)"k", 8));
+
+    CrossPkgLib.Sift isHot = [GoFunc("main.func1")] (nint tΔ1) => tΔ1 > 50;
+    fmt.Println(isHot(60), isHot(40));
+
+    var (nd, nerr) = CrossPkgLib.Resolve(new CrossPkgLib.Resolver(simpleResolve), "abcde");
+    fmt.Println(nd.ID, nerr == nil);
+
+    sensorHolder.item = Ꮡ(new CrossPkgLib.Sensor(Name: "garage", Temp: 30D));
+    fmt.Println(sensorHolder.item.Name);
+    var sbx = new sensorBox(tag: "b");
+    sbx.Holder.item = Ꮡ(new CrossPkgLib.Sensor(Name: "shed", Temp: 40D));
+    fmt.Println(sbx.Holder.item.Name, sbx.tag);
+
+    fmt.Println("leaf:", leafEmitter.Emit());
+
+    fmt.Println("branch:", branchEmitter.Emit());
+
+    fmt.Println("described leaf:", CrossPkgLib.DescribeEmitter(leafEmitter));
+    fmt.Println("described branch:", CrossPkgLib.DescribeEmitter(branchEmitter));
+
+    var scan = makeScanner("p:");
+    var (scanName, scanData, scanErr) = scan("hello");
+    fmt.Println(scanName, (@string)scanData, scanErr == nil);
+
+    var bbuf = slice<byte>("key"u8);
+    bbuf = append(bbuf, (byte)(CrossPkgLib.Sep));
+    var rbuf = slice<rune>(['a']);
+    rbuf = append(rbuf, (rune)(CrossPkgLib.Precision));
+    fmt.Println((@string)bbuf, len(rbuf), rbuf[1]);
+
+    var sc = ((CrossPkgLib.Scored)((CrossPkgLib.Verdict)4));
+    fmt.Println("verdict score:", sc.Score());
+    sc = new talliesжScored(Ꮡ(new tallies(pts: 7)));
+    fmt.Println("tallies score:", sc.Score());
+
+    var cal = ((Action<ж<CrossPkgLib.Sensor>, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛSensor.Calibrate));
+    var mx = Ꮡ(new CrossPkgLib.Sensor(Name: "mx", Temp: 10D));
+    cal(mx, 4D);
+    fmt.Println((float64)mx.Temp);
+    var hot = ((Func<CrossPkgLib.Sensor, bool>)(global::go.CrossPkgLibᴛSensor.Hot));
+    fmt.Println(hot(mx.Value), hot(new CrossPkgLib.Sensor(Temp: 60D)));
+    var madd = ((Func<CrossPkgLib.Celsius, CrossPkgLib.Celsius, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛCelsius.Add));
+    fmt.Println((float64)madd(2D, 3D));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct localCelsius /*num:float64*/;
 
-partial struct reading /*num:float64*/;
+partial struct reading /*global::go.CrossPkgLib_package.Celsius*/;
 
-partial struct stamp /*num:uintptr*/;
+partial struct stamp /*global::go.CrossPkgLib_package.Ticks*/;
 
-internal static stamp bigStamp => unchecked((stamp)0x80000001);
+internal static stamp bigStamp => unchecked((stamp)(CrossPkgLib.Ticks)0x80000001);
 
 internal static (stamp, error) stampOrErr(bool ok) {
     if (!ok) {
-        return (0, fmt.Errorf("no stamp"u8));
+        return ((stamp)(CrossPkgLib.Ticks)(0), fmt.Errorf("no stamp"u8));
     }
-    return (bigStamp, default);
+    return ((stamp)(CrossPkgLib.Ticks)(bigStamp), default);
 }
 
 internal static (ж<CrossPkgLib.Node>, error) simpleResolve(map<@string, ж<CrossPkgLib.Node>> imports, @string path) {

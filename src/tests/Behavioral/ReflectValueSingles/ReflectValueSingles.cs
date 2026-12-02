@@ -9,21 +9,16 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void expectPanic(@string label, @string want, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("expectPanic.func1")] () => {
-            var r = recover();
-            @string msg = fmt.Sprint(r);
-            var evalᴛ1 = r != nil;
-            var evalᴛ2 = strings.Contains(msg, want);
-            fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, evalᴛ1, want, evalᴛ2, msg);
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void expectPanic(@string label, @string want, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("expectPanic.func1")] () => {
+        var r = recover();
+        @string msg = fmt.Sprint(r);
+        var evalᴛ1 = r != nil;
+        var evalᴛ2 = strings.Contains(msg, want);
+        fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, evalᴛ1, want, evalᴛ2, msg);
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct gA {
 }
@@ -38,26 +33,21 @@ partial struct MyBytesArray /*[4]byte*/;
 /*[4]*/ partial class MyBytesArrayPtr /*ж<array<byte>>*/;
 partial struct MyBuffer /*global::go.bytes_package.Buffer*/;
 
-internal static void convRow(@string label, any x, any want) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("convRow.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%-34s PANIC: %v\n"u8, label, r);
-            }
-        }, ref ᒐ);
-        var v = reflect.ValueOf(x).Convert(reflect.TypeOf(want));
-        var evalᴛ1 = v.Type();
-        var evalᴛ2 = reflect.TypeOf(want);
-        var evalᴛ3 = AreEqual(evalᴛ1, evalᴛ2);
-        var evalᴛ4 = v.Interface();
-        var evalᴛ5 = reflect.DeepEqual(evalᴛ4, want);
-        var evalᴛ6 = v.Kind() == reflect.Ptr && v.IsNil();
-        fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, evalᴛ3, evalᴛ5, evalᴛ6);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void convRow(@string label, any x, any want) { GoFrame ᒐ = default; try {
+    defer([GoFunc("convRow.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%-34s PANIC: %v\n"u8, label, r);
+        }
+    }, ref ᒐ);
+    var v = reflect.ValueOf(x).Convert(reflect.TypeOf(want));
+    var evalᴛ1 = v.Type();
+    var evalᴛ2 = reflect.TypeOf(want);
+    var evalᴛ3 = AreEqual(evalᴛ1, evalᴛ2);
+    var evalᴛ4 = v.Interface();
+    var evalᴛ5 = reflect.DeepEqual(evalᴛ4, want);
+    var evalᴛ6 = v.Kind() == reflect.Ptr && v.IsNil();
+    fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, evalᴛ3, evalᴛ5, evalᴛ6);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct IntChan /*chan nint*/;
 partial struct IntChanRecv /*<-chan nint*/;
@@ -253,25 +243,20 @@ internal static void main() {
     sendOnly.Interface()._<channel/*<-*/<nint>>().ᐸꟷ(7);
     fmt.Println("converted send-only view type:", sendOnly.Type(), " interface type:", reflect.TypeOf(sendOnly.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
-    [GoFunc("main.func17")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func17.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Printf("%-38s PANIC: %v\n"u8, label, r);
-                }
-            }, ref ᒐ);
-            var v = reflect.New(slotΔ1).Elem();
-            v.Set(xΔ1);
-            var evalᴛ2 = v.Type();
-            var evalᴛ3 = v.Interface();
-            var evalᴛ4 = reflect.TypeOf(evalᴛ3);
-            var evalᴛ5 = v.IsNil();
-            fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, evalᴛ2, evalᴛ4, evalᴛ5);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("main.func17")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func17.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Printf("%-38s PANIC: %v\n"u8, label, r);
+            }
+        }, ref ᒐ);
+        var v = reflect.New(slotΔ1).Elem();
+        v.Set(xΔ1);
+        var evalᴛ2 = v.Type();
+        var evalᴛ3 = v.Interface();
+        var evalᴛ4 = reflect.TypeOf(evalᴛ3);
+        var evalᴛ5 = v.IsNil();
+        fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, evalᴛ2, evalᴛ4, evalᴛ5);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var (sendT, recvT, bidiT) = (reflect.TypeOf(channel/*<-*/<nint>.SendOnly), reflect.TypeOf(/*<-*/channel<nint>.RecvOnly), reflect.TypeOf((channel<nint>)(default)));
     setRow("chan<- int <- IntChan(nil).Convert", sendT, reflect.ValueOf((IntChan)default).Convert(sendT));
     setRow("<-chan int <- chan int(nil).Convert", recvT, reflect.ValueOf((channel<nint>)(default)).Convert(recvT));

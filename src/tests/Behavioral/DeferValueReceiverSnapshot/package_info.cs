@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferValueReceiverSnapshot.go", "DeferValueReceiverSnapshot.cs", "AAoUgoLYwoKCoqSikqKkwoKipKKCkqKkwoKipIKCgoKCgoI=", "", "", "", "24:27,25:31,36:27,48:21,60:27,72:21")]
+[assembly: GoPositionMap("DeferValueReceiverSnapshot.go", "DeferValueReceiverSnapshot.cs", "AAoUgoLYooKCgpSCkoKUooKClIKCkoKUooKClIKCgoKCgoI=", "", "", "", "22:23,23:27,29:23,36:17,43:23,50:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

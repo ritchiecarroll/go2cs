@@ -14,55 +14,50 @@ internal static stopFn makeStop(@string tag, channel/*<-*/<@string> @out) {
     };
 }
 
-internal static partial void main() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => fmt.Println("First"), ref ᒐ);
-        defer(() => fmt.Println("Second"), ref ᒐ);
-        defer(() => fmt.Println("Third"), ref ᒐ);
+internal static partial void main() { GoFrame ᒐ = default; try {
+    defer(() => fmt.Println("First"), ref ᒐ);
+    defer(() => fmt.Println("Second"), ref ᒐ);
+    defer(() => fmt.Println("Third"), ref ᒐ);
 
-        Funcꓸꓸꓸ<any, (nint, error)> f1 = fmt.Println;
-        var f1ʗ1 = f1;
-        defer(ᴛ1 => f1ʗ1(ᴛ1), (@string)"Fourth", ref ᒐ);
+    Funcꓸꓸꓸ<any, (nint, error)> f1 = fmt.Println;
+    var f1ʗ1 = f1;
+    defer(ᴛ1 => f1ʗ1(ᴛ1), (@string)"Fourth", ref ᒐ);
 
-        var msgs = new channel<@string>(2);
-        var cancel = makeStop("stopped", msgs.AsSendOnly());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var msgsʗ1 = msgs;
-        goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgsʗ1.AsSendOnly()));
-        fmt.Println(ᐸꟷ(msgs));
+    var msgs = new channel<@string>(2);
+    var cancel = makeStop("stopped", msgs.AsSendOnly());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var msgsʗ1 = msgs;
+    goǃ(() => makeStop("go-stopped", msgsʗ1.AsSendOnly())());
+    fmt.Println(ᐸꟷ(msgs));
 
-        var drained = new channel<nint>(1);
-        var drainedʗ1 = drained;
-        defer([GoFunc("main.func1")] () => {
-            var (v, open) = ᐸꟷ(drainedʗ1, ꟷ);
-            fmt.Println("after close:", v, open);
-        }, ref ᒐ);
-        defer(ᴛ1 => close(ᴛ1), drained, ref ᒐ);
+    var drained = new channel<nint>(1);
+    var drainedʗ1 = drained;
+    defer([GoFunc("main.func1")] () => {
+        var (v, open) = ᐸꟷ(drainedʗ1, ꟷ);
+        fmt.Println("after close:", v, open);
+    }, ref ᒐ);
+    defer(ᴛ1 => close(ᴛ1), drained, ref ᒐ);
 
-        defer(GetPrintLn(), (@string)"Fifth", ref ᒐ);
+    defer(GetPrintLn(), (@string)"Fifth", ref ᒐ);
 
-        var c = Ꮡ(new acc());
-        var (s1, e1) = c.add(5);
-        fmt.Println(s1, e1);
-        var (s2, e2) = c.add(-1);
-        fmt.Println(s2, e2, c.total);
+    var c = Ꮡ(new acc());
+    var (s1, e1) = c.add(5);
+    fmt.Println(s1, e1);
+    var (s2, e2) = c.add(-1);
+    fmt.Println(s2, e2, c.total);
 
-        var sm = Ꮡ(new sema());
-        acquireAndWork(sm);
-        fmt.Println("after:", sm.held);
+    var sm = Ꮡ(new sema());
+    acquireAndWork(sm);
+    fmt.Println("after:", sm.held);
 
-        watchAndSend(sm);
-        fmt.Println("sent:", ᐸꟷ(sm.@out), "| held:", sm.held);
+    watchAndSend(sm);
+    fmt.Println("sent:", ᐸꟷ(sm.@out), "| held:", sm.held);
 
-        fmt.Println("notify:", notifyAll(1, 2, 3));
+    fmt.Println("notify:", notifyAll(1, 2, 3));
 
-        fmt.Println("Main function");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fmt.Println("Main function");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct sema {
     internal bool held;
@@ -78,78 +73,55 @@ internal static void send(this ref sema s, nint n) {
     s.@out.ᐸꟷ(n);
 }
 
-internal static partial void watchAndSend(ж<sema> Ꮡs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static partial void watchAndSend(ж<sema> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        s.@out = new channel<nint>(2);
-        s.held = true;
-        goǃ(Ꮡs.send, (nint)7);
-        fmt.Println("sent-first:", ᐸꟷ(s.@out));
-        defer(Ꮡs.send, (nint)9, ref ᒐ);
-        defer(Ꮡs.release, ref ᒐ);
-        fmt.Println("watching, held:", s.held);
+    s.@out = new channel<nint>(2);
+    s.held = true;
+    goǃ(Ꮡs.send, (nint)7);
+    fmt.Println("sent-first:", ᐸꟷ(s.@out));
+    defer(Ꮡs.send, (nint)9, ref ᒐ);
+    defer(Ꮡs.release, ref ᒐ);
+    fmt.Println("watching, held:", s.held);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void acquireAndWork(ж<sema> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    s.held = true;
+    defer(Ꮡs.release, ref ᒐ);
+    fmt.Println("working, held:", s.held);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static nint notifyAll(params ꓸꓸꓸnint valsʗp) { GoFrame ᒐ = default; try {
+    var vals = valsʗp.sslice();
+
+    defer(() => fmt.Println("notified"), ref ᒐ);
+    nint total = 0;
+    foreach (var (_, v) in range(vals)) {
+        total += v;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void acquireAndWork(ж<sema> Ꮡs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-
-        s.held = true;
-        defer(Ꮡs.release, ref ᒐ);
-        fmt.Println("working, held:", s.held);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static nint notifyAll(params ꓸꓸꓸnint valsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var vals = valsʗp.sslice();
-
-        defer(() => fmt.Println("notified"), ref ᒐ);
-        nint total = 0;
-        foreach (var (_, v) in range(vals)) {
-            total += v;
-        }
-        return total;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return total;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 partial struct acc {
     internal nint total;
 }
 
-internal static (nint sum, error err) add(this ж<acc> Ꮡa, nint n) {
-    nint sum = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var a = ref Ꮡa.DerefOrNull();
+internal static (nint sum, error err) add(this ж<acc> Ꮡa, nint n) { nint sum = default; error err = default; GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
 
-        defer([GoFunc("(*acc).add.func1")] () => {
-            var e = recover(); if (e != nil) {
-                err = fmt.Errorf("boom"u8);
-            }
-        }, ref ᒐ);
-        a.total += n;
-        if (n < 0) {
-            throw panic("negative");
+    defer([GoFunc("(*acc).add.func1")] () => {
+        var e = recover(); if (e != nil) {
+            err = fmt.Errorf("boom"u8);
         }
-        sum = a.total;
+    }, ref ᒐ);
+    a.total += n;
+    if (n < 0) {
+        throw panic("negative");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (sum, err);
-}
+    sum = a.total;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (sum, err); }
 
 public static Action<@string> GetPrintLn() {
     return [GoFunc("GetPrintLn.func1")] (@string src) => {

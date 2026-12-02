@@ -61,7 +61,7 @@ using static go.@internal.testlog_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/testlog/exit.go", "exit.cs", "AAsi8oKCAA8qAAwCgoKi")]
+[assembly: GoPositionMap("internal/testlog/exit.go", "exit.cs", "AAsi0oKCAAwqAAoCgoKC")]
 [assembly: GoPositionMap("internal/testlog/log.go", "log.cs", "ACJCwoK8ooKClKiSgrqSgrqSgg==")]
 // </GoSourcePositionMaps>
 

@@ -15,40 +15,35 @@ partial class net_package {
 // readProtocolsOnce loads contents of /etc/protocols into protocols map
 // for quick access.
 internal static Action readProtocolsOnce;
-internal static void initᴛreadProtocolsOnce() { readProtocolsOnce = Δsync.OnceFunc([GoFunc("init.func6")] () => {
-    GoFrame ᒐ = default;
-    try {
-        var (@file, err) = open("/etc/protocols");
-        if (err != nil) {
-            return;
-        }
-        var fileʗ1 = @file;
-        defer(fileʗ1.close, ref ᒐ);
+internal static void initᴛreadProtocolsOnce() { readProtocolsOnce = Δsync.OnceFunc([GoFunc("init.func6")] () => { GoFrame ᒐ = default; try {
+    var (@file, err) = open("/etc/protocols");
+    if (err != nil) {
+        return;
+    }
+    var fileʗ1 = @file;
+    defer(fileʗ1.close, ref ᒐ);
 
-        for (var (line, ok) = @file.readLine(); ok; (line, ok) = @file.readLine()) {
-            // tcp    6   TCP    # transmission control protocol
-            nint i = bytealg.IndexByteString(line, (byte)'#'); if (i >= 0) {
-                line = line.slice(0, i);
+    for (var (line, ok) = @file.readLine(); ok; (line, ok) = @file.readLine()) {
+        // tcp    6   TCP    # transmission control protocol
+        nint i = bytealg.IndexByteString(line, (byte)'#'); if (i >= 0) {
+            line = line.slice(0, i);
+        }
+        var f = getFields(line);
+        if (len(f) < 2) {
+            continue;
+        }
+        var (proto, _, okΔ1) = dtoi(f[1]); if (okΔ1) {
+            var (_, okΔ2) = protocols[f[0], ꟷ]; if (!okΔ2) {
+                protocols[f[0]] = proto;
             }
-            var f = getFields(line);
-            if (len(f) < 2) {
-                continue;
-            }
-            var (proto, _, okΔ1) = dtoi(f[1]); if (okΔ1) {
-                var (_, okΔ2) = protocols[f[0], ꟷ]; if (!okΔ2) {
-                    protocols[f[0]] = proto;
-                }
-                foreach (var (_, alias) in range(f[2..])) {
-                    var (_, okΔ3) = protocols[alias, ꟷ]; if (!okΔ3) {
-                        protocols[alias] = proto;
-                    }
+            foreach (var (_, alias) in range(f[2..])) {
+                var (_, okΔ3) = protocols[alias, ꟷ]; if (!okΔ3) {
+                    protocols[alias] = proto;
                 }
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }); }
 
 // lookupProtocol looks up IP protocol name in /etc/protocols and
 // returns correspondent protocol number.

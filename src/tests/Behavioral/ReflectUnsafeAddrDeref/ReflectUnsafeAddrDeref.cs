@@ -33,20 +33,15 @@ partial struct bits {
     internal float64 f;
 }
 
-internal static void @try(@string name, Func<any> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(name, "PANIC", r);
-            }
-        }, ref ᒐ);
-        var evalᴛ1 = f();
-        fmt.Println(name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "PANIC", r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Println(name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var p = ref heap<plain>(new plain(4, 5), out var Ꮡp);

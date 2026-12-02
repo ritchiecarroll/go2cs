@@ -161,68 +161,63 @@ internal const uint32 mergeFailed = /* uint32(0xffffffff) */ 4294967295;
 internal static slice<rune> noRune = [];
 internal static slice<uint32> noNext = [mergeFailed];
 
-internal static (slice<rune>, slice<uint32>) mergeRuneSets(ж<slice<rune>> ᏑleftRunes, ж<slice<rune>> ᏑrightRunes, uint32 leftPC, uint32 rightPC) {
-    GoFrame ᒐ = default;
-    try {
-        ref var leftRunes = ref ᏑleftRunes.DerefOrNull();
-        ref var rightRunes = ref ᏑrightRunes.DerefOrNull();
+internal static (slice<rune>, slice<uint32>) mergeRuneSets(ж<slice<rune>> ᏑleftRunes, ж<slice<rune>> ᏑrightRunes, uint32 leftPC, uint32 rightPC) { GoFrame ᒐ = default; try {
+    ref var leftRunes = ref ᏑleftRunes.DerefOrNull();
+    ref var rightRunes = ref ᏑrightRunes.DerefOrNull();
 
-        nint leftLen = len(leftRunes);
-        nint rightLen = len(rightRunes);
-        if ((leftLen & 0x1) != 0 || (rightLen & 0x1) != 0) {
-            throw panic("mergeRuneSets odd length []rune");
-        }
-        ref var lx = ref heap(new nint(), out var Ꮡlx);
-        ref var rx = ref heap(new nint(), out var Ꮡrx);
-        ref var merged = ref heap<slice<rune>>(new slice<rune>(0), out var Ꮡmerged);
-        ref var next = ref heap<slice<uint32>>(new slice<uint32>(0), out var Ꮡnext);
-        var ok = true;
-        defer([GoFunc("mergeRuneSets.func1")] () => {
-            if (!ok) {
-                Ꮡmerged.ValueSlot = default;
-                Ꮡnext.ValueSlot = default;
-            }
-        }, ref ᒐ);
-
-        nint ix = -1;
-        [GoFunc("mergeRuneSets.func2")] bool extend(ж<nint> newLow, ж<slice<rune>> newArray, uint32 pc) {
-            if (ix > 0 && (newArray.ValueSlot)[newLow.Value] <= Ꮡmerged.ValueSlot[ix]) {
-                return false;
-            }
-            Ꮡmerged.ValueSlot = append(Ꮡmerged.ValueSlot, (newArray.ValueSlot)[newLow.Value], (newArray.ValueSlot)[newLow.Value + 1]);
-            newLow.Value += 2;
-            ix += 2;
-            Ꮡnext.ValueSlot = append(Ꮡnext.ValueSlot, pc);
-            return true;
-        }
-
-        while (lx < leftLen || rx < rightLen) {
-            switch (ᐧ) {
-            case {} when rx >= rightLen: {
-                ok = extend(Ꮡlx, ᏑleftRunes, leftPC);
-                break;
-            }
-            case {} when lx >= leftLen: {
-                ok = extend(Ꮡrx, ᏑrightRunes, rightPC);
-                break;
-            }
-            case {} when (rightRunes)[rx] < (leftRunes)[lx]: {
-                ok = extend(Ꮡrx, ᏑrightRunes, rightPC);
-                break;
-            }
-            default: {
-                ok = extend(Ꮡlx, ᏑleftRunes, leftPC);
-                break;
-            }}
-            if (!ok) {
-                return (noRune, noNext);
-            }
-        }
-        return (merged, next);
+    nint leftLen = len(leftRunes);
+    nint rightLen = len(rightRunes);
+    if ((leftLen & 0x1) != 0 || (rightLen & 0x1) != 0) {
+        throw panic("mergeRuneSets odd length []rune");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var lx = ref heap(new nint(), out var Ꮡlx);
+    ref var rx = ref heap(new nint(), out var Ꮡrx);
+    ref var merged = ref heap<slice<rune>>(new slice<rune>(0), out var Ꮡmerged);
+    ref var next = ref heap<slice<uint32>>(new slice<uint32>(0), out var Ꮡnext);
+    var ok = true;
+    defer([GoFunc("mergeRuneSets.func1")] () => {
+        if (!ok) {
+            Ꮡmerged.ValueSlot = default;
+            Ꮡnext.ValueSlot = default;
+        }
+    }, ref ᒐ);
+
+    nint ix = -1;
+    [GoFunc("mergeRuneSets.func2")] bool extend(ж<nint> newLow, ж<slice<rune>> newArray, uint32 pc) {
+        if (ix > 0 && (newArray.ValueSlot)[newLow.Value] <= Ꮡmerged.ValueSlot[ix]) {
+            return false;
+        }
+        Ꮡmerged.ValueSlot = append(Ꮡmerged.ValueSlot, (newArray.ValueSlot)[newLow.Value], (newArray.ValueSlot)[newLow.Value + 1]);
+        newLow.Value += 2;
+        ix += 2;
+        Ꮡnext.ValueSlot = append(Ꮡnext.ValueSlot, pc);
+        return true;
+    }
+
+    while (lx < leftLen || rx < rightLen) {
+        switch (ᐧ) {
+        case {} when rx >= rightLen: {
+            ok = extend(Ꮡlx, ᏑleftRunes, leftPC);
+            break;
+        }
+        case {} when lx >= leftLen: {
+            ok = extend(Ꮡrx, ᏑrightRunes, rightPC);
+            break;
+        }
+        case {} when (rightRunes)[rx] < (leftRunes)[lx]: {
+            ok = extend(Ꮡrx, ᏑrightRunes, rightPC);
+            break;
+        }
+        default: {
+            ok = extend(Ꮡlx, ᏑleftRunes, leftPC);
+            break;
+        }}
+        if (!ok) {
+            return (noRune, noNext);
+        }
+    }
+    return (merged, next);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // cleanupOnePass drops working memory, and restores certain shortcut instructions.
 internal static void cleanupOnePass(ref onePassProg prog, ref syntax.Prog original) {

@@ -49,89 +49,82 @@ partial struct StdSizes {
     public int64 MaxAlign; // maximum alignment in bytes - must be >= 1
 }
 
-internal static int64 /*result*/ Alignof⁔(/*this*/ ж<StdSizes> Ꮡs, Type T) {
-    int64 result = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static int64 /*result*/ Alignof⁔(/*this*/ ж<StdSizes> Ꮡs, Type T) { int64 result = default; GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*StdSizes).Alignof.func1")] () => {
-            assert(result >= 1);
-        }, ref ᒐ);
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*StdSizes).Alignof.func1")] () => {
+        assert(result >= 1);
+    }, ref ᒐ);
 
-        // For arrays and structs, alignment is defined in terms
-        // of alignment of the elements and fields, respectively.
-        var switchᴛ13 = T.Underlying();
-        switch (switchᴛ13.type()) {
-        case ж<Array> t: {
-            // spec: "For a variable x of array type: unsafe.Alignof(x)
-            // is the same as unsafe.Alignof(x[0]), but at least 1."
-            result = Ꮡs.Alignof(t.elem); goto ᒐdone;
+    // For arrays and structs, alignment is defined in terms
+    // of alignment of the elements and fields, respectively.
+    var switchᴛ13 = T.Underlying();
+    switch (switchᴛ13.type()) {
+    case ж<Array> t: {
+        // spec: "For a variable x of array type: unsafe.Alignof(x)
+        // is the same as unsafe.Alignof(x[0]), but at least 1."
+        result = Ꮡs.Alignof(t.elem); goto ᒐdone;
+    }
+    case ж<Struct> t: {
+        if (len(t.fields) == 0 && _IsSyncAtomicAlign64(T)) {
+            // Special case: sync/atomic.align64 is an
+            // empty struct we recognize as a signal that
+            // the struct it contains must be
+            // 64-bit-aligned.
+            //
+            // This logic is equivalent to the logic in
+            // cmd/compile/internal/types/size.go:calcStructOffset
+            result = 8; goto ᒐdone;
         }
-        case ж<Struct> t: {
-            if (len(t.fields) == 0 && _IsSyncAtomicAlign64(T)) {
-                // Special case: sync/atomic.align64 is an
-                // empty struct we recognize as a signal that
-                // the struct it contains must be
-                // 64-bit-aligned.
-                //
-                // This logic is equivalent to the logic in
-                // cmd/compile/internal/types/size.go:calcStructOffset
-                result = 8; goto ᒐdone;
-            }
 
-            // spec: "For a variable x of struct type: unsafe.Alignof(x)
-            // is the largest of the values unsafe.Alignof(x.f) for each
-            // field f of x, but at least 1."
-            var max = (int64)1;
-            foreach (var (_, f) in range(t.fields)) {
-                var aΔ1 = Ꮡs.Alignof(f.typ); if (aΔ1 > max) {
-                    max = aΔ1;
-                }
+        // spec: "For a variable x of struct type: unsafe.Alignof(x)
+        // is the largest of the values unsafe.Alignof(x.f) for each
+        // field f of x, but at least 1."
+        var max = (int64)1;
+        foreach (var (_, f) in range(t.fields)) {
+            var aΔ1 = Ꮡs.Alignof(f.typ); if (aΔ1 > max) {
+                max = aΔ1;
             }
-            result = max; goto ᒐdone;
         }
-        case ж<Slice> _:
-        case ж<Interface> _: {
-            var t = switchᴛ13;
-            // Multiword data structures are effectively structs
-            // in which each element has size WordSize.
-            // Type parameters lead to variable sizes/alignments;
-            // StdSizes.Alignof won't be called for them.
-            assert(!isTypeParam(T));
+        result = max; goto ᒐdone;
+    }
+    case ж<Slice> _:
+    case ж<Interface> _: {
+        var t = switchᴛ13;
+        // Multiword data structures are effectively structs
+        // in which each element has size WordSize.
+        // Type parameters lead to variable sizes/alignments;
+        // StdSizes.Alignof won't be called for them.
+        assert(!isTypeParam(T));
+        result = s.WordSize; goto ᒐdone;
+    }
+    case ж<Basic> t: {
+        // Strings are like slices and interfaces.
+        if ((BasicInfo)(t.Info() & IsString) != 0) {
             result = s.WordSize; goto ᒐdone;
         }
-        case ж<Basic> t: {
-            // Strings are like slices and interfaces.
-            if ((BasicInfo)(t.Info() & IsString) != 0) {
-                result = s.WordSize; goto ᒐdone;
-            }
-            break;
-        }
-        case ж<TypeParam> _:
-        case ж<Union> _: {
-            var t = switchᴛ13;
-            throw panic("unreachable");
-            break;
-        }}
-        var a = Ꮡs.Sizeof(T); // may be 0 or negative
-        // spec: "For a variable x of any type: unsafe.Alignof(x) is at least 1."
-        if (a < 1) {
-            result = 1; goto ᒐdone;
-        }
-        // complex{64,128} are aligned like [2]float{32,64}.
-        if (isComplex(T)) {
-            a /= 2;
-        }
-        if (a > s.MaxAlign) {
-            result = s.MaxAlign; goto ᒐdone;
-        }
-        result = a;
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return result;
-}
+    case ж<TypeParam> _:
+    case ж<Union> _: {
+        var t = switchᴛ13;
+        throw panic("unreachable");
+        break;
+    }}
+    var a = Ꮡs.Sizeof(T); // may be 0 or negative
+    // spec: "For a variable x of any type: unsafe.Alignof(x) is at least 1."
+    if (a < 1) {
+        result = 1; goto ᒐdone;
+    }
+    // complex{64,128} are aligned like [2]float{32,64}.
+    if (isComplex(T)) {
+        a /= 2;
+    }
+    if (a > s.MaxAlign) {
+        result = s.MaxAlign; goto ᒐdone;
+    }
+    result = a;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return result; }
 
 internal static bool _IsSyncAtomicAlign64(Type T) {
     var named = asNamed(T);

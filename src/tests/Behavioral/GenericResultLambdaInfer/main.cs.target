@@ -68,17 +68,12 @@ internal static void main() {
         throw panic("boom");
     });
     var panicOnceʗ1 = panicOnce;
-    func([GoFunc("main.func3")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func3.1")] () => {
-                fmt.Println("recovered:", describe(recover()));
-            }, ref ᒐ);
-            panicOnceʗ1();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func3.1")] () => {
+            fmt.Println("recovered:", describe(recover()));
+        }, ref ᒐ);
+        panicOnceʗ1();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     var pairOnce = Once2([GoFunc("main.func4")] (any, any) () => (default, default));
     var (p, q) = pairOnce();

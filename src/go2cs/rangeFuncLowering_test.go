@@ -348,7 +348,7 @@ func TestRangeOverFuncLoweringDecision(t *testing.T) {
 		t.Errorf("framed: expected `nint %s = default;` ahead of the frame's try:\n%s", result, framed)
 	}
 
-	if !strings.Contains(framed, "GoFrame.Capture("+GoFrameVar+"p); return "+result+"; }") {
+	if !strings.Contains(framed, GoFrameVar+".Capture(); return "+result+"; }") {
 		t.Errorf("framed: expected the catch arm to return %s:\n%s", result, framed)
 	}
 }

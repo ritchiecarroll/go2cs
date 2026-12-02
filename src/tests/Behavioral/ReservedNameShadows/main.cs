@@ -40,18 +40,13 @@ partial struct ΔGoFrame {
     internal nint k;
 }
 
-internal static nint deferInShadowedPackage() {
-    GoFrame ᒐ = default;
-    try {
-        ref var f = ref heap<ΔGoFrame>(new ΔGoFrame(k: 1), out var Ꮡf);
-        defer([GoFunc("deferInShadowedPackage.func1")] () => {
-            Ꮡf.Value.k++;
-        }, ref ᒐ);
-        return f.k;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static nint deferInShadowedPackage() { GoFrame ᒐ = default; try {
+    ref var f = ref heap<ΔGoFrame>(new ΔGoFrame(k: 1), out var Ꮡf);
+    defer([GoFunc("deferInShadowedPackage.func1")] () => {
+        Ꮡf.Value.k++;
+    }, ref ᒐ);
+    return f.k;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 partial struct box {
     internal slice<nint> items;

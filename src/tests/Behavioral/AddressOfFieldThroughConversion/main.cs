@@ -30,24 +30,17 @@ internal static ж<T> through<T>(ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
 { return p.nilcheck(); }
 
-internal static any /*text*/ nilIndirection() {
-    any text = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilIndirection.func1")] () => {
-            text = recover();
-        }, ref ᒐ);
+internal static any /*text*/ nilIndirection() { any text = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("nilIndirection.func1")] () => {
+        text = recover();
+    }, ref ᒐ);
 
-        ж<rec> z = default;
-        var q = same(z);
-        fmt.Println("unreachable:", q == nil);
+    ж<rec> z = default;
+    var q = same(z);
+    fmt.Println("unreachable:", q == nil);
 
-        text = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return text;
-}
+    text = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
 internal static void main() {
     ref var g = ref heap(new rec(), out var Ꮡg);

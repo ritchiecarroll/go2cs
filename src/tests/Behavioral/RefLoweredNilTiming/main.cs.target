@@ -40,32 +40,22 @@ internal static ж<elem> nilElem() {
     return default;
 }
 
-internal static void tryEager(@string label, ref elem e) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("tryEager.func1")] () => {
-            fmt.Println(label, "recovered:", recover());
-        }, ref ᒐ);
-        eagerFrom(ref e);
-        fmt.Println(label, "no panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void tryEager(@string label, ref elem e) { GoFrame ᒐ = default; try {
+    defer([GoFunc("tryEager.func1")] () => {
+        fmt.Println(label, "recovered:", recover());
+    }, ref ᒐ);
+    eagerFrom(ref e);
+    fmt.Println(label, "no panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferredFault() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("deferredFault.func1")] () => {
-            fmt.Println("deferred recovered:", recover());
-        }, ref ᒐ);
-        ж<uint64> q = default;
-        passThrough(ref (q).DerefOrNull());
-        fmt.Println("not reached");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferredFault() { GoFrame ᒐ = default; try {
+    defer([GoFunc("deferredFault.func1")] () => {
+        fmt.Println("deferred recovered:", recover());
+    }, ref ᒐ);
+    ж<uint64> q = default;
+    passThrough(ref (q).DerefOrNull());
+    fmt.Println("not reached");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ж<elem> e1 = default;

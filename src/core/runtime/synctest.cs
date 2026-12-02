@@ -205,108 +205,103 @@ internal static ref readonly @string synctestRootGoroutineHasˢ => ref synctestR
 private static readonly @string synctestRootGoroutineHasˢᵇ = "synctest root goroutine has a fake timer"u8;
 
 //go:linkname synctestRun internal/synctest.Run
-internal static void synctestRun(Action fʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var f = ref heap(fʗp, out var Ꮡf);
+internal static void synctestRun(Action fʗp) { GoFrame ᒐ = default; try {
+    ref var f = ref heap(fʗp, out var Ꮡf);
 
-        if (Ꮡdebug.of(debugᴛ1.Ꮡasynctimerchan).Load() != 0) {
-            throw panic("synctest.Run not supported with asynctimerchan!=0");
-        }
-
-        var gp = getg();
-        if ((~gp).bubble != nil) {
-            throw panic("synctest.Run called from within a synctest bubble");
-        }
-        var bubble = Ꮡ(new synctestBubble(
-            id: ᏑbubbleGen.Add(1),
-            total: 1,
-            running: 1,
-            root: gp
-        ));
-        const int64 synctestBaseTime = 946684800000000000; // midnight UTC 2000-01-01
-        bubble.now = synctestBaseTime;
-        lockInit(ref (bubble.Ꮡmu).DerefOrNull(), lockRankSynctest);
-        lockInit(ref (bubble.Ꮡtimers.Ꮡmu).DerefOrNull(), lockRankTimers);
-
-        gp.Value.bubble = bubble;
-        var gpʗ1 = gp;
-        defer([GoFunc("synctestRun.func1")] () => {
-            gpʗ1.Value.bubble = default;
-        }, ref ᒐ);
-
-        // This is newproc, but also records the new g in bubble.main.
-        var pc = sys.GetCallerPC();
-        var bubbleʗ1 = bubble;
-        var gpʗ2 = gp;
-        systemstack([GoFunc("synctestRun.func2")] () => {
-            var fv = ~Ꮡf.Reinterpret<Action, ж<funcval>>();
-            var evalᴛ1 = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
-            bubbleʗ1.main = evalᴛ1;
-            var pp = (~(~getg()).m).p.ptr();
-            runqput(pp, bubbleʗ1.main, true);
-            wakep();
-        });
-
-        @lock(bubble.Ꮡmu);
-        bubble.active++;
-        for (;;) {
-            unlock(bubble.Ꮡmu);
-            var bubbleʗ2 = bubble;
-            var gpʗ3 = gp;
-            systemstack([GoFunc("synctestRun.func3")] () => {
-                // Clear gp.m.curg while running timers,
-                // so timer goroutines inherit their child race context from g0.
-                var curg = gpʗ3.Value.m.Value.curg;
-                gpʗ3.Value.m.Value.curg = default;
-                (~gpʗ3).bubble.Ꮡtimers.check(bubbleʗ2.now, bubbleʗ2);
-                gpʗ3.Value.m.Value.curg = curg;
-            });
-            gopark(synctestidle_c, nil, waitReasonSynctestRun, traceBlockSynctest, 0);
-            @lock(bubble.Ꮡmu);
-            if (bubble.active < 0) {
-                @throw(active0ˢ);
-            }
-            var next = bubble.Ꮡtimers.wakeTime();
-            if (next == 0) {
-                break;
-            }
-            if (next < bubble.now) {
-                @throw(timeWentBackwardsˢ);
-            }
-            if (bubble.done) {
-                // Time stops once the bubble's main goroutine has exited.
-                break;
-            }
-            bubble.now = next;
-        }
-
-        nint total = bubble.total;
-        unlock(bubble.Ꮡmu);
-        if (raceenabled) {
-            // Establish a happens-before relationship between bubbled goroutines exiting
-            // and Run returning.
-            var evalᴛ2 = (~gp).bubble.raceaddr();
-            raceacquireg(ref (gp).DerefOrNull(), evalᴛ2);
-        }
-        if (total != 1) {
-            @string reason = default;
-            if (bubble.done) {
-                reason = deadlockMainBubbleˢ;
-            } else {
-                reason = deadlockAllGoroutinesInˢ;
-            }
-            throw panic(new synctestDeadlockError(reason: reason, bubble: bubble));
-        }
-        if ((~gp).timer != nil && (~gp).timer.isFake) {
-            // Verify that we haven't marked this goroutine's sleep timer as fake.
-            // This could happen if something in Run were to call timeSleep.
-            @throw(synctestRootGoroutineHasˢ);
-        }
+    if (Ꮡdebug.of(debugᴛ1.Ꮡasynctimerchan).Load() != 0) {
+        throw panic("synctest.Run not supported with asynctimerchan!=0");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var gp = getg();
+    if ((~gp).bubble != nil) {
+        throw panic("synctest.Run called from within a synctest bubble");
+    }
+    var bubble = Ꮡ(new synctestBubble(
+        id: ᏑbubbleGen.Add(1),
+        total: 1,
+        running: 1,
+        root: gp
+    ));
+    const int64 synctestBaseTime = 946684800000000000; // midnight UTC 2000-01-01
+    bubble.now = synctestBaseTime;
+    lockInit(ref (bubble.Ꮡmu).DerefOrNull(), lockRankSynctest);
+    lockInit(ref (bubble.Ꮡtimers.Ꮡmu).DerefOrNull(), lockRankTimers);
+
+    gp.Value.bubble = bubble;
+    var gpʗ1 = gp;
+    defer([GoFunc("synctestRun.func1")] () => {
+        gpʗ1.Value.bubble = default;
+    }, ref ᒐ);
+
+    // This is newproc, but also records the new g in bubble.main.
+    var pc = sys.GetCallerPC();
+    var bubbleʗ1 = bubble;
+    var gpʗ2 = gp;
+    systemstack([GoFunc("synctestRun.func2")] () => {
+        var fv = ~Ꮡf.Reinterpret<Action, ж<funcval>>();
+        var evalᴛ1 = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
+        bubbleʗ1.main = evalᴛ1;
+        var pp = (~(~getg()).m).p.ptr();
+        runqput(pp, bubbleʗ1.main, true);
+        wakep();
+    });
+
+    @lock(bubble.Ꮡmu);
+    bubble.active++;
+    for (;;) {
+        unlock(bubble.Ꮡmu);
+        var bubbleʗ2 = bubble;
+        var gpʗ3 = gp;
+        systemstack([GoFunc("synctestRun.func3")] () => {
+            // Clear gp.m.curg while running timers,
+            // so timer goroutines inherit their child race context from g0.
+            var curg = gpʗ3.Value.m.Value.curg;
+            gpʗ3.Value.m.Value.curg = default;
+            (~gpʗ3).bubble.Ꮡtimers.check(bubbleʗ2.now, bubbleʗ2);
+            gpʗ3.Value.m.Value.curg = curg;
+        });
+        gopark(synctestidle_c, nil, waitReasonSynctestRun, traceBlockSynctest, 0);
+        @lock(bubble.Ꮡmu);
+        if (bubble.active < 0) {
+            @throw(active0ˢ);
+        }
+        var next = bubble.Ꮡtimers.wakeTime();
+        if (next == 0) {
+            break;
+        }
+        if (next < bubble.now) {
+            @throw(timeWentBackwardsˢ);
+        }
+        if (bubble.done) {
+            // Time stops once the bubble's main goroutine has exited.
+            break;
+        }
+        bubble.now = next;
+    }
+
+    nint total = bubble.total;
+    unlock(bubble.Ꮡmu);
+    if (raceenabled) {
+        // Establish a happens-before relationship between bubbled goroutines exiting
+        // and Run returning.
+        var evalᴛ2 = (~gp).bubble.raceaddr();
+        raceacquireg(ref (gp).DerefOrNull(), evalᴛ2);
+    }
+    if (total != 1) {
+        @string reason = default;
+        if (bubble.done) {
+            reason = deadlockMainBubbleˢ;
+        } else {
+            reason = deadlockAllGoroutinesInˢ;
+        }
+        throw panic(new synctestDeadlockError(reason: reason, bubble: bubble));
+    }
+    if ((~gp).timer != nil && (~gp).timer.isFake) {
+        // Verify that we haven't marked this goroutine's sleep timer as fake.
+        // This could happen if something in Run were to call timeSleep.
+        @throw(synctestRootGoroutineHasˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct synctestDeadlockError {
     internal @string reason;
@@ -403,23 +398,18 @@ internal static void synctest_release(any bubble) {
 }
 
 //go:linkname synctest_inBubble internal/synctest.inBubble
-internal static void synctest_inBubble(any bubble, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        var gp = getg();
-        if ((~gp).bubble != nil) {
-            throw panic("goroutine is already bubbled");
-        }
-        gp.Value.bubble = bubble._<ж<synctestBubble>>();
-        var gpʗ1 = gp;
-        defer([GoFunc("synctest_inBubble.func1")] () => {
-            gpʗ1.Value.bubble = default;
-        }, ref ᒐ);
-        f();
+internal static void synctest_inBubble(any bubble, Action f) { GoFrame ᒐ = default; try {
+    var gp = getg();
+    if ((~gp).bubble != nil) {
+        throw panic("goroutine is already bubbled");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    gp.Value.bubble = bubble._<ж<synctestBubble>>();
+    var gpʗ1 = gp;
+    defer([GoFunc("synctest_inBubble.func1")] () => {
+        gpʗ1.Value.bubble = default;
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // specialBubble is a special used to associate objects with bubbles.
 partial struct specialBubble {

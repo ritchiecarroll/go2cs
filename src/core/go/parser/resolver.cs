@@ -304,301 +304,296 @@ internal static void walkStmts⁔(/*this*/ ж<resolver> Ꮡr, slice<ast.Stmt> li
 internal static ref readonly @string nodeTVˢ => ref nodeTVˢᵇ;
 private static readonly @string nodeTVˢᵇ = "node %T@%v"u8;
 
-internal static ast.Visitor Visit⁔(/*this*/ ж<resolver> Ꮡr, ast.Node node) {
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
+internal static ast.Visitor Visit⁔(/*this*/ ж<resolver> Ꮡr, ast.Node node) { GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
 
-        if (debugResolve && node != nil) {
-            r.trace(nodeTVˢ, node, node.Pos());
-        }
+    if (debugResolve && node != nil) {
+        r.trace(nodeTVˢ, node, node.Pos());
+    }
 
-        switch (node.type()) {
-        // Expressions.
-        case ж<ast.Ident> n: {
-            r.resolve(n, true);
-            break;
+    switch (node.type()) {
+    // Expressions.
+    case ж<ast.Ident> n: {
+        r.resolve(n, true);
+        break;
+    }
+    case ж<ast.FuncLit> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkFuncType(n.Type);
+        Ꮡr.walkBody(n.Body);
+        break;
+    }
+    case ж<ast.SelectorExpr> n: {
+        ast.Walk(new resolverжVisitor(Ꮡr), n.X);
+        // Note: don't try to resolve n.Sel, as we don't support qualified
+        // resolution.
+        break;
+    }
+    case ж<ast.StructType> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkFieldList(n.Fields, ast.Var);
+        break;
+    }
+    case ж<ast.FuncType> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkFuncType(n);
+        break;
+    }
+    case ж<ast.CompositeLit> n: {
+        if (n.Type != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Type);
         }
-        case ж<ast.FuncLit> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkFuncType(n.Type);
-            Ꮡr.walkBody(n.Body);
-            break;
-        }
-        case ж<ast.SelectorExpr> n: {
-            ast.Walk(new resolverжVisitor(Ꮡr), n.X);
-            // Note: don't try to resolve n.Sel, as we don't support qualified
-            // resolution.
-            break;
-        }
-        case ж<ast.StructType> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkFieldList(n.Fields, ast.Var);
-            break;
-        }
-        case ж<ast.FuncType> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkFuncType(n);
-            break;
-        }
-        case ж<ast.CompositeLit> n: {
-            if (n.Type != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Type);
-            }
-            foreach (var (_, e) in range(n.Elts)) {
-                var (kv, _) = e._<ж<ast.KeyValueExpr>>(ᐧ); if (kv != nil) {
-                    // See go.dev/issue/45160: try to resolve composite lit keys, but don't
-                    // collect them as unresolved if resolution failed. This replicates
-                    // existing behavior when resolving during parsing.
-                    var (ident, _) = kv.Key._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
-                        r.resolve(ident, false);
-                    } else {
-                        ast.Walk(new resolverжVisitor(Ꮡr), kv.Key);
-                    }
-                    ast.Walk(new resolverжVisitor(Ꮡr), (~kv).Value);
+        foreach (var (_, e) in range(n.Elts)) {
+            var (kv, _) = e._<ж<ast.KeyValueExpr>>(ᐧ); if (kv != nil) {
+                // See go.dev/issue/45160: try to resolve composite lit keys, but don't
+                // collect them as unresolved if resolution failed. This replicates
+                // existing behavior when resolving during parsing.
+                var (ident, _) = kv.Key._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
+                    r.resolve(ident, false);
                 } else {
-                    ast.Walk(new resolverжVisitor(Ꮡr), e);
+                    ast.Walk(new resolverжVisitor(Ꮡr), kv.Key);
                 }
-            }
-            break;
-        }
-        case ж<ast.InterfaceType> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkFieldList(n.Methods, ast.Fun);
-            break;
-        }
-        // Statements
-        case ж<ast.LabeledStmt> n: {
-            r.declare(n.OrTypedNil(), default, r.labelScope, ast.Lbl, n.Label);
-            ast.Walk(new resolverжVisitor(Ꮡr), n.Stmt);
-            break;
-        }
-        case ж<ast.AssignStmt> n: {
-            Ꮡr.walkExprs(n.Rhs);
-            if (n.Tok == token.DEFINE) {
-                r.shortVarDecl(n);
+                ast.Walk(new resolverжVisitor(Ꮡr), (~kv).Value);
             } else {
-                Ꮡr.walkExprs(n.Lhs);
+                ast.Walk(new resolverжVisitor(Ꮡr), e);
             }
-            break;
         }
-        case ж<ast.BranchStmt> n: {
-            // add to list of unresolved targets
-            if (n.Tok != token.FALLTHROUGH && n.Label != nil) {
-                nint depth = len(r.targetStack) - 1;
-                r.targetStack[depth] = append(r.targetStack[depth], n.Label);
-            }
-            break;
+        break;
+    }
+    case ж<ast.InterfaceType> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkFieldList(n.Methods, ast.Fun);
+        break;
+    }
+    // Statements
+    case ж<ast.LabeledStmt> n: {
+        r.declare(n.OrTypedNil(), default, r.labelScope, ast.Lbl, n.Label);
+        ast.Walk(new resolverжVisitor(Ꮡr), n.Stmt);
+        break;
+    }
+    case ж<ast.AssignStmt> n: {
+        Ꮡr.walkExprs(n.Rhs);
+        if (n.Tok == token.DEFINE) {
+            r.shortVarDecl(n);
+        } else {
+            Ꮡr.walkExprs(n.Lhs);
         }
-        case ж<ast.BlockStmt> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkStmts(n.List);
-            break;
+        break;
+    }
+    case ж<ast.BranchStmt> n: {
+        // add to list of unresolved targets
+        if (n.Tok != token.FALLTHROUGH && n.Label != nil) {
+            nint depth = len(r.targetStack) - 1;
+            r.targetStack[depth] = append(r.targetStack[depth], n.Label);
         }
-        case ж<ast.IfStmt> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
+        break;
+    }
+    case ж<ast.BlockStmt> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkStmts(n.List);
+        break;
+    }
+    case ж<ast.IfStmt> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        if (n.Init != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
+        }
+        ast.Walk(new resolverжVisitor(Ꮡr), n.Cond);
+        ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
+        if (n.Else != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Else);
+        }
+        break;
+    }
+    case ж<ast.CaseClause> n: {
+        Ꮡr.walkExprs(n.List);
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        Ꮡr.walkStmts(n.Body);
+        break;
+    }
+    case ж<ast.SwitchStmt> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        if (n.Init != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
+        }
+        if (n.Tag != nil) {
+            // The scope below reproduces some unnecessary behavior of the parser,
+            // opening an extra scope in case this is a type switch. It's not needed
+            // for expression switches.
+            // TODO: remove this once we've matched the parser resolution exactly.
             if (n.Init != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
-            }
-            ast.Walk(new resolverжVisitor(Ꮡr), n.Cond);
-            ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
-            if (n.Else != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Else);
-            }
-            break;
-        }
-        case ж<ast.CaseClause> n: {
-            Ꮡr.walkExprs(n.List);
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            Ꮡr.walkStmts(n.Body);
-            break;
-        }
-        case ж<ast.SwitchStmt> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            if (n.Init != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
-            }
-            if (n.Tag != nil) {
-                // The scope below reproduces some unnecessary behavior of the parser,
-                // opening an extra scope in case this is a type switch. It's not needed
-                // for expression switches.
-                // TODO: remove this once we've matched the parser resolution exactly.
-                if (n.Init != nil) {
-                    r.openScope(n.Tag.Pos());
-                    defer(Ꮡr.closeScope, ref ᒐ);
-                }
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Tag);
-            }
-            if (n.Body != nil) {
-                Ꮡr.walkStmts(n.Body.List);
-            }
-            break;
-        }
-        case ж<ast.TypeSwitchStmt> n: {
-            if (n.Init != nil) {
-                r.openScope(n.Pos());
+                r.openScope(n.Tag.Pos());
                 defer(Ꮡr.closeScope, ref ᒐ);
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
             }
-            r.openScope(n.Assign.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            ast.Walk(new resolverжVisitor(Ꮡr), n.Assign);
-            // s.Body consists only of case clauses, so does not get its own
-            // scope.
-            if (n.Body != nil) {
-                Ꮡr.walkStmts(n.Body.List);
-            }
-            break;
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Tag);
         }
-        case ж<ast.CommClause> n: {
+        if (n.Body != nil) {
+            Ꮡr.walkStmts(n.Body.List);
+        }
+        break;
+    }
+    case ж<ast.TypeSwitchStmt> n: {
+        if (n.Init != nil) {
             r.openScope(n.Pos());
             defer(Ꮡr.closeScope, ref ᒐ);
-            if (n.Comm != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Comm);
-            }
-            Ꮡr.walkStmts(n.Body);
-            break;
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
         }
-        case ж<ast.SelectStmt> n: {
-            // as for switch statements, select statement bodies don't get their own
-            // scope.
-            if (n.Body != nil) {
-                Ꮡr.walkStmts(n.Body.List);
-            }
-            break;
+        r.openScope(n.Assign.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        ast.Walk(new resolverжVisitor(Ꮡr), n.Assign);
+        // s.Body consists only of case clauses, so does not get its own
+        // scope.
+        if (n.Body != nil) {
+            Ꮡr.walkStmts(n.Body.List);
         }
-        case ж<ast.ForStmt> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            if (n.Init != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
-            }
-            if (n.Cond != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Cond);
-            }
-            if (n.Post != nil) {
-                ast.Walk(new resolverжVisitor(Ꮡr), n.Post);
-            }
-            ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
-            break;
+        break;
+    }
+    case ж<ast.CommClause> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        if (n.Comm != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Comm);
         }
-        case ж<ast.RangeStmt> n: {
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-            ast.Walk(new resolverжVisitor(Ꮡr), n.X);
-            slice<ast.Expr> lhs = default;
-            if (n.Key != nil) {
-                lhs = append(lhs, n.Key);
+        Ꮡr.walkStmts(n.Body);
+        break;
+    }
+    case ж<ast.SelectStmt> n: {
+        // as for switch statements, select statement bodies don't get their own
+        // scope.
+        if (n.Body != nil) {
+            Ꮡr.walkStmts(n.Body.List);
+        }
+        break;
+    }
+    case ж<ast.ForStmt> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        if (n.Init != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Init);
+        }
+        if (n.Cond != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Cond);
+        }
+        if (n.Post != nil) {
+            ast.Walk(new resolverжVisitor(Ꮡr), n.Post);
+        }
+        ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
+        break;
+    }
+    case ж<ast.RangeStmt> n: {
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+        ast.Walk(new resolverжVisitor(Ꮡr), n.X);
+        slice<ast.Expr> lhs = default;
+        if (n.Key != nil) {
+            lhs = append(lhs, n.Key);
+        }
+        if ((~n).Value != nil) {
+            lhs = append(lhs, (~n).Value);
+        }
+        if (len(lhs) > 0) {
+            if (n.Tok == token.DEFINE) {
+                // Note: we can't exactly match the behavior of object resolution
+                // during the parsing pass here, as it uses the position of the RANGE
+                // token for the RHS OpPos. That information is not contained within
+                // the AST.
+                var @as = Ꮡ(new ast.AssignStmt(
+                    Lhs: lhs,
+                    Tok: token.DEFINE,
+                    TokPos: n.TokPos,
+                    Rhs: [new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(Op: token.RANGE, X: n.X)))]
+                ));
+                // TODO(rFindley): this walkLHS reproduced the parser resolution, but
+                // is it necessary? By comparison, for a normal AssignStmt we don't
+                // walk the LHS in case there is an invalid identifier list.
+                Ꮡr.walkLHS(lhs);
+                r.shortVarDecl(@as);
+            } else {
+                Ꮡr.walkExprs(lhs);
             }
-            if ((~n).Value != nil) {
-                lhs = append(lhs, (~n).Value);
-            }
-            if (len(lhs) > 0) {
-                if (n.Tok == token.DEFINE) {
-                    // Note: we can't exactly match the behavior of object resolution
-                    // during the parsing pass here, as it uses the position of the RANGE
-                    // token for the RHS OpPos. That information is not contained within
-                    // the AST.
-                    var @as = Ꮡ(new ast.AssignStmt(
-                        Lhs: lhs,
-                        Tok: token.DEFINE,
-                        TokPos: n.TokPos,
-                        Rhs: [new ast.UnaryExprжExpr(Ꮡ(new ast.UnaryExpr(Op: token.RANGE, X: n.X)))]
-                    ));
-                    // TODO(rFindley): this walkLHS reproduced the parser resolution, but
-                    // is it necessary? By comparison, for a normal AssignStmt we don't
-                    // walk the LHS in case there is an invalid identifier list.
-                    Ꮡr.walkLHS(lhs);
-                    r.shortVarDecl(@as);
-                } else {
-                    Ꮡr.walkExprs(lhs);
+        }
+        ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
+        break;
+    }
+    // Declarations
+    case ж<ast.GenDecl> n: {
+        switch (n.Tok) {
+        case var ᴛ when ᴛ == token.CONST || ᴛ == token.VAR: {
+            foreach (var (i, spec) in range(n.Specs)) {
+                var specΔ1 = spec._<ж<ast.ValueSpec>>();
+                ast.ObjKind kind = ast.Con;
+                if (n.Tok == token.VAR) {
+                    kind = ast.Var;
                 }
-            }
-            ast.Walk(new resolverжVisitor(Ꮡr), new ast.BlockStmtжNode(n.Body));
-            break;
-        }
-        // Declarations
-        case ж<ast.GenDecl> n: {
-            switch (n.Tok) {
-            case var ᴛ when ᴛ == token.CONST || ᴛ == token.VAR: {
-                foreach (var (i, spec) in range(n.Specs)) {
-                    var specΔ1 = spec._<ж<ast.ValueSpec>>();
-                    ast.ObjKind kind = ast.Con;
-                    if (n.Tok == token.VAR) {
-                        kind = ast.Var;
-                    }
-                    Ꮡr.walkExprs(specΔ1.Values);
-                    if (specΔ1.Type != nil) {
-                        ast.Walk(new resolverжVisitor(Ꮡr), specΔ1.Type);
-                    }
-                    r.declare(specΔ1.OrTypedNil(), i, r.topScope, kind, specΔ1.Names.ꓸꓸꓸ);
-                }
-                break;
-            }
-            case var ᴛ when ᴛ == token.TYPE: {
-                foreach (var (_, spec) in range(n.Specs)) {
-                    var specΔ1 = spec._<ж<ast.TypeSpec>>();
-                    // Go spec: The scope of a type identifier declared inside a function begins
-                    // at the identifier in the TypeSpec and ends at the end of the innermost
-                    // containing block.
-                    r.declare(specΔ1.OrTypedNil(), default, r.topScope, ast.Typ, specΔ1.Name);
-                    if (specΔ1.TypeParams != nil) {
-                        r.openScope(specΔ1.Pos());
-                        defer(Ꮡr.closeScope, ref ᒐ);
-                        Ꮡr.walkTParams(specΔ1.TypeParams);
-                    }
+                Ꮡr.walkExprs(specΔ1.Values);
+                if (specΔ1.Type != nil) {
                     ast.Walk(new resolverжVisitor(Ꮡr), specΔ1.Type);
                 }
-                break;
-            }}
-            break;
-        }
-        case ж<ast.FuncDecl> n: {
-            // Open the function scope.
-            r.openScope(n.Pos());
-            defer(Ꮡr.closeScope, ref ᒐ);
-
-            Ꮡr.walkRecv(n.Recv);
-
-            // Type parameters are walked normally: they can reference each other, and
-            // can be referenced by normal parameters.
-            if (n.Type.TypeParams != nil) {
-                Ꮡr.walkTParams(n.Type.TypeParams);
-                // TODO(rFindley): need to address receiver type parameters.
-            }
-
-            // Resolve and declare parameters in a specific order to get duplicate
-            // declaration errors in the correct location.
-            Ꮡr.resolveList(n.Type.Params);
-            Ꮡr.resolveList(n.Type.Results);
-            r.declareList(n.Recv, ast.Var);
-            r.declareList(n.Type.Params, ast.Var);
-            r.declareList(n.Type.Results, ast.Var);
-
-            Ꮡr.walkBody(n.Body);
-            if (n.Recv == nil && n.Name.Name != "init"u8) {
-                r.declare(n.OrTypedNil(), default, r.pkgScope, ast.Fun, n.Name);
+                r.declare(specΔ1.OrTypedNil(), i, r.topScope, kind, specΔ1.Names.ꓸꓸꓸ);
             }
             break;
         }
-        default: {
-            var n = node;
-            return new resolverжVisitor(Ꮡr);
+        case var ᴛ when ᴛ == token.TYPE: {
+            foreach (var (_, spec) in range(n.Specs)) {
+                var specΔ1 = spec._<ж<ast.TypeSpec>>();
+                // Go spec: The scope of a type identifier declared inside a function begins
+                // at the identifier in the TypeSpec and ends at the end of the innermost
+                // containing block.
+                r.declare(specΔ1.OrTypedNil(), default, r.topScope, ast.Typ, specΔ1.Name);
+                if (specΔ1.TypeParams != nil) {
+                    r.openScope(specΔ1.Pos());
+                    defer(Ꮡr.closeScope, ref ᒐ);
+                    Ꮡr.walkTParams(specΔ1.TypeParams);
+                }
+                ast.Walk(new resolverжVisitor(Ꮡr), specΔ1.Type);
+            }
+            break;
         }}
-
-        return default;
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case ж<ast.FuncDecl> n: {
+        // Open the function scope.
+        r.openScope(n.Pos());
+        defer(Ꮡr.closeScope, ref ᒐ);
+
+        Ꮡr.walkRecv(n.Recv);
+
+        // Type parameters are walked normally: they can reference each other, and
+        // can be referenced by normal parameters.
+        if (n.Type.TypeParams != nil) {
+            Ꮡr.walkTParams(n.Type.TypeParams);
+            // TODO(rFindley): need to address receiver type parameters.
+        }
+
+        // Resolve and declare parameters in a specific order to get duplicate
+        // declaration errors in the correct location.
+        Ꮡr.resolveList(n.Type.Params);
+        Ꮡr.resolveList(n.Type.Results);
+        r.declareList(n.Recv, ast.Var);
+        r.declareList(n.Type.Params, ast.Var);
+        r.declareList(n.Type.Results, ast.Var);
+
+        Ꮡr.walkBody(n.Body);
+        if (n.Recv == nil && n.Name.Name != "init"u8) {
+            r.declare(n.OrTypedNil(), default, r.pkgScope, ast.Fun, n.Name);
+        }
+        break;
+    }
+    default: {
+        var n = node;
+        return new resolverжVisitor(Ꮡr);
+    }}
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void walkFuncType⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FuncType> Ꮡtyp) {
     ref var r = ref Ꮡr.DerefOrNull();
@@ -711,22 +706,16 @@ internal static void walkTParams⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FieldList
     Ꮡr.resolveList(list);
 }
 
-internal static void walkBody⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.BlockStmt> Ꮡbody) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
-        ref var body = ref Ꮡbody.DerefOrNull();
+internal static void walkBody⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.BlockStmt> Ꮡbody) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var r = ref Ꮡr.DerefOrNull();
+    ref var body = ref Ꮡbody.DerefOrNull();
 
-        if (Ꮡbody == nil) {
-            return;
-        }
-        r.openLabelScope();
-        ᒐd1 = true;
-        Ꮡr.walkStmts(body.List);
+    if (Ꮡbody == nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡr.DerefOrNull().closeLabelScope(); ᒐ.Run(); }
-}
+    r.openLabelScope();
+    /* defer r.closeLabelScope() */ ᒐd1 = true;
+    Ꮡr.walkStmts(body.List);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡr.DerefOrNull().closeLabelScope(); ᒐ.Run(); } }
 
 } // end parser_package

@@ -57,16 +57,11 @@ internal static void main() {
     fmt.Println(elems);
 }
 
-internal static void @catch(Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("catch.func1")] () => {
-            fmt.Println("recovered:", recover());
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @catch(Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("catch.func1")] () => {
+        fmt.Println("recovered:", recover());
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

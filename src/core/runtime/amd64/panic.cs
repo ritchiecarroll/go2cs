@@ -742,52 +742,47 @@ private static readonly @string panicWhilePrintingPanicˢᵇ = "panic while prin
 
 // Call all Error and String methods before freezing the world.
 // Used when crashing with panicking.
-internal static void preprintpanics(ж<_panic> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void preprintpanics(ж<_panic> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer([GoFunc("preprintpanics.func1")] () => {
-            @string text = panicWhilePrintingPanicˢ;
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                // nothing to do
-                break;
-            }
-            case @string r: {
-                @throw(text + ": "u8 + r);
-                break;
-            }
-            default: {
-                ref var r = ref heap(switchᴛ1, out var Ꮡr);
-                @throw(text + ": type "u8 + toRType((~efaceOf(Ꮡr))._type).@string());
-                break;
-            }}
-        }, ref ᒐ);
-        while (Ꮡp != nil) {
-            if (p.link != nil && efaceOf(p.link.of(_panic.Ꮡarg)).Value == efaceOf(Ꮡp.of(_panic.Ꮡarg)).Value) {
-                // This panic contains the same value as the next one in the chain.
-                // Mark it as repanicked. We will skip printing it twice in a row.
-                p.link.Value.repanicked = true;
-                Ꮡp = p.link; p = ref Ꮡp.DerefOrNull();
-                continue;
-            }
-            switch (p.arg.type()) {
-            case {} Δv when Δv._<error>(out var v): {
-                p.arg = v.Error();
-                break;
-            }
-            case {} Δv when Δv._<stringer>(out var v): {
-                p.arg = v.String();
-                break;
-            }}
-            Ꮡp = p.link; p = ref Ꮡp.DerefOrNull();
+    defer([GoFunc("preprintpanics.func1")] () => {
+        @string text = panicWhilePrintingPanicˢ;
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            // nothing to do
+            break;
         }
+        case @string r: {
+            @throw(text + ": "u8 + r);
+            break;
+        }
+        default: {
+            var r = switchᴛ1;
+            @throw(text + ": type "u8 + toRType((~efaceOf(Ꮡ(r)))._type).@string());
+            break;
+        }}
+    }, ref ᒐ);
+    while (Ꮡp != nil) {
+        if (p.link != nil && efaceOf(p.link.of(_panic.Ꮡarg)).Value == efaceOf(Ꮡp.of(_panic.Ꮡarg)).Value) {
+            // This panic contains the same value as the next one in the chain.
+            // Mark it as repanicked. We will skip printing it twice in a row.
+            p.link.Value.repanicked = true;
+            Ꮡp = p.link; p = ref Ꮡp.DerefOrNull();
+            continue;
+        }
+        switch (p.arg.type()) {
+        case {} Δv when Δv._<error>(out var v): {
+            p.arg = v.Error();
+            break;
+        }
+        case {} Δv when Δv._<stringer>(out var v): {
+            p.arg = v.String();
+            break;
+        }}
+        Ꮡp = p.link; p = ref Ꮡp.DerefOrNull();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Print all currently active panics. Used when crashing.
 // Should only be called after preprintpanics.

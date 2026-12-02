@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferEvalParam.go", "DeferEvalParam.cs", "6oKmooKCog==", "", "", "", "14:21")]
+[assembly: GoPositionMap("DeferEvalParam.go", "DeferEvalParam.cs", "6oKmgoKCgg==", "", "", "", "12:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

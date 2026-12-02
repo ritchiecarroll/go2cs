@@ -14,49 +14,30 @@ internal static void add(this ref counter c, nint d) { c.n += d; }
 
 internal static error errBoom = errors.New("boom");
 
-internal static nint /*r*/ viaLiteral(nint i) {
-    nint r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("viaLiteral.func1")] () => {
-            r += (i & 7);
-        }, ref ᒐ);
-        r = i & 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+internal static nint /*r*/ viaLiteral(nint i) { nint r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("viaLiteral.func1")] () => {
+        r += (i & 7);
+    }, ref ᒐ);
+    r = i & 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static nint viaMethod(ж<counter> Ꮡc, nint i) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static nint viaMethod(ж<counter> Ꮡc, nint i) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var add = (nint p1) => Ꮡc.add(p1);
-        var addʗ1 = add;
-        defer(addʗ1, i & 3, ref ᒐ);
-        return c.n & 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var add = (nint p1) => Ꮡc.add(p1);
+    var addʗ1 = add;
+    defer(addʗ1, i & 3, ref ᒐ);
+    return c.n & 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint /*r*/ viaRecover(nint i) {
-    nint r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("viaRecover.func1")] () => {
-            var e = recover(); if (AreEqual(e, errBoom)) {
-                r = i & 15;
-            }
-        }, ref ᒐ);
-        throw panic(errBoom);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+internal static nint /*r*/ viaRecover(nint i) { nint r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("viaRecover.func1")] () => {
+        var e = recover(); if (AreEqual(e, errBoom)) {
+            r = i & 15;
+        }
+    }, ref ᒐ);
+    throw panic(errBoom);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static UntypedInt deferCalls => 5_000_000;
 internal static UntypedInt recoverCalls => 200_000;

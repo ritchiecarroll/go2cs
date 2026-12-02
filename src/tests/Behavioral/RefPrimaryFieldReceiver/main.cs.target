@@ -20,51 +20,34 @@ internal static void bump(this ж<counter> Ꮡc, nint times) {
     }
 }
 
-internal static nint get(this ж<counter> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static nint get(this ж<counter> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        return c.n;
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    return c.n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static nint nBeforeTouch(this ж<counter> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+
+    if (Ꮡc == nil) {
+        return -1;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-internal static nint nBeforeTouch(this ж<counter> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-
-        if (Ꮡc == nil) {
-            return -1;
-        }
-        c.mu.Lock();
-        ᒐd1 = true;
-        return c.n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    return c.n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static partial void bumpAsync(this ж<counter> Ꮡc, nint times, ж<Δsync.WaitGroup> wg) {
-    goǃ([GoFunc("(*counter).bumpAsync.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(wg.Done, ref ᒐ);
-            for (nint i = 0; i < times; i++) {
-                Ꮡc.Value.mu.Lock();
-                Ꮡc.Value.n++;
-                Ꮡc.Value.mu.Unlock();
-            }
+    goǃ([GoFunc("(*counter).bumpAsync.func1")] () => { GoFrame ᒐ = default; try {
+        defer(wg.Done, ref ᒐ);
+        for (nint i = 0; i < times; i++) {
+            Ꮡc.Value.mu.Lock();
+            Ꮡc.Value.n++;
+            Ꮡc.Value.mu.Unlock();
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 internal static bool tryWhileHeld(this ж<counter> Ꮡc) {
@@ -88,15 +71,10 @@ internal static partial void main() {
     for (nint i = 0; i < workers; i++) {
         Ꮡwg.Add(1);
         var cʗ1 = c;
-        goǃ([GoFunc("main.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                cʗ1.bump(each);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            cʗ1.bump(each);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     for (nint i = 0; i < workers; i++) {
         Ꮡwg.Add(1);

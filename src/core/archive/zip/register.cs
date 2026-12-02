@@ -47,44 +47,30 @@ partial struct pooledFlateWriter {
 internal static ref readonly @string writeAfterCloseˢ => ref writeAfterCloseˢᵇ;
 private static readonly @string writeAfterCloseˢᵇ = "Write after Close"u8;
 
-internal static (nint n, error err) Write⁔(/*this*/ ж<pooledFlateWriter> Ꮡw, slice<byte> p) {
-    nint n = default;
+internal static (nint n, error err) Write⁔(/*this*/ ж<pooledFlateWriter> Ꮡw, slice<byte> p) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    w.mu.Lock();
+    defer(Ꮡw.Ꮡmu.Unlock, ref ᒐ);
+    if (w.fw == nil) {
+        (n, err) = (0, errors.New(writeAfterCloseˢ)); goto ᒐdone;
+    }
+    (n, err) = w.fw.Write(p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
+
+internal static error Close⁔(/*this*/ ж<pooledFlateWriter> Ꮡw) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    w.mu.Lock();
+    /* defer w.mu.Unlock() */ ᒐd1 = true;
     error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
-
-        w.mu.Lock();
-        defer(Ꮡw.Ꮡmu.Unlock, ref ᒐ);
-        if (w.fw == nil) {
-            (n, err) = (0, errors.New(writeAfterCloseˢ)); goto ᒐdone;
-        }
-        (n, err) = w.fw.Write(p);
+    if (w.fw != nil) {
+        err = w.fw.Close();
+        ᏑflateWriterPool.Put(w.fw.OrTypedNil());
+        w.fw = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
-
-internal static error Close⁔(/*this*/ ж<pooledFlateWriter> Ꮡw) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
-
-        w.mu.Lock();
-        ᒐd1 = true;
-        error err = default;
-        if (w.fw != nil) {
-            err = w.fw.Close();
-            ᏑflateWriterPool.Put(w.fw.OrTypedNil());
-            w.fw = default;
-        }
-        return err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡw.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static readonly ж<sync.Pool> ᏑflateReaderPool = new StaticBox<sync.Pool>(default(sync.Pool));
 internal static ref sync.Pool flateReaderPool => ref ((StaticBox<sync.Pool>)ᏑflateReaderPool).ValueSlot;
@@ -108,44 +94,30 @@ partial struct pooledFlateReader {
 internal static ref readonly @string readAfterCloseˢ => ref readAfterCloseˢᵇ;
 private static readonly @string readAfterCloseˢᵇ = "Read after Close"u8;
 
-internal static (nint n, error err) Read⁔(/*this*/ ж<pooledFlateReader> Ꮡr, slice<byte> p) {
-    nint n = default;
+internal static (nint n, error err) Read⁔(/*this*/ ж<pooledFlateReader> Ꮡr, slice<byte> p) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    r.mu.Lock();
+    defer(Ꮡr.Ꮡmu.Unlock, ref ᒐ);
+    if (r.fr == nil) {
+        (n, err) = (0, errors.New(readAfterCloseˢ)); goto ᒐdone;
+    }
+    (n, err) = r.fr.Read(p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
+
+internal static error Close⁔(/*this*/ ж<pooledFlateReader> Ꮡr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    r.mu.Lock();
+    /* defer r.mu.Unlock() */ ᒐd1 = true;
     error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
-
-        r.mu.Lock();
-        defer(Ꮡr.Ꮡmu.Unlock, ref ᒐ);
-        if (r.fr == nil) {
-            (n, err) = (0, errors.New(readAfterCloseˢ)); goto ᒐdone;
-        }
-        (n, err) = r.fr.Read(p);
+    if (r.fr != nil) {
+        err = r.fr.Close();
+        ᏑflateReaderPool.Put(r.fr);
+        r.fr = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
-
-internal static error Close⁔(/*this*/ ж<pooledFlateReader> Ꮡr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
-
-        r.mu.Lock();
-        ᒐd1 = true;
-        error err = default;
-        if (r.fr != nil) {
-            err = r.fr.Close();
-            ᏑflateReaderPool.Put(r.fr);
-            r.fr = default;
-        }
-        return err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡr.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static readonly ж<sync.Map> Ꮡcompressors = new StaticBox<sync.Map>(default(sync.Map));
 internal static ref sync.Map compressors => ref ((StaticBox<sync.Map>)Ꮡcompressors).ValueSlot;     // map[uint16]Compressor

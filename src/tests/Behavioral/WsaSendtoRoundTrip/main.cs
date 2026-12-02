@@ -13,112 +13,102 @@ internal static void main() {
     fmt.Println("done");
 }
 
-internal static void roundTrip() {
-    GoFrame ᒐ = default;
-    try {
-        var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
-        if (err != nil) {
-            fmt.Println("roundtrip: listen failed");
-            return;
-        }
-        var serverʗ1 = server;
-        defer(() => serverʗ1.Close(), ref ᒐ);
-
-        var (dst, ok) = sockaddrOf(server.LocalAddr());
-        if (!ok) {
-            fmt.Println("roundtrip: server address is not IPv4");
-            return;
-        }
-
-        (var sender, err) = newSender();
-        if (err != nil) {
-            fmt.Println("roundtrip: sender setup failed");
-            return;
-        }
-        defer(syscall.Closesocket, sender, ref ᒐ);
-
-        (var local, err) = syscall.Getsockname(sender);
-        if (err != nil) {
-            fmt.Println("roundtrip: getsockname failed");
-            return;
-        }
-        (var mine, ok) = local._<ж<syscall.SockaddrInet4>>(ᐧ);
-        if (!ok) {
-            fmt.Println("roundtrip: sender address is not IPv4");
-            return;
-        }
-
-        var payload = slice<byte>("wsasendto-payload"u8);
-        (var sent, err) = send(sender, payload, new syscall.SockaddrInet4жSockaddr(dst));
-        fmt.Println("roundtrip: send reported no error:", err == nil);
-        fmt.Println("roundtrip: byte count equals payload:", (nint)sent == len(payload));
-
-        var errΔ1 = server.SetReadDeadline(time.Now().Add((time.Duration)(5000000000L))); if (errΔ1 != nil) {
-            fmt.Println("roundtrip: deadline failed");
-            return;
-        }
-        var buf = new slice<byte>(64);
-        (var n, var from, err) = server.ReadFrom(buf);
-        if (err != nil) {
-            fmt.Println("roundtrip: readfrom failed");
-            return;
-        }
-        fmt.Println("roundtrip: bytes arrived intact:", ((sstring)(buf.slice(0, n))) == ((sstring)payload));
-
-        (var peer, ok) = from._<ж<Δnet.UDPAddr>>(ᐧ);
-        if (!ok) {
-            fmt.Println("roundtrip: peer address is not UDP");
-            return;
-        }
-        fmt.Println("roundtrip: peer host matches sender's own:", sameIPv4(peer.IP, mine.Addr));
-        fmt.Println("roundtrip: peer port matches sender's own:", peer.Port == mine.Port);
+internal static void roundTrip() { GoFrame ᒐ = default; try {
+    var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
+    if (err != nil) {
+        fmt.Println("roundtrip: listen failed");
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var serverʗ1 = server;
+    defer(() => serverʗ1.Close(), ref ᒐ);
 
-internal static void zeroLengthDatagram() {
-    GoFrame ᒐ = default;
-    try {
-        var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
-        if (err != nil) {
-            fmt.Println("zerolen: listen failed");
-            return;
-        }
-        var serverʗ1 = server;
-        defer(() => serverʗ1.Close(), ref ᒐ);
-
-        var (dst, ok) = sockaddrOf(server.LocalAddr());
-        if (!ok) {
-            fmt.Println("zerolen: server address is not IPv4");
-            return;
-        }
-
-        (var sender, err) = newSender();
-        if (err != nil) {
-            fmt.Println("zerolen: sender setup failed");
-            return;
-        }
-        defer(syscall.Closesocket, sender, ref ᒐ);
-
-        var one = slice<byte>([0]);
-        ref var buf = ref heap<syscall.WSABuf>(new syscall.WSABuf(Len: 0, Buf: Ꮡ(one, 0)), out var Ꮡbuf);
-        ref var sent = ref heap(new uint32(), out var Ꮡsent);
-        err = syscall.WSASendto(sender, Ꮡbuf, 1, Ꮡsent, 0, new syscall.SockaddrInet4жSockaddr(dst), nil, nil);
-        fmt.Println("zerolen: send reported no error:", err == nil);
-        fmt.Println("zerolen: byte count is zero:", sent == 0);
-
-        var errΔ1 = server.SetReadDeadline(time.Now().Add((time.Duration)(5000000000L))); if (errΔ1 != nil) {
-            fmt.Println("zerolen: deadline failed");
-            return;
-        }
-        (var n, _, err) = server.ReadFrom(new slice<byte>(8));
-        fmt.Println("zerolen: a datagram arrived:", err == nil);
-        fmt.Println("zerolen: it carried no bytes:", n == 0);
+    var (dst, ok) = sockaddrOf(server.LocalAddr());
+    if (!ok) {
+        fmt.Println("roundtrip: server address is not IPv4");
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var sender, err) = newSender();
+    if (err != nil) {
+        fmt.Println("roundtrip: sender setup failed");
+        return;
+    }
+    defer(syscall.Closesocket, sender, ref ᒐ);
+
+    (var local, err) = syscall.Getsockname(sender);
+    if (err != nil) {
+        fmt.Println("roundtrip: getsockname failed");
+        return;
+    }
+    (var mine, ok) = local._<ж<syscall.SockaddrInet4>>(ᐧ);
+    if (!ok) {
+        fmt.Println("roundtrip: sender address is not IPv4");
+        return;
+    }
+
+    var payload = slice<byte>("wsasendto-payload"u8);
+    (var sent, err) = send(sender, payload, new syscall.SockaddrInet4жSockaddr(dst));
+    fmt.Println("roundtrip: send reported no error:", err == nil);
+    fmt.Println("roundtrip: byte count equals payload:", (nint)sent == len(payload));
+
+    var errΔ1 = server.SetReadDeadline(time.Now().Add((time.Duration)(5000000000L))); if (errΔ1 != nil) {
+        fmt.Println("roundtrip: deadline failed");
+        return;
+    }
+    var buf = new slice<byte>(64);
+    (var n, var from, err) = server.ReadFrom(buf);
+    if (err != nil) {
+        fmt.Println("roundtrip: readfrom failed");
+        return;
+    }
+    fmt.Println("roundtrip: bytes arrived intact:", ((sstring)(buf.slice(0, n))) == ((sstring)payload));
+
+    (var peer, ok) = from._<ж<Δnet.UDPAddr>>(ᐧ);
+    if (!ok) {
+        fmt.Println("roundtrip: peer address is not UDP");
+        return;
+    }
+    fmt.Println("roundtrip: peer host matches sender's own:", sameIPv4(peer.IP, mine.Addr));
+    fmt.Println("roundtrip: peer port matches sender's own:", peer.Port == mine.Port);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
+    var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
+    if (err != nil) {
+        fmt.Println("zerolen: listen failed");
+        return;
+    }
+    var serverʗ1 = server;
+    defer(() => serverʗ1.Close(), ref ᒐ);
+
+    var (dst, ok) = sockaddrOf(server.LocalAddr());
+    if (!ok) {
+        fmt.Println("zerolen: server address is not IPv4");
+        return;
+    }
+
+    (var sender, err) = newSender();
+    if (err != nil) {
+        fmt.Println("zerolen: sender setup failed");
+        return;
+    }
+    defer(syscall.Closesocket, sender, ref ᒐ);
+
+    var one = slice<byte>([0]);
+    ref var buf = ref heap<syscall.WSABuf>(new syscall.WSABuf(Len: 0, Buf: Ꮡ(one, 0)), out var Ꮡbuf);
+    ref var sent = ref heap(new uint32(), out var Ꮡsent);
+    err = syscall.WSASendto(sender, Ꮡbuf, 1, Ꮡsent, 0, new syscall.SockaddrInet4жSockaddr(dst), nil, nil);
+    fmt.Println("zerolen: send reported no error:", err == nil);
+    fmt.Println("zerolen: byte count is zero:", sent == 0);
+
+    var errΔ1 = server.SetReadDeadline(time.Now().Add((time.Duration)(5000000000L))); if (errΔ1 != nil) {
+        fmt.Println("zerolen: deadline failed");
+        return;
+    }
+    (var n, _, err) = server.ReadFrom(new slice<byte>(8));
+    fmt.Println("zerolen: a datagram arrived:", err == nil);
+    fmt.Println("zerolen: it carried no bytes:", n == 0);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (syscall.Handle, error) newSender() {
     var (s, err) = syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM, 0);

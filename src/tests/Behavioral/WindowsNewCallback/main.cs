@@ -57,63 +57,49 @@ internal static void main() {
     fmt.Println("callback-panic-unwinds:", panicUnwindText(enumTimeFormatsEx));
 }
 
-internal static @string /*out*/ panicUnwindText(ж<syscall.LazyProc> enumTimeFormatsEx) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("panicUnwindText.func1")] () => {
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                @out = "<no-panic>";
-                break;
-            }
-            case @string r: {
-                @out = r;
-                break;
-            }
-            default: {
-                var r = switchᴛ1;
-                @out = fmt.Sprintf("<non-string-panic:%T>"u8, r);
-                break;
-            }}
-        }, ref ᒐ);
-        uintptr localeNameUserDefault = 0;
-        enumTimeFormatsEx.Call(syscall.NewCallback(onTimeFormatPanics), localeNameUserDefault, 0, wantLParam);
-        @out = "<no-panic>";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+internal static @string /*out*/ panicUnwindText(ж<syscall.LazyProc> enumTimeFormatsEx) { @string @out = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicUnwindText.func1")] () => {
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            @out = "<no-panic>";
+            break;
+        }
+        case @string r: {
+            @out = r;
+            break;
+        }
+        default: {
+            var r = switchᴛ1;
+            @out = fmt.Sprintf("<non-string-panic:%T>"u8, r);
+            break;
+        }}
+    }, ref ᒐ);
+    uintptr localeNameUserDefault = 0;
+    enumTimeFormatsEx.Call(syscall.NewCallback(onTimeFormatPanics), localeNameUserDefault, 0, wantLParam);
+    @out = "<no-panic>";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
-internal static @string /*out*/ refusalText() {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("refusalText.func1")] () => {
-            var switchᴛ2 = recover();
-            switch (switchᴛ2.type()) {
-            case null: {
-                @out = "<no-panic>";
-                break;
-            }
-            case @string r: {
-                @out = r;
-                break;
-            }
-            default: {
-                var r = switchᴛ2;
-                @out = fmt.Sprintf("<non-string-panic:%T>"u8, r);
-                break;
-            }}
-        }, ref ᒐ);
-        syscall.NewCallback(nonConforming);
-        @out = "<no-panic>";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+internal static @string /*out*/ refusalText() { @string @out = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("refusalText.func1")] () => {
+        var switchᴛ2 = recover();
+        switch (switchᴛ2.type()) {
+        case null: {
+            @out = "<no-panic>";
+            break;
+        }
+        case @string r: {
+            @out = r;
+            break;
+        }
+        default: {
+            var r = switchᴛ2;
+            @out = fmt.Sprintf("<non-string-panic:%T>"u8, r);
+            break;
+        }}
+    }, ref ᒐ);
+    syscall.NewCallback(nonConforming);
+    @out = "<no-panic>";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 } // end main_package

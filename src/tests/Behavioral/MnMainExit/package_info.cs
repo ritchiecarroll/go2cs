@@ -53,18 +53,18 @@ using static go.main_package;
 [assembly: GoBoundedGoroutine("main.cs", 102, 5, 0)]
 [assembly: GoBoundedGoroutine("main.cs", 107, 5, 1)]
 [assembly: GoBoundedGoroutine("main.cs", 108, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 121, 9, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 148, 9, 5)]
-[assembly: GoBoundedGoroutine("main.cs", 171, 9, 7)]
-[assembly: GoBoundedGoroutine("main.cs", 176, 9, 8)]
-[assembly: GoBoundedGoroutine("main.cs", 190, 9, 9)]
-[assembly: GoBoundedGoroutine("main.cs", 204, 9, 10)]
-[assembly: GoBoundedGoroutine("main.cs", 220, 9, 11)]
-[assembly: GoBoundedGoroutine("main.cs", 235, 5, 12)]
-[assembly: GoBoundedGoroutine("main.cs", 239, 5, 13)]
-[assembly: GoBoundedGoroutine("main.cs", 247, 5, 14)]
-[assembly: GoBoundedGoroutine("main.cs", 254, 5, 15)]
-[assembly: GoBoundedGoroutine("main.cs", 262, 5, 16)]
+[assembly: GoBoundedGoroutine("main.cs", 119, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 141, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 159, 5, 7)]
+[assembly: GoBoundedGoroutine("main.cs", 164, 5, 8)]
+[assembly: GoBoundedGoroutine("main.cs", 173, 5, 9)]
+[assembly: GoBoundedGoroutine("main.cs", 182, 5, 10)]
+[assembly: GoBoundedGoroutine("main.cs", 193, 5, 11)]
+[assembly: GoBoundedGoroutine("main.cs", 205, 5, 12)]
+[assembly: GoBoundedGoroutine("main.cs", 209, 5, 13)]
+[assembly: GoBoundedGoroutine("main.cs", 217, 5, 14)]
+[assembly: GoBoundedGoroutine("main.cs", 224, 5, 15)]
+[assembly: GoBoundedGoroutine("main.cs", 232, 5, 16)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -74,7 +74,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABY0AAsegoK4gqSClKS0tLS0tLS0tLaogoKmgoKmgoKClIKCgoKsgoKmooKClIKClIKUgqKkgoKCpqKCgpSCgpSCoqSCgqaigoKUgoKUgqKkooKCgoKCoqSigoKCgoKipKKClIKCgqKkgoKmgoKClIKCgoKmgoKCgqaCgoKCgqaCgoKmgoKSkoKUgpSCkoKUgqaCgoKCpoKCgriCgqaSgoKCgpSCgqaCgpQ=", "117-119:1;180-182:1;238-241:1", "", "", "107:21,108:21,125:21,152:21,155:21,175:21,178:21,188:21,202:21", "128:44,129:13,216:45,217:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABY0AAsegoK4gqSClKS0tLS0tLS0tLaogoKmgoKmgoKClIKCgoKsgoKmgoKClIKClIKUgoKUgoKCpoKCgpSCgpSCgpSCgqaCgoKUgoKUgoKUgoKCgoKCgpSCgoKCgoKClIKClIKCgoKUgoKmgoKClIKCgoKmgoKCgqaCgoKCgqaCgoKmgoKSkoKUgpSCkoKUgqaCgoKCpoKCgriCgqaSgoKCgpSCgqaCgpQ=", "117-119:1;180-182:1;238-241:1", "", "", "107:21,108:21,123:17,145:17,148:17,163:17,166:17,171:17,180:17", "126:40,127:9,189:41,190:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

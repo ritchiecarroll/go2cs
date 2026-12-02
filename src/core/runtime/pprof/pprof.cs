@@ -296,58 +296,43 @@ internal static void unlockProfiles() {
 // separate name spaces for each package.
 // For compatibility with various tools that read pprof data,
 // profile names should not contain spaces.
-public static ж<Profile> NewProfile(@string name) {
-    GoFrame ᒐ = default;
-    try {
-        lockProfiles();
-        defer(unlockProfiles, ref ᒐ);
-        if (name == ""u8) {
-            throw panic("pprof: NewProfile with empty name");
-        }
-        if (profiles.m[name] != nil) {
-            throw panic("pprof: NewProfile name already in use: " + name);
-        }
-        var p = Ꮡ(new Profile(
-            name: name,
-            m: new map<any, slice<uintptr>>{}
-        ));
-        profiles.m[name] = p;
-        return p;
+public static ж<Profile> NewProfile(@string name) { GoFrame ᒐ = default; try {
+    lockProfiles();
+    defer(unlockProfiles, ref ᒐ);
+    if (name == ""u8) {
+        throw panic("pprof: NewProfile with empty name");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (profiles.m[name] != nil) {
+        throw panic("pprof: NewProfile name already in use: " + name);
+    }
+    var p = Ꮡ(new Profile(
+        name: name,
+        m: new map<any, slice<uintptr>>{}
+    ));
+    profiles.m[name] = p;
+    return p;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Lookup returns the profile with the given name, or nil if no such profile exists.
-public static ж<Profile> Lookup(@string name) {
-    GoFrame ᒐ = default;
-    try {
-        lockProfiles();
-        defer(unlockProfiles, ref ᒐ);
-        return profiles.m[name];
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+public static ж<Profile> Lookup(@string name) { GoFrame ᒐ = default; try {
+    lockProfiles();
+    defer(unlockProfiles, ref ᒐ);
+    return profiles.m[name];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Profiles returns a slice of all the known profiles, sorted by name.
-public static slice<ж<Profile>> Profiles() {
-    GoFrame ᒐ = default;
-    try {
-        lockProfiles();
-        defer(unlockProfiles, ref ᒐ);
+public static slice<ж<Profile>> Profiles() { GoFrame ᒐ = default; try {
+    lockProfiles();
+    defer(unlockProfiles, ref ᒐ);
 
-        var all = new slice<ж<Profile>>(0, len(profiles.m));
-        foreach (var (_, p) in profiles.m) {
-            all = append(all, p);
-        }
-
-        slices.SortFunc(all, [GoFunc("Profiles.func1")] (ж<Profile> a, ж<Profile> b) => strings.Compare(a.name, b.name));
-        return all;
+    var all = new slice<ж<Profile>>(0, len(profiles.m));
+    foreach (var (_, p) in profiles.m) {
+        all = append(all, p);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    slices.SortFunc(all, [GoFunc("Profiles.func1")] (ж<Profile> a, ж<Profile> b) => strings.Compare(a.name, b.name));
+    return all;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Name returns this profile's name, which can be passed to [Lookup] to reobtain the profile.
 internal static @string Name⁔(/*this*/ ref Profile p) {
@@ -355,22 +340,16 @@ internal static @string Name⁔(/*this*/ ref Profile p) {
 }
 
 // Count returns the number of execution stacks currently in the profile.
-internal static nint Count⁔(/*this*/ ж<Profile> Ꮡp) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static nint Count⁔(/*this*/ ж<Profile> Ꮡp) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        p.mu.Lock();
-        ᒐd1 = true;
-        if (p.count != nil) {
-            return p.count();
-        }
-        return len(p.m);
+    p.mu.Lock();
+    /* defer p.mu.Unlock() */ ᒐd1 = true;
+    if (p.count != nil) {
+        return p.count();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return len(p.m);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // Add adds the current execution stack to the profile, associated with value.
 // Add stores value in an internal map, so value must be suitable for use as
@@ -389,53 +368,41 @@ internal static nint Count⁔(/*this*/ ж<Profile> Ꮡp) {
 //
 // Passing skip=0 begins the stack trace at the call to Add inside rpc.NewClient.
 // Passing skip=1 begins the stack trace at the call to NewClient inside mypkg.Run.
-internal static partial void Add⁔(/*this*/ ж<Profile> Ꮡp, any value, nint skip) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static partial void Add⁔(/*this*/ ж<Profile> Ꮡp, any value, nint skip) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.name == ""u8) {
-            throw panic("pprof: use of uninitialized Profile");
-        }
-        if (p.write != nil) {
-            throw panic("pprof: Add called on built-in Profile " + p.name);
-        }
-
-        var stk = new slice<uintptr>(32);
-        nint n = runtime.Callers(skip + 1, stk[..]);
-        stk = stk.slice(0, n);
-        if (len(stk) == 0) {
-            // The value for skip is too large, and there's no stack trace to record.
-            stk = slice<uintptr>([abi.FuncPCABIInternal(lostProfileEvent)]);
-        }
-
-        p.mu.Lock();
-        ᒐd1 = true;
-        if (p.m[value] != nil) {
-            throw panic("pprof: Profile.Add of duplicate value");
-        }
-        p.m[value] = stk;
+    if (p.name == ""u8) {
+        throw panic("pprof: use of uninitialized Profile");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (p.write != nil) {
+        throw panic("pprof: Add called on built-in Profile " + p.name);
+    }
+
+    var stk = new slice<uintptr>(32);
+    nint n = runtime.Callers(skip + 1, stk[..]);
+    stk = stk.slice(0, n);
+    if (len(stk) == 0) {
+        // The value for skip is too large, and there's no stack trace to record.
+        stk = slice<uintptr>([abi.FuncPCABIInternal(lostProfileEvent)]);
+    }
+
+    p.mu.Lock();
+    /* defer p.mu.Unlock() */ ᒐd1 = true;
+    if (p.m[value] != nil) {
+        throw panic("pprof: Profile.Add of duplicate value");
+    }
+    p.m[value] = stk;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // Remove removes the execution stack associated with value from the profile.
 // It is a no-op if the value is not in the profile.
-internal static void Remove⁔(/*this*/ ж<Profile> Ꮡp, any value) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void Remove⁔(/*this*/ ж<Profile> Ꮡp, any value) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        p.mu.Lock();
-        ᒐd1 = true;
-        delete(p.m, value);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    p.mu.Lock();
+    /* defer p.mu.Unlock() */ ᒐd1 = true;
+    delete(p.m, value);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // WriteTo writes a pprof-formatted snapshot of the profile to w.
 // If a write to w returns an error, WriteTo returns that error.
@@ -871,34 +838,29 @@ internal static error writeGoroutine(io.Writer w, nint debug) {
 
 // writeGoroutineLeak first invokes a GC cycle that performs goroutine leak detection.
 // It then writes the goroutine profile, filtering for leaked goroutines.
-internal static error writeGoroutineLeak(io.Writer w, nint debug) {
-    GoFrame ᒐ = default;
-    try {
-        // Acquire the goroutine leak detection lock and release
-        // it after the goroutine leak profile is written.
-        //
-        // While the critical section is long, this is needed to prevent
-        // a race condition between the garbage collector and the goroutine
-        // leak profile writer when multiple profile requests are issued concurrently.
-        ᏑgoroutineLeakProfileLock.Lock();
-        defer(ᏑgoroutineLeakProfileLock.Unlock, ref ᒐ);
+internal static error writeGoroutineLeak(io.Writer w, nint debug) { GoFrame ᒐ = default; try {
+    // Acquire the goroutine leak detection lock and release
+    // it after the goroutine leak profile is written.
+    //
+    // While the critical section is long, this is needed to prevent
+    // a race condition between the garbage collector and the goroutine
+    // leak profile writer when multiple profile requests are issued concurrently.
+    ᏑgoroutineLeakProfileLock.Lock();
+    defer(ᏑgoroutineLeakProfileLock.Unlock, ref ᒐ);
 
-        // Run the GC with leak detection first so that leaked goroutines
-        // may transition to the leaked state.
-        runtime_goroutineLeakGC();
+    // Run the GC with leak detection first so that leaked goroutines
+    // may transition to the leaked state.
+    runtime_goroutineLeakGC();
 
-        // If the debug flag is set sufficiently high, just defer to writing goroutine stacks
-        // like in a regular goroutine profile. Include non-leaked goroutines, too.
-        if (debug >= 2) {
-            return writeGoroutineStacks(w);
-        }
-
-        // Otherwise, write the goroutine leak profile.
-        return writeRuntimeProfile(w, debug, goroutineleakˢ, pprof_goroutineLeakProfileWithLabels);
+    // If the debug flag is set sufficiently high, just defer to writing goroutine stacks
+    // like in a regular goroutine profile. Include non-leaked goroutines, too.
+    if (debug >= 2) {
+        return writeGoroutineStacks(w);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // Otherwise, write the goroutine leak profile.
+    return writeRuntimeProfile(w, debug, goroutineleakˢ, pprof_goroutineLeakProfileWithLabels);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static partial error writeGoroutineStacks(io.Writer w) {
     // We don't know how big the buffer needs to be to collect
@@ -977,37 +939,32 @@ internal static ref cpuᴛ1 cpu => ref ((StaticBox<cpuᴛ1>)Ꮡcpu).ValueSlot;
 // not to the one used by Go. To make it work, call [os/signal.Notify]
 // for [syscall.SIGPROF], but note that doing so may break any profiling
 // being done by the main program.
-public static partial error StartCPUProfile(io.Writer w) {
-    GoFrame ᒐ = default;
-    try {
-        // The runtime routines allow a variable profiling rate,
-        // but in practice operating systems cannot trigger signals
-        // at more than about 500 Hz, and our processing of the
-        // signal is not cheap (mostly getting the stack trace).
-        // 100 Hz is a reasonable choice: it is frequent enough to
-        // produce useful data, rare enough not to bog down the
-        // system, and a nice round number to make it easy to
-        // convert sample counts to seconds. Instead of requiring
-        // each client to specify the frequency, we hard code it.
-        const nint hz = 100;
+public static partial error StartCPUProfile(io.Writer w) { GoFrame ᒐ = default; try {
+    // The runtime routines allow a variable profiling rate,
+    // but in practice operating systems cannot trigger signals
+    // at more than about 500 Hz, and our processing of the
+    // signal is not cheap (mostly getting the stack trace).
+    // 100 Hz is a reasonable choice: it is frequent enough to
+    // produce useful data, rare enough not to bog down the
+    // system, and a nice round number to make it easy to
+    // convert sample counts to seconds. Instead of requiring
+    // each client to specify the frequency, we hard code it.
+    const nint hz = 100;
 
-        Ꮡcpu.of(cpuᴛ1.ᏑMutex).Lock();
-        defer(Ꮡcpu.of(cpuᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        if (cpu.done == nil) {
-            cpu.done = new channel<bool>(0);
-        }
-        // Double-check.
-        if (cpu.profiling) {
-            return fmt.Errorf("cpu profiling already in use"u8);
-        }
-        cpu.profiling = true;
-        runtime.SetCPUProfileRate(hz);
-        goǃ(profileWriter, w);
-        return default;
+    Ꮡcpu.of(cpuᴛ1.ᏑMutex).Lock();
+    defer(Ꮡcpu.of(cpuᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    if (cpu.done == nil) {
+        cpu.done = new channel<bool>(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // Double-check.
+    if (cpu.profiling) {
+        return fmt.Errorf("cpu profiling already in use"u8);
+    }
+    cpu.profiling = true;
+    runtime.SetCPUProfileRate(hz);
+    goǃ(profileWriter, w);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // readProfile, provided by the runtime, returns the next chunk of
 // binary CPU profiling stack trace data, blocking until data is available.
@@ -1047,22 +1004,17 @@ internal static void profileWriter(io.Writer w) {
 // StopCPUProfile stops the current CPU profile, if any.
 // StopCPUProfile only returns after all the writes for the
 // profile have completed.
-public static void StopCPUProfile() {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡcpu.of(cpuᴛ1.ᏑMutex).Lock();
-        defer(Ꮡcpu.of(cpuᴛ1.ᏑMutex).Unlock, ref ᒐ);
+public static void StopCPUProfile() { GoFrame ᒐ = default; try {
+    Ꮡcpu.of(cpuᴛ1.ᏑMutex).Lock();
+    defer(Ꮡcpu.of(cpuᴛ1.ᏑMutex).Unlock, ref ᒐ);
 
-        if (!cpu.profiling) {
-            return;
-        }
-        cpu.profiling = false;
-        runtime.SetCPUProfileRate(0);
-        ᐸꟷ(cpu.done);
+    if (!cpu.profiling) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    cpu.profiling = false;
+    runtime.SetCPUProfileRate(0);
+    ᐸꟷ(cpu.done);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // countBlock returns the number of records in the blocking profile.
 internal static nint countBlock() {

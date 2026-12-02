@@ -17,22 +17,15 @@ internal static void describe(@string label, reflect.Type t) {
         label, t, t.Kind(), t.Len(), t.Elem(), t.Size(), t.Align(), t.Name());
 }
 
-internal static @string /*msg*/ recovered(Action fn) {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("recovered.func1")] () => {
-            var r = recover(); if (r != nil) {
-                msg = fmt.Sprint(r);
-            }
-        }, ref ᒐ);
-        fn();
-        msg = "no panic";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return msg;
-}
+internal static @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("recovered.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = fmt.Sprint(r);
+        }
+    }, ref ᒐ);
+    fn();
+    msg = "no panic";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 internal static reflect.Type nest(nint depth, reflect.Type elem) {
     for (nint i = 0; i < depth; i++) {

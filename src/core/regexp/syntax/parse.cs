@@ -927,265 +927,257 @@ public static (ж<Regexp>, error) Parse(@string s, Flags flags) {
     return parse(s, flags);
 }
 
-internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
-    ж<Regexp> _ᴛ1 = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("parse.func1")] () => {
-            var r = recover();
-            switch (r) {
-            default: {
-                throw panic(r);
+internal static (ж<Regexp>, error err) parse(@string s, Flags flags) { ж<Regexp> _ᴛ1 = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("parse.func1")] () => {
+        var r = recover();
+        switch (r) {
+        default: {
+            throw panic(r);
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, default): {
+            // ok
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, ErrLarge): { // too big
+            err = new Errorжerror(Ꮡ(new Error(Code: ErrLarge, Expr: s)));
+            break;
+        }
+        case var ᴛ when AreEqual(ᴛ, ErrNestingDepth): {
+            err = new Errorжerror(Ꮡ(new Error(Code: ErrNestingDepth, Expr: s)));
+            break;
+        }}
+    }, ref ᒐ);
+
+    if ((Flags)(flags & Literal) != 0) {
+        // Trivial parser for literal string.
+        var errΔ1 = checkUTF8(s); if (errΔ1 != nil) {
+            (_ᴛ1, err) = (default, errΔ1); goto ᒐdone;
+        }
+        (_ᴛ1, err) = (literalRegexp(s, flags), default); goto ᒐdone;
+    }
+
+    // Otherwise, must do real work.
+    ref var p = ref heap(new parser(), out var Ꮡp);
+    rune c = default;
+    Op op = default;
+    @string lastRepeat = default;
+    p.flags = flags;
+    p.wholeRegexp = s;
+    @string t = s;
+    while (t != ""u8) {
+        @string repeat = ""u8;
+BigSwitch:
+        switch (t[0]) {
+        default: {
+            (c, t, err) = nextRune(t); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
+            }
+            p.literal(c);
+            break;
+        }
+        case (byte)'(': {
+            if ((Flags)(p.flags & PerlX) != 0 && len(t) >= 2 && t[1] == '?') {
+                // Flag changes and non-capturing groups.
+                (t, err) = p.parsePerlFlags(t); if (err != nil) {
+                    (_ᴛ1, err) = (default, err); goto ᒐdone;
+                }
                 break;
             }
-            case var ᴛ when AreEqual(ᴛ, default): {
-                // ok
+            p.numCap++;
+            p.op(opLeftParen).Cap = p.numCap;
+            t = t[1..];
+            break;
+        }
+        case (byte)'|': {
+            p.parseVerticalBar();
+            t = t[1..];
+            break;
+        }
+        case (byte)')': {
+            err = p.parseRightParen(); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
+            }
+            t = t[1..];
+            break;
+        }
+        case (byte)'^': {
+            if ((Flags)(p.flags & OneLine) != 0) {
+                p.op(OpBeginText);
+            } else {
+                p.op(OpBeginLine);
+            }
+            t = t[1..];
+            break;
+        }
+        case (byte)'$': {
+            if ((Flags)(p.flags & OneLine) != 0) {
+                p.op(OpEndText).Flags |= (Flags)(WasDollar);
+            } else {
+                p.op(OpEndLine);
+            }
+            t = t[1..];
+            break;
+        }
+        case (byte)'.': {
+            if ((Flags)(p.flags & DotNL) != 0) {
+                p.op(OpAnyChar);
+            } else {
+                p.op(OpAnyCharNotNL);
+            }
+            t = t[1..];
+            break;
+        }
+        case (byte)'[': {
+            (t, err) = Ꮡp.parseClass(t); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
+            }
+            break;
+        }
+        case (byte)'*' or (byte)'+' or (byte)'?': {
+            @string before = t;
+            switch (t[0]) {
+            case (byte)'*': {
+                op = OpStar;
                 break;
             }
-            case var ᴛ when AreEqual(ᴛ, ErrLarge): { // too big
-                err = new Errorжerror(Ꮡ(new Error(Code: ErrLarge, Expr: s)));
+            case (byte)'+': {
+                op = OpPlus;
                 break;
             }
-            case var ᴛ when AreEqual(ᴛ, ErrNestingDepth): {
-                err = new Errorжerror(Ꮡ(new Error(Code: ErrNestingDepth, Expr: s)));
+            case (byte)'?': {
+                op = OpQuest;
                 break;
             }}
-        }, ref ᒐ);
-
-        if ((Flags)(flags & Literal) != 0) {
-            // Trivial parser for literal string.
-            var errΔ1 = checkUTF8(s); if (errΔ1 != nil) {
-                (_ᴛ1, err) = (default, errΔ1); goto ᒐdone;
+            @string afterΔ1 = t[1..];
+            (afterΔ1, err) = p.repeat(op, 0, 0, before, afterΔ1, lastRepeat); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
             }
-            (_ᴛ1, err) = (literalRegexp(s, flags), default); goto ᒐdone;
+            repeat = before;
+            t = afterΔ1;
+            break;
         }
-
-        // Otherwise, must do real work.
-        ref var p = ref heap(new parser(), out var Ꮡp);
-        rune c = default;
-        Op op = default;
-        @string lastRepeat = default;
-        p.flags = flags;
-        p.wholeRegexp = s;
-        @string t = s;
-        while (t != ""u8) {
-            @string repeat = ""u8;
-BigSwitch:
-            switch (t[0]) {
-            default: {
-                (c, t, err) = nextRune(t); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                p.literal(c);
-                break;
-            }
-            case (byte)'(': {
-                if ((Flags)(p.flags & PerlX) != 0 && len(t) >= 2 && t[1] == '?') {
-                    // Flag changes and non-capturing groups.
-                    (t, err) = p.parsePerlFlags(t); if (err != nil) {
-                        (_ᴛ1, err) = (default, err); goto ᒐdone;
-                    }
-                    break;
-                }
-                p.numCap++;
-                p.op(opLeftParen).Cap = p.numCap;
+        case (byte)'{': {
+            op = OpRepeat;
+            @string before = t;
+            var (min, max, after, ok) = p.parseRepeat(t);
+            if (!ok) {
+                // If the repeat cannot be parsed, { is a literal.
+                p.literal('{');
                 t = t[1..];
                 break;
             }
-            case (byte)'|': {
-                p.parseVerticalBar();
-                t = t[1..];
-                break;
+            if (min < 0 || min > 1000 || max > 1000 || max >= 0 && min > max) {
+                // Numbers were too big, or max is present and min > max.
+                (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after)))))); goto ᒐdone;
             }
-            case (byte)')': {
-                err = p.parseRightParen(); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                t = t[1..];
-                break;
+            (after, err) = p.repeat(op, min, max, before, after, lastRepeat); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
             }
-            case (byte)'^': {
-                if ((Flags)(p.flags & OneLine) != 0) {
+            repeat = before;
+            t = after;
+            break;
+        }
+        case (byte)'\\': {
+            if ((Flags)(p.flags & PerlX) != 0 && len(t) >= 2) {
+                switch (t[1]) {
+                case (byte)'A': {
                     p.op(OpBeginText);
-                } else {
-                    p.op(OpBeginLine);
-                }
-                t = t[1..];
-                break;
-            }
-            case (byte)'$': {
-                if ((Flags)(p.flags & OneLine) != 0) {
-                    p.op(OpEndText).Flags |= (Flags)(WasDollar);
-                } else {
-                    p.op(OpEndLine);
-                }
-                t = t[1..];
-                break;
-            }
-            case (byte)'.': {
-                if ((Flags)(p.flags & DotNL) != 0) {
-                    p.op(OpAnyChar);
-                } else {
-                    p.op(OpAnyCharNotNL);
-                }
-                t = t[1..];
-                break;
-            }
-            case (byte)'[': {
-                (t, err) = Ꮡp.parseClass(t); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                break;
-            }
-            case (byte)'*' or (byte)'+' or (byte)'?': {
-                @string before = t;
-                switch (t[0]) {
-                case (byte)'*': {
-                    op = OpStar;
+                    t = t[2..];
+                    goto break_BigSwitch;
                     break;
                 }
-                case (byte)'+': {
-                    op = OpPlus;
+                case (byte)'b': {
+                    p.op(OpWordBoundary);
+                    t = t[2..];
+                    goto break_BigSwitch;
                     break;
                 }
-                case (byte)'?': {
-                    op = OpQuest;
+                case (byte)'B': {
+                    p.op(OpNoWordBoundary);
+                    t = t[2..];
+                    goto break_BigSwitch;
+                    break;
+                }
+                case (byte)'C': {
+                    // any byte; not supported
+                    (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidEscape, t[..2])))); goto ᒐdone;
+                }
+                case (byte)'Q': {
+                    // \Q ... \E: the ... is always literals
+                    @string lit = default;
+                    (lit, t, _) = strings.Cut(t[2..], @"\E");
+                    while (lit != ""u8) {
+                        var (cΔ4, rest, errΔ6) = nextRune(lit);
+                        if (errΔ6 != nil) {
+                            (_ᴛ1, err) = (default, errΔ6); goto ᒐdone;
+                        }
+                        p.literal(cΔ4);
+                        lit = rest;
+                    }
+                    goto break_BigSwitch;
+                    break;
+                }
+                case (byte)'z': {
+                    p.op(OpEndText);
+                    t = t[2..];
+                    goto break_BigSwitch;
                     break;
                 }}
-                @string afterΔ1 = t[1..];
-                (afterΔ1, err) = p.repeat(op, 0, 0, before, afterΔ1, lastRepeat); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                repeat = before;
-                t = afterΔ1;
-                break;
             }
-            case (byte)'{': {
-                op = OpRepeat;
-                @string before = t;
-                var (min, max, after, ok) = p.parseRepeat(t);
-                if (!ok) {
-                    // If the repeat cannot be parsed, { is a literal.
-                    p.literal('{');
-                    t = t[1..];
-                    break;
+
+            var re = p.newRegexp(OpCharClass);
+            re.Flags = p.flags;
+
+            // Look for Unicode character group like \p{Han}
+            if (len(t) >= 2 && (t[1] == 'p' || t[1] == 'P')) {
+                var (r, rest, errΔ7) = Ꮡp.parseUnicodeClass(t, re.Rune0[..0]);
+                if (errΔ7 != nil) {
+                    (_ᴛ1, err) = (default, errΔ7); goto ᒐdone;
                 }
-                if (min < 0 || min > 1000 || max > 1000 || max >= 0 && min > max) {
-                    // Numbers were too big, or max is present and min > max.
-                    (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after)))))); goto ᒐdone;
+                if (r != nil) {
+                    re.Rune = r;
+                    t = rest;
+                    p.push(re);
+                    goto break_BigSwitch;
                 }
-                (after, err) = p.repeat(op, min, max, before, after, lastRepeat); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                repeat = before;
-                t = after;
-                break;
             }
-            case (byte)'\\': {
-                if ((Flags)(p.flags & PerlX) != 0 && len(t) >= 2) {
-                    switch (t[1]) {
-                    case (byte)'A': {
-                        p.op(OpBeginText);
-                        t = t[2..];
-                        goto break_BigSwitch;
-                        break;
-                    }
-                    case (byte)'b': {
-                        p.op(OpWordBoundary);
-                        t = t[2..];
-                        goto break_BigSwitch;
-                        break;
-                    }
-                    case (byte)'B': {
-                        p.op(OpNoWordBoundary);
-                        t = t[2..];
-                        goto break_BigSwitch;
-                        break;
-                    }
-                    case (byte)'C': {
-                        // any byte; not supported
-                        (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidEscape, t[..2])))); goto ᒐdone;
-                    }
-                    case (byte)'Q': {
-                        // \Q ... \E: the ... is always literals
-                        @string lit = default;
-                        (lit, t, _) = strings.Cut(t[2..], @"\E");
-                        while (lit != ""u8) {
-                            var (cΔ4, rest, errΔ6) = nextRune(lit);
-                            if (errΔ6 != nil) {
-                                (_ᴛ1, err) = (default, errΔ6); goto ᒐdone;
-                            }
-                            p.literal(cΔ4);
-                            lit = rest;
-                        }
-                        goto break_BigSwitch;
-                        break;
-                    }
-                    case (byte)'z': {
-                        p.op(OpEndText);
-                        t = t[2..];
-                        goto break_BigSwitch;
-                        break;
-                    }}
+
+            // Perl character class escape.
+            {
+                var (r, rest) = Ꮡp.parsePerlClassEscape(t, re.Rune0[..0]); if (r != nil) {
+                    re.Rune = r;
+                    t = rest;
+                    p.push(re);
+                    goto break_BigSwitch;
                 }
+            }
+            p.reuse(re);
 
-                var re = p.newRegexp(OpCharClass);
-                re.Flags = p.flags;
-
-                // Look for Unicode character group like \p{Han}
-                if (len(t) >= 2 && (t[1] == 'p' || t[1] == 'P')) {
-                    var (r, rest, errΔ7) = Ꮡp.parseUnicodeClass(t, re.Rune0[..0]);
-                    if (errΔ7 != nil) {
-                        (_ᴛ1, err) = (default, errΔ7); goto ᒐdone;
-                    }
-                    if (r != nil) {
-                        re.Rune = r;
-                        t = rest;
-                        p.push(re);
-                        goto break_BigSwitch;
-                    }
-                }
-
-                // Perl character class escape.
-                {
-                    var (r, rest) = Ꮡp.parsePerlClassEscape(t, re.Rune0[..0]); if (r != nil) {
-                        re.Rune = r;
-                        t = rest;
-                        p.push(re);
-                        goto break_BigSwitch;
-                    }
-                }
-                p.reuse(re);
-
-                // Ordinary single-character escape.
-                (c, t, err) = p.parseEscape(t); if (err != nil) {
-                    (_ᴛ1, err) = (default, err); goto ᒐdone;
-                }
-                p.literal(c);
-                break;
-            }}
-            break_BigSwitch:;
-            lastRepeat = repeat;
-        }
-
-        p.concat();
-        if (p.swapVerticalBar()) {
-            // pop vertical bar
-            p.stack = p.stack.slice(0, len(p.stack) - 1);
-        }
-        p.alternate();
-
-        nint n = len(p.stack);
-        if (n != 1) {
-            (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrMissingParen, s)))); goto ᒐdone;
-        }
-        (_ᴛ1, err) = (p.stack[0], default);
+            // Ordinary single-character escape.
+            (c, t, err) = p.parseEscape(t); if (err != nil) {
+                (_ᴛ1, err) = (default, err); goto ᒐdone;
+            }
+            p.literal(c);
+            break;
+        }}
+        break_BigSwitch:;
+        lastRepeat = repeat;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (_ᴛ1, err);
-}
+
+    p.concat();
+    if (p.swapVerticalBar()) {
+        // pop vertical bar
+        p.stack = p.stack.slice(0, len(p.stack) - 1);
+    }
+    p.alternate();
+
+    nint n = len(p.stack);
+    if (n != 1) {
+        (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrMissingParen, s)))); goto ᒐdone;
+    }
+    (_ᴛ1, err) = (p.stack[0], default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (_ᴛ1, err); }
 
 // parseRepeat parses {min} (max=min) or {min,} (max=-1) or {min,max}.
 // If s is not of that form, it returns ok == false.

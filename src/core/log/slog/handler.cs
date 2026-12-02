@@ -108,24 +108,19 @@ internal static bool Enabled⁔(/*this*/ ref defaultHandler _Δp0, context.Conte
 // Collect the level, attributes and message in a string and
 // write it with the default log.Logger.
 // Let the log.Logger handle time and file/line.
-internal static error Handle⁔(/*this*/ ж<defaultHandler> Ꮡh, context.Context ctx, Record r) {
-    GoFrame ᒐ = default;
-    try {
-        r = r.ΔClone();
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static error Handle⁔(/*this*/ ж<defaultHandler> Ꮡh, context.Context ctx, Record r) { GoFrame ᒐ = default; try {
+    r = r.ΔClone();
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        var buf = buffer.New();
-        buf.WriteString(r.Level.String());
-        buf.WriteByte((byte)' ');
-        buf.WriteString(r.Message);
-        ref var state = ref heap<handleState>(h.ch.newHandleState(buf, true, " "), out var Ꮡstate);
-        defer(Ꮡstate.free, ref ᒐ);
-        Ꮡstate.appendNonBuiltIns(r);
-        return h.output(r.PC, buf.ValueSlot);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var buf = buffer.New();
+    buf.WriteString(r.Level.String());
+    buf.WriteByte((byte)' ');
+    buf.WriteString(r.Message);
+    ref var state = ref heap<handleState>(h.ch.newHandleState(buf, true, " "), out var Ꮡstate);
+    defer(Ꮡstate.free, ref ᒐ);
+    Ꮡstate.appendNonBuiltIns(r);
+    return h.output(r.PC, buf.ValueSlot);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static Handler WithAttrs⁔(/*this*/ ref defaultHandler h, slice<Attr> @as) {
     return new defaultHandlerжHandler(Ꮡ(new defaultHandler(h.ch.withAttrs(@as), h.output)));
@@ -234,44 +229,39 @@ internal static bool enabled⁔(/*this*/ ref commonHandler h, Level l) {
     return l >= minLevel;
 }
 
-internal static ж<commonHandler> withAttrs⁔(/*this*/ ж<commonHandler> Ꮡh, slice<Attr> @as) {
-    GoFrame ᒐ = default;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static ж<commonHandler> withAttrs⁔(/*this*/ ж<commonHandler> Ꮡh, slice<Attr> @as) { GoFrame ᒐ = default; try {
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        // We are going to ignore empty groups, so if the entire slice consists of
-        // them, there is nothing to do.
-        if (countEmptyGroups(@as) == len(@as)) {
-            return Ꮡh;
-        }
-        var h2 = h.clone();
-        // Pre-format the attributes as an optimization.
-        ref var state = ref heap<handleState>(h2.newHandleState(h2.ᏑpreformattedAttrs.Reinterpret<slice<byte>, buffer.Buffer>(), false, ""u8), out var Ꮡstate);
-        defer(Ꮡstate.free, ref ᒐ);
-        state.prefix.WriteString(h.groupPrefix);
-        var pfa = h2.preformattedAttrs; if (len(pfa) > 0) {
-            state.sep = h.attrSep();
-            if (h2.json && pfa[len(pfa) - 1] == '{') {
-                state.sep = ""u8;
-            }
-        }
-        // Remember the position in the buffer, in case all attrs are empty.
-        nint pos = state.buf.Len();
-        state.openGroups();
-        if (!Ꮡstate.appendAttrs(@as)) {
-            state.buf.SetLen(pos);
-        } else {
-            // Remember the new prefix for later keys.
-            h2.groupPrefix = state.prefix.String();
-            // Remember how many opened groups are in preformattedAttrs,
-            // so we don't open them again when we handle a Record.
-            h2.nOpenGroups = len(h2.groups);
-        }
-        return h2;
+    // We are going to ignore empty groups, so if the entire slice consists of
+    // them, there is nothing to do.
+    if (countEmptyGroups(@as) == len(@as)) {
+        return Ꮡh;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var h2 = h.clone();
+    // Pre-format the attributes as an optimization.
+    ref var state = ref heap<handleState>(h2.newHandleState(h2.ᏑpreformattedAttrs.Reinterpret<slice<byte>, buffer.Buffer>(), false, ""u8), out var Ꮡstate);
+    defer(Ꮡstate.free, ref ᒐ);
+    state.prefix.WriteString(h.groupPrefix);
+    var pfa = h2.preformattedAttrs; if (len(pfa) > 0) {
+        state.sep = h.attrSep();
+        if (h2.json && pfa[len(pfa) - 1] == '{') {
+            state.sep = ""u8;
+        }
+    }
+    // Remember the position in the buffer, in case all attrs are empty.
+    nint pos = state.buf.Len();
+    state.openGroups();
+    if (!Ꮡstate.appendAttrs(@as)) {
+        state.buf.SetLen(pos);
+    } else {
+        // Remember the new prefix for later keys.
+        h2.groupPrefix = state.prefix.String();
+        // Remember how many opened groups are in preformattedAttrs,
+        // so we don't open them again when we handle a Record.
+        h2.nOpenGroups = len(h2.groups);
+    }
+    return h2;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static ж<commonHandler> withGroup⁔(/*this*/ ref commonHandler h, @string name) {
     var h2 = h.clone();
@@ -281,69 +271,64 @@ internal static ж<commonHandler> withGroup⁔(/*this*/ ref commonHandler h, @st
 
 // handle is the internal implementation of Handler.Handle
 // used by TextHandler and JSONHandler.
-internal static error handle⁔(/*this*/ ж<commonHandler> Ꮡh, Record r) {
-    GoFrame ᒐ = default;
-    try {
-        r = r.ΔClone();
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static error handle⁔(/*this*/ ж<commonHandler> Ꮡh, Record r) { GoFrame ᒐ = default; try {
+    r = r.ΔClone();
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        ref var state = ref heap<handleState>(Ꮡh.newHandleState(buffer.New(), true, ""u8), out var Ꮡstate);
-        defer(Ꮡstate.free, ref ᒐ);
-        if (h.json) {
-            state.buf.WriteByte((byte)'{');
-        }
-        // Built-in attributes. They are not in a group.
-        var stateGroups = state.groups;
-        state.groups = default; // So ReplaceAttrs sees no groups instead of the pre groups.
-        var rep = h.opts.ReplaceAttr;
-        // time
-        if (!r.Time.IsZero()) {
-            @string keyΔ1 = TimeKey;
-            var valΔ1 = r.Time.Round(0); // strip monotonic to match Attr behavior
-            if (rep == nil) {
-                state.appendKey(keyΔ1);
-                Ꮡstate.appendTime(valΔ1);
-            } else {
-                Ꮡstate.appendAttr(Time(keyΔ1, valΔ1));
-            }
-        }
-        // level
-        @string key = LevelKey;
-        Level val = r.Level;
-        if (rep == nil) {
-            state.appendKey(key);
-            state.appendString(val.String());
-        } else {
-            Ꮡstate.appendAttr(Any(key, val));
-        }
-        // source
-        if (h.opts.AddSource) {
-            var src = r.Source();
-            if (src == nil) {
-                src = Ꮡ(new Source());
-            }
-            Ꮡstate.appendAttr(Any(SourceKey, src.OrTypedNil()));
-        }
-        key = MessageKey;
-        @string msg = r.Message;
-        if (rep == nil) {
-            state.appendKey(key);
-            state.appendString(msg);
-        } else {
-            Ꮡstate.appendAttr(String(key, msg));
-        }
-        state.groups = stateGroups; // Restore groups passed to ReplaceAttrs.
-        Ꮡstate.appendNonBuiltIns(r);
-        state.buf.WriteByte((byte)'\n');
-
-        h.mu.Lock();
-        defer(Ꮡh.Value.mu.Unlock, ref ᒐ);
-        var (_, err) = h.w.Write(state.buf.ValueSlot);
-        return err;
+    ref var state = ref heap<handleState>(Ꮡh.newHandleState(buffer.New(), true, ""u8), out var Ꮡstate);
+    defer(Ꮡstate.free, ref ᒐ);
+    if (h.json) {
+        state.buf.WriteByte((byte)'{');
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // Built-in attributes. They are not in a group.
+    var stateGroups = state.groups;
+    state.groups = default; // So ReplaceAttrs sees no groups instead of the pre groups.
+    var rep = h.opts.ReplaceAttr;
+    // time
+    if (!r.Time.IsZero()) {
+        @string keyΔ1 = TimeKey;
+        var valΔ1 = r.Time.Round(0); // strip monotonic to match Attr behavior
+        if (rep == nil) {
+            state.appendKey(keyΔ1);
+            Ꮡstate.appendTime(valΔ1);
+        } else {
+            Ꮡstate.appendAttr(Time(keyΔ1, valΔ1));
+        }
+    }
+    // level
+    @string key = LevelKey;
+    Level val = r.Level;
+    if (rep == nil) {
+        state.appendKey(key);
+        state.appendString(val.String());
+    } else {
+        Ꮡstate.appendAttr(Any(key, val));
+    }
+    // source
+    if (h.opts.AddSource) {
+        var src = r.Source();
+        if (src == nil) {
+            src = Ꮡ(new Source());
+        }
+        Ꮡstate.appendAttr(Any(SourceKey, src.OrTypedNil()));
+    }
+    key = MessageKey;
+    @string msg = r.Message;
+    if (rep == nil) {
+        state.appendKey(key);
+        state.appendString(msg);
+    } else {
+        Ꮡstate.appendAttr(String(key, msg));
+    }
+    state.groups = stateGroups; // Restore groups passed to ReplaceAttrs.
+    Ꮡstate.appendNonBuiltIns(r);
+    state.buf.WriteByte((byte)'\n');
+
+    h.mu.Lock();
+    defer(Ꮡh.Value.mu.Unlock, ref ᒐ);
+    var (_, err) = h.w.Write(state.buf.ValueSlot);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void appendNonBuiltIns⁔(/*this*/ ж<handleState> Ꮡs, Record r) {
     r = r.ΔClone();
@@ -626,43 +611,38 @@ internal static void appendString⁔(/*this*/ ref handleState s, @string str) {
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "<nil>"u8;
 
-internal static void appendValue⁔(/*this*/ ж<handleState> Ꮡs, Value v) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void appendValue⁔(/*this*/ ж<handleState> Ꮡs, Value v) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        var vʗ1 = v;
-        defer([GoFunc("(*handleState).appendValue.func1")] () => {
-            var r = recover(); if (r != nil) {
-                // If it panics with a nil pointer, the most likely cases are
-                // an encoding.TextMarshaler or error fails to guard against nil,
-                // in which case "<nil>" seems to be the feasible choice.
-                //
-                // Adapted from the code in fmt/print.go.
-                ref var vΔ1 = ref heap<reflect.Value>(reflect.ValueOf(vʗ1.any), out var ᏑvΔ1); if (vΔ1.Kind() == reflect.Pointer && vΔ1.IsNil()) {
-                    Ꮡs.Value.appendString(nilˢ);
-                    return;
-                }
-
-                // Otherwise just print the original panic message.
-                var evalᴛ1 = fmt.Sprintf("!PANIC: %v"u8, r);
-                Ꮡs.Value.appendString(evalᴛ1);
+    var vʗ1 = v;
+    defer([GoFunc("(*handleState).appendValue.func1")] () => {
+        var r = recover(); if (r != nil) {
+            // If it panics with a nil pointer, the most likely cases are
+            // an encoding.TextMarshaler or error fails to guard against nil,
+            // in which case "<nil>" seems to be the feasible choice.
+            //
+            // Adapted from the code in fmt/print.go.
+            ref var vΔ1 = ref heap<reflect.Value>(reflect.ValueOf(vʗ1.any), out var ᏑvΔ1); if (vΔ1.Kind() == reflect.Pointer && vΔ1.IsNil()) {
+                Ꮡs.Value.appendString(nilˢ);
+                return;
             }
-        }, ref ᒐ);
 
-        error err = default;
-        if (s.h.json) {
-            err = appendJSONValue(Ꮡs, v);
-        } else {
-            err = appendTextValue(Ꮡs, v);
+            // Otherwise just print the original panic message.
+            var evalᴛ1 = fmt.Sprintf("!PANIC: %v"u8, r);
+            Ꮡs.Value.appendString(evalᴛ1);
         }
-        if (err != nil) {
-            s.appendError(err);
-        }
+    }, ref ᒐ);
+
+    error err = default;
+    if (s.h.json) {
+        err = appendJSONValue(Ꮡs, v);
+    } else {
+        err = appendTextValue(Ꮡs, v);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (err != nil) {
+        s.appendError(err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void appendTime⁔(/*this*/ ж<handleState> Ꮡs, time.Time t) {
     ref var s = ref Ꮡs.DerefOrNull();

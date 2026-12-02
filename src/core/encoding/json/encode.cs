@@ -204,23 +204,18 @@ partial class json_package {
 // JSON cannot represent cyclic data structures and Marshal does not
 // handle them. Passing cyclic structures to Marshal will result in
 // an error.
-public static (slice<byte>, error) Marshal(any v) {
-    GoFrame ᒐ = default;
-    try {
-        var e = newEncodeState();
-        defer(ᏑencodeStatePool.Put, e.OrTypedNil(), ref ᒐ);
+public static (slice<byte>, error) Marshal(any v) { GoFrame ᒐ = default; try {
+    var e = newEncodeState();
+    defer(ᏑencodeStatePool.Put, e.OrTypedNil(), ref ᒐ);
 
-        var err = e.marshal(v, new encOpts(escapeHTML: true));
-        if (err != nil) {
-            return (default, err);
-        }
-        var buf = appendꓸꓸꓸ(slice<byte>(default), e.of(encodeState.ᏑBuffer).Bytes());
-
-        return (buf, default);
+    var err = e.marshal(v, new encOpts(escapeHTML: true));
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var buf = appendꓸꓸꓸ(slice<byte>(default), e.of(encodeState.ᏑBuffer).Bytes());
+
+    return (buf, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // MarshalIndent is like [Marshal] but applies [Indent] to format the output.
 // Each JSON element in the output will begin on a new line beginning with prefix
@@ -342,27 +337,20 @@ partial struct jsonError {
     /*embed*/ internal error error;
 }
 
-internal static error /*err*/ marshal⁔(/*this*/ ж<encodeState> Ꮡe, any v, encOpts opts) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("(*encodeState).marshal.func1")] () => {
-            var r = recover(); if (r != nil) {
-                ref var je = ref heap<jsonError>(out var Ꮡje);
-                (je, var ok) = r._<jsonError>(ᐧ); if (ok) {
-                    err = je.error;
-                } else {
-                    throw panic(r);
-                }
+internal static error /*err*/ marshal⁔(/*this*/ ж<encodeState> Ꮡe, any v, encOpts opts) { error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("(*encodeState).marshal.func1")] () => {
+        var r = recover(); if (r != nil) {
+            ref var je = ref heap<jsonError>(out var Ꮡje);
+            (je, var ok) = r._<jsonError>(ᐧ); if (ok) {
+                err = je.error;
+            } else {
+                throw panic(r);
             }
-        }, ref ᒐ);
-        Ꮡe.reflectValue(reflect.ValueOf(v), opts);
-        err = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return err;
-}
+        }
+    }, ref ᒐ);
+    Ꮡe.reflectValue(reflect.ValueOf(v), opts);
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
 
 // error aborts the encoding by panicking with err wrapped in jsonError.
 internal static void error⁔(/*this*/ ref encodeState e, error err) {
@@ -805,55 +793,50 @@ partial struct mapEncoder {
     internal encoderFunc elemEnc;
 }
 
-internal static void encode⁔(/*this*/ mapEncoder me, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) {
-    GoFrame ᒐ = default;
-    try {
-        ref var e = ref Ꮡe.DerefOrNull();
+internal static void encode⁔(/*this*/ mapEncoder me, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) { GoFrame ᒐ = default; try {
+    ref var e = ref Ꮡe.DerefOrNull();
 
-        if (v.IsNil()) {
-            Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
-            return;
-        }
-        {
-            e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
-                // We're a large number of nested ptrEncoder.encode calls deep;
-                // start checking if we've run into a pointer cycle.
-                @unsafe.Pointer ptr = v.UnsafePointer();
-                var (_, ok) = e.ptrSeen[@unsafe.Pointer.OrTypedNil(ptr), ꟷ]; if (ok) {
-                    e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
-                }
-                e.ptrSeen[@unsafe.Pointer.OrTypedNil(ptr)] = new EmptyStruct();
-                defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, @unsafe.Pointer.OrTypedNil(ptr), ref ᒐ);
-            }
-        }
-        Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)'{');
-
-        // Extract and sort the keys.
-        slice<reflectWithString> sv = new slice<reflectWithString>(v.Len(), () => new());
-        ж<reflect.MapIter> mi = v.MapRange();
-        error err = default;
-        for (nint i = 0; mi.Next(); i++) {
-            (sv[i].ks, err) = resolveKeyName(mi.Key()); if (err != nil) {
-                e.error(fmt.Errorf("json: encoding error for type %q: %q"u8, v.Type().String(), err.Error()));
-            }
-            sv[i].v = mi.Value();
-        }
-        slices.SortFunc(sv, [GoFunc("mapEncoder.encode.func1")] (reflectWithString i, reflectWithString j) => strings.Compare(i.ks, j.ks));
-
-        foreach (var (i, kv) in range(sv)) {
-            if (i > 0) {
-                Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)',');
-            }
-            Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), kv.ks, opts.escapeHTML));
-            Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)':');
-            me.elemEnc(Ꮡe, kv.v, opts);
-        }
-        Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)'}');
-        e.ptrLevel--;
+    if (v.IsNil()) {
+        Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
+            // We're a large number of nested ptrEncoder.encode calls deep;
+            // start checking if we've run into a pointer cycle.
+            @unsafe.Pointer ptr = v.UnsafePointer();
+            var (_, ok) = e.ptrSeen[@unsafe.Pointer.OrTypedNil(ptr), ꟷ]; if (ok) {
+                e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
+            }
+            e.ptrSeen[@unsafe.Pointer.OrTypedNil(ptr)] = new EmptyStruct();
+            defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, @unsafe.Pointer.OrTypedNil(ptr), ref ᒐ);
+        }
+    }
+    Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)'{');
+
+    // Extract and sort the keys.
+    slice<reflectWithString> sv = new slice<reflectWithString>(v.Len(), () => new());
+    ж<reflect.MapIter> mi = v.MapRange();
+    error err = default;
+    for (nint i = 0; mi.Next(); i++) {
+        (sv[i].ks, err) = resolveKeyName(mi.Key()); if (err != nil) {
+            e.error(fmt.Errorf("json: encoding error for type %q: %q"u8, v.Type().String(), err.Error()));
+        }
+        sv[i].v = mi.Value();
+    }
+    slices.SortFunc(sv, [GoFunc("mapEncoder.encode.func1")] (reflectWithString i, reflectWithString j) => strings.Compare(i.ks, j.ks));
+
+    foreach (var (i, kv) in range(sv)) {
+        if (i > 0) {
+            Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)',');
+        }
+        Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), kv.ks, opts.escapeHTML));
+        Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)':');
+        me.elemEnc(Ꮡe, kv.v, opts);
+    }
+    Ꮡe.of(encodeState.ᏑBuffer).WriteByte((byte)'}');
+    e.ptrLevel--;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static encoderFunc newMapEncoder(reflect.Type t) {
     switch (t.Key().Kind()) {
@@ -897,35 +880,30 @@ internal partial struct encode_ptr /*dyn*/ {
     internal nint len;
 }
 
-internal static void encode⁔(/*this*/ sliceEncoder se, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) {
-    GoFrame ᒐ = default;
-    try {
-        ref var e = ref Ꮡe.DerefOrNull();
+internal static void encode⁔(/*this*/ sliceEncoder se, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) { GoFrame ᒐ = default; try {
+    ref var e = ref Ꮡe.DerefOrNull();
 
-        if (v.IsNil()) {
-            Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
-            return;
-        }
-        {
-            e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
-                // We're a large number of nested ptrEncoder.encode calls deep;
-                // start checking if we've run into a pointer cycle.
-                // Here we use a struct to memorize the pointer to the first element of the slice
-                // and its length.
-                ref var ptr = ref heap<encode_ptr>(new encode_ptr(@unsafe.Pointer.OrTypedNil(v.UnsafePointer()), v.Len()), out var Ꮡptr);
-                var (_, ok) = e.ptrSeen[ptr, ꟷ]; if (ok) {
-                    e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
-                }
-                e.ptrSeen[ptr] = new EmptyStruct();
-                defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, ptr, ref ᒐ);
-            }
-        }
-        se.arrayEnc(Ꮡe, v, opts);
-        e.ptrLevel--;
+    if (v.IsNil()) {
+        Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
+            // We're a large number of nested ptrEncoder.encode calls deep;
+            // start checking if we've run into a pointer cycle.
+            // Here we use a struct to memorize the pointer to the first element of the slice
+            // and its length.
+            ref var ptr = ref heap<encode_ptr>(new encode_ptr(@unsafe.Pointer.OrTypedNil(v.UnsafePointer()), v.Len()), out var Ꮡptr);
+            var (_, ok) = e.ptrSeen[ptr, ꟷ]; if (ok) {
+                e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
+            }
+            e.ptrSeen[ptr] = new EmptyStruct();
+            defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, ptr, ref ᒐ);
+        }
+    }
+    se.arrayEnc(Ꮡe, v, opts);
+    e.ptrLevel--;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static encoderFunc newSliceEncoder(reflect.Type t) {
     // Byte slices get special treatment; arrays don't.
@@ -966,33 +944,28 @@ partial struct ptrEncoder {
     internal encoderFunc elemEnc;
 }
 
-internal static void encode⁔(/*this*/ ptrEncoder pe, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) {
-    GoFrame ᒐ = default;
-    try {
-        ref var e = ref Ꮡe.DerefOrNull();
+internal static void encode⁔(/*this*/ ptrEncoder pe, ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) { GoFrame ᒐ = default; try {
+    ref var e = ref Ꮡe.DerefOrNull();
 
-        if (v.IsNil()) {
-            Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
-            return;
-        }
-        {
-            e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
-                // We're a large number of nested ptrEncoder.encode calls deep;
-                // start checking if we've run into a pointer cycle.
-                var ptr = v.Interface();
-                var (_, ok) = e.ptrSeen[ptr, ꟷ]; if (ok) {
-                    e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
-                }
-                e.ptrSeen[ptr] = new EmptyStruct();
-                defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, ptr, ref ᒐ);
-            }
-        }
-        pe.elemEnc(Ꮡe, v.Elem(), opts);
-        e.ptrLevel--;
+    if (v.IsNil()) {
+        Ꮡe.of(encodeState.ᏑBuffer).WriteString(nullˢ);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        e.ptrLevel++; if (e.ptrLevel > startDetectingCyclesAfter) {
+            // We're a large number of nested ptrEncoder.encode calls deep;
+            // start checking if we've run into a pointer cycle.
+            var ptr = v.Interface();
+            var (_, ok) = e.ptrSeen[ptr, ꟷ]; if (ok) {
+                e.error(new UnsupportedValueErrorжerror(Ꮡ(new UnsupportedValueError(v, fmt.Sprintf("encountered a cycle via %s"u8, v.Type())))));
+            }
+            e.ptrSeen[ptr] = new EmptyStruct();
+            defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), Ꮡe.Value.ptrSeen, ptr, ref ᒐ);
+        }
+    }
+    pe.elemEnc(Ꮡe, v.Elem(), opts);
+    e.ptrLevel--;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static encoderFunc newPtrEncoder(reflect.Type t) {
     var enc = new ptrEncoder(typeEncoder(t.Elem()));

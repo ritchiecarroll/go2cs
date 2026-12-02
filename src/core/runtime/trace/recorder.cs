@@ -16,60 +16,52 @@ partial struct recorder {
     internal bool headerReceived;
 }
 
-internal static (nint n, error err) Write⁔(/*this*/ ж<recorder> Ꮡw, slice<byte> b) {
-    nint n = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (nint n, error err) Write⁔(/*this*/ ж<recorder> Ꮡw, slice<byte> b) { nint n = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        var r = w.r;
+    var r = w.r;
 
-        var rʗ1 = r;
-        defer([GoFunc("(*recorder).Write.func1")] () => {
-            if (Ꮡerr.ValueSlot != nil) {
-                // Propagate errors to the flightrecorder.
-                if (rʗ1.err == nil) {
-                    rʗ1.err = Ꮡerr.ValueSlot;
-                }
+    var rʗ1 = r;
+    defer([GoFunc("(*recorder).Write.func1")] () => {
+        if (Ꮡerr.ValueSlot != nil) {
+            // Propagate errors to the flightrecorder.
+            if (rʗ1.err == nil) {
+                rʗ1.err = Ꮡerr.ValueSlot;
             }
-        }, ref ᒐ);
+        }
+    }, ref ᒐ);
 
-        if (!w.headerReceived) {
-            if (len(b) < len(r.header)) {
-                (n, err) = (0, fmt.Errorf("expected at least %d bytes in the first write"u8, len(r.header))); goto ᒐdone;
-            }
-            r.header.Assign(new array<byte>(b[..16], 16));
-            n += 16;
-            w.headerReceived = true;
+    if (!w.headerReceived) {
+        if (len(b) < len(r.header)) {
+            (n, err) = (0, fmt.Errorf("expected at least %d bytes in the first write"u8, len(r.header))); goto ᒐdone;
         }
-        if (len(b) == n) {
-            (n, err) = (n, default); goto ᒐdone;
-        }
-        (var ba, var nb, err) = readBatch(b.slice(n)); // Every write from the runtime is guaranteed to be a complete batch.
-        if (err != nil) {
-            (n, err) = (len(b) - (nint)nb - n, err); goto ᒐdone;
-        }
-        n += (nint)nb;
-
-        // Append the batch to the current generation.
-        if (ba.gen != 0 && r.active.gen == 0) {
-            r.active.gen = ba.gen;
-        }
-        if (ba.time != 0 && (r.active.minTime == 0 || r.active.minTime > r.freq.mul(ba.time))) {
-            var evalᴛ1 = r.freq.mul(ba.time);
-            r.active.minTime = evalᴛ1;
-        }
-        r.active.size += len(ba.data);
-        r.active.batches = append(r.active.batches, ba.data);
-
-        (n, err) = (len(b), default);
+        r.header.Assign(new array<byte>(b[..16], 16));
+        n += 16;
+        w.headerReceived = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, Ꮡerr.ValueSlot);
-}
+    if (len(b) == n) {
+        (n, err) = (n, default); goto ᒐdone;
+    }
+    (var ba, var nb, err) = readBatch(b.slice(n)); // Every write from the runtime is guaranteed to be a complete batch.
+    if (err != nil) {
+        (n, err) = (len(b) - (nint)nb - n, err); goto ᒐdone;
+    }
+    n += (nint)nb;
+
+    // Append the batch to the current generation.
+    if (ba.gen != 0 && r.active.gen == 0) {
+        r.active.gen = ba.gen;
+    }
+    if (ba.time != 0 && (r.active.minTime == 0 || r.active.minTime > r.freq.mul(ba.time))) {
+        var evalᴛ1 = r.freq.mul(ba.time);
+        r.active.minTime = evalᴛ1;
+    }
+    r.active.size += len(ba.data);
+    r.active.batches = append(r.active.batches, ba.data);
+
+    (n, err) = (len(b), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, Ꮡerr.ValueSlot); }
 
 internal static void endGeneration⁔(/*this*/ ref recorder w) {
     var r = w.r;

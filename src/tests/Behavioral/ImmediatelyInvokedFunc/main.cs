@@ -23,19 +23,14 @@ internal static void main() {
     })();
     fmt.Println(x);
 
-    func([GoFunc("main.func3")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func3.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("recovered:", r);
-                }
-            }, ref ᒐ);
-            throw panic("boom");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func3.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("recovered:", r);
+            }
+        }, ref ᒐ);
+        throw panic("boom");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println("after recover");
 
     nint total = 10 + func([GoFunc("main.func4")] nint () => {
@@ -70,19 +65,14 @@ internal static void main() {
     }
     fmt.Println();
 
-    func([GoFunc("main.func9")] (@string label) => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func9.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println(label, "recovered:", r);
-                }
-            }, ref ᒐ);
-            throw panic("argboom");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })("scope");
+    func([GoFunc("main.func9")] (@string label) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func9.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println(label, "recovered:", r);
+            }
+        }, ref ᒐ);
+        throw panic("argboom");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })("scope");
     fmt.Println("after arg recover");
 
     nint calls = 0;

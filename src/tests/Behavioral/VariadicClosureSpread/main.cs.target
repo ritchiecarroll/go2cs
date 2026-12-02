@@ -32,17 +32,12 @@ internal static void main() {
     fmt.Println(forward(10, 20, 30));
 
     var values = slice<nint>([1, 2, 3]);
-    [GoFunc("main.func4")] void mutate(params ꓸꓸꓸnint numsʗp) {
-        GoFrame ᒐ = default;
-        try {
-            var nums = numsʗp.slice();
-            defer([GoFunc("main.func4.1")] () => {
-            }, ref ᒐ);
-            nums[0] = 40;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("main.func4")] void mutate(params ꓸꓸꓸnint numsʗp) { GoFrame ᒐ = default; try {
+        var nums = numsʗp.slice();
+        defer([GoFunc("main.func4.1")] () => {
+        }, ref ᒐ);
+        nums[0] = 40;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     mutate(values.ꓸꓸꓸ);
     fmt.Println(values[0]);
 }

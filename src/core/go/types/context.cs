@@ -85,87 +85,69 @@ internal static @string instanceHash⁔(/*this*/ ж<Context> Ꮡctxt, Type orig,
 
 // lookup returns an existing instantiation of orig with targs, if it exists.
 // Otherwise, it returns nil.
-internal static Type lookup⁔(/*this*/ ж<Context> Ꮡctxt, @string h, Type orig, slice<Type> targs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ctxt = ref Ꮡctxt.DerefOrNull();
+internal static Type lookup⁔(/*this*/ ж<Context> Ꮡctxt, @string h, Type orig, slice<Type> targs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ctxt = ref Ꮡctxt.DerefOrNull();
 
-        ctxt.mu.Lock();
-        ᒐd1 = true;
+    ctxt.mu.Lock();
+    /* defer ctxt.mu.Unlock() */ ᒐd1 = true;
 
-        foreach (var (_, e) in range(ctxt.typeMap[h])) {
-            if (identicalInstance(orig, targs, e.orig, e.targs)) {
-                return e.instance;
-            }
-            if (debug) {
-                // Panic during development to surface any imperfections in our hash.
-                throw panic(fmt.Sprintf("non-identical instances: (orig: %s, targs: %v) and %s"u8, orig, targs, e.instance));
-            }
+    foreach (var (_, e) in range(ctxt.typeMap[h])) {
+        if (identicalInstance(orig, targs, e.orig, e.targs)) {
+            return e.instance;
         }
-
-        return default;
+        if (debug) {
+            // Panic during development to surface any imperfections in our hash.
+            throw panic(fmt.Sprintf("non-identical instances: (orig: %s, targs: %v) and %s"u8, orig, targs, e.instance));
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // update de-duplicates inst against previously seen types with the hash h.
 // If an identical type is found with the type hash h, the previously seen
 // type is returned. Otherwise, inst is returned, and recorded in the Context
 // for the hash h.
-internal static Type update⁔(/*this*/ ж<Context> Ꮡctxt, @string h, Type orig, slice<Type> targs, Type inst) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ctxt = ref Ꮡctxt.DerefOrNull();
+internal static Type update⁔(/*this*/ ж<Context> Ꮡctxt, @string h, Type orig, slice<Type> targs, Type inst) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ctxt = ref Ꮡctxt.DerefOrNull();
 
-        assert(inst != nil);
+    assert(inst != nil);
 
-        ctxt.mu.Lock();
-        ᒐd1 = true;
+    ctxt.mu.Lock();
+    /* defer ctxt.mu.Unlock() */ ᒐd1 = true;
 
-        foreach (var (_, e) in range(ctxt.typeMap[h])) {
-            if (inst == nil || Identical(inst, e.instance)) {
-                return e.instance;
-            }
-            if (debug) {
-                // Panic during development to surface any imperfections in our hash.
-                throw panic(fmt.Sprintf("%s and %s are not identical"u8, inst, e.instance));
-            }
+    foreach (var (_, e) in range(ctxt.typeMap[h])) {
+        if (inst == nil || Identical(inst, e.instance)) {
+            return e.instance;
         }
-
-        ctxt.typeMap[h] = append(ctxt.typeMap[h], new ctxtEntry(
-            orig: orig,
-            targs: targs,
-            instance: inst
-        ));
-
-        return inst;
+        if (debug) {
+            // Panic during development to surface any imperfections in our hash.
+            throw panic(fmt.Sprintf("%s and %s are not identical"u8, inst, e.instance));
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    ctxt.typeMap[h] = append(ctxt.typeMap[h], new ctxtEntry(
+        orig: orig,
+        targs: targs,
+        instance: inst
+    ));
+
+    return inst;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // getID returns a unique ID for the type t.
-internal static nint getID⁔(/*this*/ ж<Context> Ꮡctxt, Type t) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ctxt = ref Ꮡctxt.DerefOrNull();
+internal static nint getID⁔(/*this*/ ж<Context> Ꮡctxt, Type t) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ctxt = ref Ꮡctxt.DerefOrNull();
 
-        ctxt.mu.Lock();
-        ᒐd1 = true;
-        var (id, ok) = ctxt.originIDs[t, ꟷ];
-        if (!ok) {
-            id = ctxt.nextID;
-            ctxt.originIDs[t] = id;
-            ctxt.nextID++;
-        }
-        return id;
+    ctxt.mu.Lock();
+    /* defer ctxt.mu.Unlock() */ ᒐd1 = true;
+    var (id, ok) = ctxt.originIDs[t, ꟷ];
+    if (!ok) {
+        id = ctxt.nextID;
+        ctxt.originIDs[t] = id;
+        ctxt.nextID++;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return id;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡctxt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 } // end types_package

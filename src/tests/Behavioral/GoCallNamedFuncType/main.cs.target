@@ -76,22 +76,17 @@ internal static partial void main() {
 
     var f2ʗ2 = f2;
     var outʗ5 = @out;
-    func([GoFunc("main.func6")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var outʗ6 = outʗ5;
-            defer([GoFunc("main.func6.1")] () => {
-                fmt.Println(ᐸꟷ(outʗ6));
-            }, ref ᒐ);
-            var f2ʗ3 = f2ʗ2;
-            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6.2")] () => {
-                var f2ʗ4 = f2ʗ3;
-                goǃ(builtin.NilSafeDelegateConversion<Action<nint, @string>, two>(f2ʗ4), (nint)5, (@string)"e");
-            }, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {
+        var outʗ6 = outʗ5;
+        defer([GoFunc("main.func6.1")] () => {
+            fmt.Println(ᐸꟷ(outʗ6));
+        }, ref ᒐ);
+        var f2ʗ3 = f2ʗ2;
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6.2")] () => {
+            var f2ʗ4 = f2ʗ3;
+            goǃ(builtin.NilSafeDelegateConversion<Action<nint, @string>, two>(f2ʗ4), (nint)5, (@string)"e");
+        }, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

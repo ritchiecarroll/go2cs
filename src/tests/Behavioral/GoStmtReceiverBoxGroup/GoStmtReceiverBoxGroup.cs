@@ -24,14 +24,9 @@ internal static partial void start(this ж<tracker> Ꮡt) { goǃ(Ꮡt.loop); }
 internal static partial void startArg(this ж<tracker> Ꮡt) { goǃ(Ꮡt.loopArg, (nint)9); }
 internal static partial void startInner(this ж<tracker> Ꮡt) { goǃ(Ꮡt.Ꮡin.send); }
 
-internal static void stop(this ж<tracker> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Ꮡt.bump, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void stop(this ж<tracker> Ꮡt) { GoFrame ᒐ = default; try {
+    defer(Ꮡt.bump, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void other(this ref tracker t, ж<tracker> o) { goǃ(o.loop); }
 

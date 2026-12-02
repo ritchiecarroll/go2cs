@@ -55,20 +55,13 @@ internal static void main() {
     fmt.Println(namedNegativeShift(hw, -1));
 }
 
-internal static @string /*msg*/ namedNegativeShift(halfword x, nint n) {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("namedNegativeShift.func1")] () => {
-            var e = recover(); if (e != nil) {
-                msg = fmt.Sprint(e);
-            }
-        }, ref ᒐ);
-        msg = fmt.Sprint((uint32)(x << (int64)(n)));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return msg;
-}
+internal static @string /*msg*/ namedNegativeShift(halfword x, nint n) { @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("namedNegativeShift.func1")] () => {
+        var e = recover(); if (e != nil) {
+            msg = fmt.Sprint(e);
+        }
+    }, ref ᒐ);
+    msg = fmt.Sprint((uint32)(x << (int64)(n)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 } // end main_package

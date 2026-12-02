@@ -187,162 +187,154 @@ private static readonly @string tabᶜᵇ = "\t"u8;
 // Programs should normally not call this function,
 // but instead call [ReadBuildInfo], [debug/buildinfo.ReadFile],
 // or [debug/buildinfo.Read].
-public static (ж<BuildInfo> bi, error err) ParseBuildInfo(@string data) {
-    ж<BuildInfo> bi = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        nint lineNum = 1;
-        defer([GoFunc("ParseBuildInfo.func1")] () => {
-            if (err != nil) {
-                err = fmt.Errorf("could not parse Go build info: line %d: %w"u8, lineNum, err);
-            }
-        }, ref ᒐ);
-
-        @string pathLine = pathLineᶜ;
-        @string modLine = modLineᶜ;
-        @string depLine = depLineᶜ;
-        @string repLine = repLineᶜ;
-        @string buildLine = buildLineᶜ;
-        @string newline = newlineᶜ;
-        @string tab = tabᶜ;
-
-        [GoFunc("ParseBuildInfo.func2")] (Module, error) readModuleLine(slice<@string> elem) {
-            if (len(elem) != 2 && len(elem) != 3) {
-                return (new Module(), fmt.Errorf("expected 2 or 3 columns; got %d"u8, len(elem)));
-            }
-            @string version = elem[1];
-            @string sum = ""u8;
-            if (len(elem) == 3) {
-                sum = elem[2];
-            }
-            return (new Module(
-                Path: elem[0],
-                Version: version,
-                Sum: sum
-            ), default);
+public static (ж<BuildInfo> bi, error err) ParseBuildInfo(@string data) { ж<BuildInfo> bi = default; error err = default; GoFrame ᒐ = default; try {
+    nint lineNum = 1;
+    defer([GoFunc("ParseBuildInfo.func1")] () => {
+        if (err != nil) {
+            err = fmt.Errorf("could not parse Go build info: line %d: %w"u8, lineNum, err);
         }
+    }, ref ᒐ);
 
-        bi = @new<BuildInfo>();
-        ж<Module> last = default;
-        @string line = default;
-        bool ok = default;
-        // Reverse of BuildInfo.String(), except for go version.
-        while (len(data) > 0) {
-            (line, data, ok) = strings.Cut(data, newline);
-            if (!ok) {
-                break;
-            }
-            switch (ᐧ) {
-            case {} when strings.HasPrefix(line, pathLine): {
-                @string elem = line[(int)(len(pathLine))..];
-                bi.Path = elem;
-                break;
-            }
-            case {} when strings.HasPrefix(line, modLine): {
-                var elem = strings.Split(line[(int)(len(modLine))..], tab);
-                last = bi.ᏑMain;
-                (last.Value, err) = readModuleLine(elem);
-                if (err != nil) {
-                    (bi, err) = (default, err); goto ᒐdone;
-                }
-                break;
-            }
-            case {} when strings.HasPrefix(line, depLine): {
-                var elem = strings.Split(line[(int)(len(depLine))..], tab);
-                last = @new<Module>();
-                bi.Deps = append(bi.Deps, last);
-                (last.Value, err) = readModuleLine(elem);
-                if (err != nil) {
-                    (bi, err) = (default, err); goto ᒐdone;
-                }
-                break;
-            }
-            case {} when strings.HasPrefix(line, repLine): {
-                var elem = strings.Split(line[(int)(len(repLine))..], tab);
-                if (len(elem) != 3) {
-                    (bi, err) = (default, fmt.Errorf("expected 3 columns for replacement; got %d"u8, len(elem))); goto ᒐdone;
-                }
-                if (last == nil) {
-                    (bi, err) = (default, fmt.Errorf("replacement with no module on previous line"u8)); goto ᒐdone;
-                }
-                last.Replace = Ꮡ(new Module(
-                    Path: elem[0],
-                    Version: elem[1],
-                    Sum: elem[2]
-                ));
-                last = default;
-                break;
-            }
-            case {} when strings.HasPrefix(line, buildLine): {
-                @string kv = line[(int)(len(buildLine))..];
-                if (len(kv) < 1) {
-                    (bi, err) = (default, fmt.Errorf("build line missing '='"u8)); goto ᒐdone;
-                }
+    @string pathLine = pathLineᶜ;
+    @string modLine = modLineᶜ;
+    @string depLine = depLineᶜ;
+    @string repLine = repLineᶜ;
+    @string buildLine = buildLineᶜ;
+    @string newline = newlineᶜ;
+    @string tab = tabᶜ;
 
-                @string key = default;
-                @string rawValue = default;
-                switch (kv[0]) {
-                case (byte)'=': {
-                    (bi, err) = (default, fmt.Errorf("build line with missing key"u8)); goto ᒐdone;
+    [GoFunc("ParseBuildInfo.func2")] (Module, error) readModuleLine(slice<@string> elem) {
+        if (len(elem) != 2 && len(elem) != 3) {
+            return (new Module(), fmt.Errorf("expected 2 or 3 columns; got %d"u8, len(elem)));
+        }
+        @string version = elem[1];
+        @string sum = ""u8;
+        if (len(elem) == 3) {
+            sum = elem[2];
+        }
+        return (new Module(
+            Path: elem[0],
+            Version: version,
+            Sum: sum
+        ), default);
+    }
+
+    bi = @new<BuildInfo>();
+    ж<Module> last = default;
+    @string line = default;
+    bool ok = default;
+    // Reverse of BuildInfo.String(), except for go version.
+    while (len(data) > 0) {
+        (line, data, ok) = strings.Cut(data, newline);
+        if (!ok) {
+            break;
+        }
+        switch (ᐧ) {
+        case {} when strings.HasPrefix(line, pathLine): {
+            @string elem = line[(int)(len(pathLine))..];
+            bi.Path = elem;
+            break;
+        }
+        case {} when strings.HasPrefix(line, modLine): {
+            var elem = strings.Split(line[(int)(len(modLine))..], tab);
+            last = bi.ᏑMain;
+            (last.Value, err) = readModuleLine(elem);
+            if (err != nil) {
+                (bi, err) = (default, err); goto ᒐdone;
+            }
+            break;
+        }
+        case {} when strings.HasPrefix(line, depLine): {
+            var elem = strings.Split(line[(int)(len(depLine))..], tab);
+            last = @new<Module>();
+            bi.Deps = append(bi.Deps, last);
+            (last.Value, err) = readModuleLine(elem);
+            if (err != nil) {
+                (bi, err) = (default, err); goto ᒐdone;
+            }
+            break;
+        }
+        case {} when strings.HasPrefix(line, repLine): {
+            var elem = strings.Split(line[(int)(len(repLine))..], tab);
+            if (len(elem) != 3) {
+                (bi, err) = (default, fmt.Errorf("expected 3 columns for replacement; got %d"u8, len(elem))); goto ᒐdone;
+            }
+            if (last == nil) {
+                (bi, err) = (default, fmt.Errorf("replacement with no module on previous line"u8)); goto ᒐdone;
+            }
+            last.Replace = Ꮡ(new Module(
+                Path: elem[0],
+                Version: elem[1],
+                Sum: elem[2]
+            ));
+            last = default;
+            break;
+        }
+        case {} when strings.HasPrefix(line, buildLine): {
+            @string kv = line[(int)(len(buildLine))..];
+            if (len(kv) < 1) {
+                (bi, err) = (default, fmt.Errorf("build line missing '='"u8)); goto ᒐdone;
+            }
+
+            @string key = default;
+            @string rawValue = default;
+            switch (kv[0]) {
+            case (byte)'=': {
+                (bi, err) = (default, fmt.Errorf("build line with missing key"u8)); goto ᒐdone;
+            }
+            case (byte)'`' or (byte)'"': {
+                var (rawKey, errΔ6) = strconv.QuotedPrefix(kv);
+                if (errΔ6 != nil) {
+                    (bi, err) = (default, fmt.Errorf("invalid quoted key in build line"u8)); goto ᒐdone;
                 }
+                if (len(kv) == len(rawKey)) {
+                    (bi, err) = (default, fmt.Errorf("build line missing '=' after quoted key"u8)); goto ᒐdone;
+                }
+                var c = kv[len(rawKey)]; if (c != '=') {
+                    (bi, err) = (default, fmt.Errorf("unexpected character after quoted key: %q"u8, c)); goto ᒐdone;
+                }
+                (key, _) = strconv.Unquote(rawKey);
+                rawValue = kv.slice(len(rawKey) + 1);
+                break;
+            }
+            default: {
+                bool okΔ4 = default;
+                (key, rawValue, okΔ4) = strings.Cut(kv, "=");
+                if (!okΔ4) {
+                    (bi, err) = (default, fmt.Errorf("build line missing '=' after key"u8)); goto ᒐdone;
+                }
+                if (quoteKey(key)) {
+                    (bi, err) = (default, fmt.Errorf("unquoted key %q must be quoted"u8, key)); goto ᒐdone;
+                }
+                break;
+            }}
+
+            @string value = default;
+            if (len(rawValue) > 0) {
+                switch (rawValue[0]) {
                 case (byte)'`' or (byte)'"': {
-                    var (rawKey, errΔ6) = strconv.QuotedPrefix(kv);
-                    if (errΔ6 != nil) {
-                        (bi, err) = (default, fmt.Errorf("invalid quoted key in build line"u8)); goto ᒐdone;
+                    error errΔ8 = default;
+                    (value, errΔ8) = strconv.Unquote(rawValue);
+                    if (errΔ8 != nil) {
+                        (bi, err) = (default, fmt.Errorf("invalid quoted value in build line"u8)); goto ᒐdone;
                     }
-                    if (len(kv) == len(rawKey)) {
-                        (bi, err) = (default, fmt.Errorf("build line missing '=' after quoted key"u8)); goto ᒐdone;
-                    }
-                    var c = kv[len(rawKey)]; if (c != '=') {
-                        (bi, err) = (default, fmt.Errorf("unexpected character after quoted key: %q"u8, c)); goto ᒐdone;
-                    }
-                    (key, _) = strconv.Unquote(rawKey);
-                    rawValue = kv.slice(len(rawKey) + 1);
                     break;
                 }
                 default: {
-                    bool okΔ4 = default;
-                    (key, rawValue, okΔ4) = strings.Cut(kv, "=");
-                    if (!okΔ4) {
-                        (bi, err) = (default, fmt.Errorf("build line missing '=' after key"u8)); goto ᒐdone;
-                    }
-                    if (quoteKey(key)) {
-                        (bi, err) = (default, fmt.Errorf("unquoted key %q must be quoted"u8, key)); goto ᒐdone;
+                    value = rawValue;
+                    if (quoteValue(value)) {
+                        (bi, err) = (default, fmt.Errorf("unquoted value %q must be quoted"u8, value)); goto ᒐdone;
                     }
                     break;
                 }}
+            }
 
-                @string value = default;
-                if (len(rawValue) > 0) {
-                    switch (rawValue[0]) {
-                    case (byte)'`' or (byte)'"': {
-                        error errΔ8 = default;
-                        (value, errΔ8) = strconv.Unquote(rawValue);
-                        if (errΔ8 != nil) {
-                            (bi, err) = (default, fmt.Errorf("invalid quoted value in build line"u8)); goto ᒐdone;
-                        }
-                        break;
-                    }
-                    default: {
-                        value = rawValue;
-                        if (quoteValue(value)) {
-                            (bi, err) = (default, fmt.Errorf("unquoted value %q must be quoted"u8, value)); goto ᒐdone;
-                        }
-                        break;
-                    }}
-                }
-
-                bi.Settings = append(bi.Settings, new BuildSetting(Key: key, Value: value));
-                break;
-            }}
-            lineNum++;
-        }
-        (bi, err) = (bi, default);
+            bi.Settings = append(bi.Settings, new BuildSetting(Key: key, Value: value));
+            break;
+        }}
+        lineNum++;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (bi, err);
-}
+    (bi, err) = (bi, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (bi, err); }
 
 } // end debug_package

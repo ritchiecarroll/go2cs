@@ -62,18 +62,13 @@ internal static void main() {
     fmt.Println("refused:", withCap([1], 2), named([1], 1), arrays(default, 2));
 
     var sʗ1 = s;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                fmt.Println("negative:", recover() != nil);
-            }, ref ᒐ);
-            nint k = -1;
-            _ = extend(sʗ1, k);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("negative:", recover() != nil);
+        }, ref ᒐ);
+        nint k = -1;
+        _ = extend(sʗ1, k);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

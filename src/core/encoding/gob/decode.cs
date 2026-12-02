@@ -502,118 +502,98 @@ partial struct decEngine {
 // decodeSingle decodes a top-level value that is not a struct and stores it in value.
 // Such values are preceded by a zero, making them have the memory layout of a
 // struct field (although with an illegal field number).
-internal static void decodeSingle⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void decodeSingle⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
-        defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
-        state.fieldnum = singletonField;
-        if (state.decodeUint() != 0) {
-            errorf("decode: corrupted data: non-zero delta for singleton");
-        }
-        var instr = Ꮡ(engine.instr, singletonField);
-        instr.op(instr, state, value);
+    var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
+    defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
+    state.fieldnum = singletonField;
+    if (state.decodeUint() != 0) {
+        errorf("decode: corrupted data: non-zero delta for singleton");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var instr = Ꮡ(engine.instr, singletonField);
+    instr.op(instr, state, value);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // decodeStruct decodes a top-level struct and stores it in value.
 // Indir is for the value, not the type. At the time of the call it may
 // differ from ut.indir, which was computed when the engine was built.
 // This state cannot arise for decodeSingle, which is called directly
 // from the user's value, not from the innards of an engine.
-internal static void decodeStruct⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void decodeStruct⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
-        defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
-        state.fieldnum = -1;
-        while (state.b.Len() > 0) {
-            nint delta = (nint)state.decodeUint();
-            if (delta < 0) {
-                errorf("decode: corrupted data: negative delta");
-            }
-            if (delta == 0) { // struct terminator is zero delta fieldnum
-                break;
-            }
-            if (state.fieldnum >= len(engine.instr) - delta) { // subtract to compare without overflow
-                error_(errRange);
-            }
-            nint fieldnum = state.fieldnum + delta;
-            var instr = Ꮡ(engine.instr, fieldnum);
-            reflect.Value field = new(nil);
-            if (instr.index != nil) {
-                // Otherwise the field is unknown to us and instr.op is an ignore op.
-                field = value.FieldByIndex(instr.index);
-                if (field.Kind() == reflect.Pointer) {
-                    field = decAlloc(field);
-                }
-            }
-            instr.op(instr, state, field);
-            state.fieldnum = fieldnum;
+    var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
+    defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
+    state.fieldnum = -1;
+    while (state.b.Len() > 0) {
+        nint delta = (nint)state.decodeUint();
+        if (delta < 0) {
+            errorf("decode: corrupted data: negative delta");
         }
+        if (delta == 0) { // struct terminator is zero delta fieldnum
+            break;
+        }
+        if (state.fieldnum >= len(engine.instr) - delta) { // subtract to compare without overflow
+            error_(errRange);
+        }
+        nint fieldnum = state.fieldnum + delta;
+        var instr = Ꮡ(engine.instr, fieldnum);
+        reflect.Value field = new(nil);
+        if (instr.index != nil) {
+            // Otherwise the field is unknown to us and instr.op is an ignore op.
+            field = value.FieldByIndex(instr.index);
+            if (field.Kind() == reflect.Pointer) {
+                field = decAlloc(field);
+            }
+        }
+        instr.op(instr, state, field);
+        state.fieldnum = fieldnum;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static reflect.Value noValue = new(nil);
 
 // ignoreStruct discards the data for a struct with no destination.
-internal static void ignoreStruct⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void ignoreStruct⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
-        defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
-        state.fieldnum = -1;
-        while (state.b.Len() > 0) {
-            nint delta = (nint)state.decodeUint();
-            if (delta < 0) {
-                errorf("ignore decode: corrupted data: negative delta");
-            }
-            if (delta == 0) { // struct terminator is zero delta fieldnum
-                break;
-            }
-            nint fieldnum = state.fieldnum + delta;
-            if (fieldnum >= len(engine.instr)) {
-                error_(errRange);
-            }
-            var instr = Ꮡ(engine.instr, fieldnum);
-            instr.op(instr, state, noValue);
-            state.fieldnum = fieldnum;
+    var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
+    defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
+    state.fieldnum = -1;
+    while (state.b.Len() > 0) {
+        nint delta = (nint)state.decodeUint();
+        if (delta < 0) {
+            errorf("ignore decode: corrupted data: negative delta");
         }
+        if (delta == 0) { // struct terminator is zero delta fieldnum
+            break;
+        }
+        nint fieldnum = state.fieldnum + delta;
+        if (fieldnum >= len(engine.instr)) {
+            error_(errRange);
+        }
+        var instr = Ꮡ(engine.instr, fieldnum);
+        instr.op(instr, state, noValue);
+        state.fieldnum = fieldnum;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // ignoreSingle discards the data for a top-level non-struct value with no
 // destination. It's used when calling Decode with a nil value.
-internal static void ignoreSingle⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine) {
-    GoFrame ᒐ = default;
-    try {
-        ref var engine = ref Ꮡengine.DerefOrNull();
+internal static void ignoreSingle⁔(/*this*/ ж<Decoder> Ꮡdec, ж<decEngine> Ꮡengine) { GoFrame ᒐ = default; try {
+    ref var engine = ref Ꮡengine.DerefOrNull();
 
-        var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
-        defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
-        state.fieldnum = singletonField;
-        nint delta = (nint)state.decodeUint();
-        if (delta != 0) {
-            errorf("decode: corrupted data: non-zero delta for singleton");
-        }
-        var instr = Ꮡ(engine.instr, singletonField);
-        instr.op(instr, state, noValue);
+    var state = Ꮡdec.newDecoderState(Ꮡdec.Ꮡbuf);
+    defer(Ꮡdec.freeDecoderState, state, ref ᒐ);
+    state.fieldnum = singletonField;
+    nint delta = (nint)state.decodeUint();
+    if (delta != 0) {
+        errorf("decode: corrupted data: non-zero delta for singleton");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var instr = Ꮡ(engine.instr, singletonField);
+    instr.op(instr, state, noValue);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // decodeArrayHelper does the work for decoding arrays and slices.
 internal static void decodeArrayHelper⁔(/*this*/ ref Decoder dec, ж<decoderState> Ꮡstate, reflect.Value value, decOp elemOp, nint length, error ovfl, decHelper helper) {
@@ -1068,102 +1048,97 @@ internal static ref readonly @string invalidNestingDepthˢ => ref invalidNesting
 private static readonly @string invalidNestingDepthˢᵇ = "invalid nesting depth"u8;
 
 // decIgnoreOpFor returns the decoding op for a field that has no destination.
-internal static ж<decOp> decIgnoreOpFor⁔(/*this*/ ж<Decoder> Ꮡdec, typeId wireId, map<typeId, ж<decOp>> inProgress) {
-    GoFrame ᒐ = default;
-    try {
-        ref var dec = ref Ꮡdec.DerefOrNull();
+internal static ж<decOp> decIgnoreOpFor⁔(/*this*/ ж<Decoder> Ꮡdec, typeId wireId, map<typeId, ж<decOp>> inProgress) { GoFrame ᒐ = default; try {
+    ref var dec = ref Ꮡdec.DerefOrNull();
 
-        // Track how deep we've recursed trying to skip nested ignored fields.
-        dec.ignoreDepth++;
-        defer([GoFunc("(*Decoder).decIgnoreOpFor.func1")] () => {
-            Ꮡdec.Value.ignoreDepth--;
-        }, ref ᒐ);
-        if (dec.ignoreDepth > maxIgnoreNestingDepth) {
-            error_(errors.New(invalidNestingDepthˢ));
-        }
-        // If this type is already in progress, it's a recursive type (e.g. map[string]*T).
-        // Return the pointer to the op we're already building.
-        var opPtr = inProgress[wireId]; if (opPtr != nil) {
-            return opPtr;
-        }
-        ref var op = ref heap<decOp>(out var Ꮡop);
-        (op, var ok) = decIgnoreOpMap[wireId, ꟷ];
-        if (!ok) {
-            inProgress[wireId] = Ꮡop;
-            if (wireId == tInterface) {
-                // Special case because it's a method: the ignored item might
-                // define types and we need to record their state in the decoder.
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func2")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    state.dec.ignoreInterface(state);
-                };
-                return Ꮡop;
-            }
-            // Special cases
-            var wire = dec.wireType[wireId];
-            switch (ᐧ) {
-            case {} when wire == nil: {
-                errorf("bad data: undefined type %s", wireId.@string());
-                break;
-            }
-            case {} when wire.ArrayT != nil: {
-                var elemId = wire.ArrayT.Elem;
-                var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
-                var elemOpʗ1 = elemOp;
-                var wireʗ1 = wire;
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func3")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    state.dec.ignoreArray(state, elemOpʗ1.ValueSlot, wireʗ1.ArrayT.Len);
-                };
-                break;
-            }
-            case {} when wire.MapT != nil: {
-                var keyId = dec.wireType[wireId].MapT.Key;
-                var elemId = dec.wireType[wireId].MapT.Elem;
-                var keyOp = Ꮡdec.decIgnoreOpFor(keyId, inProgress);
-                var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
-                var elemOpʗ2 = elemOp;
-                var keyOpʗ1 = keyOp;
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func4")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    state.dec.ignoreMap(state, keyOpʗ1.ValueSlot, elemOpʗ2.ValueSlot);
-                };
-                break;
-            }
-            case {} when wire.SliceT != nil: {
-                var elemId = wire.SliceT.Elem;
-                var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
-                var elemOpʗ3 = elemOp;
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func5")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    state.dec.ignoreSlice(state, elemOpʗ3.ValueSlot);
-                };
-                break;
-            }
-            case {} when wire.StructT != nil: {
-                // Generate a closure that calls out to the engine for the nested type.
-                var (enginePtr, err) = Ꮡdec.getIgnoreEnginePtr(wireId);
-                if (err != nil) {
-                    error_(err);
-                }
-                var enginePtrʗ1 = enginePtr;
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func6")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    // indirect through enginePtr to delay evaluation for recursive structs
-                    state.dec.ignoreStruct(enginePtrʗ1.ValueSlot);
-                };
-                break;
-            }
-            case {} when (wire.GobEncoderT != nil) || (wire.BinaryMarshalerT != nil) || (wire.TextMarshalerT != nil): {
-                op = [GoFunc("(*Decoder).decIgnoreOpFor.func7")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
-                    state.dec.ignoreGobDecoder(state);
-                };
-                break;
-            }}
-        }
-        if (op == nil) {
-            errorf("bad data: ignore can't handle type %s", wireId.@string());
-        }
-        return Ꮡop;
+    // Track how deep we've recursed trying to skip nested ignored fields.
+    dec.ignoreDepth++;
+    defer([GoFunc("(*Decoder).decIgnoreOpFor.func1")] () => {
+        Ꮡdec.Value.ignoreDepth--;
+    }, ref ᒐ);
+    if (dec.ignoreDepth > maxIgnoreNestingDepth) {
+        error_(errors.New(invalidNestingDepthˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    // If this type is already in progress, it's a recursive type (e.g. map[string]*T).
+    // Return the pointer to the op we're already building.
+    var opPtr = inProgress[wireId]; if (opPtr != nil) {
+        return opPtr;
+    }
+    ref var op = ref heap<decOp>(out var Ꮡop);
+    (op, var ok) = decIgnoreOpMap[wireId, ꟷ];
+    if (!ok) {
+        inProgress[wireId] = Ꮡop;
+        if (wireId == tInterface) {
+            // Special case because it's a method: the ignored item might
+            // define types and we need to record their state in the decoder.
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func2")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                state.dec.ignoreInterface(state);
+            };
+            return Ꮡop;
+        }
+        // Special cases
+        var wire = dec.wireType[wireId];
+        switch (ᐧ) {
+        case {} when wire == nil: {
+            errorf("bad data: undefined type %s", wireId.@string());
+            break;
+        }
+        case {} when wire.ArrayT != nil: {
+            var elemId = wire.ArrayT.Elem;
+            var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
+            var elemOpʗ1 = elemOp;
+            var wireʗ1 = wire;
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func3")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                state.dec.ignoreArray(state, elemOpʗ1.ValueSlot, wireʗ1.ArrayT.Len);
+            };
+            break;
+        }
+        case {} when wire.MapT != nil: {
+            var keyId = dec.wireType[wireId].MapT.Key;
+            var elemId = dec.wireType[wireId].MapT.Elem;
+            var keyOp = Ꮡdec.decIgnoreOpFor(keyId, inProgress);
+            var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
+            var elemOpʗ2 = elemOp;
+            var keyOpʗ1 = keyOp;
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func4")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                state.dec.ignoreMap(state, keyOpʗ1.ValueSlot, elemOpʗ2.ValueSlot);
+            };
+            break;
+        }
+        case {} when wire.SliceT != nil: {
+            var elemId = wire.SliceT.Elem;
+            var elemOp = Ꮡdec.decIgnoreOpFor(elemId, inProgress);
+            var elemOpʗ3 = elemOp;
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func5")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                state.dec.ignoreSlice(state, elemOpʗ3.ValueSlot);
+            };
+            break;
+        }
+        case {} when wire.StructT != nil: {
+            // Generate a closure that calls out to the engine for the nested type.
+            var (enginePtr, err) = Ꮡdec.getIgnoreEnginePtr(wireId);
+            if (err != nil) {
+                error_(err);
+            }
+            var enginePtrʗ1 = enginePtr;
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func6")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                // indirect through enginePtr to delay evaluation for recursive structs
+                state.dec.ignoreStruct(enginePtrʗ1.ValueSlot);
+            };
+            break;
+        }
+        case {} when (wire.GobEncoderT != nil) || (wire.BinaryMarshalerT != nil) || (wire.TextMarshalerT != nil): {
+            op = [GoFunc("(*Decoder).decIgnoreOpFor.func7")] (ж<decInstr> i, ж<decoderState> state, reflect.Value value) => {
+                state.dec.ignoreGobDecoder(state);
+            };
+            break;
+        }}
+    }
+    if (op == nil) {
+        errorf("bad data: ignore can't handle type %s", wireId.@string());
+    }
+    return Ꮡop;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // gobDecodeOpFor returns the op for a type that is known to implement
 // GobDecoder.
@@ -1275,22 +1250,17 @@ internal static bool compatibleType⁔(/*this*/ ref Decoder dec, reflect.Type fr
 }
 
 // typeString returns a human-readable description of the type identified by remoteId.
-internal static @string typeString⁔(/*this*/ ж<Decoder> Ꮡdec, typeId remoteId) {
-    GoFrame ᒐ = default;
-    try {
-        ref var dec = ref Ꮡdec.DerefOrNull();
+internal static @string typeString⁔(/*this*/ ж<Decoder> Ꮡdec, typeId remoteId) { GoFrame ᒐ = default; try {
+    ref var dec = ref Ꮡdec.DerefOrNull();
 
-        ᏑtypeLock.Lock();
-        defer(ᏑtypeLock.Unlock, ref ᒐ);
-        var t = idToType(remoteId); if (t != nil) {
-            // globally known type.
-            return t.@string();
-        }
-        return dec.wireType[remoteId].@string();
+    ᏑtypeLock.Lock();
+    defer(ᏑtypeLock.Unlock, ref ᒐ);
+    var t = idToType(remoteId); if (t != nil) {
+        // globally known type.
+        return t.@string();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return dec.wireType[remoteId].@string();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // compileSingle compiles the decoder engine for a non-struct top-level value, including
 // GobDecoders.
@@ -1332,66 +1302,58 @@ internal static ж<decEngine> compileIgnoreSingle⁔(/*this*/ ж<Decoder> Ꮡdec
 
 // compileDec compiles the decoder engine for a value. If the value is not a struct,
 // it calls out to compileSingle.
-internal static (ж<decEngine> engine, error err) compileDec⁔(/*this*/ ж<Decoder> Ꮡdec, typeId remoteId, ж<userTypeInfo> Ꮡut) {
-    ж<decEngine> engine = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var dec = ref Ꮡdec.DerefOrNull();
-        ref var ut = ref Ꮡut.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (ж<decEngine> engine, error err) compileDec⁔(/*this*/ ж<Decoder> Ꮡdec, typeId remoteId, ж<userTypeInfo> Ꮡut) { ж<decEngine> engine = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var dec = ref Ꮡdec.DerefOrNull();
+    ref var ut = ref Ꮡut.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
-        var rt = ut.@base;
-        var srt = rt;
-        if (srt.Kind() != reflect.Struct || ut.externalDec != 0) {
-            (engine, err) = Ꮡdec.compileSingle(remoteId, Ꮡut); goto ᒐdone;
-        }
-        ж<structType> wireStruct = default;
-        // Builtin types can come from global pool; the rest must be defined by the decoder.
-        // Also we know we're decoding a struct now, so the client must have sent one.
-        var t = builtinIdToType(remoteId); if (t != nil) {
-            (wireStruct, _) = t._<ж<structType>>(ᐧ);
-        } else {
-            var wire = dec.wireType[remoteId];
-            if (wire == nil) {
-                error_(errBadType);
-            }
-            wireStruct = wire.StructT;
-        }
-        if (wireStruct == nil) {
-            errorf("type mismatch in decoder: want struct type %s; got non-struct", rt);
-        }
-        engine = @new<decEngine>();
-        engine.instr = new slice<decInstr>(len(wireStruct.Field));
-        var seen = new map<reflect.Type, ж<decOp>>();
-        // Loop over the fields of the wire type.
-        for (nint fieldnum = 0; fieldnum < len(wireStruct.Field); fieldnum++) {
-            var wireField = wireStruct.Field[fieldnum];
-            if (wireField.Name == ""u8) {
-                errorf("empty name for remote field of type %s", wireStruct.Name);
-            }
-            var ovfl = overflow(wireField.Name);
-            // Find the field of the local type with the same name.
-            var (localField, present) = srt.FieldByName(wireField.Name);
-            // TODO(r): anonymous names
-            if (!present || !isExported(wireField.Name)) {
-                var opΔ1 = Ꮡdec.decIgnoreOpFor(wireField.Id, new map<typeId, ж<decOp>>());
-                engine.instr[fieldnum] = new decInstr(opΔ1.ValueSlot, fieldnum, default, ovfl);
-                continue;
-            }
-            if (!dec.compatibleType(localField.Type, wireField.Id, new map<reflect.Type, typeId>())) {
-                errorf("wrong type (%s) for received field %s.%s", localField.Type, wireStruct.Name, wireField.Name);
-            }
-            var op = Ꮡdec.decOpFor(wireField.Id, localField.Type, localField.Name, seen);
-            engine.instr[fieldnum] = new decInstr(op.ValueSlot, fieldnum, localField.Index, ovfl);
-            engine.numInstr++;
-        }
+    defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
+    var rt = ut.@base;
+    var srt = rt;
+    if (srt.Kind() != reflect.Struct || ut.externalDec != 0) {
+        (engine, err) = Ꮡdec.compileSingle(remoteId, Ꮡut); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (engine, Ꮡerr.ValueSlot);
-}
+    ж<structType> wireStruct = default;
+    // Builtin types can come from global pool; the rest must be defined by the decoder.
+    // Also we know we're decoding a struct now, so the client must have sent one.
+    var t = builtinIdToType(remoteId); if (t != nil) {
+        (wireStruct, _) = t._<ж<structType>>(ᐧ);
+    } else {
+        var wire = dec.wireType[remoteId];
+        if (wire == nil) {
+            error_(errBadType);
+        }
+        wireStruct = wire.StructT;
+    }
+    if (wireStruct == nil) {
+        errorf("type mismatch in decoder: want struct type %s; got non-struct", rt);
+    }
+    engine = @new<decEngine>();
+    engine.instr = new slice<decInstr>(len(wireStruct.Field));
+    var seen = new map<reflect.Type, ж<decOp>>();
+    // Loop over the fields of the wire type.
+    for (nint fieldnum = 0; fieldnum < len(wireStruct.Field); fieldnum++) {
+        var wireField = wireStruct.Field[fieldnum];
+        if (wireField.Name == ""u8) {
+            errorf("empty name for remote field of type %s", wireStruct.Name);
+        }
+        var ovfl = overflow(wireField.Name);
+        // Find the field of the local type with the same name.
+        var (localField, present) = srt.FieldByName(wireField.Name);
+        // TODO(r): anonymous names
+        if (!present || !isExported(wireField.Name)) {
+            var opΔ1 = Ꮡdec.decIgnoreOpFor(wireField.Id, new map<typeId, ж<decOp>>());
+            engine.instr[fieldnum] = new decInstr(opΔ1.ValueSlot, fieldnum, default, ovfl);
+            continue;
+        }
+        if (!dec.compatibleType(localField.Type, wireField.Id, new map<reflect.Type, typeId>())) {
+            errorf("wrong type (%s) for received field %s.%s", localField.Type, wireStruct.Name, wireField.Name);
+        }
+        var op = Ꮡdec.decOpFor(wireField.Id, localField.Type, localField.Name, seen);
+        engine.instr[fieldnum] = new decInstr(op.ValueSlot, fieldnum, localField.Index, ovfl);
+        engine.numInstr++;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (engine, Ꮡerr.ValueSlot); }
 
 // getDecEnginePtr returns the engine for the specified type.
 internal static (ж<ж<decEngine>> enginePtr, error err) getDecEnginePtr⁔(/*this*/ ж<Decoder> Ꮡdec, typeId remoteId, ж<userTypeInfo> Ꮡut) {
@@ -1449,41 +1411,36 @@ internal static (ж<ж<decEngine>> enginePtr, error err) getIgnoreEnginePtr⁔(/
 }
 
 // decodeValue decodes the data stream representing a value and stores it in value.
-internal static void decodeValue⁔(/*this*/ ж<Decoder> Ꮡdec, typeId wireId, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var dec = ref Ꮡdec.DerefOrNull();
+internal static void decodeValue⁔(/*this*/ ж<Decoder> Ꮡdec, typeId wireId, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var dec = ref Ꮡdec.DerefOrNull();
 
-        defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡdec.Ꮡerr, ref ᒐ, recovers: true);
-        // If the value is nil, it means we should just ignore this item.
-        if (!value.IsValid()) {
-            Ꮡdec.decodeIgnoredValue(wireId);
-            return;
-        }
-        // Dereference down to the underlying type.
-        var ut = userType(value.Type());
-        var @base = ut.@base;
-        ж<ж<decEngine>> enginePtr = default;
-        (enginePtr, dec.err) = Ꮡdec.getDecEnginePtr(wireId, ut);
-        if (dec.err != nil) {
-            return;
-        }
-        value = decAlloc(value);
-        var engine = enginePtr.ValueSlot;
-        var st = @base; if (st.Kind() == reflect.Struct && ut.externalDec == 0) {
-            var wt = dec.wireType[wireId];
-            if (engine.numInstr == 0 && st.NumField() > 0 && wt != nil && len(wt.StructT.Field) > 0) {
-                @string name = @base.Name();
-                errorf("type mismatch: no fields matched compiling decoder for %s", name);
-            }
-            Ꮡdec.decodeStruct(engine, value);
-        } else {
-            Ꮡdec.decodeSingle(engine, value);
-        }
+    defer(ᴛ1 => catchError(ref ᴛ1.DerefOrNull()), Ꮡdec.Ꮡerr, ref ᒐ, recovers: true);
+    // If the value is nil, it means we should just ignore this item.
+    if (!value.IsValid()) {
+        Ꮡdec.decodeIgnoredValue(wireId);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Dereference down to the underlying type.
+    var ut = userType(value.Type());
+    var @base = ut.@base;
+    ж<ж<decEngine>> enginePtr = default;
+    (enginePtr, dec.err) = Ꮡdec.getDecEnginePtr(wireId, ut);
+    if (dec.err != nil) {
+        return;
+    }
+    value = decAlloc(value);
+    var engine = enginePtr.ValueSlot;
+    var st = @base; if (st.Kind() == reflect.Struct && ut.externalDec == 0) {
+        var wt = dec.wireType[wireId];
+        if (engine.numInstr == 0 && st.NumField() > 0 && wt != nil && len(wt.StructT.Field) > 0) {
+            @string name = @base.Name();
+            errorf("type mismatch: no fields matched compiling decoder for %s", name);
+        }
+        Ꮡdec.decodeStruct(engine, value);
+    } else {
+        Ꮡdec.decodeSingle(engine, value);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // decodeIgnoredValue decodes the data stream representing a value of the specified type and discards it.
 internal static void decodeIgnoredValue⁔(/*this*/ ж<Decoder> Ꮡdec, typeId wireId) {

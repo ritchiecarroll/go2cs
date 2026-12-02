@@ -234,36 +234,31 @@ internal static (ж<poolLocal>, nint) pin⁔(/*this*/ ж<Pool> Ꮡp) {
     return Ꮡp.pinSlow();
 }
 
-internal static (ж<poolLocal>, nint) pinSlow⁔(/*this*/ ж<Pool> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (ж<poolLocal>, nint) pinSlow⁔(/*this*/ ж<Pool> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        // Retry under the mutex.
-        // Can not lock the mutex while pinned.
-        runtime_procUnpin();
-        ᏑallPoolsMu.Lock();
-        defer(ᏑallPoolsMu.Unlock, ref ᒐ);
-        nint pid = runtime_procPin();
-        // poolCleanup won't be called while we are pinned.
-        var s = p.localSize;
-        @unsafe.Pointer l = p.local;
-        if ((uintptr)pid < s) {
-            return (indexLocal(l, pid), pid);
-        }
-        if (p.local == nil) {
-            allPools = append(allPools, Ꮡp);
-        }
-        // If GOMAXPROCS changes between GCs, we re-allocate the array and lose the old one.
-        nint size = runtime.GOMAXPROCS(0);
-        var local = new slice<poolLocal>(size, () => new(nil));
-        atomic.StorePointer(Ꮡp.of(Pool.Ꮡlocal), @unsafe.Pointer.FromPinnedBox(Ꮡ(local, 0))); // store-release
-        runtime_StoreReluintptr(Ꮡp.of(Pool.ᏑlocalSize), (uintptr)size);                      // store-release
-        return (Ꮡ(local, pid), pid);
+    // Retry under the mutex.
+    // Can not lock the mutex while pinned.
+    runtime_procUnpin();
+    ᏑallPoolsMu.Lock();
+    defer(ᏑallPoolsMu.Unlock, ref ᒐ);
+    nint pid = runtime_procPin();
+    // poolCleanup won't be called while we are pinned.
+    var s = p.localSize;
+    @unsafe.Pointer l = p.local;
+    if ((uintptr)pid < s) {
+        return (indexLocal(l, pid), pid);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (p.local == nil) {
+        allPools = append(allPools, Ꮡp);
+    }
+    // If GOMAXPROCS changes between GCs, we re-allocate the array and lose the old one.
+    nint size = runtime.GOMAXPROCS(0);
+    var local = new slice<poolLocal>(size, () => new(nil));
+    atomic.StorePointer(Ꮡp.of(Pool.Ꮡlocal), @unsafe.Pointer.FromPinnedBox(Ꮡ(local, 0))); // store-release
+    runtime_StoreReluintptr(Ꮡp.of(Pool.ᏑlocalSize), (uintptr)size);                      // store-release
+    return (Ꮡ(local, pid), pid);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // poolCleanup should be an internal detail,
 // but widely used packages access it using linkname.

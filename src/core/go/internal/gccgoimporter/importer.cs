@@ -84,77 +84,68 @@ private static readonly @string aixbigafMagicᵇ = "<big"u8;
 // searches for and opens the .go_export section. If this is an archive,
 // reads the export data from the first member, which is assumed to be an ELF file.
 // This is intended to replicate the logic in gofrontend.
-internal static (io.ReadSeeker reader, io.Closer closer, error err) openExportFile(@string fpath) {
-    io.ReadSeeker reader = default;
-    io.Closer closer = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (io.ReadSeeker reader, io.Closer closer, error err) openExportFile(@string fpath) { io.ReadSeeker reader = default; io.Closer closer = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        (var f, err) = os.Open(fpath);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        closer = new os_FileжCloser(f);
-        var fʗ1 = f;
-        defer([GoFunc("openExportFile.func1")] () => {
-            if (Ꮡerr.ValueSlot != nil && closer != nil) {
-                fʗ1.Close();
-            }
-        }, ref ᒐ);
-
-        array<byte> magic = new(4);
-        (_, err) = f.ReadAt(magic[..], 0);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-
-        io.ReaderAt objreader = default;
-        var exprᴛ1 = ((sstring)(magic[..]));
-        switch (ᐧ) {
-        case {} when exprᴛ1 == gccgov1Magic || exprᴛ1 == gccgov2Magic || exprᴛ1 == gccgov3Magic || exprᴛ1 == goimporterMagic: {
-            // Raw export data.
-            reader = new os_FileжReadSeeker(f);
-            goto ᒐdone;
-        }
-        case {} when exprᴛ1 == archiveMagic || exprᴛ1 == aixbigafMagic: {
-            (reader, err) = arExportData(new os_FileжReadSeeker(f));
-            goto ᒐdone;
-        }
-        default: {
-            objreader = new os_FileжReaderAt(f);
-            break;
-        }}
-
-        (var ef, err) = elf.NewFile(objreader);
-        if (err == nil) {
-            var sec = ef.Section(goExportˢ);
-            if (sec == nil) {
-                err = fmt.Errorf("%s: .go_export section not found"u8, fpath);
-                goto ᒐdone;
-            }
-            reader = sec.Open();
-            goto ᒐdone;
-        }
-
-        (var xf, err) = xcoff.NewFile(objreader);
-        if (err == nil) {
-            var sdat = xf.CSect(goExportˢ);
-            if (sdat == nil) {
-                err = fmt.Errorf("%s: .go_export section not found"u8, fpath);
-                goto ᒐdone;
-            }
-            reader = new bytes_ReaderжReadSeeker(bytes.NewReader(sdat));
-            goto ᒐdone;
-        }
-
-        err = fmt.Errorf("%s: unrecognized file format"u8, fpath);
+    (var f, err) = os.Open(fpath);
+    if (err != nil) {
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (reader, closer, Ꮡerr.ValueSlot);
-}
+    closer = new os_FileжCloser(f);
+    var fʗ1 = f;
+    defer([GoFunc("openExportFile.func1")] () => {
+        if (Ꮡerr.ValueSlot != nil && closer != nil) {
+            fʗ1.Close();
+        }
+    }, ref ᒐ);
+
+    array<byte> magic = new(4);
+    (_, err) = f.ReadAt(magic[..], 0);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+
+    io.ReaderAt objreader = default;
+    var exprᴛ1 = ((sstring)(magic[..]));
+    switch (ᐧ) {
+    case {} when exprᴛ1 == gccgov1Magic || exprᴛ1 == gccgov2Magic || exprᴛ1 == gccgov3Magic || exprᴛ1 == goimporterMagic: {
+        // Raw export data.
+        reader = new os_FileжReadSeeker(f);
+        goto ᒐdone;
+    }
+    case {} when exprᴛ1 == archiveMagic || exprᴛ1 == aixbigafMagic: {
+        (reader, err) = arExportData(new os_FileжReadSeeker(f));
+        goto ᒐdone;
+    }
+    default: {
+        objreader = new os_FileжReaderAt(f);
+        break;
+    }}
+
+    (var ef, err) = elf.NewFile(objreader);
+    if (err == nil) {
+        var sec = ef.Section(goExportˢ);
+        if (sec == nil) {
+            err = fmt.Errorf("%s: .go_export section not found"u8, fpath);
+            goto ᒐdone;
+        }
+        reader = sec.Open();
+        goto ᒐdone;
+    }
+
+    (var xf, err) = xcoff.NewFile(objreader);
+    if (err == nil) {
+        var sdat = xf.CSect(goExportˢ);
+        if (sdat == nil) {
+            err = fmt.Errorf("%s: .go_export section not found"u8, fpath);
+            goto ᒐdone;
+        }
+        reader = new bytes_ReaderжReadSeeker(bytes.NewReader(sdat));
+        goto ᒐdone;
+    }
+
+    err = fmt.Errorf("%s: unrecognized file format"u8, fpath);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (reader, closer, Ꮡerr.ValueSlot); }
 
 // An Importer resolves import paths to Packages. The imports map records
 // packages already known, indexed by package path.
@@ -172,118 +163,110 @@ internal partial interface GetImporter_type /*dyn*/ {
 public static Importer GetImporter(slice<@string> searchpaths, map<ж<types.Package>, InitData> initmap) {
     var initmapʗ1 = initmap;
     var searchpathsʗ1 = searchpaths;
-    return [GoFunc("GetImporter.func1")] (map<@string, ж<types.Package>> imports, @string pkgpath, @string srcDir, Func<@string, (io.ReadCloser, error)> lookup) => {
-        ж<types.Package> pkg = default;
-        error err = default;
-        GoFrame ᒐ = default;
-        try {
-            // TODO(gri): Use srcDir.
-            // Or not. It's possible that srcDir will fade in importance as
-            // the go command and other tools provide a translation table
-            // for relative imports (like ./foo or vendored imports).
-            if (pkgpath == "unsafe"u8) {
-                (pkg, err) = (types.Unsafe, default); goto ᒐdone;
+    return [GoFunc("GetImporter.func1")] (map<@string, ж<types.Package>> imports, @string pkgpath, @string srcDir, Func<@string, (io.ReadCloser, error)> lookup) => { ж<types.Package> pkg = default; error err = default; GoFrame ᒐ = default; try {
+        // TODO(gri): Use srcDir.
+        // Or not. It's possible that srcDir will fade in importance as
+        // the go command and other tools provide a translation table
+        // for relative imports (like ./foo or vendored imports).
+        if (pkgpath == "unsafe"u8) {
+            (pkg, err) = (types.Unsafe, default); goto ᒐdone;
+        }
+
+        io.ReadSeeker reader = default;
+        @string fpath = default;
+        io.ReadCloser rc = default;
+        if (lookup != nil) {
+            var p = imports[pkgpath]; if (p != nil && p.Complete()) {
+                (pkg, err) = (p, default); goto ᒐdone;
+            }
+            (rc, err) = lookup(pkgpath);
+            if (err != nil) {
+                (pkg, err) = (default, err); goto ᒐdone;
+            }
+        }
+        if (rc != nil) {
+            var rcʗ1 = rc;
+            defer(() => rcʗ1.Close(), ref ᒐ);
+            var (rs, ok) = rc._<io.ReadSeeker>(ᐧ);
+            if (!ok) {
+                (pkg, err) = (default, fmt.Errorf("gccgo importer requires lookup to return an io.ReadSeeker, have %T"u8, rc)); goto ᒐdone;
+            }
+            reader = rs;
+            fpath = "<lookup "u8 + pkgpath + ">"u8;
+            // Take name from Name method (like on os.File) if present.
+            var (n, okΔ1) = rc._<GetImporter_type>(ᐧ); if (okΔ1) {
+                fpath = n.Name();
+            }
+        } else {
+            (fpath, err) = findExportFile(searchpathsʗ1, pkgpath);
+            if (err != nil) {
+                (pkg, err) = (default, err); goto ᒐdone;
             }
 
-            io.ReadSeeker reader = default;
-            @string fpath = default;
-            io.ReadCloser rc = default;
-            if (lookup != nil) {
-                var p = imports[pkgpath]; if (p != nil && p.Complete()) {
-                    (pkg, err) = (p, default); goto ᒐdone;
-                }
-                (rc, err) = lookup(pkgpath);
-                if (err != nil) {
-                    (pkg, err) = (default, err); goto ᒐdone;
-                }
+            var (r, closer, errΔ1) = openExportFile(fpath);
+            if (errΔ1 != nil) {
+                (pkg, err) = (default, errΔ1); goto ᒐdone;
             }
-            if (rc != nil) {
-                var rcʗ1 = rc;
-                defer(() => rcʗ1.Close(), ref ᒐ);
-                var (rs, ok) = rc._<io.ReadSeeker>(ᐧ);
-                if (!ok) {
-                    (pkg, err) = (default, fmt.Errorf("gccgo importer requires lookup to return an io.ReadSeeker, have %T"u8, rc)); goto ᒐdone;
-                }
-                reader = rs;
-                fpath = "<lookup "u8 + pkgpath + ">"u8;
-                // Take name from Name method (like on os.File) if present.
-                var (n, okΔ1) = rc._<GetImporter_type>(ᐧ); if (okΔ1) {
-                    fpath = n.Name();
-                }
-            } else {
-                (fpath, err) = findExportFile(searchpathsʗ1, pkgpath);
-                if (err != nil) {
-                    (pkg, err) = (default, err); goto ᒐdone;
-                }
-
-                var (r, closer, errΔ1) = openExportFile(fpath);
-                if (errΔ1 != nil) {
-                    (pkg, err) = (default, errΔ1); goto ᒐdone;
-                }
-                if (closer != nil) {
-                    var closerʗ1 = closer;
-                    defer(() => closerʗ1.Close(), ref ᒐ);
-                }
-                reader = r;
+            if (closer != nil) {
+                var closerʗ1 = closer;
+                defer(() => closerʗ1.Close(), ref ᒐ);
             }
+            reader = r;
+        }
 
-            @string magics = default;
+        @string magics = default;
+        (magics, err) = readMagic(reader);
+        if (err != nil) {
+            goto ᒐdone;
+        }
+
+        if (magics == archiveMagic || magics == aixbigafMagic) {
+            (reader, err) = arExportData(reader);
+            if (err != nil) {
+                goto ᒐdone;
+            }
             (magics, err) = readMagic(reader);
             if (err != nil) {
                 goto ᒐdone;
             }
-
-            if (magics == archiveMagic || magics == aixbigafMagic) {
-                (reader, err) = arExportData(reader);
-                if (err != nil) {
-                    goto ᒐdone;
-                }
-                (magics, err) = readMagic(reader);
-                if (err != nil) {
-                    goto ᒐdone;
-                }
-            }
-
-            switch (ᐧ) {
-            case {} when magics == gccgov1Magic || magics == gccgov2Magic || magics == gccgov3Magic: {
-                ref var p = ref heap(new parser(), out var Ꮡp);
-                Ꮡp.init(fpath, reader, imports);
-                pkg = Ꮡp.parsePackage();
-                if (initmapʗ1 != nil) {
-                    initmapʗ1[pkg] = p.initdata;
-                }
-                break;
-            }
-            // Excluded for now: Standard gccgo doesn't support this import format currently.
-            // case goimporterMagic:
-            // 	var data []byte
-            // 	data, err = io.ReadAll(reader)
-            // 	if err != nil {
-            // 		return
-            // 	}
-            // 	var n int
-            // 	n, pkg, err = importer.ImportData(imports, data)
-            // 	if err != nil {
-            // 		return
-            // 	}
-            // 	if initmap != nil {
-            // 		suffixreader := bytes.NewReader(data[n:])
-            // 		var p parser
-            // 		p.init(fpath, suffixreader, nil)
-            // 		p.parseInitData()
-            // 		initmap[pkg] = p.initdata
-            // 	}
-            default: {
-                err = fmt.Errorf("unrecognized magic string: %q"u8, magics);
-                break;
-            }}
-
-            goto ᒐdone;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return (pkg, err);
-    };
+
+        switch (ᐧ) {
+        case {} when magics == gccgov1Magic || magics == gccgov2Magic || magics == gccgov3Magic: {
+            ref var p = ref heap(new parser(), out var Ꮡp);
+            Ꮡp.init(fpath, reader, imports);
+            pkg = Ꮡp.parsePackage();
+            if (initmapʗ1 != nil) {
+                initmapʗ1[pkg] = p.initdata;
+            }
+            break;
+        }
+        // Excluded for now: Standard gccgo doesn't support this import format currently.
+        // case goimporterMagic:
+        // 	var data []byte
+        // 	data, err = io.ReadAll(reader)
+        // 	if err != nil {
+        // 		return
+        // 	}
+        // 	var n int
+        // 	n, pkg, err = importer.ImportData(imports, data)
+        // 	if err != nil {
+        // 		return
+        // 	}
+        // 	if initmap != nil {
+        // 		suffixreader := bytes.NewReader(data[n:])
+        // 		var p parser
+        // 		p.init(fpath, suffixreader, nil)
+        // 		p.parseInitData()
+        // 		initmap[pkg] = p.initdata
+        // 	}
+        default: {
+            err = fmt.Errorf("unrecognized magic string: %q"u8, magics);
+            break;
+        }}
+
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (pkg, err); };
 }
 
 // readMagic reads the four bytes at the start of a ReadSeeker and

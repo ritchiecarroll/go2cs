@@ -199,85 +199,78 @@ internal static slice<ж<http.Cookie>> /*cookies*/ Cookies⁔(/*this*/ ж<Jar> �
 }
 
 // cookies is like Cookies but takes the current time as a parameter.
-internal static slice<ж<http.Cookie>> /*cookies*/ cookies⁔(/*this*/ ж<Jar> Ꮡj, ж<url.URL> Ꮡu, time.Time now) {
-    slice<ж<http.Cookie>> cookies = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var j = ref Ꮡj.DerefOrNull();
-        ref var u = ref Ꮡu.DerefOrNull();
+internal static slice<ж<http.Cookie>> /*cookies*/ cookies⁔(/*this*/ ж<Jar> Ꮡj, ж<url.URL> Ꮡu, time.Time now) { slice<ж<http.Cookie>> cookies = default; GoFrame ᒐ = default; try {
+    ref var j = ref Ꮡj.DerefOrNull();
+    ref var u = ref Ꮡu.DerefOrNull();
 
-        if (u.Scheme != "http"u8 && u.Scheme != "https"u8) {
-            goto ᒐdone;
-        }
-        var (host, err) = canonicalHost(u.Host);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        @string key = jarKey(host, j.psList);
+    if (u.Scheme != "http"u8 && u.Scheme != "https"u8) {
+        goto ᒐdone;
+    }
+    var (host, err) = canonicalHost(u.Host);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    @string key = jarKey(host, j.psList);
 
-        j.mu.Lock();
-        defer(Ꮡj.Ꮡmu.Unlock, ref ᒐ);
+    j.mu.Lock();
+    defer(Ꮡj.Ꮡmu.Unlock, ref ᒐ);
 
-        var submap = j.entries[key];
-        if (submap == nil) {
-            goto ᒐdone;
-        }
+    var submap = j.entries[key];
+    if (submap == nil) {
+        goto ᒐdone;
+    }
 
-        var https = u.Scheme == "https"u8;
-        @string path = u.Path;
-        if (path == ""u8) {
-            path = "/";
-        }
+    var https = u.Scheme == "https"u8;
+    @string path = u.Path;
+    if (path == ""u8) {
+        path = "/";
+    }
 
-        var modified = false;
-        slice<entry> selected = default;
-        foreach (var (id, vᴛ1) in submap) {
-            var e = vᴛ1;
+    var modified = false;
+    slice<entry> selected = default;
+    foreach (var (id, vᴛ1) in submap) {
+        var e = vᴛ1;
 
-            if (e.Persistent && !e.Expires.After(now)) {
-                delete(submap, id);
-                modified = true;
-                continue;
-            }
-            if (!e.shouldSend(https, host, path)) {
-                continue;
-            }
-            e.LastAccess = now;
-            submap[id] = e;
-            selected = append(selected, e);
+        if (e.Persistent && !e.Expires.After(now)) {
+            delete(submap, id);
             modified = true;
+            continue;
         }
-        if (modified) {
-            if (len(submap) == 0) {
-                delete(j.entries, key);
-            } else {
-                j.entries[key] = submap;
-            }
+        if (!e.shouldSend(https, host, path)) {
+            continue;
         }
-
-        // sort according to RFC 6265 section 5.4 point 2: by longest
-        // path and then by earliest creation time.
-        slices.SortFunc(selected, [GoFunc("(*Jar).cookies.func1")] (entry a, entry b) => {
-            {
-                nint r = cmp.Compare(b.Path, a.Path); if (r != 0) {
-                    return r;
-                }
-            }
-            {
-                nint r = a.Creation.Compare(b.Creation); if (r != 0) {
-                    return r;
-                }
-            }
-            return cmp.Compare(a.seqNum, b.seqNum);
-        });
-        foreach (var (_, e) in range(selected)) {
-            cookies = append(cookies, Ꮡ(new http.Cookie(Name: e.Name, Value: e.Value, Quoted: e.Quoted)));
+        e.LastAccess = now;
+        submap[id] = e;
+        selected = append(selected, e);
+        modified = true;
+    }
+    if (modified) {
+        if (len(submap) == 0) {
+            delete(j.entries, key);
+        } else {
+            j.entries[key] = submap;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return cookies;
-}
+
+    // sort according to RFC 6265 section 5.4 point 2: by longest
+    // path and then by earliest creation time.
+    slices.SortFunc(selected, [GoFunc("(*Jar).cookies.func1")] (entry a, entry b) => {
+        {
+            nint r = cmp.Compare(b.Path, a.Path); if (r != 0) {
+                return r;
+            }
+        }
+        {
+            nint r = a.Creation.Compare(b.Creation); if (r != 0) {
+                return r;
+            }
+        }
+        return cmp.Compare(a.seqNum, b.seqNum);
+    });
+    foreach (var (_, e) in range(selected)) {
+        cookies = append(cookies, Ꮡ(new http.Cookie(Name: e.Name, Value: e.Value, Quoted: e.Quoted)));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return cookies; }
 
 // SetCookies implements the SetCookies method of the [http.CookieJar] interface.
 //
@@ -287,75 +280,69 @@ internal static void SetCookies⁔(/*this*/ ж<Jar> Ꮡj, ж<url.URL> u, slice<�
 }
 
 // setCookies is like SetCookies but takes the current time as parameter.
-internal static void setCookies⁔(/*this*/ ж<Jar> Ꮡj, ж<url.URL> Ꮡu, slice<ж<http.Cookie>> cookies, time.Time now) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var j = ref Ꮡj.DerefOrNull();
-        ref var u = ref Ꮡu.DerefOrNull();
+internal static void setCookies⁔(/*this*/ ж<Jar> Ꮡj, ж<url.URL> Ꮡu, slice<ж<http.Cookie>> cookies, time.Time now) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var j = ref Ꮡj.DerefOrNull();
+    ref var u = ref Ꮡu.DerefOrNull();
 
-        if (len(cookies) == 0) {
-            return;
+    if (len(cookies) == 0) {
+        return;
+    }
+    if (u.Scheme != "http"u8 && u.Scheme != "https"u8) {
+        return;
+    }
+    var (host, err) = canonicalHost(u.Host);
+    if (err != nil) {
+        return;
+    }
+    @string key = jarKey(host, j.psList);
+    @string defPath = defaultPath(u.Path);
+
+    j.mu.Lock();
+    /* defer j.mu.Unlock() */ ᒐd1 = true;
+
+    var submap = j.entries[key];
+
+    var modified = false;
+    foreach (var (_, cookie) in range(cookies)) {
+        var (e, remove, errΔ1) = j.newEntry(cookie, now, defPath, host);
+        if (errΔ1 != nil) {
+            continue;
         }
-        if (u.Scheme != "http"u8 && u.Scheme != "https"u8) {
-            return;
-        }
-        var (host, err) = canonicalHost(u.Host);
-        if (err != nil) {
-            return;
-        }
-        @string key = jarKey(host, j.psList);
-        @string defPath = defaultPath(u.Path);
-
-        j.mu.Lock();
-        ᒐd1 = true;
-
-        var submap = j.entries[key];
-
-        var modified = false;
-        foreach (var (_, cookie) in range(cookies)) {
-            var (e, remove, errΔ1) = j.newEntry(cookie, now, defPath, host);
-            if (errΔ1 != nil) {
-                continue;
-            }
-            @string id = e.id();
-            if (remove) {
-                if (submap != nil) {
-                    var (_, ok) = submap[id, ꟷ]; if (ok) {
-                        delete(submap, id);
-                        modified = true;
-                    }
+        @string id = e.id();
+        if (remove) {
+            if (submap != nil) {
+                var (_, ok) = submap[id, ꟷ]; if (ok) {
+                    delete(submap, id);
+                    modified = true;
                 }
-                continue;
             }
-            if (submap == nil) {
-                submap = new map<@string, entry>();
-            }
-
-            if (submap[id, ꟷ] is (var old, true)) {
-                e.Creation = old.Creation;
-                e.seqNum = old.seqNum;
-            } else {
-                e.Creation = now;
-                e.seqNum = j.nextSeqNum;
-                j.nextSeqNum++;
-            }
-            e.LastAccess = now;
-            submap[id] = e;
-            modified = true;
+            continue;
+        }
+        if (submap == nil) {
+            submap = new map<@string, entry>();
         }
 
-        if (modified) {
-            if (len(submap) == 0) {
-                delete(j.entries, key);
-            } else {
-                j.entries[key] = submap;
-            }
+        if (submap[id, ꟷ] is (var old, true)) {
+            e.Creation = old.Creation;
+            e.seqNum = old.seqNum;
+        } else {
+            e.Creation = now;
+            e.seqNum = j.nextSeqNum;
+            j.nextSeqNum++;
+        }
+        e.LastAccess = now;
+        submap[id] = e;
+        modified = true;
+    }
+
+    if (modified) {
+        if (len(submap) == 0) {
+            delete(j.entries, key);
+        } else {
+            j.entries[key] = submap;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡj.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡj.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // canonicalHost strips port from host if present and returns the canonicalized
 // host name.

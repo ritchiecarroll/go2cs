@@ -913,17 +913,11 @@ internal static error sendAlertLocked⁔(/*this*/ ж<Conn> Ꮡc, alert err) {
 }
 
 // sendAlert sends a TLS alert message.
-internal static error sendAlert⁔(/*this*/ ж<Conn> Ꮡc, alert err) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-        ᒐd1 = true;
-        return Ꮡc.sendAlertLocked(err);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+internal static error sendAlert⁔(/*this*/ ж<Conn> Ꮡc, alert err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+    /* defer c.out.Unlock() */ ᒐd1 = true;
+    return Ꮡc.sendAlertLocked(err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // tcpMSSEstimate is a conservative estimate of the TCP maximum segment
 // size (MSS). A constant is used, rather than querying the kernel for
@@ -1043,123 +1037,106 @@ private static readonly @string tlsInternalErrorSendingˢᵇ = "tls: internal er
 
 // writeRecordLocked writes a TLS record with the given type and payload to the
 // connection and updates the record layer state.
-internal static (nint, error) writeRecordLocked⁔(/*this*/ ж<Conn> Ꮡc, recordType typ, slice<byte> data) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint, error) writeRecordLocked⁔(/*this*/ ж<Conn> Ꮡc, recordType typ, slice<byte> data) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.quic != nil) {
-            if (typ != recordTypeHandshake) {
-                return (0, errors.New(tlsInternalErrorSendingˢ));
-            }
-            c.quicWriteCryptoData(c.@out.level, data);
-            if (!c.buffering) {
-                var (_, err) = c.flush(); if (err != nil) {
-                    return (0, err);
-                }
-            }
-            return (len(data), default);
+    if (c.quic != nil) {
+        if (typ != recordTypeHandshake) {
+            return (0, errors.New(tlsInternalErrorSendingˢ));
         }
-
-        var outBufPtr = ᏑoutBufPool.Get()._<ж<slice<byte>>>();
-        ref var outBuf = ref heap<slice<byte>>(outBufPtr.ValueSlot, out var ᏑoutBuf);
-        var outBufPtrʗ1 = outBufPtr;
-        defer([GoFunc("(*Conn).writeRecordLocked.func1")] () => {
-            // You might be tempted to simplify this by just passing &outBuf to Put,
-            // but that would make the local copy of the outBuf slice header escape
-            // to the heap, causing an allocation. Instead, we keep around the
-            // pointer to the slice header returned by Get, which is already on the
-            // heap, and overwrite and return that.
-            outBufPtrʗ1.ValueSlot = ᏑoutBuf.ValueSlot;
-            ᏑoutBufPool.Put(outBufPtrʗ1.OrTypedNil());
-        }, ref ᒐ);
-
-        nint n = default;
-        while (len(data) > 0) {
-            nint m = len(data);
-            nint maxPayload = c.maxPayloadSizeForWrite(typ); if (m > maxPayload) {
-                m = maxPayload;
-            }
-
-            (_, outBuf) = sliceForAppend(outBuf[..0], recordHeaderLen);
-            outBuf[0] = (byte)typ;
-            var vers = c.vers;
-            if (vers == 0) {
-                // Some TLS servers fail if the record version is
-                // greater than TLS 1.0 for the initial ClientHello.
-                vers = VersionTLS10;
-            } else if (vers == VersionTLS13) {
-                // TLS 1.3 froze the record layer version to 1.2.
-                // See RFC 8446, Section 5.1.
-                vers = VersionTLS12;
-            }
-            outBuf[1] = (byte)(vers >> 8);
-            outBuf[2] = (byte)vers;
-            outBuf[3] = (byte)(m >> 8);
-            outBuf[4] = (byte)m;
-
-            error err = default;
-            (outBuf, err) = c.@out.encrypt(outBuf, data.slice(0, m), c.config.rand());
-            if (err != nil) {
-                return (n, err);
-            }
-            var (_, errΔ1) = c.write(outBuf); if (errΔ1 != nil) {
-                return (n, errΔ1);
-            }
-            n += m;
-            data = data.slice(m);
-        }
-
-        if (typ == recordTypeChangeCipherSpec && c.vers != VersionTLS13) {
-            var err = c.@out.changeCipherSpec(); if (err != nil) {
-                return (n, Ꮡc.sendAlertLocked(err._<alert>()));
+        c.quicWriteCryptoData(c.@out.level, data);
+        if (!c.buffering) {
+            var (_, err) = c.flush(); if (err != nil) {
+                return (0, err);
             }
         }
-
-        return (n, default);
+        return (len(data), default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var outBufPtr = ᏑoutBufPool.Get()._<ж<slice<byte>>>();
+    ref var outBuf = ref heap<slice<byte>>(outBufPtr.ValueSlot, out var ᏑoutBuf);
+    var outBufPtrʗ1 = outBufPtr;
+    defer([GoFunc("(*Conn).writeRecordLocked.func1")] () => {
+        // You might be tempted to simplify this by just passing &outBuf to Put,
+        // but that would make the local copy of the outBuf slice header escape
+        // to the heap, causing an allocation. Instead, we keep around the
+        // pointer to the slice header returned by Get, which is already on the
+        // heap, and overwrite and return that.
+        outBufPtrʗ1.ValueSlot = ᏑoutBuf.ValueSlot;
+        ᏑoutBufPool.Put(outBufPtrʗ1.OrTypedNil());
+    }, ref ᒐ);
+
+    nint n = default;
+    while (len(data) > 0) {
+        nint m = len(data);
+        nint maxPayload = c.maxPayloadSizeForWrite(typ); if (m > maxPayload) {
+            m = maxPayload;
+        }
+
+        (_, outBuf) = sliceForAppend(outBuf[..0], recordHeaderLen);
+        outBuf[0] = (byte)typ;
+        var vers = c.vers;
+        if (vers == 0) {
+            // Some TLS servers fail if the record version is
+            // greater than TLS 1.0 for the initial ClientHello.
+            vers = VersionTLS10;
+        } else if (vers == VersionTLS13) {
+            // TLS 1.3 froze the record layer version to 1.2.
+            // See RFC 8446, Section 5.1.
+            vers = VersionTLS12;
+        }
+        outBuf[1] = (byte)(vers >> 8);
+        outBuf[2] = (byte)vers;
+        outBuf[3] = (byte)(m >> 8);
+        outBuf[4] = (byte)m;
+
+        error err = default;
+        (outBuf, err) = c.@out.encrypt(outBuf, data.slice(0, m), c.config.rand());
+        if (err != nil) {
+            return (n, err);
+        }
+        var (_, errΔ1) = c.write(outBuf); if (errΔ1 != nil) {
+            return (n, errΔ1);
+        }
+        n += m;
+        data = data.slice(m);
+    }
+
+    if (typ == recordTypeChangeCipherSpec && c.vers != VersionTLS13) {
+        var err = c.@out.changeCipherSpec(); if (err != nil) {
+            return (n, Ꮡc.sendAlertLocked(err._<alert>()));
+        }
+    }
+
+    return (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // writeHandshakeRecord writes a handshake message to the connection and updates
 // the record layer state. If transcript is non-nil the marshaled message is
 // written to it.
-internal static (nint, error) writeHandshakeRecord⁔(/*this*/ ж<Conn> Ꮡc, handshakeMessage msg, transcriptHash transcript) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-        ᒐd1 = true;
+internal static (nint, error) writeHandshakeRecord⁔(/*this*/ ж<Conn> Ꮡc, handshakeMessage msg, transcriptHash transcript) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+    /* defer c.out.Unlock() */ ᒐd1 = true;
 
-        var (data, err) = msg.marshal();
-        if (err != nil) {
-            return (0, err);
-        }
-        if (transcript != nil) {
-            transcript.Write(data);
-        }
-
-        return Ꮡc.writeRecordLocked(recordTypeHandshake, data);
+    var (data, err) = msg.marshal();
+    if (err != nil) {
+        return (0, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    if (transcript != nil) {
+        transcript.Write(data);
+    }
+
+    return Ꮡc.writeRecordLocked(recordTypeHandshake, data);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // writeChangeCipherRecord writes a ChangeCipherSpec message to the connection and
 // updates the record layer state.
-internal static error writeChangeCipherRecord⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-        ᒐd1 = true;
-        var (_, err) = Ꮡc.writeRecordLocked(recordTypeChangeCipherSpec, [1]);
-        return err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+internal static error writeChangeCipherRecord⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+    /* defer c.out.Unlock() */ ᒐd1 = true;
+    var (_, err) = Ꮡc.writeRecordLocked(recordTypeChangeCipherSpec, [1]);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // readHandshakeBytes reads handshake data until c.hand contains at least n bytes.
 internal static error readHandshakeBytes⁔(/*this*/ ж<Conn> Ꮡc, nint n) {
@@ -1323,68 +1300,63 @@ internal static error errShutdown = errors.New("tls: protocol is shutdown");
 // must be set for both [Conn.Read] and Write before Write is called when the handshake
 // has not yet completed. See [Conn.SetDeadline], [Conn.SetReadDeadline], and
 // [Conn.SetWriteDeadline].
-internal static (nint, error) Write⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint, error) Write⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        // interlock with Close below
-        for (;;) {
-            var x = Ꮡc.ᏑactiveCall.Load();
-            if ((x & 1) != 0) {
-                return (0, net.ErrClosed);
-            }
-            if (Ꮡc.ᏑactiveCall.CompareAndSwap(x, x + 2)) {
-                break;
-            }
+    // interlock with Close below
+    for (;;) {
+        var x = Ꮡc.ᏑactiveCall.Load();
+        if ((x & 1) != 0) {
+            return (0, net.ErrClosed);
         }
-        defer(Ꮡc.ᏑactiveCall.Add, (int32)(-2), ref ᒐ);
-
-        var errΔ1 = Ꮡc.Handshake(); if (errΔ1 != nil) {
-            return (0, errΔ1);
+        if (Ꮡc.ᏑactiveCall.CompareAndSwap(x, x + 2)) {
+            break;
         }
-
-        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-        defer(Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock, ref ᒐ);
-
-        var errΔ2 = c.@out.err; if (errΔ2 != nil) {
-            return (0, errΔ2);
-        }
-
-        if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
-            return (0, alertInternalError);
-        }
-
-        if (c.closeNotifySent) {
-            return (0, errShutdown);
-        }
-
-        // TLS 1.0 is susceptible to a chosen-plaintext
-        // attack when using block mode ciphers due to predictable IVs.
-        // This can be prevented by splitting each Application Data
-        // record into two records, effectively randomizing the IV.
-        //
-        // https://www.openssl.org/~bodo/tls-cbc.txt
-        // https://bugzilla.mozilla.org/show_bug.cgi?id=665814
-        // https://www.imperialviolet.org/2012/01/15/beastfollowup.html
-
-        nint m = default;
-        if (len(b) > 1 && c.vers == VersionTLS10) {
-            var (_, ok) = c.@out.cipher._<cipher.BlockMode>(ᐧ); if (ok) {
-                var (nΔ1, errΔ3) = Ꮡc.writeRecordLocked(recordTypeApplicationData, b[..1]);
-                if (errΔ3 != nil) {
-                    return (nΔ1, c.@out.setErrorLocked(errΔ3));
-                }
-                (m, b) = (1, b[1..]);
-            }
-        }
-
-        var (n, err) = Ꮡc.writeRecordLocked(recordTypeApplicationData, b);
-        return (n + m, c.@out.setErrorLocked(err));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡc.ᏑactiveCall.Add, (int32)(-2), ref ᒐ);
+
+    var errΔ1 = Ꮡc.Handshake(); if (errΔ1 != nil) {
+        return (0, errΔ1);
+    }
+
+    Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+    defer(Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock, ref ᒐ);
+
+    var errΔ2 = c.@out.err; if (errΔ2 != nil) {
+        return (0, errΔ2);
+    }
+
+    if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
+        return (0, alertInternalError);
+    }
+
+    if (c.closeNotifySent) {
+        return (0, errShutdown);
+    }
+
+    // TLS 1.0 is susceptible to a chosen-plaintext
+    // attack when using block mode ciphers due to predictable IVs.
+    // This can be prevented by splitting each Application Data
+    // record into two records, effectively randomizing the IV.
+    //
+    // https://www.openssl.org/~bodo/tls-cbc.txt
+    // https://bugzilla.mozilla.org/show_bug.cgi?id=665814
+    // https://www.imperialviolet.org/2012/01/15/beastfollowup.html
+
+    nint m = default;
+    if (len(b) > 1 && c.vers == VersionTLS10) {
+        var (_, ok) = c.@out.cipher._<cipher.BlockMode>(ᐧ); if (ok) {
+            var (nΔ1, errΔ3) = Ꮡc.writeRecordLocked(recordTypeApplicationData, b[..1]);
+            if (errΔ3 != nil) {
+                return (nΔ1, c.@out.setErrorLocked(errΔ3));
+            }
+            (m, b) = (1, b[1..]);
+        }
+    }
+
+    var (n, err) = Ꮡc.writeRecordLocked(recordTypeApplicationData, b);
+    return (n + m, c.@out.setErrorLocked(err));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tlsInternalErrorˢ3 => ref tlsInternalErrorˢ3ᵇ;
@@ -1393,62 +1365,56 @@ internal static ref readonly @string tlsUnknownRenegotiationˢ => ref tlsUnknown
 private static readonly @string tlsUnknownRenegotiationˢᵇ = "tls: unknown Renegotiation value"u8;
 
 // handleRenegotiation processes a HelloRequest handshake message.
-internal static error handleRenegotiation⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error handleRenegotiation⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.vers == VersionTLS13) {
-            return errors.New(tlsInternalErrorˢ3);
-        }
-
-        var (msg, err) = Ꮡc.readHandshake(default);
-        if (err != nil) {
-            return err;
-        }
-
-        var (helloReq, ok) = msg._<ж<helloRequestMsg>>(ᐧ);
-        if (!ok) {
-            Ꮡc.sendAlert(alertUnexpectedMessage);
-            return unexpectedMessageError(helloReq.OrTypedNil(), msg);
-        }
-
-        if (!c.isClient) {
-            return Ꮡc.sendAlert(alertNoRenegotiation);
-        }
-
-        switch (c.config.Renegotiation) {
-        case var ᴛ when ᴛ == RenegotiateNever: {
-            return Ꮡc.sendAlert(alertNoRenegotiation);
-        }
-        case var ᴛ when ᴛ == RenegotiateOnceAsClient: {
-            if (c.handshakes > 1) {
-                return Ꮡc.sendAlert(alertNoRenegotiation);
-            }
-            break;
-        }
-        case var ᴛ when ᴛ == RenegotiateFreelyAsClient: {
-            // Ok.
-            break;
-        }
-        default: {
-            Ꮡc.sendAlert(alertInternalError);
-            return errors.New(tlsUnknownRenegotiationˢ);
-        }}
-
-        c.handshakeMutex.Lock();
-        ᒐd1 = true;
-
-        Ꮡc.ᏑisHandshakeComplete.Store(false);
-        c.handshakeErr = Ꮡc.clientHandshake(context.Background()); if (c.handshakeErr == nil) {
-            c.handshakes++;
-        }
-        return c.handshakeErr;
+    if (c.vers == VersionTLS13) {
+        return errors.New(tlsInternalErrorˢ3);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); }
-}
+
+    var (msg, err) = Ꮡc.readHandshake(default);
+    if (err != nil) {
+        return err;
+    }
+
+    var (helloReq, ok) = msg._<ж<helloRequestMsg>>(ᐧ);
+    if (!ok) {
+        Ꮡc.sendAlert(alertUnexpectedMessage);
+        return unexpectedMessageError(helloReq.OrTypedNil(), msg);
+    }
+
+    if (!c.isClient) {
+        return Ꮡc.sendAlert(alertNoRenegotiation);
+    }
+
+    switch (c.config.Renegotiation) {
+    case var ᴛ when ᴛ == RenegotiateNever: {
+        return Ꮡc.sendAlert(alertNoRenegotiation);
+    }
+    case var ᴛ when ᴛ == RenegotiateOnceAsClient: {
+        if (c.handshakes > 1) {
+            return Ꮡc.sendAlert(alertNoRenegotiation);
+        }
+        break;
+    }
+    case var ᴛ when ᴛ == RenegotiateFreelyAsClient: {
+        // Ok.
+        break;
+    }
+    default: {
+        Ꮡc.sendAlert(alertInternalError);
+        return errors.New(tlsUnknownRenegotiationˢ);
+    }}
+
+    c.handshakeMutex.Lock();
+    /* defer c.handshakeMutex.Unlock() */ ᒐd1 = true;
+
+    Ꮡc.ᏑisHandshakeComplete.Store(false);
+    c.handshakeErr = Ꮡc.clientHandshake(context.Background()); if (c.handshakeErr == nil) {
+        c.handshakes++;
+    }
+    return c.handshakeErr;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tlsTooManyNonAdvancingˢ => ref tlsTooManyNonAdvancingˢᵇ;
@@ -1492,55 +1458,49 @@ internal static error handlePostHandshakeMessage⁔(/*this*/ ж<Conn> Ꮡc) {
 internal static ref readonly @string tlsReceivedUnexpectedKeyˢ => ref tlsReceivedUnexpectedKeyˢᵇ;
 private static readonly @string tlsReceivedUnexpectedKeyˢᵇ = "tls: received unexpected key update message"u8;
 
-internal static error handleKeyUpdate⁔(/*this*/ ж<Conn> Ꮡc, ж<keyUpdateMsg> ᏑkeyUpdate) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-        ref var keyUpdate = ref ᏑkeyUpdate.DerefOrNull();
+internal static error handleKeyUpdate⁔(/*this*/ ж<Conn> Ꮡc, ж<keyUpdateMsg> ᏑkeyUpdate) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+    ref var keyUpdate = ref ᏑkeyUpdate.DerefOrNull();
 
-        if (c.quic != nil) {
-            Ꮡc.sendAlert(alertUnexpectedMessage);
-            return c.@in.setErrorLocked(errors.New(tlsReceivedUnexpectedKeyˢ));
-        }
-
-        var cipherSuite = cipherSuiteTLS13ByID(c.cipherSuite);
-        if (cipherSuite == nil) {
-            return c.@in.setErrorLocked(Ꮡc.sendAlert(alertInternalError));
-        }
-
-        if (keyUpdate.updateRequested) {
-            Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-            ᒐd1 = true;
-
-            var msg = Ꮡ(new keyUpdateMsg());
-            var (msgBytes, err) = msg.marshal();
-            if (err != nil) {
-                return err;
-            }
-            (_, err) = Ꮡc.writeRecordLocked(recordTypeHandshake, msgBytes);
-            if (err != nil) {
-                // Surface the error at the next write.
-                c.@out.setErrorLocked(err);
-                return default;
-            }
-
-            var newSecretΔ1 = cipherSuite.nextTrafficSecret(c.@out.trafficSecret);
-            c.setWriteTrafficSecret(cipherSuite, QUICEncryptionLevelInitial, newSecretΔ1);
-        }
-
-        var newSecret = cipherSuite.nextTrafficSecret(c.@in.trafficSecret);
-        {
-            var err = Ꮡc.setReadTrafficSecret(cipherSuite, QUICEncryptionLevelInitial, newSecret, keyUpdate.updateRequested); if (err != nil) {
-                return err;
-            }
-        }
-
-        return default;
+    if (c.quic != nil) {
+        Ꮡc.sendAlert(alertUnexpectedMessage);
+        return c.@in.setErrorLocked(errors.New(tlsReceivedUnexpectedKeyˢ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+
+    var cipherSuite = cipherSuiteTLS13ByID(c.cipherSuite);
+    if (cipherSuite == nil) {
+        return c.@in.setErrorLocked(Ꮡc.sendAlert(alertInternalError));
+    }
+
+    if (keyUpdate.updateRequested) {
+        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+        /* defer c.out.Unlock() */ ᒐd1 = true;
+
+        var msg = Ꮡ(new keyUpdateMsg());
+        var (msgBytes, err) = msg.marshal();
+        if (err != nil) {
+            return err;
+        }
+        (_, err) = Ꮡc.writeRecordLocked(recordTypeHandshake, msgBytes);
+        if (err != nil) {
+            // Surface the error at the next write.
+            c.@out.setErrorLocked(err);
+            return default;
+        }
+
+        var newSecretΔ1 = cipherSuite.nextTrafficSecret(c.@out.trafficSecret);
+        c.setWriteTrafficSecret(cipherSuite, QUICEncryptionLevelInitial, newSecretΔ1);
+    }
+
+    var newSecret = cipherSuite.nextTrafficSecret(c.@in.trafficSecret);
+    {
+        var err = Ꮡc.setReadTrafficSecret(cipherSuite, QUICEncryptionLevelInitial, newSecret, keyUpdate.updateRequested); if (err != nil) {
+            return err;
+        }
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // Read reads data from the connection.
 //
@@ -1548,59 +1508,53 @@ internal static error handleKeyUpdate⁔(/*this*/ ж<Conn> Ꮡc, ж<keyUpdateMsg
 // must be set for both Read and [Conn.Write] before Read is called when the handshake
 // has not yet completed. See [Conn.SetDeadline], [Conn.SetReadDeadline], and
 // [Conn.SetWriteDeadline].
-internal static (nint, error) Read⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint, error) Read⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
+    {
+        var err = Ꮡc.Handshake(); if (err != nil) {
+            return (0, err);
+        }
+    }
+    if (len(b) == 0) {
+        // Put this after Handshake, in case people were calling
+        // Read(nil) for the side effect of the Handshake.
+        return (0, default);
+    }
+
+    Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Lock();
+    /* defer c.in.Unlock() */ ᒐd1 = true;
+
+    while (c.input.Len() == 0) {
         {
-            var err = Ꮡc.Handshake(); if (err != nil) {
+            var err = Ꮡc.readRecord(); if (err != nil) {
                 return (0, err);
             }
         }
-        if (len(b) == 0) {
-            // Put this after Handshake, in case people were calling
-            // Read(nil) for the side effect of the Handshake.
-            return (0, default);
-        }
-
-        Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Lock();
-        ᒐd1 = true;
-
-        while (c.input.Len() == 0) {
-            {
-                var err = Ꮡc.readRecord(); if (err != nil) {
-                    return (0, err);
-                }
-            }
-            while (c.hand.Len() > 0) {
-                var err = Ꮡc.handlePostHandshakeMessage(); if (err != nil) {
-                    return (0, err);
-                }
+        while (c.hand.Len() > 0) {
+            var err = Ꮡc.handlePostHandshakeMessage(); if (err != nil) {
+                return (0, err);
             }
         }
-
-        var (n, _) = c.input.Read(b);
-
-        // If a close-notify alert is waiting, read it so that we can return (n,
-        // EOF) instead of (n, nil), to signal to the HTTP response reading
-        // goroutine that the connection is now closed. This eliminates a race
-        // where the HTTP response reading goroutine would otherwise not observe
-        // the EOF until its next read, by which time a client goroutine might
-        // have already tried to reuse the HTTP connection for a new request.
-        // See https://golang.org/cl/76400046 and https://golang.org/issue/3514
-        if (n != 0 && c.input.Len() == 0 && c.rawInput.Len() > 0 && ((recordType)c.rawInput.Bytes()[0]) == recordTypeAlert) {
-            var err = Ꮡc.readRecord(); if (err != nil) {
-                return (n, err); // will be io.EOF on closeNotify
-            }
-        }
-
-        return (n, default);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+
+    var (n, _) = c.input.Read(b);
+
+    // If a close-notify alert is waiting, read it so that we can return (n,
+    // EOF) instead of (n, nil), to signal to the HTTP response reading
+    // goroutine that the connection is now closed. This eliminates a race
+    // where the HTTP response reading goroutine would otherwise not observe
+    // the EOF until its next read, by which time a client goroutine might
+    // have already tried to reuse the HTTP connection for a new request.
+    // See https://golang.org/cl/76400046 and https://golang.org/issue/3514
+    if (n != 0 && c.input.Len() == 0 && c.rawInput.Len() > 0 && ((recordType)c.rawInput.Bytes()[0]) == recordTypeAlert) {
+        var err = Ꮡc.readRecord(); if (err != nil) {
+            return (n, err); // will be io.EOF on closeNotify
+        }
+    }
+
+    return (n, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // Close closes the connection.
 internal static error Close⁔(/*this*/ ж<Conn> Ꮡc) {
@@ -1655,28 +1609,22 @@ internal static error CloseWrite⁔(/*this*/ ж<Conn> Ꮡc) {
     return Ꮡc.closeNotify();
 }
 
-internal static error closeNotify⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error closeNotify⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-        ᒐd1 = true;
+    Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+    /* defer c.out.Unlock() */ ᒐd1 = true;
 
-        if (!c.closeNotifySent) {
-            // Set a Write Deadline to prevent possibly blocking forever.
-            c.SetWriteDeadline(time.Now().Add((time.Duration)(5000000000L)));
-            c.closeNotifyErr = Ꮡc.sendAlertLocked(alertCloseNotify);
-            c.closeNotifySent = true;
-            // Any subsequent writes will fail.
-            c.SetWriteDeadline(time.Now());
-        }
-        return c.closeNotifyErr;
+    if (!c.closeNotifySent) {
+        // Set a Write Deadline to prevent possibly blocking forever.
+        c.SetWriteDeadline(time.Now().Add((time.Duration)(5000000000L)));
+        c.closeNotifyErr = Ꮡc.sendAlertLocked(alertCloseNotify);
+        c.closeNotifySent = true;
+        // Any subsequent writes will fail.
+        c.SetWriteDeadline(time.Now());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    return c.closeNotifyErr;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 // Handshake runs the client or server handshake
 // protocol if it has not yet been run.
@@ -1715,125 +1663,112 @@ internal static error HandshakeContext⁔(/*this*/ ж<Conn> Ꮡc, context.Contex
 internal static ref readonly @string tlsInternalErrorˢ4 => ref tlsInternalErrorˢ4ᵇ;
 private static readonly @string tlsInternalErrorˢ4ᵇ = "tls: internal error: handshake should have had a result"u8;
 
-internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
-    error ret = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) { error ret = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        // Fast sync/atomic-based exit if there is no handshake in flight and the
-        // last one succeeded without an error. Avoids the expensive context setup
-        // and mutex for most Read and Write calls.
-        if (Ꮡc.ᏑisHandshakeComplete.Load()) {
-            ret = default; goto ᒐdone;
+    // Fast sync/atomic-based exit if there is no handshake in flight and the
+    // last one succeeded without an error. Avoids the expensive context setup
+    // and mutex for most Read and Write calls.
+    if (Ꮡc.ᏑisHandshakeComplete.Load()) {
+        ret = default; goto ᒐdone;
+    }
+
+    var (handshakeCtx, cancel) = context.WithCancel(ctx);
+    // Note: defer this before calling context.AfterFunc
+    // so that we can tell the difference between the input being canceled and
+    // this cancellation. In the former case, we need to close the connection.
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+
+    if (c.quic != nil) {
+        c.quic.ctx = handshakeCtx;
+        c.quic.cancel = cancel;
+    } else if (ctx.Done() != nil) {
+        // Close the connection if ctx is canceled before the function returns.
+        var stop = context.AfterFunc(ctx, [GoFunc("(*Conn).handshakeContext.func1")] () => {
+            _ = Ꮡc.Value.conn.Close();
+        });
+        var stopʗ1 = stop;
+        defer([GoFunc("(*Conn).handshakeContext.func2")] () => {
+            if (!stopʗ1()) {
+                // Return context error to user.
+                ret = ctx.Err();
+            }
+        }, ref ᒐ);
+    }
+
+    c.handshakeMutex.Lock();
+    defer(Ꮡc.ᏑhandshakeMutex.Unlock, ref ᒐ);
+
+    {
+        var err = c.handshakeErr; if (err != nil) {
+            ret = err; goto ᒐdone;
         }
+    }
+    if (Ꮡc.ᏑisHandshakeComplete.Load()) {
+        ret = default; goto ᒐdone;
+    }
 
-        var (handshakeCtx, cancel) = context.WithCancel(ctx);
-        // Note: defer this before calling context.AfterFunc
-        // so that we can tell the difference between the input being canceled and
-        // this cancellation. In the former case, we need to close the connection.
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+    Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Lock();
+    defer(Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Unlock, ref ᒐ);
 
-        if (c.quic != nil) {
-            c.quic.ctx = handshakeCtx;
-            c.quic.cancel = cancel;
-        } else if (ctx.Done() != nil) {
-            // Close the connection if ctx is canceled before the function returns.
-            var stop = context.AfterFunc(ctx, [GoFunc("(*Conn).handshakeContext.func1")] () => {
-                _ = Ꮡc.Value.conn.Close();
-            });
-            var stopʗ1 = stop;
-            defer([GoFunc("(*Conn).handshakeContext.func2")] () => {
-                if (!stopʗ1()) {
-                    // Return context error to user.
-                    ret = ctx.Err();
-                }
-            }, ref ᒐ);
-        }
+    var evalᴛ1 = c.handshakeFn(handshakeCtx);
+    c.handshakeErr = evalᴛ1;
+    if (c.handshakeErr == nil) {
+        c.handshakes++;
+    } else {
+        // If an error occurred during the handshake try to flush the
+        // alert that might be left in the buffer.
+        c.flush();
+    }
 
-        c.handshakeMutex.Lock();
-        defer(Ꮡc.ᏑhandshakeMutex.Unlock, ref ᒐ);
+    if (c.handshakeErr == nil && !Ꮡc.ᏑisHandshakeComplete.Load()) {
+        var evalᴛ2 = errors.New(tlsInternalErrorˢ4);
+        c.handshakeErr = evalᴛ2;
+    }
+    if (c.handshakeErr != nil && Ꮡc.ᏑisHandshakeComplete.Load()) {
+        throw panic("tls: internal error: handshake returned an error but is marked successful");
+    }
 
-        {
-            var err = c.handshakeErr; if (err != nil) {
+    if (c.quic != nil) {
+        if (c.handshakeErr == nil) {
+            c.quicHandshakeComplete();
+            // Provide the 1-RTT read secret now that the handshake is complete.
+            // The QUIC layer MUST NOT decrypt 1-RTT packets prior to completing
+            // the handshake (RFC 9001, Section 5.7).
+            var err = Ꮡc.quicSetReadSecret(QUICEncryptionLevelApplication, c.cipherSuite, c.@in.trafficSecret); if (err != nil) {
                 ret = err; goto ᒐdone;
             }
-        }
-        if (Ꮡc.ᏑisHandshakeComplete.Load()) {
-            ret = default; goto ᒐdone;
-        }
-
-        Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Lock();
-        defer(Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Unlock, ref ᒐ);
-
-        var evalᴛ1 = c.handshakeFn(handshakeCtx);
-        c.handshakeErr = evalᴛ1;
-        if (c.handshakeErr == nil) {
-            c.handshakes++;
         } else {
-            // If an error occurred during the handshake try to flush the
-            // alert that might be left in the buffer.
-            c.flush();
-        }
-
-        if (c.handshakeErr == nil && !Ꮡc.ᏑisHandshakeComplete.Load()) {
-            var evalᴛ2 = errors.New(tlsInternalErrorˢ4);
-            c.handshakeErr = evalᴛ2;
-        }
-        if (c.handshakeErr != nil && Ꮡc.ᏑisHandshakeComplete.Load()) {
-            throw panic("tls: internal error: handshake returned an error but is marked successful");
-        }
-
-        if (c.quic != nil) {
-            if (c.handshakeErr == nil) {
-                c.quicHandshakeComplete();
-                // Provide the 1-RTT read secret now that the handshake is complete.
-                // The QUIC layer MUST NOT decrypt 1-RTT packets prior to completing
-                // the handshake (RFC 9001, Section 5.7).
-                var err = Ꮡc.quicSetReadSecret(QUICEncryptionLevelApplication, c.cipherSuite, c.@in.trafficSecret); if (err != nil) {
-                    ret = err; goto ᒐdone;
-                }
-            } else {
-                Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
-                var (a, ok) = errors.AsType<alert>(c.@out.err);
-                if (!ok) {
-                    a = alertInternalError;
-                }
-                Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock();
-                // Return an error which wraps both the handshake error and
-                // any alert error we may have sent, or alertInternalError
-                // if we didn't send an alert.
-                // Truncate the text of the alert to 0 characters.
-                var evalᴛ3 = ((AlertError)(uint8)a);
-                var evalᴛ4 = fmt.Errorf("%w%.0w"u8, c.handshakeErr, evalᴛ3);
-                c.handshakeErr = evalᴛ4;
+            Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Lock();
+            var (a, ok) = errors.AsType<alert>(c.@out.err);
+            if (!ok) {
+                a = alertInternalError;
             }
-            close(c.quic.blockedc);
-            close(c.quic.signalc);
+            Ꮡc.Ꮡout.of(halfConn.ᏑMutex).Unlock();
+            // Return an error which wraps both the handshake error and
+            // any alert error we may have sent, or alertInternalError
+            // if we didn't send an alert.
+            // Truncate the text of the alert to 0 characters.
+            var evalᴛ3 = ((AlertError)(uint8)a);
+            var evalᴛ4 = fmt.Errorf("%w%.0w"u8, c.handshakeErr, evalᴛ3);
+            c.handshakeErr = evalᴛ4;
         }
-
-        ret = c.handshakeErr;
+        close(c.quic.blockedc);
+        close(c.quic.signalc);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return ret;
-}
+
+    ret = c.handshakeErr;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return ret; }
 
 // ConnectionState returns basic TLS details about the connection.
-internal static ConnectionState ConnectionState⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static ConnectionState ConnectionState⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.handshakeMutex.Lock();
-        ᒐd1 = true;
-        return Ꮡc.connectionStateLocked();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); }
-}
+    c.handshakeMutex.Lock();
+    /* defer c.handshakeMutex.Unlock() */ ᒐd1 = true;
+    return Ꮡc.connectionStateLocked();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); } }
 
 internal static ж<godebug.Setting> tlsunsafeekm = godebug.New("tlsunsafeekm");
 
@@ -1881,20 +1816,14 @@ internal static ConnectionState connectionStateLocked⁔(/*this*/ ж<Conn> Ꮡc)
 
 // OCSPResponse returns the stapled OCSP response from the TLS server, if
 // any. (Only valid for client connections.)
-internal static slice<byte> OCSPResponse⁔(/*this*/ ж<Conn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static slice<byte> OCSPResponse⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.handshakeMutex.Lock();
-        ᒐd1 = true;
+    c.handshakeMutex.Lock();
+    /* defer c.handshakeMutex.Unlock() */ ᒐd1 = true;
 
-        return c.ocspResponse;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); }
-}
+    return c.ocspResponse;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tlsVerifyHostnameCalledˢ => ref tlsVerifyHostnameCalledˢᵇ;
@@ -1907,28 +1836,22 @@ private static readonly @string tlsHandshakeDidNotVerifyˢᵇ = "tls: handshake 
 // VerifyHostname checks that the peer certificate chain is valid for
 // connecting to host. If so, it returns nil; if not, it returns an error
 // describing the problem.
-internal static error VerifyHostname⁔(/*this*/ ж<Conn> Ꮡc, @string host) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error VerifyHostname⁔(/*this*/ ж<Conn> Ꮡc, @string host) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.handshakeMutex.Lock();
-        ᒐd1 = true;
-        if (!c.isClient) {
-            return errors.New(tlsVerifyHostnameCalledˢ);
-        }
-        if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
-            return errors.New(tlsHandshakeHasNotYetˢ);
-        }
-        if (len(c.verifiedChains) == 0) {
-            return errors.New(tlsHandshakeDidNotVerifyˢ);
-        }
-        return c.peerCertificates[0].VerifyHostname(host);
+    c.handshakeMutex.Lock();
+    /* defer c.handshakeMutex.Unlock() */ ᒐd1 = true;
+    if (!c.isClient) {
+        return errors.New(tlsVerifyHostnameCalledˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); }
-}
+    if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
+        return errors.New(tlsHandshakeHasNotYetˢ);
+    }
+    if (len(c.verifiedChains) == 0) {
+        return errors.New(tlsHandshakeDidNotVerifyˢ);
+    }
+    return c.peerCertificates[0].VerifyHostname(host);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().handshakeMutex.Unlock(); ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tlsHandshakeBufferNotˢ => ref tlsHandshakeBufferNotˢᵇ;

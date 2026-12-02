@@ -24,56 +24,48 @@ private static readonly @string getProcessTimesˢᵇ = "GetProcessTimes"u8;
 
 // Note that Process.handle is never nil because Windows always requires
 // a handle. A manually-created Process literal is not valid.
-internal static (ж<ProcessState> ps, error err) wait⁔(/*this*/ ж<Process> Ꮡp) {
-    ж<ProcessState> ps = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (ж<ProcessState> ps, error err) wait⁔(/*this*/ ж<Process> Ꮡp) { ж<ProcessState> ps = default; error err = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        var (handle, status) = Ꮡp.handleTransientAcquire();
-        switch (status) {
-        case var ᴛ when ᴛ == statusDone: {
-            (ps, err) = (default, ErrProcessDone); goto ᒐdone;
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            (ps, err) = (default, syscall.EINVAL); goto ᒐdone;
-        }}
-        defer(Ꮡp.handleTransientRelease, ref ᒐ);
-
-        var (s, e) = syscall.WaitForSingleObject((syscall.Handle)handle, syscall.INFINITE);
-        switch (s) {
-        case var ᴛ when ᴛ == syscall.WAIT_OBJECT_0: {
-            break;
-            break;
-        }
-        case var ᴛ when ᴛ == syscall.WAIT_FAILED: {
-            (ps, err) = (default, NewSyscallError(waitForSingleObjectˢ, e)); goto ᒐdone;
-        }
-        default: {
-            (ps, err) = (default, errors.New(osUnexpectedResultFromˢ)); goto ᒐdone;
-        }}
-        ref var ec = ref heap(new uint32(), out var Ꮡec);
-        e = syscall.GetExitCodeProcess((syscall.Handle)handle, Ꮡec);
-        if (e != nil) {
-            (ps, err) = (default, NewSyscallError(getExitCodeProcessˢ, e)); goto ᒐdone;
-        }
-        ref var u = ref heap(new syscall.Rusage(), out var Ꮡu);
-        e = syscall.GetProcessTimes((syscall.Handle)handle, Ꮡu.ᏑCreationTime, Ꮡu.ᏑExitTime, Ꮡu.ᏑKernelTime, Ꮡu.ᏑUserTime);
-        if (e != nil) {
-            (ps, err) = (default, NewSyscallError(getProcessTimesˢ, e)); goto ᒐdone;
-        }
-
-        // For compatibility we use statusReleased here rather
-        // than statusDone.
-        Ꮡp.doRelease(statusReleased);
-
-        (ps, err) = (Ꮡ(new ProcessState(p.Pid, new syscall.WaitStatus(ExitCode: ec), Ꮡu)), default);
+    var (handle, status) = Ꮡp.handleTransientAcquire();
+    switch (status) {
+    case var ᴛ when ᴛ == statusDone: {
+        (ps, err) = (default, ErrProcessDone); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (ps, err);
-}
+    case var ᴛ when ᴛ == statusReleased: {
+        (ps, err) = (default, syscall.EINVAL); goto ᒐdone;
+    }}
+    defer(Ꮡp.handleTransientRelease, ref ᒐ);
+
+    var (s, e) = syscall.WaitForSingleObject((syscall.Handle)handle, syscall.INFINITE);
+    switch (s) {
+    case var ᴛ when ᴛ == syscall.WAIT_OBJECT_0: {
+        break;
+        break;
+    }
+    case var ᴛ when ᴛ == syscall.WAIT_FAILED: {
+        (ps, err) = (default, NewSyscallError(waitForSingleObjectˢ, e)); goto ᒐdone;
+    }
+    default: {
+        (ps, err) = (default, errors.New(osUnexpectedResultFromˢ)); goto ᒐdone;
+    }}
+    ref var ec = ref heap(new uint32(), out var Ꮡec);
+    e = syscall.GetExitCodeProcess((syscall.Handle)handle, Ꮡec);
+    if (e != nil) {
+        (ps, err) = (default, NewSyscallError(getExitCodeProcessˢ, e)); goto ᒐdone;
+    }
+    ref var u = ref heap(new syscall.Rusage(), out var Ꮡu);
+    e = syscall.GetProcessTimes((syscall.Handle)handle, Ꮡu.ᏑCreationTime, Ꮡu.ᏑExitTime, Ꮡu.ᏑKernelTime, Ꮡu.ᏑUserTime);
+    if (e != nil) {
+        (ps, err) = (default, NewSyscallError(getProcessTimesˢ, e)); goto ᒐdone;
+    }
+
+    // For compatibility we use statusReleased here rather
+    // than statusDone.
+    Ꮡp.doRelease(statusReleased);
+
+    (ps, err) = (Ꮡ(new ProcessState(p.Pid, new syscall.WaitStatus(ExitCode: ec), Ꮡu)), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ps, err); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string duplicateHandleˢ => ref duplicateHandleˢᵇ;
@@ -81,36 +73,31 @@ private static readonly @string duplicateHandleˢᵇ = "DuplicateHandle"u8;
 internal static ref readonly @string terminateProcessˢ => ref terminateProcessˢᵇ;
 private static readonly @string terminateProcessˢᵇ = "TerminateProcess"u8;
 
-internal static error signal⁔(/*this*/ ж<Process> Ꮡp, Signal sig) {
-    GoFrame ᒐ = default;
-    try {
-        var (handle, status) = Ꮡp.handleTransientAcquire();
-        switch (status) {
-        case var ᴛ when ᴛ == statusDone: {
-            return ErrProcessDone;
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            return syscall.EINVAL;
-        }}
-        defer(Ꮡp.handleTransientRelease, ref ᒐ);
-
-        if (AreEqual(sig, Kill)) {
-            ref var terminationHandle = ref heap(new syscall.Handle(), out var ᏑterminationHandle);
-            var e = syscall.DuplicateHandle(~((syscall.Handle)((syscall.Handle)0)), (syscall.Handle)handle, ~((syscall.Handle)((syscall.Handle)0)), ᏑterminationHandle, syscall.PROCESS_TERMINATE, false, 0);
-            if (e != nil) {
-                return NewSyscallError(duplicateHandleˢ, e);
-            }
-            runtime.KeepAlive(Ꮡp.OrTypedNil());
-            defer(syscall.CloseHandle, terminationHandle, ref ᒐ);
-            e = syscall.TerminateProcess(terminationHandle, 1);
-            return NewSyscallError(terminateProcessˢ, e);
-        }
-        // TODO(rsc): Handle Interrupt too?
-        return ((syscall.Errno)syscall.EWINDOWS);
+internal static error signal⁔(/*this*/ ж<Process> Ꮡp, Signal sig) { GoFrame ᒐ = default; try {
+    var (handle, status) = Ꮡp.handleTransientAcquire();
+    switch (status) {
+    case var ᴛ when ᴛ == statusDone: {
+        return ErrProcessDone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case var ᴛ when ᴛ == statusReleased: {
+        return syscall.EINVAL;
+    }}
+    defer(Ꮡp.handleTransientRelease, ref ᒐ);
+
+    if (AreEqual(sig, Kill)) {
+        ref var terminationHandle = ref heap(new syscall.Handle(), out var ᏑterminationHandle);
+        var e = syscall.DuplicateHandle(~((syscall.Handle)((syscall.Handle)0)), (syscall.Handle)handle, ~((syscall.Handle)((syscall.Handle)0)), ᏑterminationHandle, syscall.PROCESS_TERMINATE, false, 0);
+        if (e != nil) {
+            return NewSyscallError(duplicateHandleˢ, e);
+        }
+        runtime.KeepAlive(Ꮡp.OrTypedNil());
+        defer(syscall.CloseHandle, terminationHandle, ref ᒐ);
+        e = syscall.TerminateProcess(terminationHandle, 1);
+        return NewSyscallError(terminateProcessˢ, e);
+    }
+    // TODO(rsc): Handle Interrupt too?
+    return ((syscall.Errno)syscall.EWINDOWS);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void closeHandle⁔(/*this*/ ref processHandle ph) {
     syscall.CloseHandle((syscall.Handle)ph.handle);

@@ -48,26 +48,21 @@ internal static void safeAssertions() {
     }
 }
 
-internal static void assertionsWithPanic() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("assertionsWithPanic.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println("Recovered from panic:", r);
-            }
-        }, ref ᒐ);
+internal static void assertionsWithPanic() { GoFrame ᒐ = default; try {
+    defer([GoFunc("assertionsWithPanic.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println("Recovered from panic:", r);
+        }
+    }, ref ᒐ);
 
-        any i = helloˢ;
+    any i = helloˢ;
 
-        @string s = i._<@string>();
-        fmt.Println("String value:", s);
+    @string s = i._<@string>();
+    fmt.Println("String value:", s);
 
-        nint n = i._<nint>();
+    nint n = i._<nint>();
 
-        fmt.Println("Integer value:", n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fmt.Println("Integer value:", n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

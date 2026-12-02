@@ -96,34 +96,29 @@ internal static void nilChannel() {
     }}
 }
 
-internal static void closedChannel() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("closedChannel.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println("closed channel: recovered:", r);
-            }
-        }, ref ᒐ);
-
-        var ch = new channel<nint>(1);
-        close(ch);
-
-        var chᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
-        switch (builtin.trySelect(chᴛ1)) {
-        case 0: {
-            fmt.Println("closed channel: sent");
-            break;
+internal static void closedChannel() { GoFrame ᒐ = default; try {
+    defer([GoFunc("closedChannel.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println("closed channel: recovered:", r);
         }
-        default: {
-            fmt.Println("closed channel: default");
-            break;
-        }}
+    }, ref ᒐ);
 
-        fmt.Println("closed channel: NOT REACHED");
+    var ch = new channel<nint>(1);
+    close(ch);
+
+    var chᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ1)) {
+    case 0: {
+        fmt.Println("closed channel: sent");
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    default: {
+        fmt.Println("closed channel: default");
+        break;
+    }}
+
+    fmt.Println("closed channel: NOT REACHED");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void oneOfManyReady() {
     var full = new channel<nint>(1);

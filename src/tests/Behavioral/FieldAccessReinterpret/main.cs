@@ -84,20 +84,15 @@ internal static void main() {
     view.Flags = 0x0d0c0b0a;
     fmt.Println("view bytes:", blob[16..20]);
 
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                fmt.Println("nil record:", recover());
-            }, ref ᒐ);
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("nil record:", recover());
+        }, ref ᒐ);
 
-            var (missing, errΔ1) = readReparse(0, true);
-            fmt.Println("error:", errΔ1);
-            fmt.Println(missing.Flags);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        var (missing, errΔ1) = readReparse(0, true);
+        fmt.Println("error:", errΔ1);
+        fmt.Println(missing.Flags);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

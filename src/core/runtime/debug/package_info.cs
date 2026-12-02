@@ -66,7 +66,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("runtime/debug/garbage.go", "garbage.cs", "ABU+AAoM0oIACBKCgoKCgoKUgpSCgraCgriCgoKCgpQABCAACwKuwgACHgAMAgACIgAOAgACJgAQAgACGAAKFgAKbgA1Ag==")]
-[assembly: GoPositionMap("runtime/debug/mod.go", "mod.cs", "AA0eqrKCgpSCgoLulAA3epKokgAICJKCgpSClIKSgoKCgoKCgpSClJSClIKUgoKClIKClKYAHhIACgKCgoK4AAcUgoKUgoKClO6CvIKCgpSUgrSCgoKCxoKCgoKCxoKClIKUyrSCgqaSlKaCgpSClIKUgraCgoKUgsiCgpSCgoLIgoLapJQ=", "117-131:1;161-165:1;177-191:2", "", "", "", "196:54,197:13")]
+[assembly: GoPositionMap("runtime/debug/mod.go", "mod.cs", "AA0eqrKCgpSCgoLulAA3epKokgAICJKCgpSClIKSgoKCgoKCgpSClJSClIKUgoKClIKClKYAHhLigoKCuAAHFIKClIKCgpTugryCgoKUlIK0goKCgsaCgoKCgsaCgpSClMq0goKmkpSmgoKUgpSClIK2goKClILIgoKUgoKCyIKC2qSU", "117-131:1;161-165:1;177-191:2", "", "", "", "192:50,193:9")]
 [assembly: GoPositionMap("runtime/debug/stack.go", "stack.cs", "ABAikrqigoKCgpQACCYACwKCABk0goKUgpSmlKg=")]
 [assembly: GoPositionMap("runtime/debug/stubs.go", "stubs.cs", "AAkYkoKCgoKC")]
 // </GoSourcePositionMaps>

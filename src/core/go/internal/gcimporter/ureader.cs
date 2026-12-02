@@ -42,78 +42,73 @@ internal static void later⁔(/*this*/ ref pkgReader pr, Action fn) {
 
 // readUnifiedPackage reads a package description from the given
 // unified IR export data decoder.
-internal static ж<types.Package> readUnifiedPackage(ж<token.FileSet> fset, ж<types.Context> ctxt, map<@string, ж<types.Package>> imports, pkgbits.PkgDecoder input) {
-    GoFrame ᒐ = default;
-    try {
-        input = input.ΔClone();
+internal static ж<types.Package> readUnifiedPackage(ж<token.FileSet> fset, ж<types.Context> ctxt, map<@string, ж<types.Package>> imports, pkgbits.PkgDecoder input) { GoFrame ᒐ = default; try {
+    input = input.ΔClone();
 
-        var evalᴛ1 = new map<@string, ж<fileInfo>>();
-        var evalᴛ2 = input.NumElems(pkgbits.SectionPosBase);
-        var evalᴛ3 = new slice<@string>(evalᴛ2);
-        var evalᴛ4 = input.NumElems(pkgbits.SectionPkg);
-        var evalᴛ5 = new slice<ж<types.Package>>(evalᴛ4);
-        var evalᴛ6 = input.NumElems(pkgbits.SectionType);
-        ref var pr = ref heap<pkgReader>(new pkgReader(
-            PkgDecoder: input.ΔClone(),
+    var evalᴛ1 = new map<@string, ж<fileInfo>>();
+    var evalᴛ2 = input.NumElems(pkgbits.SectionPosBase);
+    var evalᴛ3 = new slice<@string>(evalᴛ2);
+    var evalᴛ4 = input.NumElems(pkgbits.SectionPkg);
+    var evalᴛ5 = new slice<ж<types.Package>>(evalᴛ4);
+    var evalᴛ6 = input.NumElems(pkgbits.SectionType);
+    ref var pr = ref heap<pkgReader>(new pkgReader(
+        PkgDecoder: input.ΔClone(),
 
-            fake: new fakeFileSet(
-                fset: fset,
-                files: evalᴛ1
-            ),
+        fake: new fakeFileSet(
+            fset: fset,
+            files: evalᴛ1
+        ),
 
-            ctxt: ctxt,
-            imports: imports,
+        ctxt: ctxt,
+        imports: imports,
 
-            posBases: evalᴛ3,
-            pkgs: evalᴛ5,
-            typs: new slice<types.Type>(evalᴛ6)
-        ), out var Ꮡpr);
-        defer(Ꮡpr.Ꮡfake.setLines, ref ᒐ);
+        posBases: evalᴛ3,
+        pkgs: evalᴛ5,
+        typs: new slice<types.Type>(evalᴛ6)
+    ), out var Ꮡpr);
+    defer(Ꮡpr.Ꮡfake.setLines, ref ᒐ);
 
-        var r = Ꮡpr.newReader(pkgbits.SectionMeta, pkgbits.PublicRootIdx, pkgbits.SyncPublic);
-        var pkg = r.pkg();
-        if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.HasInit)) {
-            r.of(reader.ᏑDecoder).Bool();
-        }
-
-        for ((nint i, nint n) = (0, r.of(reader.ᏑDecoder).Len()); i < n; i++) {
-            // As if r.obj(), but avoiding the Scope.Lookup call,
-            // to avoid eager loading of imports.
-            r.of(reader.ᏑDecoder).Sync(pkgbits.SyncObject);
-            if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.DerivedFuncInstance)) {
-                assert(!r.of(reader.ᏑDecoder).Bool());
-            }
-            var evalᴛ7 = r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj);
-            r.p.objIdx(evalᴛ7);
-            assert(r.of(reader.ᏑDecoder).Len() == 0);
-        }
-
-        r.of(reader.ᏑDecoder).Sync(pkgbits.SyncEOF);
-
-        foreach (var (_, fn) in range(pr.laterFns)) {
-            fn();
-        }
-
-        foreach (var (_, iface) in range(pr.ifaces)) {
-            iface.Complete();
-        }
-
-        // Imports() of pkg are all of the transitive packages that were loaded.
-        slice<ж<types.Package>> imps = default;
-        foreach (var (_, imp) in range(pr.pkgs)) {
-            if (imp != nil && imp != pkg) {
-                imps = append(imps, imp);
-            }
-        }
-        slices.SortFunc(imps, [GoFunc("readUnifiedPackage.func1")] (ж<types.Package> a, ж<types.Package> b) => strings.Compare(a.Path(), b.Path()));
-        pkg.SetImports(imps);
-
-        pkg.MarkComplete();
-        return pkg;
+    var r = Ꮡpr.newReader(pkgbits.SectionMeta, pkgbits.PublicRootIdx, pkgbits.SyncPublic);
+    var pkg = r.pkg();
+    if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.HasInit)) {
+        r.of(reader.ᏑDecoder).Bool();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    for ((nint i, nint n) = (0, r.of(reader.ᏑDecoder).Len()); i < n; i++) {
+        // As if r.obj(), but avoiding the Scope.Lookup call,
+        // to avoid eager loading of imports.
+        r.of(reader.ᏑDecoder).Sync(pkgbits.SyncObject);
+        if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.DerivedFuncInstance)) {
+            assert(!r.of(reader.ᏑDecoder).Bool());
+        }
+        var evalᴛ7 = r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj);
+        r.p.objIdx(evalᴛ7);
+        assert(r.of(reader.ᏑDecoder).Len() == 0);
+    }
+
+    r.of(reader.ᏑDecoder).Sync(pkgbits.SyncEOF);
+
+    foreach (var (_, fn) in range(pr.laterFns)) {
+        fn();
+    }
+
+    foreach (var (_, iface) in range(pr.ifaces)) {
+        iface.Complete();
+    }
+
+    // Imports() of pkg are all of the transitive packages that were loaded.
+    slice<ж<types.Package>> imps = default;
+    foreach (var (_, imp) in range(pr.pkgs)) {
+        if (imp != nil && imp != pkg) {
+            imps = append(imps, imp);
+        }
+    }
+    slices.SortFunc(imps, [GoFunc("readUnifiedPackage.func1")] (ж<types.Package> a, ж<types.Package> b) => strings.Compare(a.Path(), b.Path()));
+    pkg.SetImports(imps);
+
+    pkg.MarkComplete();
+    return pkg;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // A reader holds the state for reading a single unified IR element
 // within a package.

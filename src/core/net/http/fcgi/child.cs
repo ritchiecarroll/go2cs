@@ -181,30 +181,25 @@ internal static ж<child> newChild(io.ReadWriteCloser rwc, http.Handler handler)
     ));
 }
 
-internal static void serve⁔(/*this*/ ж<child> Ꮡc) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static void serve⁔(/*this*/ ж<child> Ꮡc) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        defer(ᴛ0 => ᴛ0.Close(), Ꮡc.Value.conn, ref ᒐ);
-        defer(Ꮡc.cleanUp, ref ᒐ);
-        ref var rec = ref heap(new Δrecord(), out var Ꮡrec);
-        for (;;) {
-            {
-                var err = Ꮡrec.read(c.conn.rwc); if (err != nil) {
-                    return;
-                }
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡc.Value.conn, ref ᒐ);
+    defer(Ꮡc.cleanUp, ref ᒐ);
+    ref var rec = ref heap(new Δrecord(), out var Ꮡrec);
+    for (;;) {
+        {
+            var err = Ꮡrec.read(c.conn.rwc); if (err != nil) {
+                return;
             }
-            {
-                var err = Ꮡc.handleRecord(Ꮡrec); if (err != nil) {
-                    return;
-                }
+        }
+        {
+            var err = Ꮡc.handleRecord(Ꮡrec); if (err != nil) {
+                return;
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error errCloseConn = errors.New("fcgi: connection should be closed");
 
@@ -383,33 +378,28 @@ internal static void cleanUp⁔(/*this*/ ref child c) {
 // to reply to them.
 // If l is nil, Serve accepts connections from os.Stdin.
 // If handler is nil, [http.DefaultServeMux] is used.
-public static partial error Serve(net.Listener l, http.Handler handler) {
-    GoFrame ᒐ = default;
-    try {
-        if (l == nil) {
-            error err = default;
-            (l, err) = net.FileListener(os.Stdin);
-            if (err != nil) {
-                return err;
-            }
-            defer(() => l.Close(), ref ᒐ);
+public static partial error Serve(net.Listener l, http.Handler handler) { GoFrame ᒐ = default; try {
+    if (l == nil) {
+        error err = default;
+        (l, err) = net.FileListener(os.Stdin);
+        if (err != nil) {
+            return err;
         }
-        if (handler == nil) {
-            handler = new http.ServeMuxжHandler(http.DefaultServeMux);
-        }
-        for (;;) {
-            var (rw, err) = l.Accept();
-            if (err != nil) {
-                return err;
-            }
-            var c = newChild(new net_ConnᴠReadWriteCloser(rw), handler);
-            var cʗ1 = c;
-            goǃ(cʗ1.serve);
-        }
+        defer(() => l.Close(), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (handler == nil) {
+        handler = new http.ServeMuxжHandler(http.DefaultServeMux);
+    }
+    for (;;) {
+        var (rw, err) = l.Accept();
+        if (err != nil) {
+            return err;
+        }
+        var c = newChild(new net_ConnᴠReadWriteCloser(rw), handler);
+        var cʗ1 = c;
+        goǃ(cʗ1.serve);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ProcessEnv returns FastCGI environment variables associated with the request r
 // for which no effort was made to be included in the request itself - the data

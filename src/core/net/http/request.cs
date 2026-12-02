@@ -587,212 +587,205 @@ private static readonly @string netHttpCanTWriteControlˢᵇ = "net/http: can't 
 // extraHeaders may be nil
 // waitForContinue may be nil
 // always closes body
-internal static error /*err*/ write⁔(/*this*/ ж<Request> Ꮡr, io.Writer w, bool usingProxy, Header extraHeaders, Func<bool> waitForContinue) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref Ꮡr.DerefOrNull();
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static error /*err*/ write⁔(/*this*/ ж<Request> Ꮡr, io.Writer w, bool usingProxy, Header extraHeaders, Func<bool> waitForContinue) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var r = ref Ꮡr.DerefOrNull();
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        var trace = httptrace.ContextClientTrace(r.Context());
-        if (trace != nil && trace.WroteRequest != nil) {
-            var traceʗ1 = trace;
-            defer([GoFunc("(*Request).write.func1")] () => {
-                traceʗ1.WroteRequest(new httptrace.WroteRequestInfo(
-                    Err: Ꮡerr.ValueSlot
-                ));
-            }, ref ᒐ);
-        }
-        var closed = false;
-        defer([GoFunc("(*Request).write.func2")] () => {
-            if (closed) {
-                return;
-            }
-            var closeErr = Ꮡr.Value.closeBody(); if (closeErr != nil && Ꮡerr.ValueSlot == nil) {
-                Ꮡerr.ValueSlot = closeErr;
-            }
+    var trace = httptrace.ContextClientTrace(r.Context());
+    if (trace != nil && trace.WroteRequest != nil) {
+        var traceʗ1 = trace;
+        defer([GoFunc("(*Request).write.func1")] () => {
+            traceʗ1.WroteRequest(new httptrace.WroteRequestInfo(
+                Err: Ꮡerr.ValueSlot
+            ));
         }, ref ᒐ);
+    }
+    var closed = false;
+    defer([GoFunc("(*Request).write.func2")] () => {
+        if (closed) {
+            return;
+        }
+        var closeErr = Ꮡr.Value.closeBody(); if (closeErr != nil && Ꮡerr.ValueSlot == nil) {
+            Ꮡerr.ValueSlot = closeErr;
+        }
+    }, ref ᒐ);
 
-        // Find the target host. Prefer the Host: header, but if that
-        // is not given, use the host from the request URL.
+    // Find the target host. Prefer the Host: header, but if that
+    // is not given, use the host from the request URL.
+    //
+    // Clean the host, in case it arrives with unexpected stuff in it.
+    @string host = r.Host;
+    if (host == ""u8) {
+        if (r.URL == nil) {
+            err = errMissingHost; goto ᒐdone;
+        }
+        host = r.URL.Host;
+    }
+    (host, err) = httpguts.PunycodeHostPort(host);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    // Validate that the Host header is a valid header in general,
+    // but don't validate the host itself. This is sufficient to avoid
+    // header or request smuggling via the Host field.
+    // The server can (and will, if it's a net/http server) reject
+    // the request if it doesn't consider the host valid.
+    if (!httpguts.ValidHostHeader(host)) {
+        // Historically, we would truncate the Host header after '/' or ' '.
+        // Some users have relied on this truncation to convert a network
+        // address such as Unix domain socket path into a valid, ignored
+        // Host header (see https://go.dev/issue/61431).
         //
-        // Clean the host, in case it arrives with unexpected stuff in it.
-        @string host = r.Host;
-        if (host == ""u8) {
-            if (r.URL == nil) {
-                err = errMissingHost; goto ᒐdone;
-            }
-            host = r.URL.Host;
+        // We don't preserve the truncation, because sending an altered
+        // header field opens a smuggling vector. Instead, zero out the
+        // Host header entirely if it isn't valid. (An empty Host is valid;
+        // see RFC 9112 Section 3.2.)
+        //
+        // Return an error if we're sending to a proxy, since the proxy
+        // probably can't do anything useful with an empty Host header.
+        if (!usingProxy) {
+            host = ""u8;
+        } else {
+            err = errors.New(httpInvalidHostHeaderˢ); goto ᒐdone;
         }
-        (host, err) = httpguts.PunycodeHostPort(host);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        // Validate that the Host header is a valid header in general,
-        // but don't validate the host itself. This is sufficient to avoid
-        // header or request smuggling via the Host field.
-        // The server can (and will, if it's a net/http server) reject
-        // the request if it doesn't consider the host valid.
-        if (!httpguts.ValidHostHeader(host)) {
-            // Historically, we would truncate the Host header after '/' or ' '.
-            // Some users have relied on this truncation to convert a network
-            // address such as Unix domain socket path into a valid, ignored
-            // Host header (see https://go.dev/issue/61431).
-            //
-            // We don't preserve the truncation, because sending an altered
-            // header field opens a smuggling vector. Instead, zero out the
-            // Host header entirely if it isn't valid. (An empty Host is valid;
-            // see RFC 9112 Section 3.2.)
-            //
-            // Return an error if we're sending to a proxy, since the proxy
-            // probably can't do anything useful with an empty Host header.
-            if (!usingProxy) {
-                host = ""u8;
-            } else {
-                err = errors.New(httpInvalidHostHeaderˢ); goto ᒐdone;
-            }
-        }
+    }
 
-        // According to RFC 6874, an HTTP client, proxy, or other
-        // intermediary must remove any IPv6 zone identifier attached
-        // to an outgoing URI.
-        host = removeZone(host);
+    // According to RFC 6874, an HTTP client, proxy, or other
+    // intermediary must remove any IPv6 zone identifier attached
+    // to an outgoing URI.
+    host = removeZone(host);
 
-        @string ruri = r.URL.RequestURI();
-        if (usingProxy && r.URL.Scheme != ""u8 && r.URL.Opaque == ""u8) {
-            ruri = r.URL.Scheme + "://"u8 + host + ruri;
-        } else if (r.Method == "CONNECT"u8 && r.URL.Path == ""u8) {
-            // CONNECT requests normally give just the host and port, not a full URL.
-            ruri = host;
-            if (r.URL.Opaque != ""u8) {
-                ruri = r.URL.Opaque;
-            }
+    @string ruri = r.URL.RequestURI();
+    if (usingProxy && r.URL.Scheme != ""u8 && r.URL.Opaque == ""u8) {
+        ruri = r.URL.Scheme + "://"u8 + host + ruri;
+    } else if (r.Method == "CONNECT"u8 && r.URL.Path == ""u8) {
+        // CONNECT requests normally give just the host and port, not a full URL.
+        ruri = host;
+        if (r.URL.Opaque != ""u8) {
+            ruri = r.URL.Opaque;
         }
-        if (stringContainsCTLByte(ruri)) {
-            err = errors.New(netHttpCanTWriteControlˢ); goto ᒐdone;
-        }
-        // TODO: validate r.Method too? At least it's less likely to
-        // come from an attacker (more likely to be a constant in
-        // code).
+    }
+    if (stringContainsCTLByte(ruri)) {
+        err = errors.New(netHttpCanTWriteControlˢ); goto ᒐdone;
+    }
+    // TODO: validate r.Method too? At least it's less likely to
+    // come from an attacker (more likely to be a constant in
+    // code).
 
-        // Wrap the writer in a bufio Writer if it's not already buffered.
-        // Don't always call NewWriter, as that forces a bytes.Buffer
-        // and other small bufio Writers to have a minimum 4k buffer
-        // size.
-        ж<bufio.Writer> bw = default;
-        if (!w._<io.ByteWriter>(out _)) {
-            bw = bufio.NewWriter(w);
-            w = new bufio_WriterжWriter(bw);
-        }
+    // Wrap the writer in a bufio Writer if it's not already buffered.
+    // Don't always call NewWriter, as that forces a bytes.Buffer
+    // and other small bufio Writers to have a minimum 4k buffer
+    // size.
+    ж<bufio.Writer> bw = default;
+    if (!w._<io.ByteWriter>(out _)) {
+        bw = bufio.NewWriter(w);
+        w = new bufio_WriterжWriter(bw);
+    }
 
-        (_, err) = fmt.Fprintf(w, "%s %s HTTP/1.1\r\n"u8, valueOrDefault(r.Method, getˢ), ruri);
-        if (err != nil) {
-            goto ᒐdone;
-        }
+    (_, err) = fmt.Fprintf(w, "%s %s HTTP/1.1\r\n"u8, valueOrDefault(r.Method, getˢ), ruri);
+    if (err != nil) {
+        goto ᒐdone;
+    }
 
-        // Header lines
-        (_, err) = fmt.Fprintf(w, "Host: %s\r\n"u8, host);
+    // Header lines
+    (_, err) = fmt.Fprintf(w, "Host: %s\r\n"u8, host);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    if (trace != nil && trace.WroteHeaderField != nil) {
+        trace.WroteHeaderField(hostˢ, [host]);
+    }
+
+    // Use the defaultUserAgent unless the Header contains one, which
+    // may be blank to not send the header.
+    @string userAgent = defaultUserAgent;
+    if (r.Header.has(userAgentˢ)) {
+        userAgent = r.Header.Get(userAgentˢ);
+    }
+    if (userAgent != ""u8) {
+        userAgent = headerNewlineToSpace.Replace(userAgent);
+        userAgent = textproto.TrimString(userAgent);
+        (_, err) = fmt.Fprintf(w, "User-Agent: %s\r\n"u8, userAgent);
         if (err != nil) {
             goto ᒐdone;
         }
         if (trace != nil && trace.WroteHeaderField != nil) {
-            trace.WroteHeaderField(hostˢ, [host]);
+            trace.WroteHeaderField(userAgentˢ, [userAgent]);
         }
-
-        // Use the defaultUserAgent unless the Header contains one, which
-        // may be blank to not send the header.
-        @string userAgent = defaultUserAgent;
-        if (r.Header.has(userAgentˢ)) {
-            userAgent = r.Header.Get(userAgentˢ);
-        }
-        if (userAgent != ""u8) {
-            userAgent = headerNewlineToSpace.Replace(userAgent);
-            userAgent = textproto.TrimString(userAgent);
-            (_, err) = fmt.Fprintf(w, "User-Agent: %s\r\n"u8, userAgent);
-            if (err != nil) {
-                goto ᒐdone;
-            }
-            if (trace != nil && trace.WroteHeaderField != nil) {
-                trace.WroteHeaderField(userAgentˢ, [userAgent]);
-            }
-        }
-
-        // Process Body,ContentLength,Close,Trailer
-        (var tw, err) = newTransferWriter(Ꮡr.OrTypedNil());
-        if (err != nil) {
-            goto ᒐdone;
-        }
-        err = tw.writeHeader(w, trace);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-
-        err = r.Header.writeSubset(w, reqWriteExcludeHeader, trace);
-        if (err != nil) {
-            goto ᒐdone;
-        }
-
-        if (extraHeaders != nil) {
-            err = extraHeaders.write(w, trace);
-            if (err != nil) {
-                goto ᒐdone;
-            }
-        }
-
-        (_, err) = io.WriteString(w, "\r\n");
-        if (err != nil) {
-            goto ᒐdone;
-        }
-
-        if (trace != nil && trace.WroteHeaders != nil) {
-            trace.WroteHeaders();
-        }
-
-        // Flush and wait for 100-continue if expected.
-        if (waitForContinue != nil) {
-            var (bwΔ1, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok) {
-                err = bwΔ1.Flush();
-                if (err != nil) {
-                    goto ᒐdone;
-                }
-            }
-            if (trace != nil && trace.Wait100Continue != nil) {
-                trace.Wait100Continue();
-            }
-            if (!waitForContinue()) {
-                closed = true;
-                r.closeBody();
-                err = default; goto ᒐdone;
-            }
-        }
-
-        {
-            var (bwΔ2, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok && tw.FlushHeaders) {
-                var errΔ1 = bwΔ2.Flush(); if (errΔ1 != nil) {
-                    err = errΔ1; goto ᒐdone;
-                }
-            }
-        }
-
-        // Write body and trailer
-        closed = true;
-        err = tw.writeBody(w);
-        if (err != nil) {
-            if (AreEqual(tw.bodyReadError, err)) {
-                err = new requestBodyReadError(err);
-            }
-            goto ᒐdone;
-        }
-
-        if (bw != nil) {
-            err = bw.Flush(); goto ᒐdone;
-        }
-        err = default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+
+    // Process Body,ContentLength,Close,Trailer
+    (var tw, err) = newTransferWriter(Ꮡr.OrTypedNil());
+    if (err != nil) {
+        goto ᒐdone;
+    }
+    err = tw.writeHeader(w, trace);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+
+    err = r.Header.writeSubset(w, reqWriteExcludeHeader, trace);
+    if (err != nil) {
+        goto ᒐdone;
+    }
+
+    if (extraHeaders != nil) {
+        err = extraHeaders.write(w, trace);
+        if (err != nil) {
+            goto ᒐdone;
+        }
+    }
+
+    (_, err) = io.WriteString(w, "\r\n");
+    if (err != nil) {
+        goto ᒐdone;
+    }
+
+    if (trace != nil && trace.WroteHeaders != nil) {
+        trace.WroteHeaders();
+    }
+
+    // Flush and wait for 100-continue if expected.
+    if (waitForContinue != nil) {
+        var (bwΔ1, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok) {
+            err = bwΔ1.Flush();
+            if (err != nil) {
+                goto ᒐdone;
+            }
+        }
+        if (trace != nil && trace.Wait100Continue != nil) {
+            trace.Wait100Continue();
+        }
+        if (!waitForContinue()) {
+            closed = true;
+            r.closeBody();
+            err = default; goto ᒐdone;
+        }
+    }
+
+    {
+        var (bwΔ2, ok) = w._<ж<bufio.Writer>>(ᐧ); if (ok && tw.FlushHeaders) {
+            var errΔ1 = bwΔ2.Flush(); if (errΔ1 != nil) {
+                err = errΔ1; goto ᒐdone;
+            }
+        }
+    }
+
+    // Write body and trailer
+    closed = true;
+    err = tw.writeBody(w);
+    if (err != nil) {
+        if (AreEqual(tw.bodyReadError, err)) {
+            err = new requestBodyReadError(err);
+        }
+        goto ᒐdone;
+    }
+
+    if (bw != nil) {
+        err = bw.Flush(); goto ᒐdone;
+    }
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 // requestBodyReadError wraps an error from (*Request).write to indicate
 // that the error came from a Read call on the Request.Body.
@@ -1143,112 +1136,104 @@ private static readonly @string malformedHttpVersionˢᵇ = "malformed HTTP vers
 // See go.dev/issue/67401.
 //
 //go:linkname readRequest
-internal static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) {
-    ж<Request> req = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) { ж<Request> req = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        var tp = newTextprotoReader(b);
-        defer(putTextprotoReader, tp, ref ᒐ);
+    var tp = newTextprotoReader(b);
+    defer(putTextprotoReader, tp, ref ᒐ);
 
-        req = @new<Request>();
+    req = @new<Request>();
 
-        // First line: GET /index.html HTTP/1.0
-        @string s = default;
-        (s, err) = tp.ReadLine(); if (err != nil) {
-            (req, err) = (default, err); goto ᒐdone;
-        }
-        defer([GoFunc("readRequest.func1")] () => {
-            if (AreEqual(Ꮡerr.ValueSlot, io.EOF)) {
-                Ꮡerr.ValueSlot = io.ErrUnexpectedEOF;
-            }
-        }, ref ᒐ);
-
-        bool ok = default;
-        (req.Method, req.RequestURI, req.Proto, ok) = parseRequestLine(s);
-        if (!ok) {
-            (req, err) = (default, badStringError(malformedHttpRequestˢ, s)); goto ᒐdone;
-        }
-        if (!validMethod(req.Method)) {
-            (req, err) = (default, badStringError(invalidMethodˢ, req.Method)); goto ᒐdone;
-        }
-        @string rawurl = req.RequestURI;
-        (req.ProtoMajor, req.ProtoMinor, ok) = ParseHTTPVersion(req.Proto); if (!ok) {
-            (req, err) = (default, badStringError(malformedHttpVersionˢ, req.Proto)); goto ᒐdone;
-        }
-
-        // CONNECT requests are used two different ways, and neither uses a full URL:
-        // The standard use is to tunnel HTTPS through an HTTP proxy.
-        // It looks like "CONNECT www.google.com:443 HTTP/1.1", and the parameter is
-        // just the authority section of a URL. This information should go in req.URL.Host.
-        //
-        // The net/rpc package also uses CONNECT, but there the parameter is a path
-        // that starts with a slash. It can be parsed with the regular URL parser,
-        // and the path will end up in req.URL.Path, where it needs to be in order for
-        // RPC to work.
-        var justAuthority = req.Method == "CONNECT"u8 && !strings.HasPrefix(rawurl, "/");
-        if (justAuthority) {
-            rawurl = "http://"u8 + rawurl;
-        }
-
-        (req.URL, err) = url.ParseRequestURI(rawurl); if (err != nil) {
-            (req, err) = (default, err); goto ᒐdone;
-        }
-
-        if (justAuthority) {
-            // Strip the bogus "http://" back off.
-            req.URL.Scheme = ""u8;
-        }
-
-        // Subsequent lines: Key: value.
-        (var mimeHeader, err) = tp.ReadMIMEHeader();
-        if (err != nil) {
-            (req, err) = (default, err); goto ᒐdone;
-        }
-        req.Header = (Header)(map<@string, slice<@string>>)mimeHeader;
-        if (len(req.Header[hostˢ]) > 1) {
-            (req, err) = (default, fmt.Errorf("too many Host headers"u8)); goto ᒐdone;
-        }
-
-        // RFC 7230, section 5.3: Must treat
-        //	GET /index.html HTTP/1.1
-        //	Host: www.google.com
-        // and
-        //	GET http://www.google.com/index.html HTTP/1.1
-        //	Host: doesntmatter
-        // the same. In the second case, any Host line is ignored.
-        req.Host = req.URL.Host;
-        if (req.Host == ""u8) {
-            req.Host = req.Header.get(hostˢ);
-        }
-
-        fixPragmaCacheControl(req.Header);
-
-        req.Close = shouldClose(req.ProtoMajor, req.ProtoMinor, req.Header, false);
-
-        err = readTransfer(req.OrTypedNil(), b);
-        if (err != nil) {
-            (req, err) = (default, err); goto ᒐdone;
-        }
-
-        if (req.isH2Upgrade()) {
-            // Because it's neither chunked, nor declared:
-            req.ContentLength = -1;
-
-            // We want to give handlers a chance to hijack the
-            // connection, but we need to prevent the Server from
-            // dealing with the connection further if it's not
-            // hijacked. Set Close to ensure that:
-            req.Close = true;
-        }
-        (req, err) = (req, default);
+    // First line: GET /index.html HTTP/1.0
+    @string s = default;
+    (s, err) = tp.ReadLine(); if (err != nil) {
+        (req, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (req, Ꮡerr.ValueSlot);
-}
+    defer([GoFunc("readRequest.func1")] () => {
+        if (AreEqual(Ꮡerr.ValueSlot, io.EOF)) {
+            Ꮡerr.ValueSlot = io.ErrUnexpectedEOF;
+        }
+    }, ref ᒐ);
+
+    bool ok = default;
+    (req.Method, req.RequestURI, req.Proto, ok) = parseRequestLine(s);
+    if (!ok) {
+        (req, err) = (default, badStringError(malformedHttpRequestˢ, s)); goto ᒐdone;
+    }
+    if (!validMethod(req.Method)) {
+        (req, err) = (default, badStringError(invalidMethodˢ, req.Method)); goto ᒐdone;
+    }
+    @string rawurl = req.RequestURI;
+    (req.ProtoMajor, req.ProtoMinor, ok) = ParseHTTPVersion(req.Proto); if (!ok) {
+        (req, err) = (default, badStringError(malformedHttpVersionˢ, req.Proto)); goto ᒐdone;
+    }
+
+    // CONNECT requests are used two different ways, and neither uses a full URL:
+    // The standard use is to tunnel HTTPS through an HTTP proxy.
+    // It looks like "CONNECT www.google.com:443 HTTP/1.1", and the parameter is
+    // just the authority section of a URL. This information should go in req.URL.Host.
+    //
+    // The net/rpc package also uses CONNECT, but there the parameter is a path
+    // that starts with a slash. It can be parsed with the regular URL parser,
+    // and the path will end up in req.URL.Path, where it needs to be in order for
+    // RPC to work.
+    var justAuthority = req.Method == "CONNECT"u8 && !strings.HasPrefix(rawurl, "/");
+    if (justAuthority) {
+        rawurl = "http://"u8 + rawurl;
+    }
+
+    (req.URL, err) = url.ParseRequestURI(rawurl); if (err != nil) {
+        (req, err) = (default, err); goto ᒐdone;
+    }
+
+    if (justAuthority) {
+        // Strip the bogus "http://" back off.
+        req.URL.Scheme = ""u8;
+    }
+
+    // Subsequent lines: Key: value.
+    (var mimeHeader, err) = tp.ReadMIMEHeader();
+    if (err != nil) {
+        (req, err) = (default, err); goto ᒐdone;
+    }
+    req.Header = (Header)(map<@string, slice<@string>>)mimeHeader;
+    if (len(req.Header[hostˢ]) > 1) {
+        (req, err) = (default, fmt.Errorf("too many Host headers"u8)); goto ᒐdone;
+    }
+
+    // RFC 7230, section 5.3: Must treat
+    //	GET /index.html HTTP/1.1
+    //	Host: www.google.com
+    // and
+    //	GET http://www.google.com/index.html HTTP/1.1
+    //	Host: doesntmatter
+    // the same. In the second case, any Host line is ignored.
+    req.Host = req.URL.Host;
+    if (req.Host == ""u8) {
+        req.Host = req.Header.get(hostˢ);
+    }
+
+    fixPragmaCacheControl(req.Header);
+
+    req.Close = shouldClose(req.ProtoMajor, req.ProtoMinor, req.Header, false);
+
+    err = readTransfer(req.OrTypedNil(), b);
+    if (err != nil) {
+        (req, err) = (default, err); goto ᒐdone;
+    }
+
+    if (req.isH2Upgrade()) {
+        // Because it's neither chunked, nor declared:
+        req.ContentLength = -1;
+
+        // We want to give handlers a chance to hijack the
+        // connection, but we need to prevent the Server from
+        // dealing with the connection further if it's not
+        // hijacked. Set Close to ensure that:
+        req.Close = true;
+    }
+    (req, err) = (req, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (req, Ꮡerr.ValueSlot); }
 
 // MaxBytesReader is similar to [io.LimitReader] but is intended for
 // limiting the size of incoming request bodies. In contrast to

@@ -162,197 +162,192 @@ internal static ref readonly @string setCrosscall2Missingˢ => ref setCrosscall2
 private static readonly @string setCrosscall2Missingˢᵇ = "set_crosscall2 missing"u8;
 
 // The main goroutine.
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        var mp = getg().Value.m;
+internal static void main() { GoFrame ᒐ = default; try {
+    var mp = getg().Value.m;
 
-        // Racectx of m0->g0 is used only as the parent of the main goroutine.
-        // It must not be used for anything else.
-        mp.Value.g0.Value.racectx = 0;
+    // Racectx of m0->g0 is used only as the parent of the main goroutine.
+    // It must not be used for anything else.
+    mp.Value.g0.Value.racectx = 0;
 
-        // Max stack size is 1 GB on 64-bit, 250 MB on 32-bit.
-        // Using decimal instead of binary GB and MB because
-        // they look nicer in the stack overflow failure message.
-        if (goarch.PtrSize == 8) {
-            maxstacksize = 1000000000;
-        } else {
-            maxstacksize = 250000000;
+    // Max stack size is 1 GB on 64-bit, 250 MB on 32-bit.
+    // Using decimal instead of binary GB and MB because
+    // they look nicer in the stack overflow failure message.
+    if (goarch.PtrSize == 8) {
+        maxstacksize = 1000000000;
+    } else {
+        maxstacksize = 250000000;
+    }
+
+    // An upper limit for max stack size. Used to avoid random crashes
+    // after calling SetMaxStack and trying to allocate a stack that is too big,
+    // since stackalloc works with 32-bit sizes.
+    maxstackceiling = 2 * maxstacksize;
+
+    // Allow newproc to start new Ms.
+    mainStarted = true;
+
+    if (haveSysmon) {
+        systemstack([GoFunc("main.func1")] () => {
+            newm(sysmon, nil, -1);
+        });
+    }
+
+    // Lock the main goroutine onto this, the main OS thread,
+    // during initialization. Most programs won't care, but a few
+    // do require certain calls to be made by the main thread.
+    // Those can arrange for main.main to run in the main thread
+    // by calling runtime.LockOSThread during initialization
+    // to preserve the lock.
+    lockOSThread();
+
+    if (mp != Ꮡm0) {
+        @throw(runtimeMainNotOnM0ˢ);
+    }
+
+    // Record when the world started.
+    // Must be before doInit for tracing init.
+    runtimeInitTime = nanotime();
+    if (runtimeInitTime == 0) {
+        @throw(nanotimeReturningZeroˢ);
+    }
+
+    if (debug.inittrace != 0) {
+        inittrace.id = getg().Value.goid;
+        inittrace.active = true;
+    }
+
+    doInit(runtime_inittasks); // Must be before defer.
+
+    // Defer unlock so that runtime.Goexit during init does the unlock too.
+    var needUnlock = true;
+    defer([GoFunc("main.func2")] () => {
+        if (needUnlock) {
+            unlockOSThread();
+        }
+    }, ref ᒐ);
+
+    gcenable();
+    defaultGOMAXPROCSUpdateEnable(); // don't STW before runtime initialized.
+
+    main_init_done = new channel<bool>(0);
+    if (iscgo) {
+        if (_cgo_pthread_key_created == nil) {
+            @throw(cgoPthreadKeyCreatedˢ);
         }
 
-        // An upper limit for max stack size. Used to avoid random crashes
-        // after calling SetMaxStack and trying to allocate a stack that is too big,
-        // since stackalloc works with 32-bit sizes.
-        maxstackceiling = 2 * maxstacksize;
-
-        // Allow newproc to start new Ms.
-        mainStarted = true;
-
-        if (haveSysmon) {
-            systemstack([GoFunc("main.func1")] () => {
-                newm(sysmon, nil, -1);
-            });
+        if (_cgo_thread_start == nil) {
+            @throw(cgoThreadStartMissingˢ);
         }
-
-        // Lock the main goroutine onto this, the main OS thread,
-        // during initialization. Most programs won't care, but a few
-        // do require certain calls to be made by the main thread.
-        // Those can arrange for main.main to run in the main thread
-        // by calling runtime.LockOSThread during initialization
-        // to preserve the lock.
-        lockOSThread();
-
-        if (mp != Ꮡm0) {
-            @throw(runtimeMainNotOnM0ˢ);
-        }
-
-        // Record when the world started.
-        // Must be before doInit for tracing init.
-        runtimeInitTime = nanotime();
-        if (runtimeInitTime == 0) {
-            @throw(nanotimeReturningZeroˢ);
-        }
-
-        if (debug.inittrace != 0) {
-            inittrace.id = getg().Value.goid;
-            inittrace.active = true;
-        }
-
-        doInit(runtime_inittasks); // Must be before defer.
-
-        // Defer unlock so that runtime.Goexit during init does the unlock too.
-        var needUnlock = true;
-        defer([GoFunc("main.func2")] () => {
-            if (needUnlock) {
-                unlockOSThread();
+        if (GOOS != "windows"u8) {
+            if (_cgo_setenv == nil) {
+                @throw(cgoSetenvMissingˢ);
             }
-        }, ref ᒐ);
-
-        gcenable();
-        defaultGOMAXPROCSUpdateEnable(); // don't STW before runtime initialized.
-
-        main_init_done = new channel<bool>(0);
-        if (iscgo) {
-            if (_cgo_pthread_key_created == nil) {
-                @throw(cgoPthreadKeyCreatedˢ);
-            }
-
-            if (_cgo_thread_start == nil) {
-                @throw(cgoThreadStartMissingˢ);
-            }
-            if (GOOS != "windows"u8) {
-                if (_cgo_setenv == nil) {
-                    @throw(cgoSetenvMissingˢ);
-                }
-                if (_cgo_unsetenv == nil) {
-                    @throw(cgoUnsetenvMissingˢ);
-                }
-            }
-            if (_cgo_notify_runtime_init_done == nil) {
-                @throw(cgoNotifyRuntimeInitDoneˢ);
-            }
-
-            // Set the x_crosscall2_ptr C function pointer variable point to crosscall2.
-            if (set_crosscall2 == nil) {
-                @throw(setCrosscall2Missingˢ);
-            }
-            set_crosscall2();
-
-            // Start the template thread in case we enter Go from
-            // a C-created thread and need to create a new thread.
-            startTemplateThread();
-            cgocall(_cgo_notify_runtime_init_done, nil);
-        }
-
-        // Run the initializing tasks. Depending on build mode this
-        // list can arrive a few different ways, but it will always
-        // contain the init tasks computed by the linker for all the
-        // packages in the program (excluding those added at runtime
-        // by package plugin). Run through the modules in dependency
-        // order (the order they are initialized by the dynamic
-        // loader, i.e. they are added to the moduledata linked list).
-        var last = lastmoduledatap; // grab before loop starts. Any added modules after this point will do their own doInit calls.
-        for (var m = Ꮡfirstmoduledata; true; m = m.next) {
-            doInit(m.inittasks);
-            if (m == last) {
-                break;
+            if (_cgo_unsetenv == nil) {
+                @throw(cgoUnsetenvMissingˢ);
             }
         }
-
-        // Disable init tracing after main init done to avoid overhead
-        // of collecting statistics in malloc and newproc
-        inittrace.active = false;
-
-        close(main_init_done);
-
-        needUnlock = false;
-        unlockOSThread();
-
-        if (isarchive || islibrary) {
-            // A program compiled with -buildmode=c-archive or c-shared
-            // has a main, but it is not executed.
-            if (GOARCH == "wasm"u8) {
-                // On Wasm, pause makes it return to the host.
-                // Unlike cgo callbacks where Ms are created on demand,
-                // on Wasm we have only one M. So we keep this M (and this
-                // G) for callbacks.
-                // Using the caller's SP unwinds this frame and backs to
-                // goexit. The -16 is: 8 for goexit's (fake) return PC,
-                // and pause's epilogue pops 8.
-                pause(sys.GetCallerSP() - 16); // should not return
-                throw panic("unreachable");
-            }
-            return;
-        }
-        var fn = main_main; // make an indirect call, as the linker doesn't know the address of the main package when laying down the runtime
-        fn();
-
-        // Check for C memory leaks if using ASAN and we've made cgo calls,
-        // or if we are running as a library in a C program.
-        // We always make one cgo call, above, to notify_runtime_init_done,
-        // so we ignore that one.
-        // No point in leak checking if no cgo calls, since leak checking
-        // just looks for objects allocated using malloc and friends.
-        // Just checking iscgo doesn't help because asan implies iscgo.
-        var exitHooksRun = false;
-        if (asanenabled && (isarchive || islibrary || NumCgoCall() > 1)) {
-            runExitHooks(0); // lsandoleakcheck may not return
-            exitHooksRun = true;
-            lsandoleakcheck();
+        if (_cgo_notify_runtime_init_done == nil) {
+            @throw(cgoNotifyRuntimeInitDoneˢ);
         }
 
-        // Make racy client program work: if panicking on
-        // another goroutine at the same time as main returns,
-        // let the other goroutine finish printing the panic trace.
-        // Once it does, it will exit. See issues 3934 and 20018.
-        if (ᏑrunningPanicDefers.Load() != 0) {
-            // Running deferred functions should not take long.
-            for (nint c = 0; c < 1000; c++) {
-                if (ᏑrunningPanicDefers.Load() == 0) {
-                    break;
-                }
-                Gosched();
-            }
+        // Set the x_crosscall2_ptr C function pointer variable point to crosscall2.
+        if (set_crosscall2 == nil) {
+            @throw(setCrosscall2Missingˢ);
         }
-        if (Ꮡpanicking.Load() != 0) {
-            gopark(default, nil, waitReasonPanicWait, traceBlockForever, 1);
-        }
-        if (!exitHooksRun) {
-            runExitHooks(0);
-        }
-        if (raceenabled) {
-            racefini(); // does not return
-        }
+        set_crosscall2();
 
-        exit(0);
-        for (;;) {
-            ж<int32> x = default;
-            x.Value = 0;
+        // Start the template thread in case we enter Go from
+        // a C-created thread and need to create a new thread.
+        startTemplateThread();
+        cgocall(_cgo_notify_runtime_init_done, nil);
+    }
+
+    // Run the initializing tasks. Depending on build mode this
+    // list can arrive a few different ways, but it will always
+    // contain the init tasks computed by the linker for all the
+    // packages in the program (excluding those added at runtime
+    // by package plugin). Run through the modules in dependency
+    // order (the order they are initialized by the dynamic
+    // loader, i.e. they are added to the moduledata linked list).
+    var last = lastmoduledatap; // grab before loop starts. Any added modules after this point will do their own doInit calls.
+    for (var m = Ꮡfirstmoduledata; true; m = m.next) {
+        doInit(m.inittasks);
+        if (m == last) {
+            break;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Disable init tracing after main init done to avoid overhead
+    // of collecting statistics in malloc and newproc
+    inittrace.active = false;
+
+    close(main_init_done);
+
+    needUnlock = false;
+    unlockOSThread();
+
+    if (isarchive || islibrary) {
+        // A program compiled with -buildmode=c-archive or c-shared
+        // has a main, but it is not executed.
+        if (GOARCH == "wasm"u8) {
+            // On Wasm, pause makes it return to the host.
+            // Unlike cgo callbacks where Ms are created on demand,
+            // on Wasm we have only one M. So we keep this M (and this
+            // G) for callbacks.
+            // Using the caller's SP unwinds this frame and backs to
+            // goexit. The -16 is: 8 for goexit's (fake) return PC,
+            // and pause's epilogue pops 8.
+            pause(sys.GetCallerSP() - 16); // should not return
+            throw panic("unreachable");
+        }
+        return;
+    }
+    var fn = main_main; // make an indirect call, as the linker doesn't know the address of the main package when laying down the runtime
+    fn();
+
+    // Check for C memory leaks if using ASAN and we've made cgo calls,
+    // or if we are running as a library in a C program.
+    // We always make one cgo call, above, to notify_runtime_init_done,
+    // so we ignore that one.
+    // No point in leak checking if no cgo calls, since leak checking
+    // just looks for objects allocated using malloc and friends.
+    // Just checking iscgo doesn't help because asan implies iscgo.
+    var exitHooksRun = false;
+    if (asanenabled && (isarchive || islibrary || NumCgoCall() > 1)) {
+        runExitHooks(0); // lsandoleakcheck may not return
+        exitHooksRun = true;
+        lsandoleakcheck();
+    }
+
+    // Make racy client program work: if panicking on
+    // another goroutine at the same time as main returns,
+    // let the other goroutine finish printing the panic trace.
+    // Once it does, it will exit. See issues 3934 and 20018.
+    if (ᏑrunningPanicDefers.Load() != 0) {
+        // Running deferred functions should not take long.
+        for (nint c = 0; c < 1000; c++) {
+            if (ᏑrunningPanicDefers.Load() == 0) {
+                break;
+            }
+            Gosched();
+        }
+    }
+    if (Ꮡpanicking.Load() != 0) {
+        gopark(default, nil, waitReasonPanicWait, traceBlockForever, 1);
+    }
+    if (!exitHooksRun) {
+        runExitHooks(0);
+    }
+    if (raceenabled) {
+        racefini(); // does not return
+    }
+
+    exit(0);
+    for (;;) {
+        ж<int32> x = default;
+        x.Value = 0;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // os_beforeExit is called from os.Exit(0).
 //

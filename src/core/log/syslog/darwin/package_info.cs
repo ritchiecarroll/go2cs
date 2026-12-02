@@ -65,8 +65,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("log/syslog/syslog.go", "syslog.cs", "AGDWAcIABhQACQKCpoKUpAAHEIKkgoKUAAkKwpSCpoKCgqaCgoK4griosqjigpSCgoKU2qKCqqKCqqKCqqKCqqKCqqKCqqKCqqKCptKUgpSCgqaAgqTatIKCpoKCyqaCuIKmlIKmpoKuwoKClA==", "", "", "323=Getpid/1/1/2;329=Getpid/1/1/2")]
-[assembly: GoPositionMap("log/syslog/syslog_unix.go", "syslog_unix.cs", "AA8iooKCgoKCgrg=")]
+[assembly: GoPositionMap("log/syslog/syslog.go", "syslog.cs", "AGDWAcIABhTygqaClKQABxCCpIKClOrClIKmgoKCpoKCgriCuKiyqLKClIKCgpSqooKqooKqooKqooKqooKqooKqooKqooKmopSClIKCpoCCpKq0goKmgoLKpoK4gqaUgqamgq7CgoKU", "", "", "306=Getpid/1/1/2;312=Getpid/1/1/2")]
+[assembly: GoPositionMap("log/syslog/syslog_unix.go", "syslog_unix.cs", "ABAiooKCgoKCgrg=")]
 // </GoSourcePositionMaps>
 
 namespace go.log;

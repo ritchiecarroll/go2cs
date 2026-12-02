@@ -215,81 +215,76 @@ public static ж<Named> NewNamed(ж<TypeName> obj, Type underlying, slice<ж<Fun
 //
 // All others:
 // Effectively, nothing happens.
-internal static ж<Named> unpack⁔(/*this*/ ж<Named> Ꮡn) {
-    GoFrame ᒐ = default;
-    try {
-        ref var n = ref Ꮡn.DerefOrNull();
+internal static ж<Named> unpack⁔(/*this*/ ж<Named> Ꮡn) { GoFrame ᒐ = default; try {
+    ref var n = ref Ꮡn.DerefOrNull();
 
-        if (Ꮡn.stateHas((stateMask)(lazyLoaded | unpacked))) { // avoid locking below
-            return Ꮡn;
-        }
-
-        // TODO(rfindley): if n.check is non-nil we can avoid locking here, since
-        // type-checking is not concurrent. Evaluate if this is worth doing.
-        n.mu.Lock();
-        defer(Ꮡn.Ꮡmu.Unlock, ref ᒐ);
-
-        // only atomic for consistency; we are holding the mutex
-        if (Ꮡn.stateHas((stateMask)(lazyLoaded | unpacked))) {
-            return Ꮡn;
-        }
-
-        // underlying comes after unpacking, do not set it
-        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Named).unpack.func1")] () => {
-            assert(!Ꮡn.stateHas(hasUnder));
-        }, ref ᒐ);
-
-        if (n.inst != nil) {
-            assert(n.fromRHS == nil); // instantiated types are not declared types
-            assert(n.loader == nil);  // cannot import an instantiation
-
-            var orig = n.inst.orig;
-            orig.unpack();
-
-            var evalᴛ1 = Ꮡn.expandRHS();
-            n.fromRHS = evalᴛ1;
-            n.tparams = orig.tparams;
-
-            if (len(orig.methods) == 0) {
-                Ꮡn.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods)); // nothing further to do
-                n.inst.ctxt = default;
-            } else {
-                Ꮡn.setState((stateMask)(lazyLoaded | unpacked));
-            }
-            return Ꮡn;
-        }
-
-        // TODO(mdempsky): Since we're passing n to the loader anyway
-        // (necessary because types2 expects the receiver type for methods
-        // on defined interface types to be the Named rather than the
-        // underlying Interface), maybe it should just handle calling
-        // SetTypeParams, SetUnderlying, and AddMethod instead?  Those
-        // methods would need to support reentrant calls though. It would
-        // also make the API more future-proof towards further extensions.
-        if (n.loader != nil) {
-            assert(n.fromRHS == nil); // not loaded yet
-            assert(n.inst == nil);    // cannot import an instantiation
-
-            var (tparams, underlying, methods, delayed) = n.loader(Ꮡn);
-            n.loader = default;
-
-            var evalᴛ2 = bindTParams(tparams);
-            n.tparams = evalᴛ2;
-            n.fromRHS = underlying; // for cycle detection
-            n.methods = methods;
-
-            Ꮡn.setState(lazyLoaded); // avoid deadlock calling delayed functions
-            foreach (var (_, f) in range(delayed)) {
-                f();
-            }
-        }
-
-        Ꮡn.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods));
+    if (Ꮡn.stateHas((stateMask)(lazyLoaded | unpacked))) { // avoid locking below
         return Ꮡn;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    // TODO(rfindley): if n.check is non-nil we can avoid locking here, since
+    // type-checking is not concurrent. Evaluate if this is worth doing.
+    n.mu.Lock();
+    defer(Ꮡn.Ꮡmu.Unlock, ref ᒐ);
+
+    // only atomic for consistency; we are holding the mutex
+    if (Ꮡn.stateHas((stateMask)(lazyLoaded | unpacked))) {
+        return Ꮡn;
+    }
+
+    // underlying comes after unpacking, do not set it
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Named).unpack.func1")] () => {
+        assert(!Ꮡn.stateHas(hasUnder));
+    }, ref ᒐ);
+
+    if (n.inst != nil) {
+        assert(n.fromRHS == nil); // instantiated types are not declared types
+        assert(n.loader == nil);  // cannot import an instantiation
+
+        var orig = n.inst.orig;
+        orig.unpack();
+
+        var evalᴛ1 = Ꮡn.expandRHS();
+        n.fromRHS = evalᴛ1;
+        n.tparams = orig.tparams;
+
+        if (len(orig.methods) == 0) {
+            Ꮡn.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods)); // nothing further to do
+            n.inst.ctxt = default;
+        } else {
+            Ꮡn.setState((stateMask)(lazyLoaded | unpacked));
+        }
+        return Ꮡn;
+    }
+
+    // TODO(mdempsky): Since we're passing n to the loader anyway
+    // (necessary because types2 expects the receiver type for methods
+    // on defined interface types to be the Named rather than the
+    // underlying Interface), maybe it should just handle calling
+    // SetTypeParams, SetUnderlying, and AddMethod instead?  Those
+    // methods would need to support reentrant calls though. It would
+    // also make the API more future-proof towards further extensions.
+    if (n.loader != nil) {
+        assert(n.fromRHS == nil); // not loaded yet
+        assert(n.inst == nil);    // cannot import an instantiation
+
+        var (tparams, underlying, methods, delayed) = n.loader(Ꮡn);
+        n.loader = default;
+
+        var evalᴛ2 = bindTParams(tparams);
+        n.tparams = evalᴛ2;
+        n.fromRHS = underlying; // for cycle detection
+        n.methods = methods;
+
+        Ꮡn.setState(lazyLoaded); // avoid deadlock calling delayed functions
+        foreach (var (_, f) in range(delayed)) {
+            f();
+        }
+    }
+
+    Ꮡn.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods));
+    return Ꮡn;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // stateHas atomically determines whether the current state includes any active bit in sm.
 internal static bool stateHas⁔(/*this*/ ж<Named> Ꮡn, stateMask m) {
@@ -440,48 +435,42 @@ internal static nint NumMethods⁔(/*this*/ ж<Named> Ꮡt) {
 // calls, the mapping from method index to corresponding method remains the same.
 // But the specific ordering is not specified and must not be relied on as it may
 // change in the future.
-internal static ж<Func> Method⁔(/*this*/ ж<Named> Ꮡt, nint i) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static ж<Func> Method⁔(/*this*/ ж<Named> Ꮡt, nint i) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        Ꮡt.unpack();
+    Ꮡt.unpack();
 
-        if (Ꮡt.stateHas(hasMethods)) {
-            return t.methods[i];
-        }
-
-        assert(t.inst != nil); // only instances should have unexpanded methods
-        var orig = t.inst.orig;
-
-        t.mu.Lock();
-        ᒐd1 = true;
-
-        if (len(t.methods) != len(orig.methods)) {
-            assert(len(t.methods) == 0);
-            t.methods = new slice<ж<Func>>(len(orig.methods));
-        }
-
-        if (t.methods[i] == nil) {
-            assert(t.inst.ctxt != nil); // we should still have a context remaining from the resolution phase
-            var evalᴛ1 = Ꮡt.expandMethod(i);
-            t.methods[i] = evalᴛ1;
-            t.inst.expandedMethods++;
-
-            // Check if we've created all methods at this point. If we have, mark the
-            // type as having all of its methods.
-            if (t.inst.expandedMethods == len(orig.methods)) {
-                Ꮡt.setState(hasMethods);
-                t.inst.ctxt = default; // no need for a context anymore
-            }
-        }
-
+    if (Ꮡt.stateHas(hasMethods)) {
         return t.methods[i];
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+
+    assert(t.inst != nil); // only instances should have unexpanded methods
+    var orig = t.inst.orig;
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+
+    if (len(t.methods) != len(orig.methods)) {
+        assert(len(t.methods) == 0);
+        t.methods = new slice<ж<Func>>(len(orig.methods));
+    }
+
+    if (t.methods[i] == nil) {
+        assert(t.inst.ctxt != nil); // we should still have a context remaining from the resolution phase
+        var evalᴛ1 = Ꮡt.expandMethod(i);
+        t.methods[i] = evalᴛ1;
+        t.inst.expandedMethods++;
+
+        // Check if we've created all methods at this point. If we have, mark the
+        // type as having all of its methods.
+        if (t.inst.expandedMethods == len(orig.methods)) {
+            Ꮡt.setState(hasMethods);
+            t.inst.ctxt = default; // no need for a context anymore
+        }
+    }
+
+    return t.methods[i];
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // expandMethod substitutes type arguments in the i'th method for an
 // instantiated receiver.
@@ -546,34 +535,28 @@ internal static ж<Func> expandMethod⁔(/*this*/ ж<Named> Ꮡt, nint i) {
 
 // SetUnderlying sets the underlying type and marks t as complete.
 // t must not have type arguments.
-internal static void SetUnderlying⁔(/*this*/ ж<Named> Ꮡt, Type u) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static void SetUnderlying⁔(/*this*/ ж<Named> Ꮡt, Type u) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        assert(t.inst == nil);
-        if (u == nil) {
-            throw panic("underlying type must not be nil");
-        }
-        if (asNamed(u) != nil) {
-            throw panic("underlying type must not be *Named");
-        }
-        // be careful to uphold the state invariants
-        t.mu.Lock();
-        ᒐd1 = true;
-
-        t.fromRHS = u;
-        t.allowNilRHS = false;
-        Ꮡt.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods)); // TODO(markfreeman): Why hasMethods?
-
-        t.underlying = u;
-        t.allowNilUnderlying = false;
-        Ꮡt.setState(hasUnder);
+    assert(t.inst == nil);
+    if (u == nil) {
+        throw panic("underlying type must not be nil");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    if (asNamed(u) != nil) {
+        throw panic("underlying type must not be *Named");
+    }
+    // be careful to uphold the state invariants
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+
+    t.fromRHS = u;
+    t.allowNilRHS = false;
+    Ꮡt.setState((stateMask)((stateMask)(lazyLoaded | unpacked) | hasMethods)); // TODO(markfreeman): Why hasMethods?
+
+    t.underlying = u;
+    t.allowNilUnderlying = false;
+    Ꮡt.setState(hasUnder);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // AddMethod adds method m unless it is already in the method list.
 // The method must be in the same package as t, and t must not have
@@ -726,23 +709,18 @@ internal static void resolveUnderlying⁔(/*this*/ ж<Named> Ꮡn) {
     foreach (var (_, t) in range(path)) {
         var tʗ1 = t;
         var uʗ1 = u;
-        func([GoFunc("(*Named).resolveUnderlying.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                tʗ1.Ꮡmu.Lock();
-                var tʗ2 = tʗ1;
-                defer(tʗ2.Ꮡmu.Unlock, ref ᒐ);
-                // Careful, t.underlying has lock-free readers. Since we might be racing
-                // another call to resolveUnderlying, we have to avoid overwriting
-                // t.underlying. Otherwise, the race detector will be tripped.
-                if (!tʗ1.stateHas(hasUnder)) {
-                    tʗ1.underlying = uʗ1;
-                    tʗ1.setState(hasUnder);
-                }
+        func([GoFunc("(*Named).resolveUnderlying.func1")] () => { GoFrame ᒐ = default; try {
+            tʗ1.Ꮡmu.Lock();
+            var tʗ2 = tʗ1;
+            defer(tʗ2.Ꮡmu.Unlock, ref ᒐ);
+            // Careful, t.underlying has lock-free readers. Since we might be racing
+            // another call to resolveUnderlying, we have to avoid overwriting
+            // t.underlying. Otherwise, the race detector will be tripped.
+            if (!tʗ1.stateHas(hasUnder)) {
+                tʗ1.underlying = uʗ1;
+                tʗ1.setState(hasUnder);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     }
 }
 
@@ -808,86 +786,79 @@ private static readonly @string sRhsSˢᵇ = "=> %s (rhs = %s)"u8;
 //	type T[U] U
 //
 // Whereas the underlying of V is int, not U.
-internal static Type /*rhs*/ expandRHS⁔(/*this*/ ж<Named> Ꮡn) {
-    Type rhs = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var n = ref Ꮡn.DerefOrNull();
+internal static Type /*rhs*/ expandRHS⁔(/*this*/ ж<Named> Ꮡn) { Type rhs = default; GoFrame ᒐ = default; try {
+    ref var n = ref Ꮡn.DerefOrNull();
 
-        var check = n.check;
-        if (check != nil && check.conf._Trace) {
-            check.trace(n.obj.pos, namedExpandRHSSˢ, Ꮡn.OrTypedNil());
-            check.indent++;
-            var checkʗ1 = check;
-            defer([GoFunc("(*Named).expandRHS.func1")] () => {
-                checkʗ1.indent--;
-                checkʗ1.trace(Ꮡn.Value.obj.pos, sRhsSˢ, Ꮡn.OrTypedNil(), rhs);
-            }, ref ᒐ);
-        }
+    var check = n.check;
+    if (check != nil && check.conf._Trace) {
+        check.trace(n.obj.pos, namedExpandRHSSˢ, Ꮡn.OrTypedNil());
+        check.indent++;
+        var checkʗ1 = check;
+        defer([GoFunc("(*Named).expandRHS.func1")] () => {
+            checkʗ1.indent--;
+            checkʗ1.trace(Ꮡn.Value.obj.pos, sRhsSˢ, Ꮡn.OrTypedNil(), rhs);
+        }, ref ᒐ);
+    }
 
-        assert(!Ꮡn.stateHas(unpacked));
-        assert(n.inst.orig.stateHas((stateMask)(lazyLoaded | unpacked)));
+    assert(!Ꮡn.stateHas(unpacked));
+    assert(n.inst.orig.stateHas((stateMask)(lazyLoaded | unpacked)));
 
-        if (n.inst.ctxt == nil) {
-            var evalᴛ1 = NewContext();
-            n.inst.ctxt = evalᴛ1;
-        }
+    if (n.inst.ctxt == nil) {
+        var evalᴛ1 = NewContext();
+        n.inst.ctxt = evalᴛ1;
+    }
 
-        var ctxt = n.inst.ctxt;
-        var orig = n.inst.orig;
+    var ctxt = n.inst.ctxt;
+    var orig = n.inst.orig;
 
-        var targs = n.inst.targs;
-        var tpars = orig.tparams;
+    var targs = n.inst.targs;
+    var tpars = orig.tparams;
 
-        if (targs.Len() != tpars.Len()) {
-            rhs = new BasicжType(Typ[Invalid]); goto ᒐdone;
-        }
+    if (targs.Len() != tpars.Len()) {
+        rhs = new BasicжType(Typ[Invalid]); goto ᒐdone;
+    }
 
-        @string h = ctxt.instanceHash(new NamedжType(orig), targs.list());
-        var u = ctxt.update(h, new NamedжType(orig), targs.list(), new NamedжType(Ꮡn)); // block fixed point infinite instantiation
-        assert(AreEqual(Ꮡn, u));
+    @string h = ctxt.instanceHash(new NamedжType(orig), targs.list());
+    var u = ctxt.update(h, new NamedжType(orig), targs.list(), new NamedжType(Ꮡn)); // block fixed point infinite instantiation
+    assert(AreEqual(Ꮡn, u));
 
-        var m = makeSubstMap(tpars.list(), targs.list());
-        if (check != nil) {
-            ctxt = check.context();
-        }
+    var m = makeSubstMap(tpars.list(), targs.list());
+    if (check != nil) {
+        ctxt = check.context();
+    }
 
-        var evalᴛ2 = orig.rhs();
-        rhs = check.subst(n.obj.pos, evalᴛ2, m, Ꮡn, ctxt);
+    var evalᴛ2 = orig.rhs();
+    rhs = check.subst(n.obj.pos, evalᴛ2, m, Ꮡn, ctxt);
 
-        // TODO(markfreeman): Can we handle this in substitution?
-        // If the RHS is an interface, we must set the receiver of interface methods
-        // to the named type.
-        var (iface, _) = rhs._<ж<Interface>>(ᐧ); if (iface != nil) {
-            var (methods, copied) = replaceRecvType(iface.methods, new NamedжType(orig), new NamedжType(Ꮡn)); if (copied) {
-                // If the RHS doesn't use type parameters, it may not have been
-                // substituted; we need to craft a new interface first.
-                if (AreEqual(iface, orig.rhs())) {
-                    assert(iface.complete); // otherwise we are copying incomplete data
+    // TODO(markfreeman): Can we handle this in substitution?
+    // If the RHS is an interface, we must set the receiver of interface methods
+    // to the named type.
+    var (iface, _) = rhs._<ж<Interface>>(ᐧ); if (iface != nil) {
+        var (methods, copied) = replaceRecvType(iface.methods, new NamedжType(orig), new NamedжType(Ꮡn)); if (copied) {
+            // If the RHS doesn't use type parameters, it may not have been
+            // substituted; we need to craft a new interface first.
+            if (AreEqual(iface, orig.rhs())) {
+                assert(iface.complete); // otherwise we are copying incomplete data
 
-                    var crafted = check.newInterface();
-                    crafted.complete = true;
-                    crafted.@implicit = false;
-                    crafted.embeddeds = iface.embeddeds;
+                var crafted = check.newInterface();
+                crafted.complete = true;
+                crafted.@implicit = false;
+                crafted.embeddeds = iface.embeddeds;
 
-                    iface = crafted;
-                }
-                iface.methods = methods;
-                iface.tset = default; // recompute type set with new methods
-
-                // go.dev/issue/61561: We have to complete the interface even without a checker.
-                if (check == nil) {
-                    iface.typeSet();
-                }
-
-                rhs = new InterfaceжType(iface); goto ᒐdone;
+                iface = crafted;
             }
+            iface.methods = methods;
+            iface.tset = default; // recompute type set with new methods
+
+            // go.dev/issue/61561: We have to complete the interface even without a checker.
+            if (check == nil) {
+                iface.typeSet();
+            }
+
+            rhs = new InterfaceжType(iface); goto ᒐdone;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return rhs;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return rhs; }
 
 // safeUnderlying returns the underlying type of typ without expanding
 // instances, to avoid infinite recursion.

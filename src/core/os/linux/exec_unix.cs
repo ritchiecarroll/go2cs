@@ -99,35 +99,29 @@ internal static error signal⁔(/*this*/ ж<Process> Ꮡp, Signal sig) {
 internal static ref readonly @string osProcessNotInitializedˢ => ref osProcessNotInitializedˢᵇ;
 private static readonly @string osProcessNotInitializedˢᵇ = "os: process not initialized"u8;
 
-internal static error pidSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static error pidSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        if (p.Pid == pidReleased) {
-            return errProcessReleased;
-        }
-        if (p.Pid == pidUnset) {
-            return errors.New(osProcessNotInitializedˢ);
-        }
-
-        Ꮡp.ᏑsigMu.RLock();
-        ᒐd1 = true;
-
-        switch (Ꮡp.pidStatus()) {
-        case var ᴛ when ᴛ == statusDone: {
-            return ErrProcessDone;
-        }
-        case var ᴛ when ᴛ == statusReleased: {
-            return errProcessReleased;
-        }}
-
-        return convertESRCH(syscall.Kill(p.Pid, s));
+    if (p.Pid == pidReleased) {
+        return errProcessReleased;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡp.ᏑsigMu.RUnlock(); ᒐ.Run(); }
-}
+    if (p.Pid == pidUnset) {
+        return errors.New(osProcessNotInitializedˢ);
+    }
+
+    Ꮡp.ᏑsigMu.RLock();
+    /* defer p.sigMu.RUnlock() */ ᒐd1 = true;
+
+    switch (Ꮡp.pidStatus()) {
+    case var ᴛ when ᴛ == statusDone: {
+        return ErrProcessDone;
+    }
+    case var ᴛ when ᴛ == statusReleased: {
+        return errProcessReleased;
+    }}
+
+    return convertESRCH(syscall.Kill(p.Pid, s));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.ᏑsigMu.RUnlock(); ᒐ.Run(); } }
 
 internal static error convertESRCH(error err) {
     if (AreEqual(err, syscall.ESRCH)) {

@@ -19,16 +19,11 @@ internal static partial void runForeign(Action f) {
         foreign(f);
         return;
     }
-    goǃ([GoFunc("runForeign.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            runtime.LockOSThread();
-            defer(runtime.UnlockOSThread, ref ᒐ);
-            f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("runForeign.func1")] () => { GoFrame ᒐ = default; try {
+        runtime.LockOSThread();
+        defer(runtime.UnlockOSThread, ref ᒐ);
+        f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 internal static void report(@string row, time.Time began) {
@@ -79,18 +74,13 @@ internal static partial void f2() {
     fmt.Println("F2 the parked goroutine got:", v);
 }
 
-internal static void worker(channel<EmptyStruct> gate, ж<Δsync.WaitGroup> wg, ref nint n, ж<Δsync.Mutex> mu) {
-    GoFrame ᒐ = default;
-    try {
-        defer(wg.Done, ref ᒐ);
-        ᐸꟷ(gate);
-        mu.Lock();
-        n++;
-        mu.Unlock();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void worker(channel<EmptyStruct> gate, ж<Δsync.WaitGroup> wg, ref nint n, ж<Δsync.Mutex> mu) { GoFrame ᒐ = default; try {
+    defer(wg.Done, ref ᒐ);
+    ᐸꟷ(gate);
+    mu.Lock();
+    n++;
+    mu.Unlock();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void f3() {
     const nint workers = 100;
@@ -178,20 +168,15 @@ internal static partial void f5() {
         Ꮡbusy.Add(1);
         var sinksʗ1 = sinks;
         var startBusyʗ1 = startBusy;
-        goǃ([GoFunc("f5.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡbusy.Done, ref ᒐ);
-                ᐸꟷ(startBusyʗ1);
-                nint sink = 0;
-                for (nint i = 0; i < 2000; i++) {
-                    sink += spin(20000);
-                }
-                sinksʗ1.ᐸꟷ(sink);
+        goǃ([GoFunc("f5.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡbusy.Done, ref ᒐ);
+            ᐸꟷ(startBusyʗ1);
+            nint sink = 0;
+            for (nint i = 0; i < 2000; i++) {
+                sink += spin(20000);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            sinksʗ1.ᐸꟷ(sink);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     close(startBusy);
 
@@ -226,19 +211,14 @@ internal static void f6() {
     var res = new channel<@string>(0);
     var began = time.Now();
     var resʗ1 = res;
-    runForeign([GoFunc("f6.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var resʗ2 = resʗ1;
-            defer([GoFunc("f6.func1.1")] () => {
-                var evalᴛ1 = fmt.Sprint(recover());
-                resʗ2.ᐸꟷ(evalᴛ1);
-            }, ref ᒐ);
-            throw panic("foreign boom");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    runForeign([GoFunc("f6.func1")] () => { GoFrame ᒐ = default; try {
+        var resʗ2 = resʗ1;
+        defer([GoFunc("f6.func1.1")] () => {
+            var evalᴛ1 = fmt.Sprint(recover());
+            resʗ2.ᐸꟷ(evalᴛ1);
+        }, ref ᒐ);
+        throw panic("foreign boom");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @string r = ᐸꟷ(res);
     report("F6", began);
     fmt.Println("F6 recovered on the foreign thread:", r);

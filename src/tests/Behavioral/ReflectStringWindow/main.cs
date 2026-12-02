@@ -74,21 +74,14 @@ internal static void main() {
         }));
 }
 
-internal static @string /*msg*/ probe(Action f) {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("probe.func1")] () => {
-            var r = recover(); if (r != nil) {
-                msg = fmt.Sprint(r);
-            }
-        }, ref ᒐ);
-        f();
-        msg = "no panic";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return msg;
-}
+internal static @string /*msg*/ probe(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("probe.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = fmt.Sprint(r);
+        }
+    }, ref ᒐ);
+    f();
+    msg = "no panic";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 } // end main_package

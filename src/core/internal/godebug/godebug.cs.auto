@@ -257,39 +257,34 @@ internal static ref sync.Mutex updateMu => ref ((StaticBox<sync.Mutex>)Ꮡupdate
 // update records an updated GODEBUG setting.
 // def is the default GODEBUG setting for the running binary,
 // and env is the current value of the $GODEBUG environment variable.
-internal static void update(@string def, @string env) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑupdateMu.Lock();
-        defer(ᏑupdateMu.Unlock, ref ᒐ);
+internal static void update(@string def, @string env) { GoFrame ᒐ = default; try {
+    ᏑupdateMu.Lock();
+    defer(ᏑupdateMu.Unlock, ref ᒐ);
 
-        // Update all the cached values, creating new ones as needed.
-        // We parse the environment variable first, so that any settings it has
-        // are already locked in place (did[name] = true) before we consider
-        // the defaults. Existing immutable settings are always locked.
-        var did = new map<@string, bool>();
-        var didʗ1 = did;
-        Ꮡcache.Range([GoFunc("update.func1")] (any name, any s) => {
-            var info = s._<ж<setting>>().Value.info; if (info != nil && info.Immutable) {
-                didʗ1[name._<@string>()] = true;
-            }
-            return true;
-        });
-        parse(did, env);
-        parse(did, def);
+    // Update all the cached values, creating new ones as needed.
+    // We parse the environment variable first, so that any settings it has
+    // are already locked in place (did[name] = true) before we consider
+    // the defaults. Existing immutable settings are always locked.
+    var did = new map<@string, bool>();
+    var didʗ1 = did;
+    Ꮡcache.Range([GoFunc("update.func1")] (any name, any s) => {
+        var info = s._<ж<setting>>().Value.info; if (info != nil && info.Immutable) {
+            didʗ1[name._<@string>()] = true;
+        }
+        return true;
+    });
+    parse(did, env);
+    parse(did, def);
 
-        // Clear any cached values that are no longer present.
-        var didʗ2 = did;
-        Ꮡcache.Range([GoFunc("update.func2")] (any name, any s) => {
-            if (!didʗ2[name._<@string>()]) {
-                s._<ж<setting>>().of(setting.Ꮡvalue).Store(Ꮡempty);
-            }
-            return true;
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Clear any cached values that are no longer present.
+    var didʗ2 = did;
+    Ꮡcache.Range([GoFunc("update.func2")] (any name, any s) => {
+        if (!didʗ2[name._<@string>()]) {
+            s._<ж<setting>>().of(setting.Ꮡvalue).Store(Ꮡempty);
+        }
+        return true;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // parse parses the GODEBUG setting string s,
 // which has the form k=v,k2=v2,k3=v3.

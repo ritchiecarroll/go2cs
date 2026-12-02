@@ -553,40 +553,32 @@ public static partial error Set(@string name, @string value) {
 
 // isZeroValue determines whether the string represents the zero
 // value for a flag.
-internal static (bool ok, error err) isZeroValue(ж<Flag> Ꮡflag, @string value) {
-    bool ok = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var flag = ref Ꮡflag.DerefOrNull();
+internal static (bool ok, error err) isZeroValue(ж<Flag> Ꮡflag, @string value) { bool ok = default; error err = default; GoFrame ᒐ = default; try {
+    ref var flag = ref Ꮡflag.DerefOrNull();
 
-        // Build a zero value of the flag's Value type, and see if the
-        // result of calling its String method equals the value passed in.
-        // This works unless the Value type is itself an interface type.
-        ref var typ = ref heap<reflect.Type>(reflect.TypeOf(flag.Value), out var Ꮡtyp);
-        reflect.Value z = new(nil);
-        if (typ.Kind() == reflect.Pointer) {
-            z = reflect.New(typ.Elem());
-        } else {
-            z = reflect.Zero(typ);
-        }
-        // Catch panics calling the String method, which shouldn't prevent the
-        // usage message from being printed, but that we should report to the
-        // user so that they know to fix their code.
-        defer([GoFunc("isZeroValue.func1")] () => {
-            var e = recover(); if (e != nil) {
-                if (Ꮡtyp.ValueSlot.Kind() == reflect.Pointer) {
-                    Ꮡtyp.ValueSlot = Ꮡtyp.ValueSlot.Elem();
-                }
-                err = fmt.Errorf("panic calling String method on zero %v for flag %s: %v"u8, Ꮡtyp.ValueSlot, Ꮡflag.Value.Name, e);
-            }
-        }, ref ᒐ);
-        (ok, err) = (value == z.Interface()._<Value>().String(), default);
+    // Build a zero value of the flag's Value type, and see if the
+    // result of calling its String method equals the value passed in.
+    // This works unless the Value type is itself an interface type.
+    ref var typ = ref heap<reflect.Type>(reflect.TypeOf(flag.Value), out var Ꮡtyp);
+    reflect.Value z = new(nil);
+    if (typ.Kind() == reflect.Pointer) {
+        z = reflect.New(typ.Elem());
+    } else {
+        z = reflect.Zero(typ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (ok, err);
-}
+    // Catch panics calling the String method, which shouldn't prevent the
+    // usage message from being printed, but that we should report to the
+    // user so that they know to fix their code.
+    defer([GoFunc("isZeroValue.func1")] () => {
+        var e = recover(); if (e != nil) {
+            if (Ꮡtyp.ValueSlot.Kind() == reflect.Pointer) {
+                Ꮡtyp.ValueSlot = Ꮡtyp.ValueSlot.Elem();
+            }
+            err = fmt.Errorf("panic calling String method on zero %v for flag %s: %v"u8, Ꮡtyp.ValueSlot, Ꮡflag.Value.Name, e);
+        }
+    }, ref ᒐ);
+    (ok, err) = (value == z.Interface()._<Value>().String(), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (ok, err); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string valueˢ => ref valueˢᵇ;

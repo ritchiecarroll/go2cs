@@ -169,42 +169,37 @@ internal static (syscall.Handle, error) openat(syscall.Handle dirfd, @string nam
     return (h, err);
 }
 
-internal static (@string, error) readReparseLinkAt(syscall.Handle dirfd, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (objectName, err) = windows.NewNTUnicodeString(name);
-        if (err != nil) {
-            return ("", err);
-        }
-        var objAttrs = Ꮡ(new windows.OBJECT_ATTRIBUTES(
-            ObjectName: objectName
-        ));
-        if (dirfd != syscall.InvalidHandle) {
-            objAttrs.RootDirectory = dirfd;
-        }
-        objAttrs.Length = (uint32)/* unsafe.Sizeof(*objAttrs) */ (uintptr)48;
-        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
-        err = windows.NtCreateFile(
-            Ꮡh,
-            windows.FILE_GENERIC_READ,
-            objAttrs,
-            Ꮡ(new windows.IO_STATUS_BLOCK()),
-            nil,
-            (uint32)syscall.FILE_ATTRIBUTE_NORMAL,
-            (uint32)((UntypedInt)(syscall.FILE_SHARE_READ | syscall.FILE_SHARE_WRITE) | (uint32)syscall.FILE_SHARE_DELETE),
-            windows.FILE_OPEN,
-            (uint32)((uint32)windows.FILE_SYNCHRONOUS_IO_NONALERT | (uint32)windows.FILE_OPEN_REPARSE_POINT),
-            nil,
-            0);
-        if (err != nil) {
-            return ("", err);
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-        return readReparseLinkHandle(h);
+internal static (@string, error) readReparseLinkAt(syscall.Handle dirfd, @string name) { GoFrame ᒐ = default; try {
+    var (objectName, err) = windows.NewNTUnicodeString(name);
+    if (err != nil) {
+        return ("", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var objAttrs = Ꮡ(new windows.OBJECT_ATTRIBUTES(
+        ObjectName: objectName
+    ));
+    if (dirfd != syscall.InvalidHandle) {
+        objAttrs.RootDirectory = dirfd;
+    }
+    objAttrs.Length = (uint32)/* unsafe.Sizeof(*objAttrs) */ (uintptr)48;
+    ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
+    err = windows.NtCreateFile(
+        Ꮡh,
+        windows.FILE_GENERIC_READ,
+        objAttrs,
+        Ꮡ(new windows.IO_STATUS_BLOCK()),
+        nil,
+        (uint32)syscall.FILE_ATTRIBUTE_NORMAL,
+        (uint32)((UntypedInt)(syscall.FILE_SHARE_READ | syscall.FILE_SHARE_WRITE) | (uint32)syscall.FILE_SHARE_DELETE),
+        windows.FILE_OPEN,
+        (uint32)((uint32)windows.FILE_SYNCHRONOUS_IO_NONALERT | (uint32)windows.FILE_OPEN_REPARSE_POINT),
+        nil,
+        0);
+    if (err != nil) {
+        return ("", err);
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
+    return readReparseLinkHandle(h);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (syscall.Handle, error) rootOpenDir(syscall.Handle parent, @string name) {
     var (h, err) = openat(parent, name, (uint64)((UntypedInt)(syscall.O_RDONLY | syscall.O_CLOEXEC) | (uint64)windows.O_DIRECTORY), 0);
@@ -238,30 +233,25 @@ internal static (FileInfo, error) rootStat(ref Root r, @string name, bool lstat)
         // but empirically os.Lstat behaves this way.
         flags = doInRootAlwaysResolveTerminalSlash;
     }
-    var (fi, err) = doInRoot(ref r, name, flags, default, [GoFunc("rootStat.func1")] (FileInfo, error) (syscall.Handle parent, @string n, bool endsInSlash) => {
-        GoFrame ᒐ = default;
-        try {
-            var (fd, errΔ1) = openat(parent, n, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
-            if (errΔ1 != nil) {
-                return (default, errΔ1);
-            }
-            defer(syscall.CloseHandle, fd, ref ᒐ);
-            (var fiΔ1, errΔ1) = statHandle(name, fd);
-            if (errΔ1 != nil) {
-                return (default, errΔ1);
-            }
-            if (!lstat && fiΔ1._<FileInfo, ж<fileStat>>().isReparseTagNameSurrogate()) {
-                var (link, errΔ2) = readReparseLinkHandle(fd);
-                if (errΔ2 != nil) {
-                    return (default, errΔ2);
-                }
-                return (default, ((errSymlink)link));
-            }
-            return (fiΔ1, default);
+    var (fi, err) = doInRoot(ref r, name, flags, default, [GoFunc("rootStat.func1")] (FileInfo, error) (syscall.Handle parent, @string n, bool endsInSlash) => { GoFrame ᒐ = default; try {
+        var (fd, errΔ1) = openat(parent, n, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
+        if (errΔ1 != nil) {
+            return (default, errΔ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        defer(syscall.CloseHandle, fd, ref ᒐ);
+        (var fiΔ1, errΔ1) = statHandle(name, fd);
+        if (errΔ1 != nil) {
+            return (default, errΔ1);
+        }
+        if (!lstat && fiΔ1._<FileInfo, ж<fileStat>>().isReparseTagNameSurrogate()) {
+            var (link, errΔ2) = readReparseLinkHandle(fd);
+            if (errΔ2 != nil) {
+                return (default, errΔ2);
+            }
+            return (default, ((errSymlink)link));
+        }
+        return (fiΔ1, default);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "statat", Path: name, Err: err))));
     }
@@ -312,54 +302,49 @@ internal static error rootSymlink(ж<Root> r, @string oldname, @string newname) 
     return default;
 }
 
-internal static error chmodat(syscall.Handle parent, @string name, FileMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        // Currently, on Windows os.Chmod("symlink") will act on "symlink",
-        // not on any file it points to.
-        //
-        // This may or may not be the desired behavior: https://go.dev/issue/71492
-        //
-        // For now, be consistent with os.Symlink.
-        // Passing O_FILE_FLAG_OPEN_REPARSE_POINT causes us to open the named file itself,
-        // not any file that it links to.
-        //
-        // If we want to change this in the future, pass O_NOFOLLOW_ANY instead
-        // and return errSymlink when encountering a symlink:
-        //
-        //     if err == syscall.ELOOP || err == syscall.ENOTDIR {
-        //         if link, err := readReparseLinkAt(parent, name); err == nil {
-        //                 return errSymlink(link)
-        //         }
-        //     }
-        var (h, err) = windows.Openat(parent, name, (uint64)((UntypedInt)(syscall.O_CLOEXEC | windows.O_FILE_FLAG_OPEN_REPARSE_POINT) | (uint64)windows.O_WRITE_ATTRS), 0);
-        if (err != nil) {
-            return err;
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-
-        ref var d = ref heap(new syscall.ByHandleFileInformation(), out var Ꮡd);
-        var errΔ1 = syscall.GetFileInformationByHandle(h, Ꮡd); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        var attrs = d.FileAttributes;
-
-        if ((FileMode)(mode & (uint32)syscall.S_IWRITE) != 0) {
-            attrs &= unchecked((uint32)~(uint32)(syscall.FILE_ATTRIBUTE_READONLY));
-        } else {
-            attrs |= (uint32)(syscall.FILE_ATTRIBUTE_READONLY);
-        }
-        if (attrs == d.FileAttributes) {
-            return default;
-        }
-
-        ref var fbi = ref heap(new windows.FILE_BASIC_INFO(), out var Ꮡfbi);
-        fbi.FileAttributes = attrs;
-        return windows.SetFileInformationByHandle(h, windows.FileBasicInfo, @unsafe.Pointer.FromPinnedBox(Ꮡfbi), (uint32)/* unsafe.Sizeof(fbi) */ (uintptr)40);
+internal static error chmodat(syscall.Handle parent, @string name, FileMode mode) { GoFrame ᒐ = default; try {
+    // Currently, on Windows os.Chmod("symlink") will act on "symlink",
+    // not on any file it points to.
+    //
+    // This may or may not be the desired behavior: https://go.dev/issue/71492
+    //
+    // For now, be consistent with os.Symlink.
+    // Passing O_FILE_FLAG_OPEN_REPARSE_POINT causes us to open the named file itself,
+    // not any file that it links to.
+    //
+    // If we want to change this in the future, pass O_NOFOLLOW_ANY instead
+    // and return errSymlink when encountering a symlink:
+    //
+    //     if err == syscall.ELOOP || err == syscall.ENOTDIR {
+    //         if link, err := readReparseLinkAt(parent, name); err == nil {
+    //                 return errSymlink(link)
+    //         }
+    //     }
+    var (h, err) = windows.Openat(parent, name, (uint64)((UntypedInt)(syscall.O_CLOEXEC | windows.O_FILE_FLAG_OPEN_REPARSE_POINT) | (uint64)windows.O_WRITE_ATTRS), 0);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    ref var d = ref heap(new syscall.ByHandleFileInformation(), out var Ꮡd);
+    var errΔ1 = syscall.GetFileInformationByHandle(h, Ꮡd); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    var attrs = d.FileAttributes;
+
+    if ((FileMode)(mode & (uint32)syscall.S_IWRITE) != 0) {
+        attrs &= unchecked((uint32)~(uint32)(syscall.FILE_ATTRIBUTE_READONLY));
+    } else {
+        attrs |= (uint32)(syscall.FILE_ATTRIBUTE_READONLY);
+    }
+    if (attrs == d.FileAttributes) {
+        return default;
+    }
+
+    ref var fbi = ref heap(new windows.FILE_BASIC_INFO(), out var Ꮡfbi);
+    fbi.FileAttributes = attrs;
+    return windows.SetFileInformationByHandle(h, windows.FileBasicInfo, @unsafe.Pointer.FromPinnedBox(Ꮡfbi), (uint32)/* unsafe.Sizeof(fbi) */ (uintptr)40);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error chownat(syscall.Handle parent, @string name, nint uid, nint gid) {
     return syscall.EWINDOWS; // matches syscall.Chown
@@ -385,32 +370,27 @@ internal static error removedirat(syscall.Handle dirfd, @string name) {
     return windows.Deleteat(dirfd, name, windows.FILE_DIRECTORY_FILE);
 }
 
-internal static error chtimesat(syscall.Handle dirfd, @string name, time.Time atime, time.Time mtime) {
-    GoFrame ᒐ = default;
-    try {
-        var (h, err) = windows.Openat(dirfd, name, (uint64)(8590458880L | (uint64)windows.O_WRITE_ATTRS), 0);
-        if (AreEqual(err, syscall.ELOOP) || AreEqual(err, syscall.ENOTDIR)) {
-            var (link, errΔ1) = readReparseLinkAt(dirfd, name); if (errΔ1 == nil) {
-                return ((errSymlink)link);
-            }
+internal static error chtimesat(syscall.Handle dirfd, @string name, time.Time atime, time.Time mtime) { GoFrame ᒐ = default; try {
+    var (h, err) = windows.Openat(dirfd, name, (uint64)(8590458880L | (uint64)windows.O_WRITE_ATTRS), 0);
+    if (AreEqual(err, syscall.ELOOP) || AreEqual(err, syscall.ENOTDIR)) {
+        var (link, errΔ1) = readReparseLinkAt(dirfd, name); if (errΔ1 == nil) {
+            return ((errSymlink)link);
         }
-        if (err != nil) {
-            return err;
-        }
-        defer(syscall.CloseHandle, h, ref ᒐ);
-        ref var a = ref heap<syscall.Filetime>(new syscall.Filetime(), out var Ꮡa);
-        ref var w = ref heap<syscall.Filetime>(new syscall.Filetime(), out var Ꮡw);
-        if (!atime.IsZero()) {
-            a = syscall.NsecToFiletime(atime.UnixNano());
-        }
-        if (!mtime.IsZero()) {
-            w = syscall.NsecToFiletime(mtime.UnixNano());
-        }
-        return syscall.SetFileTime(h, nil, Ꮡa, Ꮡw);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (err != nil) {
+        return err;
+    }
+    defer(syscall.CloseHandle, h, ref ᒐ);
+    ref var a = ref heap<syscall.Filetime>(new syscall.Filetime(), out var Ꮡa);
+    ref var w = ref heap<syscall.Filetime>(new syscall.Filetime(), out var Ꮡw);
+    if (!atime.IsZero()) {
+        a = syscall.NsecToFiletime(atime.UnixNano());
+    }
+    if (!mtime.IsZero()) {
+        w = syscall.NsecToFiletime(mtime.UnixNano());
+    }
+    return syscall.SetFileTime(h, nil, Ꮡa, Ꮡw);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error renameat(syscall.Handle oldfd, @string oldname, syscall.Handle newfd, @string newname) {
     return windows.Renameat(oldfd, oldname, newfd, newname);
@@ -432,37 +412,27 @@ internal static error checkSymlink(syscall.Handle parent, @string name, error or
     return ((errSymlink)link);
 }
 
-internal static (@string, error) readlinkat(syscall.Handle dirfd, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (fd, err) = openat(dirfd, name, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
-        if (err != nil) {
-            return ("", err);
-        }
-        defer(syscall.CloseHandle, fd, ref ᒐ);
-        return readReparseLinkHandle(fd);
+internal static (@string, error) readlinkat(syscall.Handle dirfd, @string name) { GoFrame ᒐ = default; try {
+    var (fd, err) = openat(dirfd, name, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
+    if (err != nil) {
+        return ("", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CloseHandle, fd, ref ᒐ);
+    return readReparseLinkHandle(fd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (FileInfo, error) lstatat(syscall.Handle parent, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (fd, err) = openat(parent, name, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
-        if (err != nil) {
-            return (default, err);
-        }
-        defer(syscall.CloseHandle, fd, ref ᒐ);
-        (var fi, err) = statHandle(name, fd);
-        if (err != nil) {
-            return (default, err);
-        }
-        return (fi, default);
+internal static (FileInfo, error) lstatat(syscall.Handle parent, @string name) { GoFrame ᒐ = default; try {
+    var (fd, err) = openat(parent, name, windows.O_FILE_FLAG_OPEN_REPARSE_POINT, 0);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CloseHandle, fd, ref ᒐ);
+    (var fi, err) = statHandle(name, fd);
+    if (err != nil) {
+        return (default, err);
+    }
+    return (fi, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // isLink reports whether fi is a symlink or other surrogate reparse point (such as a junction).
 internal static bool isLink(FileInfo fi) {

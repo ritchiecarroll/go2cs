@@ -8,21 +8,16 @@ partial class main_package {
 partial struct S /*@string*/;
 partial struct B /*[]byte*/;
 
-internal static void @try(@string label, Action set) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: PANIC %v\n"u8, label, r);
-                return;
-            }
-            fmt.Printf("%s: ok\n"u8, label);
-        }, ref ᒐ);
-        set();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action set) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: PANIC %v\n"u8, label, r);
+            return;
+        }
+        fmt.Printf("%s: ok\n"u8, label);
+    }, ref ᒐ);
+    set();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var dstString = ref heap(new @string(), out var ᏑdstString);
