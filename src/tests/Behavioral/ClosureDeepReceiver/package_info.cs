@@ -63,7 +63,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgpKClIKogoKigJKiuIKCgJKCgqiCgoKClIKogoKAkoKogoKCgoKUgoKCgoK6goKAkoKCgqiCgoCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKCgpSCqIKCgoCSlIKoooCSgoKUgoKCqIKCgJKCqIKCgqKAkoKUAAYQgoKoooKCAAwOgoKmgoKmgoKCgoKCggAEEO6CAAgKooKAsoKCwqiigoKStIKCpKKkgoKCgoKCgoKCgoKCgoKCgoKC", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1;276-276:1;287-289:1", "", "59=Invoke/1/1/3", "", "62:60,63:17,311:64,312:13,332:72,333:13")]
+[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgpKClIKogoKCgJKCqIKCgJKCgqiCgoKClIKogoKAkoKogoKCgoKUgoKCgoK6goKAkoKCgqiCgoCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKCgpSCqIKCgoCSlIKoooCSgoKUgoKCqIKCgJKCqIKCgqKAkoKUAAYQgoKoooKCAAwOgoKmgoKmgoKCgoKCggAEEO6CAAgKgoKAsoKCopiCgoKStIKCpIKUgoKCgoKCgoKCgoKCgoKCgoKC", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1;276-276:1;287-289:1", "", "59=Invoke/1/1/3", "", "60:56,61:13,304:60,305:9,320:68,321:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

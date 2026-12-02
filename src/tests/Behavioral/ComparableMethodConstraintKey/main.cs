@@ -31,7 +31,11 @@ public static ж<Index<K>> NewIndex<K>()
 
 public static void Add<K>(this ref Index<K> ix, K k)
     where K : Keyed
-{ ix.m[k]++; }
+{
+    k = k.ΔCopy();
+
+    ix.m[k]++;
+}
 
 public static slice<@string> Labels<K>(this ref Index<K> ix)
     where K : Keyed
@@ -39,7 +43,9 @@ public static slice<@string> Labels<K>(this ref Index<K> ix)
 
 public static map<K, nint> Count<K>(slice<K> ks) {
     var m = new map<K, nint>();
-    foreach (var (_, k) in range(ks)) {
+    foreach (var (_, vᴛ1) in range(ks)) {
+        var k = vᴛ1.ΔCopy();
+
         m[k]++;
     }
     return m;
@@ -78,7 +84,9 @@ public static nint Sum2<K>(params variadic<K> ksʗp)
 
     var seen = new map<K, bool>{};
     nint sum = 0;
-    foreach (var (_, k) in range(ks)) {
+    foreach (var (_, vᴛ1) in range(ks)) {
+        var k = vᴛ1.ΔCopy();
+
         if (!seen[k]) {
             seen[k] = true;
             sum += k.Extra();

@@ -67,6 +67,8 @@ internal partial interface show_T /*dyn*/ {
 internal static @string show<T>(T v)
     where T : show_T
 {
+    v = v.ΔCopy();
+
     fmt.Stringer s = ((any)(v).OrTypedNilOf())?._<fmt.Stringer>();
     return s.String();
 }
@@ -75,7 +77,9 @@ internal static @string join<T>(slice<T> vs)
     where T : show_T
 {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-    foreach (var (_, v) in range(vs)) {
+    foreach (var (_, vᴛ1) in range(vs)) {
+        var v = vᴛ1.ΔCopy();
+
         Ꮡb.WriteString(((fmt.Stringer)((any)(v).OrTypedNilOf())?._<fmt.Stringer>()).String());
         Ꮡb.WriteString(";");
     }
@@ -89,7 +93,7 @@ internal static slice<fmt.Stringer> many<T>(params variadic<T> vsʗp)
 
     var @out = slice<fmt.Stringer>([]);
     foreach (var (_, v) in range(vs)) {
-        @out = append(@out, (fmt.Stringer)(((any)(v).OrTypedNilOf())?._<fmt.Stringer>()));
+        @out = append(@out, (fmt.Stringer)(((any)(v.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()));
     }
     return @out;
 }
@@ -97,23 +101,37 @@ internal static slice<fmt.Stringer> many<T>(params variadic<T> vsʗp)
 internal static @string assign<T>(T v)
     where T : namer2
 {
+    v = v.ΔCopy();
+
     namer n = ((any)(v).OrTypedNilOf())?._<namer>();
     return n.Name();
 }
 
 internal static @string @explicit<T>(T v)
     where T : namer2
-{ return ((namer)((any)(v).OrTypedNilOf())?._<namer>()).Name(); }
+{
+    v = v.ΔCopy();
+
+    return ((namer)((any)(v).OrTypedNilOf())?._<namer>()).Name();
+}
 
 internal static namer ret<T>(T v)
     where T : namer2
-{ return ((any)(v).OrTypedNilOf())?._<namer>(); }
+{
+    v = v.ΔCopy();
+
+    return ((any)(v).OrTypedNilOf())?._<namer>();
+}
 
 internal static @string take(namer n) { return n.Name(); }
 
 internal static @string arg<T>(T v)
     where T : namer2
-{ return take(((any)(v).OrTypedNilOf())?._<namer>()); }
+{
+    v = v.ΔCopy();
+
+    return take(((any)(v).OrTypedNilOf())?._<namer>());
+}
 
 internal partial struct elems_holder /*dyn*/ {
     internal namer n;
@@ -122,17 +140,23 @@ internal partial struct elems_holder /*dyn*/ {
 internal static @string elems<T>(T v)
     where T : namer2
 {
-    var s = slice<namer>([((any)(v).OrTypedNilOf())?._<namer>(), ((any)(v).OrTypedNilOf())?._<namer>()]);
-    var m = new map<@string, namer>{["k"] = ((any)(v).OrTypedNilOf())?._<namer>()};
+    v = v.ΔCopy();
+
+    var s = slice<namer>([((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>(), ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>()]);
+    var m = new map<@string, namer>{["k"] = ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>()};
     var c = new channel<namer>(1);
-    c.ᐸꟷ(((any)(v).OrTypedNilOf())?._<namer>());
-    var h = new elems_holder(n: ((any)(v).OrTypedNilOf())?._<namer>());
+    c.ᐸꟷ(((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
+    var h = new elems_holder(n: ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
     return s[1].Name() + m["k"].Name() + (ᐸꟷ(c)).Name() + h.n.Name();
 }
 
 internal static (namer, nint) multi<T>(T v)
     where T : namer2
-{ return (((any)(v).OrTypedNilOf())?._<namer>(), v.Extra()); }
+{
+    v = v.ΔCopy();
+
+    return (((any)(v).OrTypedNilOf())?._<namer>(), v.Extra());
+}
 
 partial struct box<T>
     where T : namer2
@@ -142,7 +166,7 @@ partial struct box<T>
 
 internal static namer get<T>(this box<T> b)
     where T : namer2
-{ return ((any)(b.v).OrTypedNilOf())?._<namer>(); }
+{ return ((any)(b.v.ΔCopy()).OrTypedNilOf())?._<namer>(); }
 
 internal partial interface asErr_T /*dyn*/ {
     @string Error();
@@ -150,11 +174,19 @@ internal partial interface asErr_T /*dyn*/ {
 
 internal static error asErr<T>(T v)
     where T : asErr_T
-{ return ((any)(v).OrTypedNilOf())?._<error>(); }
+{
+    v = v.ΔCopy();
+
+    return ((any)(v).OrTypedNilOf())?._<error>();
+}
 
 internal static namer toNamer<T>(T v)
     where T : namer2
-{ return ((namer)((any)(v).OrTypedNilOf())?._<namer>()); }
+{
+    v = v.ΔCopy();
+
+    return ((namer)((any)(v).OrTypedNilOf())?._<namer>());
+}
 
 internal static void ifaceArg() {
     namer2 b = default;
@@ -190,7 +222,11 @@ internal static @string termExplicit<T>(T t)
 
 internal static namer control<T>(T v)
     where T : embeds
-{ return v; }
+{
+    v = v.ΔCopy();
+
+    return v;
+}
 
 partial interface setter :
     fmt.Stringer
@@ -201,6 +237,8 @@ partial interface setter :
 internal static fmt.Stringer reset<T>(T v)
     where T : setter
 {
+    v = v.ΔCopy();
+
     v.Set("z");
     return v;
 }

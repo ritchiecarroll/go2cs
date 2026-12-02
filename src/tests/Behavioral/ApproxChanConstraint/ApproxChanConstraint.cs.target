@@ -14,7 +14,11 @@ partial interface Chans<E> {
 
 public static void Send<C, E>(C c, E v)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
-{ c.Send(v); }
+{
+    v = v.ΔCopy();
+
+    c.Send(v.ΔCopy());
+}
 
 public static E Recv<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
@@ -40,7 +44,7 @@ public static slice<E> Drain<C, E>(C c)
 {
     slice<E> s = default;
     foreach (E v in c) {
-        s = append(s, v);
+        s = append(s, v.ΔCopy());
     }
     return s;
 }
@@ -56,7 +60,7 @@ public static void Fan<C, E>(C @out, params variadic<C> insʗp)
 
     foreach (var (_, @in) in range(ins)) {
         foreach (E v in @in) {
-            @out.Send(v);
+            @out.Send(v.ΔCopy());
         }
     }
     @out.Close();
@@ -105,20 +109,17 @@ internal static partial void main() {
 }
 
 public static void Produce<C, E>(C c, params variadic<E> vsʗp)
-    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new() {
-    GoFrame ᒐ = default;
-    try
-    {
-        var vs = vsʗp.sslice();
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new() { GoFrame ᒐ = default; try
+{
+    var vs = vsʗp.sslice();
 
-        defer(ᴛ1 => ᴛ1.Close(), c, ref ᒐ);
-        foreach (var (_, v) in range(vs)) {
-            c.Send(v);
-        }
+    defer(ᴛ1 => ᴛ1.Close(), c, ref ᒐ);
+    foreach (var (_, vᴛ1) in range(vs)) {
+        var v = vᴛ1.ΔCopy();
+
+        c.Send(v.ΔCopy());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void CloseLater<C, E>(C c)
     where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()

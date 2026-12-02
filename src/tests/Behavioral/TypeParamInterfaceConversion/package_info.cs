@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NaigqaigoKClKbCgoKUqKKCppCUkJSUkNSigoKCgoSmkPiQ1JCYkJSCgoKCzv6igqaQlJCWkP6igqaCgoKClIKCgoKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NbCgqaigqKClKbCgoKUqMKCpsCkwKSUwOTCgoKCgoSmwAAICJDUwKjApIKCgoLO/qKCppCUkJbAAAgOwoKmgoKCgpSCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,7 +83,7 @@ public static partial class main_package
     internal partial interface setter {}
     internal partial interface show_T {}
     internal partial interface stringer<ΔT> {}
-    internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
     [GoLocalName("holder")] internal partial struct elems_holder {}
     public partial struct E {}
     public partial struct Mode {}

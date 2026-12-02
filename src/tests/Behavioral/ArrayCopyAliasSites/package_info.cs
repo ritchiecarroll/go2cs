@@ -59,10 +59,10 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 328, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 330, 9, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 332, 9, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 351, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 321, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 323, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 325, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 341, 5, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -72,7 +72,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0aoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpqKCgoKCkoKi7KCApLCkoKSgpKKCgpKSkoKSkpKCgoKClKKkgoKCgrKClIKCAAcQooLKgoLugoL+goKmhIKCgpaCloKCgpYADhyCgoKCgoKUgoKCgoKUgoKCqoKCooKkgoKUpoKCgoKCgoKCgoI=", "272-275:1;374-374:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "273:21,275:21,277:27,321:21,323:27,325:27,328:25,330:25,332:25")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0aoKSgpAAOFsqUAAsSoKSgpKKCuJSCgoKClIKClKSCtoKCgpSCgqTEtoKCppSCgoKWgoKmgoKygpSCsoKUgrKClIKygpaCooKmgoKCgpSCgoKUgoKUgoKUgoKClIKCgpSCgpSCgpSCgpSCgpaCgpSCgpSCgpaCgoKUgoKCgpSCgpSCgoKmgoKClIKCloKCpoKCgoKCkoKC3KCApLCkoKSgpIKCgpKSkoKSkpKCgoKClIKUgoKCgrKClIKCAAcQooLKgoLugoL+goKmhIKCgpaCloKCgpYADhyCgoKCgoKUgoKCgoKUgoKCqoKCooKkgoKUpoKCgoKCgoKCgoI=", "272-275:1;374-374:1", "106=main.A.First;111=main.A.First;116=main.A.First;121=main.NA.First", "", "271:17,273:17,275:23,314:17,316:23,318:23,321:21,323:21,325:21")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -227,31 +227,21 @@ internal static void k3EmbedPtrUnderArrayElement() {
 internal static partial void deferGoPromoted() {
     var ps = slice<pouter>([new(), new()]);
     var psʗ1 = ps;
-    func([GoFunc("deferGoPromoted.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var psʗ2 = psʗ1;
-            defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("deferGoPromoted.func1")] () => { GoFrame ᒐ = default; try {
+        var psʗ2 = psʗ1;
+        defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var done = new channel<bool>(0);
     var doneʗ1 = done;
     var psʗ3 = ps;
-    goǃ([GoFunc("deferGoPromoted.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var doneʗ2 = doneʗ1;
-            defer([GoFunc("deferGoPromoted.func2.1")] () => {
-                doneʗ2.ᐸꟷ(true);
-            }, ref ᒐ);
-            var psʗ4 = psʗ3;
-            defer(Ꮡ(psʗ4, 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("deferGoPromoted.func2")] () => { GoFrame ᒐ = default; try {
+        var doneʗ2 = doneʗ1;
+        defer([GoFunc("deferGoPromoted.func2.1")] () => {
+            doneʗ2.ᐸꟷ(true);
+        }, ref ᒐ);
+        var psʗ4 = psʗ3;
+        defer(Ꮡ(psʗ4, 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     ᐸꟷ(done);
     fmt.Println("defer go promoted", ps[0].mids[1].n, ps[1].mids[0].n);
 }
@@ -286,17 +276,12 @@ internal static void methodValueEmbedPtr() {
 internal static void shiftIndexDefer(nint i) {
     var pss = slice<slice<pouter>>([[new(), new()], [new(), new()]]);
     var pssʗ1 = pss;
-    func([GoFunc("shiftIndexDefer.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var pssʗ2 = pssʗ1;
-            defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
-            var pssʗ3 = pssʗ1;
-            defer(Ꮡ(pssʗ3[((i >> 1) << 0)], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("shiftIndexDefer.func1")] () => { GoFrame ᒐ = default; try {
+        var pssʗ2 = pssʗ1;
+        defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        var pssʗ3 = pssʗ1;
+        defer(Ꮡ(pssʗ3[((i >> 1) << 0)], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println("shift index defer", pss[1][0].mids[1].n, pss[1][1].mids[0].n);
 }
 
@@ -305,34 +290,24 @@ internal static void stringKeyDefer() {
     var mr = new map<rune, slice<pouter>>{[')'] = [new(), new()]};
     var mrʗ1 = mr;
     var mssʗ1 = mss;
-    func([GoFunc("stringKeyDefer.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var mssʗ2 = mssʗ1;
-            defer(Ꮡ(mssʗ2["a)b"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
-            var mssʗ3 = mssʗ1;
-            defer(Ꮡ(mssʗ3["e]"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
-            var mssʗ4 = mssʗ1;
-            defer(Ꮡ(mssʗ4["q\"]"], 1).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
-            var mrʗ2 = mrʗ1;
-            defer(Ꮡ(mrʗ2[(rune)')'], 0).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("stringKeyDefer.func1")] () => { GoFrame ᒐ = default; try {
+        var mssʗ2 = mssʗ1;
+        defer(Ꮡ(mssʗ2["a)b"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        var mssʗ3 = mssʗ1;
+        defer(Ꮡ(mssʗ3["e]"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        var mssʗ4 = mssʗ1;
+        defer(Ꮡ(mssʗ4["q\"]"], 1).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        var mrʗ2 = mrʗ1;
+        defer(Ꮡ(mrʗ2[(rune)')'], 0).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var msr = new map<@string, slice<pouter>>{[@"""q"] = [new(), new()], [@"a""]""b"] = [new(), new()]};
     var msrʗ1 = msr;
-    func([GoFunc("stringKeyDefer.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var msrʗ2 = msrʗ1;
-            defer(Ꮡ(msrʗ2[@"""q"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
-            var msrʗ3 = msrʗ1;
-            defer(Ꮡ(msrʗ3[@"a""]""b"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("stringKeyDefer.func2")] () => { GoFrame ᒐ = default; try {
+        var msrʗ2 = msrʗ1;
+        defer(Ꮡ(msrʗ2[@"""q"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        var msrʗ3 = msrʗ1;
+        defer(Ꮡ(msrʗ3[@"a""]""b"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println("raw string key defer", msr[@"""q"][1].mids[0].n, msr[@"a""]""b"][0].mids[1].n);
     fmt.Println("string key defer", mss["a)b"][1].mids[0].n, mss["e]"][0].mids[1].n, mss["q\"]"][1].mids[1].n, mr[(rune)')'][0].mids[0].n);
 }

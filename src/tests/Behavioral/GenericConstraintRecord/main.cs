@@ -46,6 +46,9 @@ public static bool Less(this Age a, Age b) { return a < b; }
 internal static T minOf<T>(T a, T b)
     where T : lesser<T>
 {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     if (b.Less(a)) {
         return b;
     }

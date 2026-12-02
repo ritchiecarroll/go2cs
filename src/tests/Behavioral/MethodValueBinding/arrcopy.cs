@@ -57,17 +57,12 @@ internal static AW aw = new AW(Ꮡ(new AC(array<nint>([2, 0]))));
 internal static AC recvᴛ2ʗ = aw.AC.Value.ΔClone();
 internal static Func<nint> awFirst = () => recvᴛ2ʗ.First();
 
-internal static void deferArray() {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap<AC>(new AC(array<nint>([3, 0])), out var Ꮡs);
-        var sʗ1 = s;
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), sʗ1.ΔClone(), (@string)"defer array", ref ᒐ);
-        s.arr[0] = 30;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferArray() { GoFrame ᒐ = default; try {
+    ref var s = ref heap<AC>(new AC(array<nint>([3, 0])), out var Ꮡs);
+    var sʗ1 = s;
+    defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), sʗ1.ΔClone(), (@string)"defer array", ref ᒐ);
+    s.arr[0] = 30;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void arrayCopies() {
     var w = new AW(Ꮡ(new AC(array<nint>([4, 0]))));
@@ -86,25 +81,20 @@ internal static void arrayCopies() {
     goPromotedArrays();
 }
 
-internal static void deferPromotedArrays() {
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref heap<AW>(new AW(Ꮡ(new AC(array<nint>([6, 0])))), out var Ꮡw);
-        var wʗ1 = w;
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), wʗ1.AC.Value.ΔClone(), (@string)"defer embed", ref ᒐ);
-        ref var d = ref heap<AD>(new AD(new AW(Ꮡ(new AC(array<nint>([7, 0]))))), out var Ꮡd);
-        var dʗ1 = d;
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), dʗ1.AW.AC.Value.ΔClone(), (@string)"defer deep embed", ref ᒐ);
-        var pv = Ꮡ(new AE(new AC(array<nint>([8, 0]))));
-        var pvʗ1 = pv;
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), pvʗ1.Value.AC.ΔClone(), (@string)"defer value embed", ref ᒐ);
-        w.arr[0] = 60;
-        d.arr[0] = 70;
-        pv.arr[0] = 80;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferPromotedArrays() { GoFrame ᒐ = default; try {
+    ref var w = ref heap<AW>(new AW(Ꮡ(new AC(array<nint>([6, 0])))), out var Ꮡw);
+    var wʗ1 = w;
+    defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), wʗ1.AC.Value.ΔClone(), (@string)"defer embed", ref ᒐ);
+    ref var d = ref heap<AD>(new AD(new AW(Ꮡ(new AC(array<nint>([7, 0]))))), out var Ꮡd);
+    var dʗ1 = d;
+    defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), dʗ1.AW.AC.Value.ΔClone(), (@string)"defer deep embed", ref ᒐ);
+    var pv = Ꮡ(new AE(new AC(array<nint>([8, 0]))));
+    var pvʗ1 = pv;
+    defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), pvʗ1.Value.AC.ΔClone(), (@string)"defer value embed", ref ᒐ);
+    w.arr[0] = 60;
+    d.arr[0] = 70;
+    pv.arr[0] = 80;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goPromotedArrays() {
     var (startW, startV, done) = (new channel<bool>(0), new channel<bool>(0), new channel<bool>(0));

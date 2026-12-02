@@ -8,7 +8,7 @@ partial struct Stack<T> {
     internal slice<T> items;
 }
 
-public static void Push<T>(this ref Stack<T> s, T v) { s.items = append(s.items, v); }
+public static void Push<T>(this ref Stack<T> s, T v) { s.items = append(s.items, v.ΔCopy()); }
 
 public static nint Len<T>(this ref Stack<T> s) { return len(s.items); }
 
@@ -20,7 +20,7 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static T Get<T>(this box<T> b) { return b.v; }
+internal static T Get<T>(this box<T> b) { return b.v.ΔCopy(); }
 
 partial struct Wrapper<T> {
     /*embed*/ public Getter<T> Getter;

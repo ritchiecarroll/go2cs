@@ -73,7 +73,7 @@ internal static void mwrite(this T _, params ꓸꓸꓸnint xsʗp) {
 internal static void gwrite<E>(E v, params variadic<E> xsʗp) {
     var xs = xsʗp.slice();
 
-    xs[0] = v;
+    xs[0] = v.ΔCopy();
 }
 
 partial interface W {
@@ -219,8 +219,7 @@ internal static void main() {
     w.iwrite(s.ꓸꓸꓸ);
     fmt.Println("interface:", s, kept[2]);
 
-    var recvʗ1 = new T();
-    Actionꓸꓸꓸ<nint> mv = (params ꓸꓸꓸnint p1) => recvʗ1.mwrite(p1);
+    Actionꓸꓸꓸ<nint> mv = (params ꓸꓸꓸnint p1) => new T().mwrite(p1);
     s = [1, 2, 3];
     mv(s.ꓸꓸꓸ);
     fmt.Println("method value:", s);

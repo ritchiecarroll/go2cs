@@ -5,21 +5,16 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void @try(@string name, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: PANIC %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
+internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: PANIC %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
 
-        var evalᴛ1 = f();
-        fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var evalᴛ1 = f();
+    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct dirent {
     internal uint64 ino;

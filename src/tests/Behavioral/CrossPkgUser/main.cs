@@ -182,8 +182,8 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(c.Meter.Value.Bump());
     fmt.Println(g.Meter());
 
-    var rd = (reading)CrossPkgLib.Boiling();
-    var cback = (CrossPkgLib.Celsius)rd;
+    var rd = (reading)(float64)CrossPkgLib.Boiling();
+    var cback = (CrossPkgLib.Celsius)(float64)rd;
     fmt.Println((float64)cback, cback == CrossPkgLib.Boiling());
     var (st1, err1) = stampOrErr(false);
     var (st2, err2) = stampOrErr(true);
@@ -334,17 +334,17 @@ internal static void main() { GoFrame ᒐ = default; try {
 
 partial struct localCelsius /*num:float64*/;
 
-partial struct reading /*global::go.CrossPkgLib_package.Celsius*/;
+partial struct reading /*num:float64*/;
 
-partial struct stamp /*global::go.CrossPkgLib_package.Ticks*/;
+partial struct stamp /*num:uintptr*/;
 
-internal static stamp bigStamp => unchecked((stamp)(CrossPkgLib.Ticks)0x80000001);
+internal static stamp bigStamp => unchecked((stamp)0x80000001);
 
 internal static (stamp, error) stampOrErr(bool ok) {
     if (!ok) {
-        return ((stamp)(CrossPkgLib.Ticks)(0), fmt.Errorf("no stamp"u8));
+        return (0, fmt.Errorf("no stamp"u8));
     }
-    return ((stamp)(CrossPkgLib.Ticks)(bigStamp), default);
+    return (bigStamp, default);
 }
 
 internal static (ж<CrossPkgLib.Node>, error) simpleResolve(map<@string, ж<CrossPkgLib.Node>> imports, @string path) {

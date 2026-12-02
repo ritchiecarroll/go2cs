@@ -16,7 +16,7 @@ using Δio = io_package;
 
 partial class main_package {
 
-[GoInit] internal static void init() {
+internal static void init() {
     if (Δos.Getenv("DEADLOCK_ASLEEP_CHILD") == "init"u8) {
         ᐸꟷ(new channel<nint>(0));
     }
@@ -125,16 +125,11 @@ internal static partial void main() {
     foreach (var (i, shape) in range(shapes)) {
         Ꮡwg.Add(1);
         var reportsʗ1 = reports;
-        goǃ([GoFunc("main.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ1 = report(shape);
-                reportsʗ1[i] = evalᴛ1;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var evalᴛ1 = report(shape);
+            reportsʗ1[i] = evalᴛ1;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     foreach (var (_, r) in range(reports)) {
@@ -142,56 +137,51 @@ internal static partial void main() {
     }
 }
 
-internal static @string report(@string shape) {
-    GoFrame ᒐ = default;
-    try {
-        ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
-        var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(20000000000L));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+internal static @string report(@string shape) { GoFrame ᒐ = default; try {
+    ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
+    var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(20000000000L));
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
 
-        var cmd = exec.CommandContext(ctx, Δos.Args[0]);
-        cmd.Env = append(Δos.Environ(), "DEADLOCK_ASLEEP_CHILD="u8 + shape, (@string)"GO2CS_MN=0");
-        ref var stdout = ref heap(new bytes.Buffer(), out var Ꮡstdout);
-        ref var stderr = ref heap(new bytes.Buffer(), out var Ꮡstderr);
-        cmd.Stdout = new bytes_BufferжWriter(Ꮡstdout);
-        cmd.Stderr = new bytes_BufferжWriter(Ꮡstderr);
-        var err = cmd.Run();
+    var cmd = exec.CommandContext(ctx, Δos.Args[0]);
+    cmd.Env = append(Δos.Environ(), "DEADLOCK_ASLEEP_CHILD="u8 + shape, (@string)"GO2CS_MN=0");
+    ref var stdout = ref heap(new bytes.Buffer(), out var Ꮡstdout);
+    ref var stderr = ref heap(new bytes.Buffer(), out var Ꮡstderr);
+    cmd.Stdout = new bytes_BufferжWriter(Ꮡstdout);
+    cmd.Stderr = new bytes_BufferжWriter(Ꮡstderr);
+    var err = cmd.Run();
 
-        if (ctx.Err() != nil) {
-            fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: did not finish or report in time\n"u8, shape);
-            return @out.String();
-        }
-
-        nint code = 0;
-        var (exit, ok) = err._<ж<exec.ExitError>>(ᐧ); if (ok) {
-            code = exit.Value.ProcessState.ExitCode();
-        }
-        fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: exit code %d\n"u8, shape, code);
-        Ꮡout.WriteString(Ꮡstdout.String());
-
-        var ids = new map<@string, nint>{};
-        var scanner = bufio.NewScanner(new bytes_BufferжReader(Ꮡstderr));
-        while (scanner.Scan()) {
-            @string line = scanner.Text();
-            if (!strings.HasPrefix(line, "fatal error: ") && !strings.HasPrefix(line, "goroutine ")) {
-                continue;
-            }
-            line = strings.Replace(line, ", locked to thread", "", 1);
-            var idsʗ1 = ids;
-            line = goroutineID.ReplaceAllStringFunc(line, [GoFunc("report.func1")] (@string m) => {
-                @string id = goroutineID.FindStringSubmatch(m)[1];
-                var (_, seen) = idsʗ1[id, ꟷ]; if (!seen) {
-                    idsʗ1[id] = len(idsʗ1) + 1;
-                }
-                return fmt.Sprintf("goroutine #%d"u8, idsʗ1[id]);
-            });
-            fmt.Fprintln(new strings_BuilderжWriter(Ꮡout), line);
-        }
+    if (ctx.Err() != nil) {
+        fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: did not finish or report in time\n"u8, shape);
         return @out.String();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    nint code = 0;
+    var (exit, ok) = err._<ж<exec.ExitError>>(ᐧ); if (ok) {
+        code = exit.Value.ProcessState.ExitCode();
+    }
+    fmt.Fprintf(new strings_BuilderжWriter(Ꮡout), "== %s: exit code %d\n"u8, shape, code);
+    Ꮡout.WriteString(Ꮡstdout.String());
+
+    var ids = new map<@string, nint>{};
+    var scanner = bufio.NewScanner(new bytes_BufferжReader(Ꮡstderr));
+    while (scanner.Scan()) {
+        @string line = scanner.Text();
+        if (!strings.HasPrefix(line, "fatal error: ") && !strings.HasPrefix(line, "goroutine ")) {
+            continue;
+        }
+        line = strings.Replace(line, ", locked to thread", "", 1);
+        var idsʗ1 = ids;
+        line = goroutineID.ReplaceAllStringFunc(line, [GoFunc("report.func1")] (@string m) => {
+            @string id = goroutineID.FindStringSubmatch(m)[1];
+            var (_, seen) = idsʗ1[id, ꟷ]; if (!seen) {
+                idsʗ1[id] = len(idsʗ1) + 1;
+            }
+            return fmt.Sprintf("goroutine #%d"u8, idsʗ1[id]);
+        });
+        fmt.Fprintln(new strings_BuilderжWriter(Ꮡout), line);
+    }
+    return @out.String();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end main_package

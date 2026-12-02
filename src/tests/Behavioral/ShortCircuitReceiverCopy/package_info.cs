@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoi2JSigpSmooKUprKmopSkyIKCgpSmgoKClKaCgoKCpoKSooKUpoKClKailKSmopSkpqKUpKailKSmgpKClKaAgKSCpoK4lKKCooKUptKAkoKU5oKCgoKCgtKCgoKCgg==", "152-152:1", "24=main.node.Val;31=main.node.Val;38=main.node.Val;43=main.node.Val;52=main.node.Val;60=main.node.Val;68=main.node.Val;75=main.node.Val;91=main.node.Val;99=main.node.Val;107=main.node.Val;115=main.node.Val;123=main.node.Val;132=main.node.Val;136=main.node.Val;144=main.node.Val;153=main.node.Val", "", "", "187:47,188:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoi2JSigpSmooKUprKmopSkyIKCgpSmgoKClKaCgoKCpoKSooKUpoKClKailKSmopSkpqKUpKailKSmgpKClKaAgKSCpoK4lKKCooKUpqKAkoKUpoKCgoKCgtKCgoKCgg==", "152-152:1", "24=main.node.Val;31=main.node.Val;38=main.node.Val;43=main.node.Val;52=main.node.Val;60=main.node.Val;68=main.node.Val;75=main.node.Val;91=main.node.Val;99=main.node.Val;107=main.node.Val;115=main.node.Val;123=main.node.Val;132=main.node.Val;136=main.node.Val;144=main.node.Val;153=main.node.Val", "", "", "184:43,185:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +68,14 @@ public static partial class main_package
     internal partial struct holder {}
     internal partial struct node {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

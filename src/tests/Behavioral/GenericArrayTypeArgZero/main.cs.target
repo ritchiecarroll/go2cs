@@ -71,6 +71,8 @@ internal static T /*r*/ pick<T, Tᴀ>(T a, T b, bool first)
     where Tᴀ : IGoArrayDims
 {
     T r = GoArrayZero.Of<T, Tᴀ>();
+    a = a.ΔCopy();
+    b = b.ΔCopy();
 
     if (first) {
         r = a;
@@ -107,7 +109,7 @@ internal static void main() {
     var (za, na) = blankArray();
     fmt.Println("blank result of an array type:", za, na);
     var (zs, err) = blankStruct();
-    fmt.Println("blank result of a struct holding an array:", zs, err);
+    fmt.Println("blank result of a struct holding an array:", zs.ΔClone(), err);
 
     var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
     fmt.Println("maps.Equal miss:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}));

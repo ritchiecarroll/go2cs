@@ -84,9 +84,9 @@ public static partial class main_package
     internal partial interface main_g {}
     internal partial interface main_p {}
     internal partial interface pusher {}
-    internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
     public partial interface Getter<T> {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("key")] public partial struct Pair<K, V> {}
     public partial struct Ptr<T> {}
     public partial struct Stack<T> {}
     public partial struct Wrapper<T> {}

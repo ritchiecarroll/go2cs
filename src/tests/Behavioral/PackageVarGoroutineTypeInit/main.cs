@@ -20,15 +20,10 @@ internal static partial map<@string, nint> load(slice<@string> keys) {
     foreach (var (_, k) in range(keys)) {
         Ꮡwg.Add(1);
         var resultsʗ1 = results;
-        goǃ([GoFunc("load.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                resultsʗ1.ᐸꟷ(new entry(key: k, value: len(k) * 10));
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("load.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            resultsʗ1.ᐸꟷ(new entry(key: k, value: len(k) * 10));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     close(results);

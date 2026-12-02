@@ -67,10 +67,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 186, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 313, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 320, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 363, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 195, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 322, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 329, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 365, 5, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -80,9 +80,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("arrcopy.go", "arrcopy.cs", "AAoWoKSgABIUooKCpqCkgpKCpKKCkqKkgoKSgoKSgoKCgoKCqKKCkoKSgpKCgqKkgoKCkoKSgoKCgoI=", "", "44=main.AC.First;47=main.AV.First", "", "65:27,94:27,97:27,100:27,113:29,116:29")]
-[assembly: GoPositionMap("funcrecv.go", "funcrecv.cs", "AAgUlJSCkoKmgpKCpqKCkoKCpqKCoqSCgoKCgg==", "16-16:1;22-22:1;27-27:1;29-29:2;36-36:1;40-40:1", "15=main.NF.Peek;21=main.NF.Peek;28=main.NF.Peek", "", "41:27")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAkSloCAyLi42IKCgoLYlICApJSAgMqCpJKCorIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKCloKCgoKmooKSoqSigoKCkpCSkoKCgoKCoqSigoKipKKCkoKipoKCorKCgqKCgqKipoCAxoKCooKigqaAxJSioqKkgICigICogoKikoKSkJKCsuqSgID6lICAooCApoKCoqKCoqKCouqUgICAyICAqIKCooKigrKCooKiqoKCpIK0gsaCtIKUgqSkgoLUgqSCsuSktKSCtKSCpKSqgoLCgsKCsoKCsoLmmIKigICigoCAoqaSuIKClLS0gpS0tIKClJSCgrKUgqKCooKilMqAgKaCgqKCgqKCgoKCxLSkppSUgICkgICogqKCgoKCopKCooKSkoKikg==", "287-287:1;289-289:2;325-325:1;357-357:1;491-491:1;493-493:2;574-580:1;582-588:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;313=main.node.Val;314=main.node.Val;317=main.node.Val;320=main.node.Val;321=main.node.Val;330=main.node.Val;332=main.node.Plus;337=main.node.Val;342=main.node.Val;353=main.node.Val;354=main.node.Val;356=main.node.Val;357=main.node.Val;379=main.CI.Get;380=main.CI.Get;382=main.CI.Get;383=main.node.Val;385=main.node.Val;403=main.CI.Get;405=main.CI.Get;407=main.CI.Get;409=main.CI.Get;411=main.CI.Get;419=main.CI.Get;427=main.CI.Get;433=main.CI.Get;441=main.CI.Get;448=main.CI.Get;452=main.CI.Get;457=main.CI.Get;473=main.CI.Get;475=main.CI.Get;477=main.CI.Get;480=main.CI.Get;505=main.CI.Get;512=main.CI.Get;518=main.CI.Get;525=main.CI.Get;529=main.CI.Get;531=main.CI.Get;533=main.CI.Get;546=main.CI.Get;549=main.CI.Get;555=main.CI.Get", "842=Invoke/1/1/6;855=Invoke/1/1/6", "186:29,313:25,320:25,349:27,363:29,369:31,385:21,397:21,846:31,847:29,860:31,862:29", "365:50,366:13")]
+[assembly: GoPositionMap("arrcopy.go", "arrcopy.cs", "AAoWoKSgABIUooKCpqCkgpKCpIKCkoKUgoKSgoKSgoKCgoKCqIKCkoKSgpKCgoKUgoKCkoKSgoKCgoI=", "", "44=main.AC.First;47=main.AV.First", "", "63:23,87:23,90:23,93:23,103:29,106:29")]
+[assembly: GoPositionMap("funcrecv.go", "funcrecv.cs", "AAgUlJSCkoKmgpKCpqKCkoKCpoKCgpSCgoKCgg==", "16-16:1;22-22:1;27-27:1;29-29:2;36-36:1;40-40:1", "15=main.NF.Peek;21=main.NF.Peek;28=main.NF.Peek", "", "39:23")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkSloCAyLi42IKCgoLYlICApJSAgMqS1LKSwrIAJyyAgKSAgKSUlLiUuICApIC2goKmhIKSgoKCkoKCgoKSgpSi0oKWgoKCgoKCgpSCgpSWgpKCgpKCloKCgoKCgoKWgpKCgpKCgoKSgoKCkoKCgpKCgoKCgoKSgpKCgoKSgoKCgoKCgpKSgpKCmIKigoKigoKCgpiikpKWgoKCgoKUloKCgoKWooKCgpaCkoKCgoKCgoKCgoKCgoKCloKCgoKmgoKSgpSCgoKCkpCSkoKCgoKCgpSCgoKClIKCkoKCloKCorKCgqKCgqKipoCAxoKCooKigqaAxJSCooKUgICigICogoKikoKSkJKCsuqSgID6lICAooCApoKCoqKCoqKCouqUgICAyICAqIKCooKigrKCooKiqoKCpIK0gsaCtIKUgqSkgoLUgqSCsuSktKSCtKSCpKSqgoLCgsKCsoKCsoLmmIKigICigoCAoqai2IKClLS0gpS0tIKClJSCgrKUgqKCooKilMqAgKaCgqKCgqKCgoKCxLSkppSUgICkgICogoKCgoKCgoKCgoKSkoKCgg==", "287-287:1;289-289:2;325-325:1;357-357:1;491-491:1;493-493:2;574-580:1;582-588:2", "96=main.node.Val;107=main.N.Get;111=main.N.Get;116=main.N.Get;121=main.B.Get;121=main.F.Get;121=main.S.Get;143=main.C.Get;146=main.C.Get;162=main.node.Val;165=main.node.Val;169=main.node.Val;173=main.node.Val;177=main.node.Val;184=main.node.Val;186=main.node.Val;190=main.node.Val;198=main.node.Val;199=main.node.Val;201=main.node.Val;208=main.N.Get;216=main.N.Get;220=main.buf.bump;220=main.node.Val;221=main.N.Get;222=main.node.Val;227=main.node.Val;230=main.node.Val;243=main.N.Get;313=main.node.Val;314=main.node.Val;317=main.node.Val;320=main.node.Val;321=main.node.Val;330=main.node.Val;332=main.node.Plus;337=main.node.Val;342=main.node.Val;353=main.node.Val;354=main.node.Val;356=main.node.Val;357=main.node.Val;379=main.CI.Get;380=main.CI.Get;382=main.CI.Get;383=main.node.Val;385=main.node.Val;403=main.CI.Get;405=main.CI.Get;407=main.CI.Get;409=main.CI.Get;411=main.CI.Get;419=main.CI.Get;427=main.CI.Get;433=main.CI.Get;441=main.CI.Get;448=main.CI.Get;452=main.CI.Get;457=main.CI.Get;473=main.CI.Get;475=main.CI.Get;477=main.CI.Get;480=main.CI.Get;505=main.CI.Get;512=main.CI.Get;518=main.CI.Get;525=main.CI.Get;529=main.CI.Get;531=main.CI.Get;533=main.CI.Get;546=main.CI.Get;549=main.CI.Get;555=main.CI.Get", "829=Invoke/1/1/6;837=Invoke/1/1/6", "195:29,322:25,329:25,356:23,365:25,371:27,382:17,389:17,831:27,832:25,840:27,842:25", "367:46,368:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -125,6 +125,14 @@ public static partial class main_package
     public partial struct WI {}
     public partial struct WP {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

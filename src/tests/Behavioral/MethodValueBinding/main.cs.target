@@ -57,14 +57,23 @@ internal static N printed(this N n) {
 internal static N gn = 5;
 
 internal static slice<node> gs = [new(1)];
-internal static node recvᴛ3ʗ = gs[0];
-internal static Func<nint> pkgIndex = () => recvᴛ3ʗ.Val();
+internal static Func<nint> pkgIndex;
+internal static void initᴛpkgIndex() {
+    var recvᴛ3 = gs[0];
+    pkgIndex = () => recvᴛ3.Val();
+}
 internal static N gb = 3;
-internal static N recvᴛ4ʗ = gb;
-internal static Func<N> pkgBasic = () => recvᴛ4ʗ.Get();
+internal static Func<N> pkgBasic;
+internal static void initᴛpkgBasic() {
+    var recvᴛ4 = gb;
+    pkgBasic = () => recvᴛ4.Get();
+}
 internal static W gw = new W(Ꮡ(new C(4)));
-internal static C recvᴛ5ʗ = gw.C.Value;
-internal static Func<nint> pkgPromoted = () => recvᴛ5ʗ.Get();
+internal static Func<nint> pkgPromoted;
+internal static void initᴛpkgPromoted() {
+    var recvᴛ5 = gw.C.Value;
+    pkgPromoted = () => recvᴛ5.Get();
+}
 internal static Func<nint> pkgForward;
 internal static void initᴛpkgForward() {
     var recvᴛ6 = later[0];
@@ -341,66 +350,46 @@ internal static partial void main() {
     funcReceivers();
 }
 
-internal static void deferPromoted() {
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
-        var wʗ1 = w;
-        defer((ᴛ0, ᴛ1) => ᴛ0.print(ᴛ1), wʗ1.C.Value, (@string)"promoted defer", ref ᒐ);
-        w.n = 4;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferPromoted() { GoFrame ᒐ = default; try {
+    ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
+    var wʗ1 = w;
+    defer((ᴛ0, ᴛ1) => ᴛ0.print(ᴛ1), wʗ1.C.Value, (@string)"promoted defer", ref ᒐ);
+    w.n = 4;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static partial void deferBoxed() {
-    GoFrame ᒐ = default;
-    try {
-        var c = new channel<N>(2);
-        var gate = new channel<bool>(1);
-        ref var t = ref heap<N>((N)1, out var Ꮡt);
-        var tʗ1 = t;
-        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ1, gate, c);
-        var cʗ1 = c;
-        defer([GoFunc("deferBoxed.func1")] () => {
-            fmt.Println("boxed defer", ᐸꟷ(cʗ1));
-        }, ref ᒐ);
-        var tʗ2 = t;
-        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ2, gate, c, ref ᒐ);
-        [GoFunc("deferBoxed.func2")] N g() => Ꮡt.Value;
-        var pt = Ꮡt;
-        pt.Value = 2;
-        gate.ᐸꟷ(true);
-        fmt.Println("boxed", g(), ᐸꟷ(c));
-        gate.ᐸꟷ(true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static partial void deferBoxed() { GoFrame ᒐ = default; try {
+    var c = new channel<N>(2);
+    var gate = new channel<bool>(1);
+    ref var t = ref heap<N>((N)1, out var Ꮡt);
+    var tʗ1 = t;
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ1, gate, c);
+    var cʗ1 = c;
+    defer([GoFunc("deferBoxed.func1")] () => {
+        fmt.Println("boxed defer", ᐸꟷ(cʗ1));
+    }, ref ᒐ);
+    var tʗ2 = t;
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ2, gate, c, ref ᒐ);
+    [GoFunc("deferBoxed.func2")] N g() => Ꮡt.Value;
+    var pt = Ꮡt;
+    pt.Value = 2;
+    gate.ᐸꟷ(true);
+    fmt.Println("boxed", g(), ᐸꟷ(c));
+    gate.ᐸꟷ(true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferBasic() {
-    GoFrame ᒐ = default;
-    try {
-        N n = (N)1;
-        defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ);
-        n = 9;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferBasic() { GoFrame ᒐ = default; try {
+    N n = (N)1;
+    defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ);
+    n = 9;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferPair() {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref heap<node>(new node(1), out var Ꮡt);
-        var tʗ1 = t;
-        defer(ᴛ0 => ᴛ0.show(), tʗ1, ref ᒐ);
-        defer(Ꮡt.pshow, ref ᒐ);
-        t.kind = 5;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferPair() { GoFrame ᒐ = default; try {
+    ref var t = ref heap<node>(new node(1), out var Ꮡt);
+    var tʗ1 = t;
+    defer(ᴛ0 => ᴛ0.show(), tʗ1, ref ᒐ);
+    defer(Ꮡt.pshow, ref ᒐ);
+    t.kind = 5;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void leftCalls() {
     trace = default;
@@ -455,17 +444,12 @@ internal static (nint, Func<nint>) leftReturn() {
 
 internal static nint useP(nint a, Func<nint, nint> f) { return f(a); }
 
-internal static void leftDefer() {
-    GoFrame ᒐ = default;
-    try {
-        var evalᴛ1 = hl();
-        var recvʗ1 = mk();
-        defer(useL, evalᴛ1, () => recvʗ1.Val(), ref ᒐ);
-        trace = append(trace, (@string)"body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void leftDefer() { GoFrame ᒐ = default; try {
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    defer(useL, evalᴛ1, () => recvʗ1.Val(), ref ᒐ);
+    trace = append(trace, (@string)"body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static VN mkvn() {
     trace = append(trace, (@string)"mkvn");
@@ -730,9 +714,12 @@ internal static void boundRight() {
 
 internal static readonly ж<CI> Ꮡpcc = new StaticBox<CI>(new CI(50));
 internal static ref CI pcc => ref ((StaticBox<CI>)Ꮡpcc).ValueSlot;
-internal static nint evalᴛ1ʗ = pcc.Inc();
-internal static CI recvᴛ7ʗ = pcc;
-internal static nint pkgRight = use3(0, () => recvᴛ7ʗ.Get(), evalᴛ1ʗ);
+internal static nint pkgRight;
+internal static void initᴛpkgRight() {
+    var evalᴛ3 = pcc.Inc();
+    var recvᴛ7 = pcc;
+    pkgRight = use3(0, () => recvᴛ7.Get(), evalᴛ3);
+}
 
 internal static void conditionCopies() {
     var b = new CI(100);
@@ -839,33 +826,23 @@ internal static void Pair⁔(/*this*/ C c, nint a, nint b) {
 }
 
 internal static void spreadThunks() {
-    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            N n = (N)3;
-            defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two(), ref ᒐ);
-            goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two());
-            n = 30;
-            ᐸꟷ(spreadDone);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func1")] () => { GoFrame ᒐ = default; try {
+        N n = (N)3;
+        defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two(), ref ᒐ);
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), n, two());
+        n = 30;
+        ᐸꟷ(spreadDone);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     ᐸꟷ(spreadDone);
-    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            ref var w = ref heap<W>(new W(Ꮡ(new C(4))), out var Ꮡw);
-            var wʗ1 = w;
-            defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ1.C.Value, two(), ref ᒐ);
-            var wʗ2 = w;
-            goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ2.C.Value, two());
-            w.n = 40;
-            ᐸꟷ(spreadDone);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("spreadThunks.func2")] () => { GoFrame ᒐ = default; try {
+        ref var w = ref heap<W>(new W(Ꮡ(new C(4))), out var Ꮡw);
+        var wʗ1 = w;
+        defer((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ1.C.Value, two(), ref ᒐ);
+        var wʗ2 = w;
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.Pair(ᴛ1.Item1, ᴛ1.Item2), wʗ2.C.Value, two());
+        w.n = 40;
+        ᐸꟷ(spreadDone);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     ᐸꟷ(spreadDone);
 }
 

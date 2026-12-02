@@ -127,15 +127,10 @@ partial struct OuterI {
     /*embed*/ public ж<EI> EI;
 }
 
-internal static void deferHop(map<@string, ж<OuterI>> mo) {
-    GoFrame ᒐ = default;
-    try {
-        var moʗ1 = mo;
-        defer(moʗ1["a"].of(OuterI.Ꮡin).of(Emb.ᏑS).Inc, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferHop(map<@string, ж<OuterI>> mo) { GoFrame ᒐ = default; try {
+    var moʗ1 = mo;
+    defer(moʗ1["a"].of(OuterI.Ꮡin).of(Emb.ᏑS).Inc, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct MF {
     internal Emb f;
@@ -160,14 +155,9 @@ internal static void main() {
     r.e.f.Inc();
     var inc = Ꮡr.of(Outer.Ꮡe).Ꮡf.Inc;
     inc();
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡr.of(Outer.Ꮡe).Ꮡf.Inc, ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡr.of(Outer.Ꮡe).Ꮡf.Inc, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println("methods", r.e.f.n);
 
     r.e.k.Inc();

@@ -38,6 +38,7 @@ public static @string Bind<T>(any x) {
         return fmt.Sprint("int ", v);
     }
     case {} Δv when Δv._<T>(out var v): {
+        v = v.ΔCopy();
         return fmt.Sprintf("T %T"u8, (v).OrTypedNilOf());
     }
     case null: {

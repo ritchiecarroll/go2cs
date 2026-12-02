@@ -5,6 +5,8 @@ using fmt = fmt_package;
 partial class main_package {
 
 public static @string F<T>(T v) {
+    v = v.ΔCopy();
+
     @string s = fmt.Sprintf("%T"u8, (v).OrTypedNilOf());
     {
         nint TΔ1 = 3;
@@ -19,10 +21,12 @@ partial struct Box<V> {
 }
 
 public static @string Show<V>(this Box<V> b) {
+    b = b.ΔClone();
+
     @string s = "";
     {
         @string VΔ1 = "local";
-        s = fmt.Sprint((b.v).OrTypedNilOf(), VΔ1);
+        s = fmt.Sprint((b.v.ΔCopy()).OrTypedNilOf(), VΔ1);
     }
     V z = builtin.GoZero<V>();
     return s + fmt.Sprint((z).OrTypedNilOf());
@@ -43,14 +47,18 @@ public static E Sum<E>(slice<E> xs)
 }
 
 public static @string Apply<K>(K k) {
+    k = k.ΔCopy();
+
     [GoFunc("Apply[...].func1")] @string f() {
-        @string KΔ1 = fmt.Sprint((k).OrTypedNilOf(), "!");
+        @string KΔ1 = fmt.Sprint((k.ΔCopy()).OrTypedNilOf(), "!");
         return KΔ1;
     }
     return f();
 }
 
 public static @string Kind<T>(any x, T v) {
+    v = v.ΔCopy();
+
     switch (x.type()) {
     case nint TΔ1: {
         return fmt.Sprint("int ", TΔ1 + 1);
@@ -70,15 +78,20 @@ public static @string Kind<T>(any x, T v) {
 }
 
 public static @string Forms<K, V>(map<K, V> m, K k) {
+    k = k.ΔCopy();
+
     @string s = "";
-    foreach (var (KΔ1, VΔ1) in m) {
+    foreach (var (kᴛ1, vᴛ1) in m) {
+        var KΔ1 = kᴛ1.ΔCopy();
+        var VΔ1 = vᴛ1.ΔCopy();
+
         s += fmt.Sprint((KΔ1).OrTypedNilOf(), (VΔ1).OrTypedNilOf());
     }
     for (nint VΔ2 = 0; VΔ2 < 2; VΔ2++) {
         s += fmt.Sprint(VΔ2);
     }
     var (VΔ3, ok) = m[k, ꟷ]; if (ok) {
-        s += fmt.Sprint(" ", (VΔ3).OrTypedNilOf());
+        s += fmt.Sprint(" ", (VΔ3.ΔCopy()).OrTypedNilOf());
     }
     [GoFunc("Forms[...].func1")] @string /*V*/ g(nint KΔ2) {
         @string VΔ4 = default;

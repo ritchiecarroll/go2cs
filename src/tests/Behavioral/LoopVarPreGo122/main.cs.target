@@ -61,22 +61,17 @@ break_outer:;
     fmt.Println("three-clause labeled:", strings.Join(r, " "));
 }
 
-internal static void deferredClosures() {
-    GoFrame ᒐ = default;
-    try {
-        for (nint i = 0; i < 3; i++) {
-            defer([GoFunc("deferredClosures.func1")] () => {
-                fmt.Print(" defer-closure ", i);
-            }, ref ᒐ);
-        }
-        for (nint i = 0; i < 3; i++) {
-            defer(ᴛ1 => fmt.Print(" defer-arg ", ᴛ1), i, ref ᒐ);
-        }
-        fmt.Print("deferred:");
+internal static void deferredClosures() { GoFrame ᒐ = default; try {
+    for (nint i = 0; i < 3; i++) {
+        defer([GoFunc("deferredClosures.func1")] () => {
+            fmt.Print(" defer-closure ", i);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    for (nint i = 0; i < 3; i++) {
+        defer(ᴛ1 => fmt.Print(" defer-arg ", ᴛ1), i, ref ᒐ);
+    }
+    fmt.Print("deferred:");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goroutineCapture() {
     var start = new channel<EmptyStruct>(0);

@@ -10,13 +10,16 @@ internal static slice<T> asSlice<T>(any v) {
         return [];
     }
     case array<T> a when a.Length == 1: {
-        return [a[0]];
+        a = a.Clone();
+        return [a[0].ΔCopy()];
     }
     case array<T> a when a.Length == 2: {
-        return [a[0], a[1]];
+        a = a.Clone();
+        return [a[0].ΔCopy(), a[1].ΔCopy()];
     }
     case array<T> a when a.Length == 3: {
-        return [a[0], a[1], a[2]];
+        a = a.Clone();
+        return [a[0].ΔCopy(), a[1].ΔCopy(), a[2].ΔCopy()];
     }}
 
     return default;

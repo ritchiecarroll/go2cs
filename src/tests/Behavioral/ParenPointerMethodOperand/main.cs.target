@@ -42,21 +42,14 @@ internal static nint viaValue(this C c) {
     return c.x.n;
 }
 
-internal static nint /*n*/ deferred() {
-    nint n = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref heap<C>(new C(), out var Ꮡr);
-        defer([GoFunc("deferred.func1")] () => {
-            n = Ꮡr.Value.x.n;
-        }, ref ᒐ);
-        defer(Ꮡr.bump, ref ᒐ);
-        r.x.n = 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return n;
-}
+internal static nint /*n*/ deferred() { nint n = default; GoFrame ᒐ = default; try {
+    ref var r = ref heap<C>(new C(), out var Ꮡr);
+    defer([GoFunc("deferred.func1")] () => {
+        n = Ꮡr.Value.x.n;
+    }, ref ᒐ);
+    defer(Ꮡr.bump, ref ᒐ);
+    r.x.n = 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 
 internal static void main() {
     ref var r = ref heap<C>(new C(x: new S(n: 1)), out var Ꮡr);

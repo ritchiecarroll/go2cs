@@ -66,8 +66,10 @@ internal static bool sarg(bool b) {
 internal static bool sret(bool ok) { return ok && (sg() is var (ᴛ1, ᴛ2) && sf(ᴛ1, ᴛ2)); }
 
 internal static bool sT = true;
-internal static bool pkgAndCallee = sT && ((spick()) is var evalᴛ5 && sg() is var (ᴛ3, ᴛ4) && evalᴛ5(ᴛ3, ᴛ4));
-internal static bool pkgOrReceiver = !sT || ((smk()) is var evalᴛ6 && sg() is var (ᴛ5, ᴛ6) && evalᴛ6.add(ᴛ5, ᴛ6));
+internal static bool pkgAndCallee;
+internal static void initᴛpkgAndCallee() { pkgAndCallee = sT && ((spick()) is var evalᴛ5 && sg() is var (ᴛ3, ᴛ4) && evalᴛ5(ᴛ3, ᴛ4)); }
+internal static bool pkgOrReceiver;
+internal static void initᴛpkgOrReceiver() { pkgOrReceiver = !sT || ((smk()) is var evalᴛ6 && sg() is var (ᴛ5, ᴛ6) && evalᴛ6.add(ᴛ5, ᴛ6)); }
 
 internal static void printShortCircuit() {
     var evalᴛ1 = strings.Join(strace, ",");
@@ -144,17 +146,12 @@ internal static void printShortCircuit() {
 
         sflush("tagged case", ok);
 
-        func([GoFunc("printShortCircuit.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("printShortCircuit.func1.1")] (bool b) => {
-                    snote(fmt.Sprint("deferred ", b));
-                }, ok && (sg() is var (ᴛ39, ᴛ40) && sf(ᴛ39, ᴛ40)), ref ᒐ);
-                snote("body");
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
+        func([GoFunc("printShortCircuit.func1")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("printShortCircuit.func1.1")] (bool b) => {
+                snote(fmt.Sprint("deferred ", b));
+            }, ok && (sg() is var (ᴛ39, ᴛ40) && sf(ᴛ39, ᴛ40)), ref ᒐ);
+            snote("body");
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
         sflush("defer argument", ok);
     }
 }

@@ -56,17 +56,12 @@ internal static partial void goTwoFields() {
 
 internal static void deferTwoFields() {
     ref var s = ref heap(new server(), out var Ꮡs);
-    func([GoFunc("deferTwoFields.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("deferTwoFields.func1.1")] () => {
-                fmt.Println("defer, two fields:", Ꮡs.Ꮡst.Ꮡhits.Load());
-            }, ref ᒐ);
-            Ꮡs.Ꮡst.Ꮡhits.Add(1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("deferTwoFields.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("deferTwoFields.func1.1")] () => {
+            fmt.Println("defer, two fields:", Ꮡs.Ꮡst.Ꮡhits.Load());
+        }, ref ᒐ);
+        Ꮡs.Ꮡst.Ꮡhits.Add(1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 internal static void closureTwoFields() {
@@ -304,46 +299,36 @@ partial struct gtop {
     /*embed*/ internal ж<gmidE> gmidE;
 }
 
-internal static void deferThroughPointerEmbed() {
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref heap<gtop>(new gtop(Ꮡ(new gmidE(e: new getter(x: new counter(n: 1), t: 1)))), out var Ꮡr);
-        defer([GoFunc("deferThroughPointerEmbed.func1")] () => {
-            var evalᴛ1 = Ꮡr.of(gtop.Ꮡe).get();
-            var evalᴛ2 = Ꮡr.of(gtop.Ꮡe).tget();
-            fmt.Println("defer pointer embed after:", (evalᴛ1.Value).n, (nint)(evalᴛ2.Value));
-        }, ref ᒐ);
-        defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);
-        defer(Ꮡr.of(gtop.Ꮡe).tget().nilcheck().inc, ref ᒐ);
-        var evalᴛ3 = Ꮡr.of(gtop.Ꮡe).get();
-        var evalᴛ4 = Ꮡr.of(gtop.Ꮡe).tget();
-        fmt.Println("defer pointer embed body:", (evalᴛ3.Value).n, (nint)(evalᴛ4.Value));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferThroughPointerEmbed() { GoFrame ᒐ = default; try {
+    ref var r = ref heap<gtop>(new gtop(Ꮡ(new gmidE(e: new getter(x: new counter(n: 1), t: 1)))), out var Ꮡr);
+    defer([GoFunc("deferThroughPointerEmbed.func1")] () => {
+        var evalᴛ1 = Ꮡr.of(gtop.Ꮡe).get();
+        var evalᴛ2 = Ꮡr.of(gtop.Ꮡe).tget();
+        fmt.Println("defer pointer embed after:", (evalᴛ1.Value).n, (nint)(evalᴛ2.Value));
+    }, ref ᒐ);
+    defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);
+    defer(Ꮡr.of(gtop.Ꮡe).tget().nilcheck().inc, ref ᒐ);
+    var evalᴛ3 = Ꮡr.of(gtop.Ꮡe).get();
+    var evalᴛ4 = Ꮡr.of(gtop.Ꮡe).tget();
+    fmt.Println("defer pointer embed body:", (evalᴛ3.Value).n, (nint)(evalᴛ4.Value));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferThroughPointerEmbedReplaced() {
-    GoFrame ᒐ = default;
-    try {
-        ref var r = ref heap<gtop>(new gtop(Ꮡ(new gmidE(e: new getter(x: new counter(n: 1), t: 1)))), out var Ꮡr);
-        var old = r.gmidE;
-        var oldʗ1 = old;
-        defer([GoFunc("deferThroughPointerEmbedReplaced.func1")] () => {
-            var evalᴛ1 = Ꮡr.of(gtop.Ꮡe).get();
-            var evalᴛ2 = Ꮡr.of(gtop.Ꮡe).tget();
-            fmt.Println("defer pointer embed replaced after:", (evalᴛ1.Value).n, (nint)(evalᴛ2.Value), "old:", oldʗ1.e.x.n, (nint)oldʗ1.e.t);
-        }, ref ᒐ);
-        defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);
-        defer(Ꮡr.of(gtop.Ꮡe).tget().nilcheck().inc, ref ᒐ);
-        var evalᴛ3 = Ꮡr.of(gtop.Ꮡe).get();
-        var evalᴛ4 = Ꮡr.of(gtop.Ꮡe).tget();
-        fmt.Println("defer pointer embed replaced body:", (evalᴛ3.Value).n, (nint)(evalᴛ4.Value));
-        r.gmidE = Ꮡ(new gmidE(e: new getter(x: new counter(n: 10), t: 10)));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferThroughPointerEmbedReplaced() { GoFrame ᒐ = default; try {
+    ref var r = ref heap<gtop>(new gtop(Ꮡ(new gmidE(e: new getter(x: new counter(n: 1), t: 1)))), out var Ꮡr);
+    var old = r.gmidE;
+    var oldʗ1 = old;
+    defer([GoFunc("deferThroughPointerEmbedReplaced.func1")] () => {
+        var evalᴛ1 = Ꮡr.of(gtop.Ꮡe).get();
+        var evalᴛ2 = Ꮡr.of(gtop.Ꮡe).tget();
+        fmt.Println("defer pointer embed replaced after:", (evalᴛ1.Value).n, (nint)(evalᴛ2.Value), "old:", oldʗ1.e.x.n, (nint)oldʗ1.e.t);
+    }, ref ᒐ);
+    defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);
+    defer(Ꮡr.of(gtop.Ꮡe).tget().nilcheck().inc, ref ᒐ);
+    var evalᴛ3 = Ꮡr.of(gtop.Ꮡe).get();
+    var evalᴛ4 = Ꮡr.of(gtop.Ꮡe).tget();
+    fmt.Println("defer pointer embed replaced body:", (evalᴛ3.Value).n, (nint)(evalᴛ4.Value));
+    r.gmidE = Ꮡ(new gmidE(e: new getter(x: new counter(n: 10), t: 10)));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     goTwoFields();

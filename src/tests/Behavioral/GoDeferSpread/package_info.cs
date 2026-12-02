@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmooKCloKCgpSClIKSlIKkgqSClJKmoqqiAAgSgoKmgoKmgoKQtqKCgoKSgpKCkoKCgoKipIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaigoKSgpKCgpKCgpKCgoKSgoKCgoKipIKCgpCSkpCSlJCSkpCSloKCooKwgICkgoIABBCygoKCgoKCgoCSgICSgJLmooKSooCipIKAkoKClIKygqKkgoKAkqKkgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUooKCkoKCgoKiAAgQgqaUgqaCpqKCgoCkgoKApIKCgoCkgpKClIKCgJKirIKCgoKCAAcQooKSkoCkgpKApIKSkoCkgpKApIKCkoCSgqKkgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;238-241:5;240-240:5.1;260-260:1;261-261:2;262-262:3;269-269:1;270-270:2;271-271:3;274-274:4;280-283:5;287-287:6;294-294:1;295-295:2;298-298:3;317-317:1;359-359:1;363-363:2;368-368:3;371-374:4;377-377:5;402-402:1;406-406:2;411-411:3;415-415:4;420-420:5", "", "374=Invoke/1/1/3", "57:25,60:25,64:25,72:15,92:27,93:27,96:27,101:27,105:21,110:21,114:27,117:21,119:21,167:27,170:27,173:27,175:27,176:31,177:39,190:25,196:25,200:25,204:25,244:31,247:39,251:31,255:31,260:31,262:31,264:31,265:21,280:25,292:25,303:15,326:31,327:31,328:21,329:21,330:21,370:31,378:39,386:31,407:25,449:21,452:21,453:19,455:19,542:21,549:35,556:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmgoKCloKCgpSClIKSlIKkgqSClJKmgpqiAAgSgoKmgoKmgoKQtoKCgoKSgpKCkoKCgoKClIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaCgoKSgpKCgpKCgpKCgoKSgoKCgoKClIKCgpCSkpCSlJCSkpCSloKCooKwgICkgoIABBCCgoKCgoKCgoCSgICSgJKmgoKSooCipIKAkoKClIKSgoKUgoKAkoKUgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUgoKCkoKCgoKCAAcQgqaUgqaCpoKCgoCkgoKApIKCgoCkgpKClIKCgJKCnIKCgoKCAAcQgoKSkoCkgpKApIKSkoCkgpKApIKCkoCSgoKUgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;238-241:5;240-240:5.1;260-260:1;261-261:2;262-262:3;269-269:1;270-270:2;271-271:3;274-274:4;280-283:5;287-287:6;294-294:1;295-295:2;298-298:3;317-317:1;359-359:1;363-363:2;368-368:3;371-374:4;377-377:5;402-402:1;406-406:2;411-411:3;415-415:4;420-420:5", "", "350=Invoke/1/1/3", "57:25,60:25,64:25,72:15,90:23,91:23,94:23,99:23,103:17,108:17,112:23,115:17,117:17,160:23,163:23,166:23,168:23,169:27,170:35,180:25,186:25,190:25,194:25,232:27,235:35,239:27,243:27,248:27,250:27,252:27,253:17,265:25,277:25,288:15,308:27,309:27,310:17,311:17,312:17,346:27,352:31,357:27,375:25,415:17,418:17,419:15,421:15,498:17,505:31,512:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +83,14 @@ public static partial class main_package
     internal partial struct holder {}
     internal partial struct user {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

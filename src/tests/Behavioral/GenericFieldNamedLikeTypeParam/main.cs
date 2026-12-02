@@ -10,7 +10,11 @@ partial struct Pair<K, V> {
     public V ΔV;
 }
 
-public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.ΔK).OrTypedNilOf(), "=", (p.ΔV).OrTypedNilOf()); }
+public static @string String<K, V>(this Pair<K, V> p) {
+    p = p.ΔClone();
+
+    return fmt.Sprint((p.ΔK.ΔCopy()).OrTypedNilOf(), "=", (p.ΔV.ΔCopy()).OrTypedNilOf());
+}
 
 partial struct Outer {
     /*embed*/ public Pair<@string, nint> Pair;

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PlainSendOperandOrder.go", "PlainSendOperandOrder.cs", "AAgWgoKmgoKUpoKCpoKCpoKQsoKUgpaipoKCoqaCgqKilIKmgoKmgpI=", "34-34:1;54-57:1", "", "", "", "33:48,34:9")]
+[assembly: GoPositionMap("PlainSendOperandOrder.go", "PlainSendOperandOrder.cs", "AAgWgoKmgoKUpoKCpoKCpoKQsoKUgpaipoKCsqaCgqKilIKmgoKmgqI=", "34-34:1;54-57:1", "", "", "", "33:48,34:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

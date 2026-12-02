@@ -159,25 +159,20 @@ internal static void main() {
     perIteration();
 }
 
-internal static void deferred() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Print("deferred:");
-        defer(() => fmt.Println(), ref ᒐ);
-        {
-            ref var t = ref heap(new T(), out var Ꮡt);
-            foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
-                t = vᴛ1;
+internal static void deferred() { GoFrame ᒐ = default; try {
+    fmt.Print("deferred:");
+    defer(() => fmt.Println(), ref ᒐ);
+    {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            t = vᴛ1;
 
-                defer([GoFunc("deferred.func1")] () => {
-                    fmt.Print(" ", Ꮡt.Value.n);
-                }, ref ᒐ);
-            }
+            defer([GoFunc("deferred.func1")] () => {
+                fmt.Print(" ", Ꮡt.Value.n);
+            }, ref ᒐ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goroutines() {
     var start = new channel<EmptyStruct>(0);

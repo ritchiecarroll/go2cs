@@ -47,49 +47,44 @@ internal static void viaDeref(ж<Counter> p) {
     p.nilcheck().Wrap(3);
 }
 
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref heap<Counter>(out var Ꮡc);
+internal static void main() { GoFrame ᒐ = default; try {
+    ref var c = ref heap<Counter>(out var Ꮡc);
 
-        c = one;
-        Ꮡc.Wrap(100);
-        fmt.Println("local:", c(), c.Value());
+    c = one;
+    Ꮡc.Wrap(100);
+    fmt.Println("local:", c(), c.Value());
 
-        var wrap = Ꮡc.Wrap;
-        wrap(1000);
-        fmt.Println("method value:", c());
+    var wrap = Ꮡc.Wrap;
+    wrap(1000);
+    fmt.Println("method value:", c());
 
-        viaPointer(Ꮡc);
-        fmt.Println("through a pointer:", c());
+    viaPointer(Ꮡc);
+    fmt.Println("through a pointer:", c());
 
-        viaDeref(Ꮡc);
-        var pc = Ꮡc;
-        pc.nilcheck().Wrap(4);
-        fmt.Println("through a dereference:", c());
+    viaDeref(Ꮡc);
+    var pc = Ꮡc;
+    pc.nilcheck().Wrap(4);
+    fmt.Println("through a dereference:", c());
 
-        fmt.Println("parameter:", viaParam(new Counter(one)), "caller's unchanged:", c());
-        fmt.Println("named result:", viaResult()());
+    fmt.Println("parameter:", viaParam(new Counter(one)), "caller's unchanged:", c());
+    fmt.Println("named result:", viaResult()());
 
-        ref var h = ref heap<holder>(new holder(name: "h", c: new Counter(one)), out var Ꮡh);
-        Ꮡh.Ꮡc.Wrap(5);
-        var evalᴛ1 = h.c();
-        fmt.Println("field:", h.name, evalᴛ1);
+    ref var h = ref heap<holder>(new holder(name: "h", c: new Counter(one)), out var Ꮡh);
+    Ꮡh.Ꮡc.Wrap(5);
+    var evalᴛ1 = h.c();
+    fmt.Println("field:", h.name, evalᴛ1);
 
-        [GoFunc("main.func1")] void inc() {
-            Ꮡc.Wrap(1);
-        }
-        inc();
-        inc();
-        fmt.Println("closure:", c());
-
-        defer([GoFunc("main.func2")] () => {
-            fmt.Println("deferred read:", Ꮡc.ValueSlot());
-        }, ref ᒐ);
-        defer(Ꮡc.Wrap, (nint)7, ref ᒐ);
+    [GoFunc("main.func1")] void inc() {
+        Ꮡc.Wrap(1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    inc();
+    inc();
+    fmt.Println("closure:", c());
+
+    defer([GoFunc("main.func2")] () => {
+        fmt.Println("deferred read:", Ꮡc.ValueSlot());
+    }, ref ᒐ);
+    defer(Ꮡc.Wrap, (nint)7, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

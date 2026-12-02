@@ -46,9 +46,9 @@ public static T New<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
-    return v;
+    return v.ΔCopy();
 }
 
 partial struct Count {
@@ -72,7 +72,7 @@ public static nint Sum<T, PTΔAdder>(params ꓸꓸꓸnint nsʗp)
 {
     var ns = nsʗp.sslice();
 
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     var p = Ꮡv;
     foreach (var (_, n) in range(ns)) {
         PTΔAdder.Add(p, n);
@@ -97,10 +97,10 @@ public static T Cleared<T, PTΔResetPtr>(T vʗp)
     /* where PT : ResetPtr[T] (erased: PT renders as ж<T>) */
     where PTΔResetPtr : struct, ResetPtrΔshape<ж<T>, T>
 {
-    ref var v = ref heap(vʗp, out var Ꮡv);
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     PTΔResetPtr.Reset(Ꮡv);
-    return v;
+    return v.ΔCopy();
 }
 
 partial struct Box<T, PTΔSetter>
@@ -114,9 +114,9 @@ public static void Put<T, PTΔSetter>(this ref Box<T, PTΔSetter> b, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
-    b.items = append(b.items, v);
+    b.items = append(b.items, v.ΔCopy());
 }
 
 internal static Ref apply(Func<@string, Ref> f, @string s) { return f(s); }

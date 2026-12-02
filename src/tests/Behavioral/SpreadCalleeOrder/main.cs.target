@@ -187,20 +187,15 @@ internal static partial void main() {
     });
     flush(fmt.Sprintf("go %d"u8, ᐸꟷ(done)));
 
-    func([GoFunc("main.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func2.1")] () => {
-                flush("deferred ran");
-            }, ref ᒐ);
-            var evalᴛ12 = pick();
-            var (ᴛ26, ᴛ27) = g();
-            defer(ᴛ1 => fmt.Println(ᴛ1), evalᴛ12(ᴛ26, ᴛ27), ref ᒐ);
-            flush("defer");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func2.1")] () => {
+            flush("deferred ran");
+        }, ref ᒐ);
+        var evalᴛ12 = pick();
+        var (ᴛ26, ᴛ27) = g();
+        defer(ᴛ1 => fmt.Println(ᴛ1), evalᴛ12(ᴛ26, ᴛ27), ref ᒐ);
+        flush("defer");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     var ch = new channel<nint>(0);
     var evalᴛ13 = sendTo(ch);
@@ -209,19 +204,14 @@ internal static partial void main() {
     nint v = ᐸꟷ(ch);
     flush(fmt.Sprintf("go spread %d"u8, v));
 
-    func([GoFunc("main.func3")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func3.1")] () => {
-                flush("deferred spread ran");
-            }, ref ᒐ);
-            var evalᴛ14 = pickNote();
-            defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
-            flush("defer spread");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func3.1")] () => {
+            flush("deferred spread ran");
+        }, ref ᒐ);
+        var evalᴛ14 = pickNote();
+        defer(ᴛ1 => evalᴛ14(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
+        flush("defer spread");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     printPackageLevel();
     printShortCircuit();

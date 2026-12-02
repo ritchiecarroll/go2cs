@@ -90,7 +90,7 @@ internal static void assertions() {
     fmt.Println("comma-ok:", j, k2.Clone(), ok);
 
     switch (j.type()) {
-    case array<nint> v: {
+    case array<nint> v when v.Length == 2: {
         v = v.Clone();
         v[0] = 9;
         fmt.Println("type-switch:", j, v.Clone());
@@ -105,7 +105,7 @@ internal static void assertions() {
     var xs = slice<any>([array<nint>([1, 2]), new A(array<nint>([3, 4]))]);
     foreach (var (_, x) in range(xs)) {
         switch (x.type()) {
-        case array<nint> v: {
+        case array<nint> v when v.Length == 2: {
             v = v.Clone();
             v[0] = 6;
             break;
@@ -266,21 +266,16 @@ internal static void variadicArgs() {
     fmt.Println("variadic spread:", xs);
 }
 
-internal static void deferArgs() {
-    GoFrame ᒐ = default;
-    try {
-        ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
-        defer(ᴛ1 => fmt.Println("defer array arg:", ᴛ1), a.Clone(), ref ᒐ);
-        ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
-        defer(ᴛ1 => fmt.Println("defer struct arg:", ᴛ1), s.ΔClone(), ref ᒐ);
-        var sʗ1 = s;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), sʗ1.ΔClone(), (@string)"defer value receiver:", ref ᒐ);
-        a[0] = 9;
-        s.Arr[0] = 9;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferArgs() { GoFrame ᒐ = default; try {
+    ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
+    defer(ᴛ1 => fmt.Println("defer array arg:", ᴛ1), a.Clone(), ref ᒐ);
+    ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
+    defer(ᴛ1 => fmt.Println("defer struct arg:", ᴛ1), s.ΔClone(), ref ᒐ);
+    var sʗ1 = s;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), sʗ1.ΔClone(), (@string)"defer value receiver:", ref ᒐ);
+    a[0] = 9;
+    s.Arr[0] = 9;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct AE {
     /*embed*/ public A A;
@@ -312,35 +307,30 @@ public static void SendAll(this A a, channel<array<nint>> ch, params ꓸꓸꓸni
     ch.ᐸꟷ(a.Arr.Clone());
 }
 
-internal static partial void deferGoReceivers() {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
-        var pv = Ꮡ(new AE(new A(array<nint>([3, 4]))));
-        var sʗ1 = s;
-        defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ);
-        var sʗ2 = s;
-        defer((ᴛ0, ᴛ1) => ᴛ0.ShowAll(ᴛ1), sʗ2.ΔClone(), (@string)"defer variadic receiver:", ref ᒐ);
-        var pvʗ1 = pv;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), pvʗ1.Value.A.ΔClone(), (@string)"defer promoted through a pointer:", ref ᒐ);
-        var ch = new channel<array<nint>>(3, ChanCargo.Of(null, new nint[] { 2 }));
-        var sʗ3 = s;
-        goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), sʗ3.ΔClone(), ch);
-        var sʗ4 = s;
-        goǃ((ᴛ0, ᴛ1) => ᴛ0.SendAll(ᴛ1), sʗ4.ΔClone(), ch);
-        var pvʗ2 = pv;
-        goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), pvʗ2.Value.A.ΔClone(), ch);
-        s.Arr[0] = 9;
-        pv.Arr[0] = 9;
-        var got = new map<array<nint>, bool>{};
-        foreach (var _ᴛ1 in range(3)) {
-            got[ᐸꟷ(ch)] = true;
-        }
-        fmt.Println("go receivers:", got[array<nint>([1, 2])], got[array<nint>([3, 4])], len(got));
+internal static partial void deferGoReceivers() { GoFrame ᒐ = default; try {
+    ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
+    var pv = Ꮡ(new AE(new A(array<nint>([3, 4]))));
+    var sʗ1 = s;
+    defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ);
+    var sʗ2 = s;
+    defer((ᴛ0, ᴛ1) => ᴛ0.ShowAll(ᴛ1), sʗ2.ΔClone(), (@string)"defer variadic receiver:", ref ᒐ);
+    var pvʗ1 = pv;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), pvʗ1.Value.A.ΔClone(), (@string)"defer promoted through a pointer:", ref ᒐ);
+    var ch = new channel<array<nint>>(3, ChanCargo.Of(null, new nint[] { 2 }));
+    var sʗ3 = s;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), sʗ3.ΔClone(), ch);
+    var sʗ4 = s;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.SendAll(ᴛ1), sʗ4.ΔClone(), ch);
+    var pvʗ2 = pv;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), pvʗ2.Value.A.ΔClone(), ch);
+    s.Arr[0] = 9;
+    pv.Arr[0] = 9;
+    var got = new map<array<nint>, bool>{};
+    foreach (var _ᴛ1 in range(3)) {
+        got[ᐸꟷ(ch)] = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fmt.Println("go receivers:", got[array<nint>([1, 2])], got[array<nint>([3, 4])], len(got));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goArgs() {
     ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);

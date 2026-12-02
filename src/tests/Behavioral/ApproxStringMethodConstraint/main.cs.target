@@ -130,6 +130,9 @@ internal partial interface oneSelf_T<T> /*dyn*/ {
 internal static bool oneSelf<T>(T a, T b)
     where T : oneSelf_T<T>, IArray<nint>, new()
 {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     return a.Equal(b) && a[0] == b[0];
 }
 

@@ -50,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("VariadicSpreadShares.go", "VariadicSpreadShares.cs", "AAoUoKKgoqCQsqCioKKgoqCAoqDYoICkoAAJDKCApKCAqKCioKKg6KCkoICApKKCgpSCpqKCgpSmoICA6IKCgoKUgoKClIKClIKClIKClIKClIKClIKClIKClIKClIKCgpSCgoKUkoKClIKClIKCgpSCgoKUgoKClIKCgpSCgpSCgoKUgpSCgpSCgpSCgoI=", "12-12:1", "119=main.T.mwrite")]
+[assembly: GoPositionMap("VariadicSpreadShares.go", "VariadicSpreadShares.cs", "AAoUoKKgoqCQsqCioKKgoqCAoqDYoICkoAAJDKCApKCAqKCioKKg6KCkoICApKKCgpSCpqKCgpSmoICA6IKCgoKUgoKClIKClIKClIKClIKClIKClIKClIKClIKClIKCgpSCgoKUgoKClIKClIKCgpSCgoKUgoKClIKCgpSCgpSCgoKUgpSCgpSCgpSCgoI=", "12-12:1", "119=main.T.mwrite")]
 // </GoSourcePositionMaps>
 
 namespace go;

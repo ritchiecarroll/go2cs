@@ -27,7 +27,9 @@ public static Box<T> Copy<T>(this Box<T> b) {
     return c;
 }
 
-internal static V lookup<K, V>(map<K, V> m, K k) { return m[k].ΔCopy(); }
+internal static V lookup<K, V, Vᴀ>(map<K, V> m, K k)
+    where Vᴀ : IGoArrayDims
+{ return m[k, () => GoArrayZero.Of<V, Vᴀ>()].ΔCopy(); }
 
 internal static T at<T>(slice<T> s, nint i) { return s[i].ΔCopy(); }
 
@@ -51,7 +53,7 @@ internal static ж<T> ptrOf<T>(slice<T> s) { return Ptr(s[0]); }
 internal static slice<ж<T>> ptrs<T>(slice<T> s) {
     slice<ж<T>> @out = default;
     foreach (var (_, vᴛ1) in range(s)) {
-        ref var v = ref heap<T>(out var Ꮡv);
+        ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
         v = vᴛ1.ΔCopy();
 
         @out = append(@out, Ꮡv);
@@ -204,7 +206,7 @@ internal static T laterArg<T>(T x, Func<nint> m) {
 internal static T laterMethod<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
 
-    setter<T> r = default;
+    setter<T> r = builtin.GoZero<setter<T>, T>();
     r.set(x, m());
     return r.v.ΔCopy();
 }
@@ -275,7 +277,7 @@ internal static bool bindAssert<T>(slice<T> s, T want) {
 internal static T viaCommaOk<T, Tᴀ>(map<@string, T> m, @string k)
     where Tᴀ : IGoArrayDims
 {
-    var (v, ok) = m[k, ꟷ];
+    var (v, ok) = m[k, () => GoArrayZero.Of<T, Tᴀ>(), ꟷ];
     if (!ok) {
         T z = GoArrayZero.Of<T, Tᴀ>();
         return z;
@@ -299,7 +301,7 @@ internal static T viaSwitch<T, Tᴀ>(any a)
     where Tᴀ : IGoArrayDims
 {
     switch (a.type()) {
-    case T v: {
+    case {} Δv when Δv._<T>(out var v): {
         v = v.ΔCopy();
         return v;
     }}
@@ -312,7 +314,7 @@ internal static T switchWrite<T, Tᴀ>(any x)
     where Tᴀ : IGoArrayDims
 {
     switch (x.type()) {
-    case T v: {
+    case {} Δv when Δv._<T>(out var v): {
         v = v.ΔCopy();
         v[0] = 9;
         return v;
@@ -325,7 +327,7 @@ internal static ж<T> switchAddress<T>(any x)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
     switch (x.type()) {
-    case T vᴛ1: {
+    case {} Δvᴛ1 when Δvᴛ1._<T>(out var vᴛ1): {
         ref var v = ref heap(vᴛ1.ΔCopy(), out var Ꮡv);
         var p = Ꮡv;
         (p.ValueSlot)[0] = 8;
@@ -426,32 +428,22 @@ partial interface putter {
 }
 
 internal static void deferRecv<T>(T a, Action w, ж<@string> @out)
-    where T : putter {
-    GoFrame ᒐ = default;
-    try
-    {
-        a = a.ΔCopy();
+    where T : putter { GoFrame ᒐ = default; try
+{
+    a = a.ΔCopy();
 
-        defer(a.Put, @out, ref ᒐ);
-        w();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(a.Put, @out, ref ᒐ);
+    w();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
-    where T : putter {
-    GoFrame ᒐ = default;
-    try
-    {
-        var x = s[0].ΔCopy();
-        var xʗ1 = x;
-        defer(xʗ1.Put, @out, ref ᒐ);
-        w();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    where T : putter { GoFrame ᒐ = default; try
+{
+    var x = s[0].ΔCopy();
+    var xʗ1 = x;
+    defer(xʗ1.Put, @out, ref ᒐ);
+    w();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static T clausePrev<T, Tᴀ>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
@@ -482,7 +474,7 @@ internal static slice<any> clauseKeepAny<T>(T start)
 
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
-    var r = lookup(m, (@string)"k");
+    var r = lookup<@string, array<nint>, ᴀ2>(m, (@string)"k");
     r[0] = 9;
     fmt.Println("map read returned as T:", m["k", () => new array<nint>(2)], r);
 
@@ -705,7 +697,7 @@ internal static void main() {
     fmt.Println("iter.Pull:", pv[0], pn);
 
     var mi = new map<@string, nint>{["k"] = 1};
-    nint ri = lookup(mi, (@string)"k");
+    nint ri = lookup<@string, nint, ᴀnone>(mi, (@string)"k");
     ri++;
     fmt.Println("near miss, int map read:", mi["k"], ri);
     var si = slice<nint>([1, 2]);

@@ -113,23 +113,18 @@ internal static void keyWrite() {
     fmt.Println("index written after capture:", fs[0](), fs[1]());
 }
 
-internal static void deferred() {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
-            ref var t = ref heap(new T(), out var Ꮡt);
-            t = vᴛ1;
+internal static void deferred() { GoFrame ᒐ = default; try {
+    foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+        ref var t = ref heap(new T(), out var Ꮡt);
+        t = vᴛ1;
 
-            defer([GoFunc("deferred.func1")] () => {
-                fmt.Print(Ꮡt.Value.n, " ");
-            }, ref ᒐ);
-            t.n += 100;
-        }
-        fmt.Print("deferred closures: ");
+        defer([GoFunc("deferred.func1")] () => {
+            fmt.Print(Ꮡt.Value.n, " ");
+        }, ref ᒐ);
+        t.n += 100;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fmt.Print("deferred closures: ");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goroutine() {
     var @out = new slice<nint>(2);
@@ -267,21 +262,16 @@ internal static partial void inGoroutine() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([GoFunc("inGoroutine.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
-                ref var t = ref heap(new T(), out var Ꮡt);
-                Ꮡt.Value = vᴛ1;
+    goǃ([GoFunc("inGoroutine.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
 
-                Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inGoroutine.func1.1")] () => Ꮡt.Value.n);
-                Ꮡt.Value.n += 10;
-            }
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("inGoroutine.func1.1")] () => Ꮡt.Value.n);
+            Ꮡt.Value.n += 10;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
     fmt.Println("in a goroutine:", fs[0](), fs[1]());
 }
@@ -304,23 +294,18 @@ internal static void inLiteralClosureWrites() {
 }
 
 internal static void inLiteralDeferred() {
-    func([GoFunc("inLiteralDeferred.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
-                ref var t = ref heap(new T(), out var Ꮡt);
-                Ꮡt.Value = vᴛ1;
+    func([GoFunc("inLiteralDeferred.func1")] () => { GoFrame ᒐ = default; try {
+        foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
+            ref var t = ref heap(new T(), out var Ꮡt);
+            Ꮡt.Value = vᴛ1;
 
-                defer([GoFunc("inLiteralDeferred.func1.1")] () => {
-                    fmt.Print(Ꮡt.Value.n, " ");
-                }, ref ᒐ);
-                Ꮡt.Value.n += 10;
-            }
-            fmt.Print("in a literal, deferred closures: ");
+            defer([GoFunc("inLiteralDeferred.func1.1")] () => {
+                fmt.Print(Ꮡt.Value.n, " ");
+            }, ref ᒐ);
+            Ꮡt.Value.n += 10;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        fmt.Print("in a literal, deferred closures: ");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println();
 }
 
@@ -383,22 +368,17 @@ internal static void clauseMethodPost() {
 }
 
 internal static void clauseMethodDefer() {
-    func([GoFunc("clauseMethodDefer.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
-                var c = cᴛ1;
-                defer([GoFunc("clauseMethodDefer.func1.1")] () => {
-                    fmt.Print(c.n, " ");
-                }, ref ᒐ);
-                c.inc();
-                cᴛ1 = c;
-            }
-            fmt.Print("for clause written by a method, deferred: ");
+    func([GoFunc("clauseMethodDefer.func1")] () => { GoFrame ᒐ = default; try {
+        for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
+            var c = cᴛ1;
+            defer([GoFunc("clauseMethodDefer.func1.1")] () => {
+                fmt.Print(c.n, " ");
+            }, ref ᒐ);
+            c.inc();
+            cᴛ1 = c;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        fmt.Print("for clause written by a method, deferred: ");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println();
 }
 

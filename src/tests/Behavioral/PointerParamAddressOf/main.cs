@@ -64,23 +64,16 @@ internal static (@string, @string) readAfterRebind(ж<Node> nʗp) {
     return (n.String(), read());
 }
 
-internal static @string /*out*/ deferredRebind(ж<Node> nʗp) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var n = ref heap(nʗp, out var Ꮡn);
+internal static @string /*out*/ deferredRebind(ж<Node> nʗp) { @string @out = default; GoFrame ᒐ = default; try {
+    ref var n = ref heap(nʗp, out var Ꮡn);
 
-        defer([GoFunc("deferredRebind.func1")] () => {
-            @out = Ꮡn.ValueSlot.String();
-        }, ref ᒐ);
-        var p = Ꮡn;
-        p.ValueSlot = default;
-        @out = "unreached";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+    defer([GoFunc("deferredRebind.func1")] () => {
+        @out = Ꮡn.ValueSlot.String();
+    }, ref ᒐ);
+    var p = Ꮡn;
+    p.ValueSlot = default;
+    @out = "unreached";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 internal static partial @string goroutineRebind(ж<Node> nʗp) {
     ref var n = ref heap(nʗp, out var Ꮡn);

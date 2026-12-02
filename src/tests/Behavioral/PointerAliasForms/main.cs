@@ -105,23 +105,16 @@ public static nint Len(this ListPtr Ꮡl) {
     return len(l);
 }
 
-public static @string /*s*/ Deferred(this NodePtr Ꮡp) {
-    @string s = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+public static @string /*s*/ Deferred(this NodePtr Ꮡp) { @string s = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer([GoFunc("(*Node).Deferred.func1")] () => {
-            var r = recover(); if (r != nil) {
-                s = "recovered";
-            }
-        }, ref ᒐ);
-        s = p.name;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return s;
-}
+    defer([GoFunc("(*Node).Deferred.func1")] () => {
+        var r = recover(); if (r != nil) {
+            s = "recovered";
+        }
+    }, ref ᒐ);
+    s = p.name;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
 public static @string String(this NodePtr Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -228,19 +221,14 @@ internal static nint kindVia(ж<Node> Ꮡp)
     return (p).kind;
 }
 
-internal static void @try(@string label, Action fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(label, "panic:", r);
-            }
-        }, ref ᒐ);
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(label, "panic:", r);
+        }
+    }, ref ᒐ);
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct holder {
     internal NodePtr attrs;

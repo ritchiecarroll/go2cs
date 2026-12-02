@@ -21,8 +21,11 @@ public static ж<Table<K, T>> NewTable<K, T>() {
 }
 
 public static void Put<K, T>(this ref Table<K, T> t, K k, T v) {
-    t.m[k] = v;
-    t.cells[k] = new Cell<T>(v);
+    k = k.ΔCopy();
+    v = v.ΔCopy();
+
+    t.m[k] = v.ΔCopy();
+    t.cells[k] = new Cell<T>(v.ΔCopy());
 }
 
 public static T Zero<K, T>(this ref Table<K, T> t) {
@@ -32,12 +35,12 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
     var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v, ok);
+    return (v.ΔCopy(), ok);
 }
 
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {
     var (c, ok) = t.cells[k, builtin.GoZero<Cell<T>, T>, ꟷ];
-    return (c.V, ok);
+    return (c.V.ΔCopy(), ok);
 }
 
 public static T /*v*/ Named<K, T>(this ref Table<K, T> t) {
@@ -58,6 +61,8 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
 }
 
 public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
+    v = v.ΔCopy();
+
     var p = Ꮡ(v);
     return p;
 }
@@ -65,23 +70,16 @@ public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
 public static T AddrZero<K, T>(this ref Table<K, T> t) {
     ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
-    return p.ValueSlot;
+    return p.ValueSlot.ΔCopy();
 }
 
-public static T /*v*/ DeferNamed<K, T>(this ref Table<K, T> t) {
-    heap(builtin.GoZero<T>(), out var Ꮡv);
-    GoFrame ᒐ = default;
-    try {
-        ref var v = ref Ꮡv.ValueSlot;
+public static T /*v*/ DeferNamed<K, T>(this ref Table<K, T> t) { heap(builtin.GoZero<T>(), out var Ꮡv); GoFrame ᒐ = default; try {
+    ref var v = ref Ꮡv.ValueSlot;
 
-        defer([GoFunc("(*Table[...]).DeferNamed.func1")] () => {
-            _ = Ꮡv;
-        }, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡv.ValueSlot;
-}
+    defer([GoFunc("(*Table[...]).DeferNamed.func1")] () => {
+        _ = Ꮡv;
+    }, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot; }
 
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
     var (_, ok) = t.m[k, ꟷ];
@@ -90,7 +88,7 @@ public static bool Has<K, T>(this ref Table<K, T> t, K k) {
 
 public static @string Lookup<K, T>(this ref Table<K, T> t, K k) {
     var (v, ok) = t.m[k, ꟷ]; if (ok) {
-        return fmt.Sprint((v).OrTypedNilOf());
+        return fmt.Sprint((v.ΔCopy()).OrTypedNilOf());
     }
 
     return "missing";
@@ -101,7 +99,7 @@ partial struct Stack<T> {
 }
 
 public static void Push<T>(this ref Stack<T> s, T v) {
-    s.items = append(s.items, v);
+    s.items = append(s.items, v.ΔCopy());
 }
 
 public static (T, bool) Pop<T>(this ref Stack<T> s) {
@@ -110,7 +108,7 @@ public static (T, bool) Pop<T>(this ref Stack<T> s) {
         return (zero, false);
     }
 
-    var v = s.items[len(s.items) - 1];
+    var v = s.items[len(s.items) - 1].ΔCopy();
     s.items = s.items.slice(0, len(s.items) - 1);
     return (v, true);
 }
@@ -146,32 +144,27 @@ internal static T addrZero<T, Tᴀ>()
 {
     ref var z = ref heap(GoArrayZero.Of<T, Tᴀ>(), out var Ꮡz);
     var p = Ꮡz;
-    return p.ValueSlot;
+    return p.ValueSlot.ΔCopy();
 }
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
-internal static void @try(@string name, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @string text = fmt.Sprint(r);
+internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @string text = fmt.Sprint(r);
 
-                nint i = strings.Index(text, " has no length"); if (i >= 0) {
-                    text = text.slice(0, i);
-                }
-
-                fmt.Printf("%s: panic: %s\n"u8, name, text);
+            nint i = strings.Index(text, " has no length"); if (i >= 0) {
+                text = text.slice(0, i);
             }
-        }, ref ᒐ);
 
-        var evalᴛ1 = f();
-        fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            fmt.Printf("%s: panic: %s\n"u8, name, text);
+        }
+    }, ref ᒐ);
+
+    var evalᴛ1 = f();
+    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var t = NewTable<@string, array<nint>>();
@@ -197,7 +190,7 @@ internal static void main() {
     @try("int cell zero", [GoFunc("main.func6")] () => fmt.Sprint(zeroCell<nint>()));
     @try("companion address-taken zero", [GoFunc("main.func7")] () => fmt.Sprint(addrZero<array<nint>, ᴀ2>()));
     var tʗ4 = t;
-    @try("new then store", [GoFunc("main.func8")] () => fmt.Sprint(tʗ4.Store(array<nint>([3, 4])).Value));
+    @try("new then store", [GoFunc("main.func8")] () => fmt.Sprint(tʗ4.Store(array<nint>([3, 4])).Value.Clone()));
 
     var st = Ꮡ(new Stack<array<nint>>());
     st.Push(array<nint>([3, 4]));
@@ -221,31 +214,21 @@ internal static void main() {
         yield("a", array<nint>([1, 2]));
     };
     var seqʗ1 = seq;
-    @try("iter.Pull", [GoFunc("main.func13")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var (next, stop) = iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<array<nint>>, Action<Func<array<nint>, bool>>>(seqʗ1));
-            var stopʗ1 = stop;
-            defer(stopʗ1, ref ᒐ);
-            var (v, ok) = next();
-            return fmt.Sprint(v, ok);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+    @try("iter.Pull", [GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
+        var (next, stop) = iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<array<nint>>, Action<Func<array<nint>, bool>>>(seqʗ1));
+        var stopʗ1 = stop;
+        defer(stopʗ1, ref ᒐ);
+        var (v, ok) = next();
+        return fmt.Sprint(v, ok);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     var seq2ʗ1 = seq2;
-    @try("iter.Pull2", [GoFunc("main.func14")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var (next, stop) = iter.Pull2(builtin.NilSafeDelegateConversion<iter.Seq2<@string, array<nint>>, Action<Func<@string, array<nint>, bool>>>(seq2ʗ1));
-            var stopʗ2 = stop;
-            defer(stopʗ2, ref ᒐ);
-            var (_, v, ok) = next();
-            return fmt.Sprint(v, ok);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+    @try("iter.Pull2", [GoFunc("main.func14")] () => { GoFrame ᒐ = default; try {
+        var (next, stop) = iter.Pull2(builtin.NilSafeDelegateConversion<iter.Seq2<@string, array<nint>>, Action<Func<@string, array<nint>, bool>>>(seq2ʗ1));
+        var stopʗ2 = stop;
+        defer(stopʗ2, ref ᒐ);
+        var (_, v, ok) = next();
+        return fmt.Sprint(v, ok);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 
     var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
     var m1ʗ1 = m1;
@@ -272,7 +255,7 @@ internal static void main() {
         return fmt.Sprint(ᴛ1, ᴛ2);
     });
     var tʗ10 = t;
-    @try("new", [GoFunc("main.func22")] () => fmt.Sprint(tʗ10.New().Value));
+    @try("new", [GoFunc("main.func22")] () => fmt.Sprint(tʗ10.New().Value.Clone()));
     var tʗ11 = t;
     @try("address-taken zero", [GoFunc("main.func23")] () => fmt.Sprint(tʗ11.AddrZero()));
     var tʗ12 = t;

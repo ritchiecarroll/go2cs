@@ -178,24 +178,17 @@ internal static nint loopLeft(ж<node> Ꮡp) {
     return n;
 }
 
-internal static @string /*msg*/ reached(ж<node> Ꮡp, bool ok) {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static @string /*msg*/ reached(ж<node> Ꮡp, bool ok) { @string msg = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer([GoFunc("reached.func1")] () => {
-            msg = fmt.Sprint(recover());
-        }, ref ᒐ);
-        if (ok && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
-            msg = "applied"; goto ᒐdone;
-        }
-        msg = "skipped";
+    defer([GoFunc("reached.func1")] () => {
+        msg = fmt.Sprint(recover());
+    }, ref ᒐ);
+    if (ok && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+        msg = "applied"; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return msg;
-}
+    msg = "skipped";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return msg; }
 
 internal static void main() {
     fmt.Println(andGuard(nil), andGuard(Ꮡ(new node(kind: 1))));

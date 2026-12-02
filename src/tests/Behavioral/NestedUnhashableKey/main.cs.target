@@ -22,22 +22,17 @@ internal partial interface try_type /*dyn*/ {
     void RuntimeError();
 }
 
-internal static void @try(@string what, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (_, isRuntime) = r._<try_type>(ᐧ);
-                fmt.Printf("%s: panic %v (runtime error: %v)\n"u8, what, r, isRuntime);
-            }
-        }, ref ᒐ);
+internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (_, isRuntime) = r._<try_type>(ᐧ);
+            fmt.Printf("%s: panic %v (runtime error: %v)\n"u8, what, r, isRuntime);
+        }
+    }, ref ᒐ);
 
-        f();
-        fmt.Printf("%s: no panic\n"u8, what);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    f();
+    fmt.Printf("%s: no panic\n"u8, what);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     @try("map[[1]any] key holding a func", [GoFunc("main.func1")] () => {

@@ -43,8 +43,8 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("ApproxChanConstraint.cs", 95, 5, 0)]
-[assembly: GoBoundedGoroutine("ApproxChanConstraint.cs", 125, 3, 1)]
+[assembly: GoBoundedGoroutine("ApproxChanConstraint.cs", 99, 5, 0)]
+[assembly: GoBoundedGoroutine("ApproxChanConstraint.cs", 126, 3, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ApproxChanConstraint.go", "ApproxChanConstraint.cs", "AA4akJSQlKKCppCUkJSigoKUppCUwoKCpqaCgoKCgoKCgoKUgoKCgpSCgoKCgoKCgoKCloKCgoKCgpaCgqjigoK0ppCUkJSQlpA=", "", "", "", "95:15,114:21,125:13")]
+[assembly: GoPositionMap("ApproxChanConstraint.go", "ApproxChanConstraint.cs", "AA4awKSQlKKCppCUkJSigoKUppCUwoKCpqaCgoKCgoKCgoKUgoKCgpSCgoKCgoKCgoKCloKCgoKCgpaCgqjCgqKUlpCUkJSQlpA=", "", "", "", "99:15,116:17,126:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

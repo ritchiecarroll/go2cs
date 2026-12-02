@@ -50,7 +50,7 @@ public static @string Inferred<T, PTΔSetGetter>(@string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     var p = Ꮡv;
     setVia<T, PTΔSetGetter>(p, s);
     return PTΔSetGetter.Get(p);
@@ -60,8 +60,8 @@ public static (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
-    ref var w = ref heap<T>(out var Ꮡw);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
+    ref var w = ref heap(builtin.GoZero<T>(), out var Ꮡw);
     var q = Ꮡv;
     var r = Ꮡv;
     var other = Ꮡw;

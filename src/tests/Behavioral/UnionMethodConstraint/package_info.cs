@@ -68,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKiooKKSoKL0qAAIBqgACAaoAA4SkJSCgoKCgoKCgpI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4esKTCgoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICMiooKKSoKL0qAAIBqgACAbIAA4SkJSCgoKCgoKCgpI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -93,7 +93,7 @@ public static partial class main_package
     internal partial interface triple<ΔT> {}
     internal partial interface twins_T<T> {}
     internal partial interface with_T<K, T> {}
-    internal partial struct holder<K, T> {}
+    [GoValueClone("v")] internal partial struct holder<K, T> {}
     public partial struct Box {}
     public partial struct Ints {}
     public partial struct Pair {}

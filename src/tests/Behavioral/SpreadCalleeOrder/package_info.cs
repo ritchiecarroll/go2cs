@@ -53,11 +53,11 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCgpD6lJSCgqaCguqCgqaCgqaCgoC2goKQtriEopSilKKUopSilKKUopailKKWkpSSlIKUgpaCkMKUooCSoqKmgqKClKKAkpKipIKCgg==", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "190=Invoke/1/1/4;212=Invoke/1/1/4", "198:25,208:15,219:25", "193:50,194:17,215:50,216:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCgpD6lJSCgqaCguqCgqaCgqaCgoC2goKQtriEopSilKKUopSilKKUopailKKWkpSSlIKUgpaCkMKUgoCSooKWgqKClIKAkpKClIKCgg==", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "190=Invoke/1/1/4;207=Invoke/1/1/4", "196:21,203:15,212:21", "191:46,192:13,208:46,209:13")]
 [assembly: GoPositionMap("pkglevel.go", "pkglevel.cs", "AAkalIKCpoKC6pSCgqi0uKLI1IKCyoKC", "22-22:1")]
-[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCprKCpoKCpqiClIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSigJKikg==", "134-137:1;135-135:1.1", "", "147=Invoke/1/1/3", "", "150:73,151:21")]
-[assembly: GoPositionMap("spreadleft.go", "spreadleft.cs", "AAkelIKCpoKUgICApIKktKSmgICkgICkgICkgICkgIDogICkgICkgIAACQyAgKSAgKSAgKSAgKSitqLmgMaUgICApICApICApICApICApIDEgoKUpoDUgoKUooKygoKigqKCooKygoKCgoKilIKClIKUtIKUtIKilIKCgoKCqIKCgoKClLSCkoKUgoKCgqqCgoKCgpSCooKilKKCgqKCwoKygrKCkoKihLKCgsKEgqKCooKCgqKCgqKEgoKigoLChILEprS0gsS0gsSCpKSEtNSkgrS0gpS0tIKUooCSoqKkgg==", "277-281:1;278-278:1.1", "", "449=Invoke/1/1/4", "", "452:60,453:17")]
-[assembly: GoPositionMap("spreadthunk.go", "spreadthunk.cs", "AAkclIKC6oLYgICkgICkgoKApKKCgoKCkoKCgoKAkpCQkoKSgoCSkoCSlIKSgoCSkoCSoqTIgoKCpoCApICApICApICApJaioJKkgqKCgqCAkoKipIKCgoKUgoKCgoI=", "46-46:1;47-47:2;47-47:3;51-51:4;53-53:5;59-59:6;61-61:7;87-87:1;94-94:2", "", "", "47:27,52:27,54:27,56:27,68:27,74:27,79:27,82:21,88:21,145:31,168:21", "136:51,137:13")]
+[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCprKCpoKCpriSlIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSCgJKCgg==", "134-137:1;135-135:1.1", "", "149=Invoke/1/1/3", "", "150:69,151:17")]
+[assembly: GoPositionMap("spreadleft.go", "spreadleft.cs", "AAkelIKCpoKUgICApIKktKSmgICkgICkgICkgICkgIDogICkgICkgIAACAyAgKSAgKSAgKSAgLTS5sLmgMaUgICApICApICApICApICApIDEgoKUpoDUgoKUooKygoKigqKCooKygoKCgoKilIKClIKUtIKUtIKilIKCgoKCqIKCgoKClLSCkoKUgoKCgqqCgoKCgpSCooKilKKCgqKCwoKygrKCkoKihLKCgsKEgqKCooKCgqKCgqKEgoKigoLChILEprS0gsS0gsSCpKSEtNSkgrS0gpS0tIKUgoCSooKUgg==", "277-281:1;278-278:1.1", "", "457=Invoke/1/1/4", "", "458:56,459:13")]
+[assembly: GoPositionMap("spreadthunk.go", "spreadthunk.cs", "AAkclIKC6oLYgICkgICkgoKApIKCgoKCkoKCgoKAkpCQkoKSgoCSkoCSlIKSgoCSkoCSgpS4goKCpoCApICApICApICApJaCoJKkgqKCgqCAkoKClIKCgoKUgoKCgoI=", "46-46:1;47-47:2;47-47:3;51-51:4;53-53:5;59-59:6;61-61:7;87-87:1;94-94:2", "", "", "45:23,50:23,52:23,54:23,66:23,72:23,77:23,80:17,86:17,137:27,157:21", "128:47,129:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,6 +82,14 @@ public static partial class main_package
     internal partial struct tholder {}
     internal partial struct tval {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

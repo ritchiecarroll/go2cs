@@ -84,7 +84,7 @@ internal static void main() {
     fmt.Println(b, g.Off.ΔCopy(), AreEqual(box(g.Cells.ΔSelect(static Δe1 => Δe1.ΔCopy())), box(new array<int16>[]{array<int16>([1, 2, 3]), array<int16>([4, 5, 6])}.array())));
     var switchᴛ1 = box(g.Cells[1].ΔCopy());
     switch (switchᴛ1.type()) {
-    case array<int16> v: {
+    case array<int16> v when v.Length == 3: {
         v = v.Clone();
         fmt.Println("[3]int16", v[0], v[2]);
         break;

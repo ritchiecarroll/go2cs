@@ -22,6 +22,8 @@ public static void Put(this Tri t, ж<@string> Ꮡs) {
 internal static @string sumArray<T>(T v)
     where T : triple<T>, IArray<nint>, new()
 {
+    v = v.ΔCopy();
+
     ref var s = ref heap(new @string(), out var Ꮡs);
     v.Put(Ꮡs);
     nint total = 0;
@@ -111,6 +113,8 @@ internal partial interface twins_T<T> /*dyn*/ {
 internal static bool twins<T>(T v)
     where T : twins_T<T>, IArray<nint>, new()
 {
+    v = v.ΔCopy();
+
     return v.Same(v) && len(v) == 2 && v[0] == v[1];
 }
 
@@ -163,6 +167,8 @@ internal partial interface keyOne_T<K> /*dyn*/ {
 internal static (K, nint) keyOne<K, T>(T v)
     where T : keyOne_T<K>, IArray<nint>, new()
 {
+    v = v.ΔCopy();
+
     return (v.Key(), len(v));
 }
 

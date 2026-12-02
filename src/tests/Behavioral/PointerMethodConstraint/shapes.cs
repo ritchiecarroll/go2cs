@@ -23,46 +23,46 @@ public static (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
     var wasNil = p == nil;
     p = @new<T>();
     PTΔSetter.Set(p, s);
-    return (wasNil, p.ValueSlot);
+    return (wasNil, p.ValueSlot.ΔCopy());
 }
 
 public static (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap(vʗp, out var Ꮡv);
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     var p = Ꮡv;
-    var before = p.ValueSlot;
-    ref var w = ref heap<T>(out var Ꮡw);
+    var before = p.ValueSlot.ΔCopy();
+    ref var w = ref heap(builtin.GoZero<T>(), out var Ꮡw);
     PTΔSetter.Set(Ꮡw, s);
-    p.ValueSlot = w;
+    p.ValueSlot = w.ΔCopy();
     var q = (ж<T>)(p);
-    return (before, q.ValueSlot);
+    return (before, q.ValueSlot.ΔCopy());
 }
 
 public static T Later<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     var p = Ꮡv;
     var pʗ1 = p;
     [GoFunc("Later[...].func1")] void g() {
         PTΔSetter.Set(pʗ1, s + s);
     }
     g();
-    return v;
+    return v.ΔCopy();
 }
 
 public static T Boxed<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
     any a = (Ꮡv).OrTypedNilOf();
-    return a._<ж<T>>().ValueSlot;
+    return a._<ж<T>>().ValueSlot.ΔCopy();
 }
 
 internal static void setOne<T, PTΔSetter>(ж<T> p, @string s)
@@ -107,38 +107,26 @@ public static ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @strin
 
 public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
-    where PTΔSetter : struct, SetterΔshape<ж<T>, T> {
-    heap<T>(out var Ꮡv);
-    GoFrame ᒐ = default;
-    try
-    {
-        ref var v = ref Ꮡv.ValueSlot;
+    where PTΔSetter : struct, SetterΔshape<ж<T>, T> { heap(builtin.GoZero<T>(), out var Ꮡv); GoFrame ᒐ = default; try
+{
+    ref var v = ref Ꮡv.ValueSlot;
 
-        defer(ᴛ1 => PTΔSetter.Set(Ꮡv, ᴛ1), s, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡv.ValueSlot;
-}
+    defer(ᴛ1 => PTΔSetter.Set(Ꮡv, ᴛ1), s, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot; }
 
 public static partial T InGoroutine<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([GoFunc("InGoroutine[...].func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            PTΔSetter.Set(Ꮡv, s);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("InGoroutine[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        PTΔSetter.Set(Ꮡv, s);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
-    return v;
+    return v.ΔCopy();
 }
 
 partial struct Named {
@@ -160,7 +148,7 @@ public static @string Describe<T, PTΔDescribe_PT>(@string s)
     /* where PT : Describe_PT<T> (erased: PT renders as ж<T>) */
     where PTΔDescribe_PT : struct, Describe_PTΔshape<ж<T>, T>
 {
-    ref var v = ref heap<T>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     var p = Ꮡv;
     PTΔDescribe_PT.Set(p, s);
     return PTΔDescribe_PT.String(p);

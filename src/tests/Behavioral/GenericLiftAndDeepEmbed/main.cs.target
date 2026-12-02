@@ -9,9 +9,9 @@ partial struct Box<T> {
     public T Val;
 }
 
-public static T Get<T>(this Box<T> b) { return b.Val; }
-public static void Set<T>(this ref Box<T> b, T v) { b.Val = v; }
-public static slice<T> With<T>(this Box<T> b, T o) { return [b.Val, o]; }
+public static T Get<T>(this Box<T> b) { return b.Val.ΔCopy(); }
+public static void Set<T>(this ref Box<T> b, T v) { b.Val = v.ΔCopy(); }
+public static slice<T> With<T>(this Box<T> b, T o) { return [b.Val.ΔCopy(), o.ΔCopy()]; }
 
 partial interface Getter<T> {
     T Get();
@@ -43,8 +43,8 @@ partial struct Entry<Key, Value> {
     internal Value v;
 }
 
-public static Key Key<Key, Value>(this Entry<Key, Value> e) { return e.k; }
-public static Value Value<Key, Value>(this Entry<Key, Value> e) { return e.v; }
+public static Key Key<Key, Value>(this Entry<Key, Value> e) { return e.k.ΔCopy(); }
+public static Value Value<Key, Value>(this Entry<Key, Value> e) { return e.v.ΔCopy(); }
 
 internal partial struct entries_R0<K, V> /*dyn*/ {
     public K ΔK;
@@ -55,7 +55,7 @@ internal static slice<entries_R0<K, V>> entries<K, V>(map<K, V> m, Func<K, K, bo
     var @out = new slice<entries_R0<K, V>>(0, len(m));
 
     foreach (var (k, v) in m) {
-        @out = append(@out, new entries_R0<K, V>(k, v));
+        @out = append(@out, new entries_R0<K, V>(k.ΔCopy(), v.ΔCopy()));
     }
 
     var outʗ1 = @out;
@@ -78,7 +78,7 @@ public static nint Count<K, V>(this ref OM<K, V> o) {
     slice<Count_entry<K, V>> es = default;
 
     foreach (var (k, v) in o.m) {
-        es = append(es, new Count_entry<K, V>(k, v));
+        es = append(es, new Count_entry<K, V>(k.ΔCopy(), v.ΔCopy()));
     }
 
     return len(es);
@@ -95,7 +95,7 @@ public static slice<Items_R0<A, B>> Items<A, B>(this ж<OM<A, B>> Ꮡo) {
     var @out = new slice<Items_R0<A, B>>(0, len(o.m));
 
     foreach (var (k, v) in o.m) {
-        @out = append(@out, new Items_R0<A, B>(k, v));
+        @out = append(@out, new Items_R0<A, B>(k.ΔCopy(), v.ΔCopy()));
     }
 
     var outʗ1 = @out;

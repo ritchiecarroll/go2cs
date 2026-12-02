@@ -46,16 +46,20 @@ public static slice<T> Wrap<T, Tᴀ>()
 
 public static V Get<K, V, Vᴀ>(map<K, V> m, K k)
     where Vᴀ : IGoArrayDims
-{ return m[k, () => GoArrayZero.Of<V, Vᴀ>()]; }
+{ return m[k, () => GoArrayZero.Of<V, Vᴀ>()].ΔCopy(); }
 
 internal static (V, bool) lookup<K, V, Vᴀ>(map<K, V> m, K k)
     where Vᴀ : IGoArrayDims
 {
     var (v, ok) = m[k, () => GoArrayZero.Of<V, Vᴀ>(), ꟷ];
-    return (v, ok);
+    return (v.ΔCopy(), ok);
 }
 
-public static void Put<K, V>(map<K, V> m, K k, V v) { m[k] = v; }
+public static void Put<K, V>(map<K, V> m, K k, V v) {
+    k = k.ΔCopy();
+
+    m[k] = v.ΔCopy();
+}
 
 internal static void main() {
     fmt.Println(Zero<array<bool>, ᴀ2>(), zero<array<bool>, ᴀ2>(), Zero<array<array<nint>>, ᴀ2_3>(), len(Zero<array<@string>, ᴀ4>()));
@@ -64,7 +68,7 @@ internal static void main() {
     var evalᴛ2 = Wrap<array<nint>, ᴀ2>();
     var evalᴛ3 = Zero<pair, ᴀnone>();
     var evalᴛ4 = Zero<nint, ᴀnone>();
-    fmt.Println(evalᴛ1.Value, evalᴛ2, evalᴛ3, evalᴛ4);
+    fmt.Println(evalᴛ1.Value.Clone(), evalᴛ2, evalᴛ3, evalᴛ4);
 
     var m = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
     fmt.Println(Get<@string, array<nint>, ᴀ2>(m, (@string)"a"), Get<@string, array<nint>, ᴀ2>(m, (@string)"z"), len(Get<@string, array<nint>, ᴀ2>(m, (@string)"z")));

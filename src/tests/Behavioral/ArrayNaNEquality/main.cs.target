@@ -33,7 +33,7 @@ internal static void main() {
 
     var ia = array<any>([nan]);
     fmt.Println("[1]any holding NaN: self", ia == ia);
-    fmt.Println("array in an interface: self", AreEqual(((any)a), ((any)a)));
+    fmt.Println("array in an interface: self", AreEqual(((any)a.Clone()), ((any)a.Clone())));
 
     var h = new holder(a.Clone());
     fmt.Println("struct holding the array: self", h == h);

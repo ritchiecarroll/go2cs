@@ -120,21 +120,14 @@ internal static @string kind(any v) {
     }}
 }
 
-internal static @string /*r*/ one(any v) {
-    @string r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("one.func1")] () => {
-            if (recover() != nil) {
-                r = "panic";
-            }
-        }, ref ᒐ);
-        r = v._<Source<nint>>().Name();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+internal static @string /*r*/ one(any v) { @string r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("one.func1")] () => {
+        if (recover() != nil) {
+            r = "panic";
+        }
+    }, ref ᒐ);
+    r = v._<Source<nint>>().Name();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static void main() {
     var (_, ok1) = ((any)new direct())._<Source<nint>>(ᐧ);

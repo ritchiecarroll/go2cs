@@ -24,116 +24,72 @@ partial struct SA {
     internal array<Inner> arr = new(2);
 }
 
-internal static void param(S sʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap(sʗp, out var Ꮡs);
+internal static void param(S sʗp) { GoFrame ᒐ = default; try {
+    ref var s = ref heap(sʗp, out var Ꮡs);
 
-        defer([GoFunc("param.func1")] () => {
-            fmt.Println("param end", Ꮡs.Value.n);
-        }, ref ᒐ);
-        defer(Ꮡs.Bump, (nint)3, ref ᒐ);
-        fmt.Println("param body", s.n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("param.func1")] () => {
+        fmt.Println("param end", Ꮡs.Value.n);
+    }, ref ᒐ);
+    defer(Ꮡs.Bump, (nint)3, ref ᒐ);
+    fmt.Println("param body", s.n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static S /*s*/ result() {
-    heap<S>(out var Ꮡs);
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.Value;
+internal static S /*s*/ result() { heap<S>(out var Ꮡs); GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.Value;
 
-        s = new S(n: 1);
-        defer(Ꮡs.Bump, (nint)3, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡs.Value;
-}
+    s = new S(n: 1);
+    defer(Ꮡs.Bump, (nint)3, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡs.Value; }
 
-internal static void local() {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref heap(new Count(), out var Ꮡc);
-        c = 1;
-        defer([GoFunc("local.func1")] () => {
-            fmt.Println("local end", (nint)Ꮡc.Value);
-        }, ref ᒐ);
-        defer(Ꮡc.Inc, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void local() { GoFrame ᒐ = default; try {
+    ref var c = ref heap(new Count(), out var Ꮡc);
+    c = 1;
+    defer([GoFunc("local.func1")] () => {
+        fmt.Println("local end", (nint)Ꮡc.Value);
+    }, ref ᒐ);
+    defer(Ꮡc.Inc, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void structLocal() {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap<S>(new S(n: 1), out var Ꮡs);
-        defer([GoFunc("structLocal.func1")] () => {
-            fmt.Println("struct local end", Ꮡs.Value.n);
-        }, ref ᒐ);
-        defer(Ꮡs.Bump, (nint)3, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void structLocal() { GoFrame ᒐ = default; try {
+    ref var s = ref heap<S>(new S(n: 1), out var Ꮡs);
+    defer([GoFunc("structLocal.func1")] () => {
+        fmt.Println("struct local end", Ꮡs.Value.n);
+    }, ref ᒐ);
+    defer(Ꮡs.Bump, (nint)3, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recv(this S sʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref heap(sʗp, out var Ꮡs);
+internal static void recv(this S sʗp) { GoFrame ᒐ = default; try {
+    ref var s = ref heap(sʗp, out var Ꮡs);
 
-        defer([GoFunc("S.recv.func1")] () => {
-            fmt.Println("receiver end", Ꮡs.Value.n);
-        }, ref ᒐ);
-        defer(Ꮡs.Bump, (nint)3, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("S.recv.func1")] () => {
+        fmt.Println("receiver end", Ꮡs.Value.n);
+    }, ref ᒐ);
+    defer(Ꮡs.Bump, (nint)3, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void elemParam(SA vʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
+internal static void elemParam(SA vʗp) { GoFrame ᒐ = default; try {
+    ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
 
-        defer([GoFunc("elemParam.func1")] () => {
-            fmt.Println("element param end", Ꮡv.Value.arr[0].hits);
-        }, ref ᒐ);
-        defer(Ꮡv.at(SA.Ꮡarr, 0).Add, (nint)3, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("elemParam.func1")] () => {
+        fmt.Println("element param end", Ꮡv.Value.arr[0].hits);
+    }, ref ᒐ);
+    defer(Ꮡv.at(SA.Ꮡarr, 0).Add, (nint)3, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static SA /*v*/ elemResult() {
-    heap<SA>(out var Ꮡv);
-    GoFrame ᒐ = default;
-    try {
-        ref var v = ref Ꮡv.Value;
+internal static SA /*v*/ elemResult() { heap<SA>(out var Ꮡv); GoFrame ᒐ = default; try {
+    ref var v = ref Ꮡv.Value;
 
-        defer(Ꮡv.at(SA.Ꮡarr, 1).Add, (nint)5, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡv.Value;
-}
+    defer(Ꮡv.at(SA.Ꮡarr, 1).Add, (nint)5, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.Value; }
 
-internal static void elemRecv(this SA vʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
+internal static void elemRecv(this SA vʗp) { GoFrame ᒐ = default; try {
+    ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
 
-        defer([GoFunc("SA.elemRecv.func1")] () => {
-            fmt.Println("element receiver end", Ꮡv.Value.arr[0].hits);
-        }, ref ᒐ);
-        defer(Ꮡv.at(SA.Ꮡarr, 0).Add, (nint)7, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("SA.elemRecv.func1")] () => {
+        fmt.Println("element receiver end", Ꮡv.Value.arr[0].hits);
+    }, ref ᒐ);
+    defer(Ꮡv.at(SA.Ꮡarr, 0).Add, (nint)7, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void bumpDone(this ref S s, nint k, channel<bool> done) {
     s.n += k;

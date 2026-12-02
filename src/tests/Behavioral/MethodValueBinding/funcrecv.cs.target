@@ -35,15 +35,10 @@ internal static NF /*v*/ nfResult() {
     return v;
 }
 
-internal static void nfDefer(NF v) {
-    GoFrame ᒐ = default;
-    try {
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), v, (@string)"func defer", ref ᒐ);
-        v = [GoFunc("nfDefer.func1")] int64 () => 2;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void nfDefer(NF v) { GoFrame ᒐ = default; try {
+    defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), v, (@string)"func defer", ref ᒐ);
+    v = [GoFunc("nfDefer.func1")] int64 () => 2;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void funcReceivers() {
     var one = new NF([GoFunc("funcReceivers.func1")] () => 1);
