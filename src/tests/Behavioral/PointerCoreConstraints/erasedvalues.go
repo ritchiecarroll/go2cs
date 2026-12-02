@@ -37,6 +37,11 @@ func countDown[T any, P interface{ *T }](n int, p P) P {
 	return f()
 }
 
+// The methodless term spelled through a generic alias erases like [P *T].
+type ptrTo[T any] = *T
+
+func storeVia[T any, P ptrTo[T]](p P, v T) { *p = v }
+
 func erasedValues() {
 	c := cell{v: 1}
 	q := conv[cell](&c)
@@ -50,4 +55,6 @@ func erasedValues() {
 	fmt.Println(c)
 
 	fmt.Println(countDown[cell](3, &d) == &d, *countDown[cell](0, &d))
+	storeVia(&d, cell{v: 11})
+	fmt.Println(d)
 }

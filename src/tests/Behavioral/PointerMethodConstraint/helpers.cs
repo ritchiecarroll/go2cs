@@ -93,6 +93,35 @@ public static @string FromClosure<T, PTΔSetGetter>(nint n, ж<T> p)
     [GoFunc("FromClosure[...].func1")] @string f() => FromClosure<T, PTΔSetGetter>(n - 1, p);
     return f();
 }
+// type Ptr[T any] = *T
+
+partial interface AliasSetter<T> :
+    Ptr.Value<T>
+{
+    void Set(@string _);
+    @string Get();
+}
+
+public static @string ViaAlias<T, PTΔAliasSetter>(ж<T> v, @string s)
+    /* where PT : AliasSetter[T] (erased: PT renders as ж<T>) */
+    where PTΔAliasSetter : struct, AliasSetterΔshape<ж<T>, T>
+{
+    PTΔAliasSetter.Set(v, s);
+    return PTΔAliasSetter.Get(v);
+}
+
+public partial interface ViaInlineAlias_PT<T> /*dyn*/ :
+    Ptr.Value<T>
+{
+    void Set(@string _);
+}
+
+public static void ViaInlineAlias<T, PTΔViaInlineAlias_PT>(ж<T> v, @string s)
+    /* where PT : ViaInlineAlias_PT<T> (erased: PT renders as ж<T>) */
+    where PTΔViaInlineAlias_PT : struct, ViaInlineAlias_PTΔshape<ж<T>, T>
+{
+    PTΔViaInlineAlias_PT.Set(v, s);
+}
 
 internal static void helpers() {
     ref var t = ref heap(new Tally(), out var Ꮡt);
@@ -108,6 +137,9 @@ internal static void helpers() {
     var evalᴛ1 = Explicit<Tally, TallyжSetGetterΔshape>(2, Ꮡe);
     var evalᴛ2 = FromClosure<Tally, TallyжSetGetterΔshape>(3, Ꮡc);
     fmt.Println(evalᴛ1, e.N, evalᴛ2, c.N);
+    ref var a = ref heap(new Tally(), out var Ꮡa);
+    ViaInlineAlias<Tally, TallyжViaInlineAlias_PTΔshape>(Ꮡa, "ab");
+    fmt.Println(ViaAlias<Tally, TallyжAliasSetterΔshape>(Ꮡa, "cde"));
 }
 
 } // end main_package

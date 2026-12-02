@@ -74,6 +74,27 @@ func FromClosure[T any, PT SetGetter[T]](n int, p PT) string {
 	return f()
 }
 
+// The pointer term spelled through a generic alias: the same idiom.
+type Ptr[T any] = *T
+
+type AliasSetter[T any] interface {
+	Ptr[T]
+	Set(string)
+	Get() string
+}
+
+func ViaAlias[T any, PT AliasSetter[T]](v *T, s string) string {
+	PT(v).Set(s)
+	return PT(v).Get()
+}
+
+func ViaInlineAlias[T any, PT interface {
+	Ptr[T]
+	Set(string)
+}](v *T, s string) {
+	PT(v).Set(s)
+}
+
 func helpers() {
 	var t Tally
 	fmt.Println(Direct[Tally](&t, "four"), t.N)
@@ -84,4 +105,7 @@ func helpers() {
 	fmt.Println(Compare[Tally]())
 	var e, c Tally
 	fmt.Println(Explicit[Tally](2, &e), e.N, FromClosure[Tally](3, &c), c.N)
+	var a Tally
+	ViaInlineAlias[Tally](&a, "ab")
+	fmt.Println(ViaAlias[Tally](&a, "cde"))
 }

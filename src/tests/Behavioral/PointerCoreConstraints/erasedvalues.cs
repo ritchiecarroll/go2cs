@@ -50,6 +50,11 @@ internal static ж<T> countDown<T>(nint n, ж<T> p)
     [GoFunc("countDown[...].func1")] ж<T> f() => countDown<T>(n - 1, p);
     return f();
 }
+// type ptrTo[T any] = *T
+
+internal static void storeVia<T, P>(P p, T v)
+    where P : /* go2cs/PointerCoreConstraints.ptrTo[T] */ new()
+{ p.ValueSlot = v; }
 
 internal static void erasedValues() {
     ref var c = ref heap<cell>(new cell(v: 1), out var Ꮡc);
@@ -65,6 +70,8 @@ internal static void erasedValues() {
     fmt.Println(c);
 
     fmt.Println(countDown<cell>(3, Ꮡd) == Ꮡd, countDown<cell>(0, Ꮡd).Value);
+    storeVia(Ꮡd, new cell(v: 11));
+    fmt.Println(d);
 }
 
 } // end main_package

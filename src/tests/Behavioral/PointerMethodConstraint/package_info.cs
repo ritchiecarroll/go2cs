@@ -29,6 +29,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("Describe", 1, "Describe_PT")]
 [assembly: GoInlineConstraintLift("FromStrings", 1, "FromStrings_PT")]
+[assembly: GoInlineConstraintLift("ViaInlineAlias", 1, "ViaInlineAlias_PT")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoKmgoKCgoKCgpKS", "73-73:1", "", "", "41:15")]
+[assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqAAIAoLWsoKCgqKCopKC7IIACQS6goKCzoCApIKikpKCgoKCgoKC", "43-43:1;95-98:1", "", "", "117:21")]
 // </GoSourcePositionMaps>
@@ -71,12 +72,14 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Adder<T> {}
+    public partial interface AliasSetter<T> {}
     public partial interface Describe_PT<T> {}
     public partial interface FromStrings_PT<T> {}
     public partial interface ResetPtr<T> {}
     public partial interface Resetter {}
     public partial interface SetGetter<T> {}
     public partial interface Setter<T> {}
+    public partial interface ViaInlineAlias_PT<T> {}
     public partial struct Box<T, PTΔSetter> {}
     public partial struct Count {}
     public partial struct Holder<T, PTΔSetter> {}
@@ -108,13 +111,16 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     public interface AdderΔshape<TΔself, T> { static abstract void Add(TΔself self, nint p0); static abstract nint Get(TΔself self); }
+    public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface Describe_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); static abstract @string String(TΔself self); }
     public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public interface ResetPtrΔshape<TΔself, T> : ResetterΔshape<TΔself> {  }
     public interface ResetterΔshape<T> { static abstract void Reset(T self); }
     public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public readonly struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
+    public readonly struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
     public readonly struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
     public readonly struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
@@ -130,6 +136,9 @@ public static partial class main_package
     public readonly struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>
 }
