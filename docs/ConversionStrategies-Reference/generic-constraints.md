@@ -27,6 +27,22 @@ src/core/crypto/internal/fips140/mlkem/field.cs:134 `IArray<fieldElement>, new()
 `~[4]fieldElement` core through a generic function that indexes, index-ranges, value-ranges, and
 constructs the type parameter, values vs Go.)
 
+### Slicing a type-parameter array shares its storage
+
+`a[1:]`, `a[lo:hi]` and `a[0:1:2]` over a value of such a type parameter emit `a[1..]`, `a.slice(lo, hi)` and
+`a.slice(0, 1, 2)`, the forms a concrete array takes. `IArray<E>` declares all four slicing members (the `Range`
+indexer and `slice(low)`, `slice(low, high)`, `slice(low, high, max)`) as default members. `array<E>`, `slice<E>` and
+every generated named-array wrapper implement them with their own public members, so the slice shares the
+argument's storage and a write through it reaches the array, as in Go. The parameter itself is the function's own
+copy (`a = a.ΔCopy();` at entry, when the body slices it or takes an element's address), so the caller's array
+does not change.
+<!-- src/tests/Behavioral/TypeParamArraySlice/main.cs.target:14 `a = a.ΔCopy();`, :16 `var s = a[1..];`, :62
+`var s = a.slice(lo, hi);`. history (P5, 2026-12-02, COORD 20261202T024844Z, P2's find at 021158Z): before the
+default members the Range indexer did not compile (CS1503), and `a.slice(...)` bound
+SliceExtensions.slice(this IEnumerable<T>), which slices a COPY, so a write through the slice was lost. -->
+(Guarded by `TypeParamArraySlice`: seven slicing forms over `~[2]int` and `~[3]int`, named and unnamed type
+arguments, values vs Go.)
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
