@@ -4,8 +4,8 @@ This page lists specific bugs, each with a workaround. For the limits that come 
 the rough spots real code hits today, see [Limitations](Limitations.md).
 
 Each entry describes go2cs as it is on the master branch and in the 1.26.11.1 release. Where the two differ, the
-entry says which has the issue. Issues that affect only releases before 1.26.11.1 are at the end of the page, under
-[Issues in older versions](#issues-in-older-versions).
+entry says which has the issue. Issues fixed on master that remain only in releases are at the end of the page,
+under [Issues in older versions](#issues-in-older-versions).
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2 (owner rule of 2026-11-22: lead with the current state in
      present tense; issues of older versions move to the bottom with their text and anchors). Every entry was read
      against master 97cca467a2 and the 1.26.11.1 tag (nuget-1.26.11.1, ec3e170e4b). Changes:
@@ -892,11 +892,42 @@ to build with CS1929.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
+These issues are fixed on the master branch and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
      merge b1ba1380b4, an ancestor of nuget-1.26.10.1). -->
+<!-- 2026-12-02 (R, claude/r-named-shift; COORD 20261202T061653Z): the first sentence read "affect only go2cs and go.*
+     releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
+     at nuget-1.26.11.1, docs/Limitations.md:236) and cured on master, so the sentence now says what every entry here
+     shares. -->
+
+## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
+
+**Symptom.** A shift of an untyped constant by a count that is not constant, where the context gives the shift a
+named integer type (`m & (1 << uint(32-1-i))` with `m` an `fs.FileMode`, or `var c U32 = 1 << s`), wraps its count at
+the type's width. A count of the width or more gives the wrapped value where Go gives 0 (or -1, for a negative value
+shifted right), and a negative count does not panic. A computed constant over untyped named constants in that
+context, such as `(bias + 1) << s`, does not compile (CS0019).
+
+**Cause.** The converter wrote the constant as the named type's underlying integer type and shifted it with C#'s
+operator, which masks the count to the width (`U32` 1 << 33 read 2). A shift in a predeclared type's context took
+golib's guard, which follows Go; this one did not.
+
+**Fix.** Re-convert with a go2cs release after 1.26.11.1. The shift takes golib's guard of the underlying type and
+converts the result to the named type: `(U32)(((uint32)1).Lsh(s))`.
+
+**Workaround.** Give the constant the named type yourself, `U32(1) << s`. A typed operand shifts through the named
+type's own operator, which follows Go.
+
+<!-- 2026-12-02 (R, claude/r-named-shift), moved from docs/Limitations.md (its L21 bullet, published at nuget-1.26.11.1)
+     by COORD 20261202T061653Z. Reproduced at master 4e3850f0b8 on R-LAPTOP, a probe module converted and run: U32 1<<33
+     and I64 1<<65 read `2 2` where go run reads `0 0`; `g + 1<<s` with g U32 = 2 read 4, Go 2. Cured in convBinaryExpr.go
+     (namedUntypedConstShiftWidth: the underlying basic's guard, then the named conversion), stacked on i9's
+     claude/i9-untypedint-unsigned, whose own rule declines a named result type (agreed 053221Z). Held by
+     src/tests/Behavioral/NamedContextUntypedShift (red at its base: CS0019 on the computed constant) and by the pin
+     TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
+     measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
 
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 

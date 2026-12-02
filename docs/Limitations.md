@@ -344,14 +344,18 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->
-  * A left shift of an untyped constant that takes a named integer type from its context, such as
-    `m & (1 << uint(32-1-i))` with `m` an `fs.FileMode`, wraps its count at the type's width: a count of the
-    width or more gives the wrapped result where Go gives 0, and a negative count does not panic.
-  <!-- BOARD-next-validation-candidates.md, the 2026-10-25 row "an untyped-constant LEFT shift with a NAMED result
-       still masks its count" (H): the converter re-types the constant through the named type's underlying basic, so
-       `(FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i)))` uses C#'s native shift, which masks the count (n & 31).
-       Every corpus count is below the width by construction, so no banked suite reads a wrong value; listed here on
-       2026-10-26 (R's docs follow-up) until the fix lands. -->
+  <!-- 2026-12-02 (R, claude/r-named-shift; COORD 20261202T061653Z): retired "A left shift of an untyped constant that
+       takes a named integer type from its context, such as `m & (1 << uint(32-1-i))` with `m` an `fs.FileMode`, wraps
+       its count at the type's width: a count of the width or more gives the wrapped result where Go gives 0, and a
+       negative count does not panic." Cured on master: the shift takes the underlying basic's guard and converts to the
+       named type. The bullet was published at nuget-1.26.11.1, so it moved to KnownIssues.md, "With go2cs 1.26.11.1 or
+       earlier, an untyped constant shifted into a named integer type wraps its count", with its workaround. Held by
+       src/tests/Behavioral/NamedContextUntypedShift and TestUntypedShiftInANamedContextTakesTheGuard.
+       Its earlier provenance: BOARD-next-validation-candidates.md, the 2026-10-25 row "an untyped-constant LEFT shift
+       with a NAMED result still masks its count" (H): the converter re-typed the constant through the named type's
+       underlying basic, so `(FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i)))` used C#'s native shift, which masks
+       the count (n & 31). Every corpus count was below the width by construction, so no banked suite read a wrong value;
+       listed on 2026-10-26 (R's docs follow-up) until the fix landed. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the

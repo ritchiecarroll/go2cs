@@ -654,6 +654,53 @@ func (v *Visitor) namedShiftWidth(binaryExpr *ast.BinaryExpr) (*types.Basic, int
 	return namedShiftWidthOfType(tv.Type)
 }
 
+// namedUntypedConstShiftWidth reports a shift by a NON-constant count whose left operand is an UNTYPED constant -- a
+// literal, a named untyped constant, or a computed constant over them -- and whose result type is a NAMED integer type:
+// the underlying basic and its width, or (nil, 0, false). The shift arm takes golib's guard of that basic for it and
+// converts the result to the named type (Limitations L21). An alias of a basic type is that basic type, not named.
+func (v *Visitor) namedUntypedConstShiftWidth(binaryExpr *ast.BinaryExpr) (*types.Basic, int, bool) {
+	tv, ok := v.info.Types[binaryExpr]
+
+	if !ok || tv.Type == nil || tv.Value != nil || aliasOfBasic(tv.Type) {
+		return nil, 0, false
+	}
+
+	if !v.namedUntypedConstShiftOperand(binaryExpr) {
+		return nil, 0, false
+	}
+
+	return namedShiftWidthOfType(tv.Type)
+}
+
+// namedUntypedConstShiftOperand reports whether a shift's left operand is an untyped constant in a NAMED result type's
+// context: a bare literal or constant reference (isUntypedNumericConstArg, tightenedNarrowConstRef), or a computed
+// constant (`bias + 1`, `-1024`) whose value is known. The predeclared contexts keep their own rules.
+func (v *Visitor) namedUntypedConstShiftOperand(binaryExpr *ast.BinaryExpr) bool {
+	tv, ok := v.info.Types[binaryExpr]
+
+	if !ok || tv.Value != nil {
+		return false
+	}
+
+	if _, named := types.Unalias(tv.Type).(*types.Named); !named {
+		return false
+	}
+
+	if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) {
+		return true
+	}
+
+	switch ast.Unparen(binaryExpr.X).(type) {
+	case *ast.BinaryExpr, *ast.UnaryExpr:
+	default:
+		return false
+	}
+
+	xtv, ok := v.info.Types[binaryExpr.X]
+
+	return ok && xtv.Value != nil
+}
+
 // namedShiftWidthOfType is namedShiftWidth for a caller holding the shifted operand's TYPE.
 func namedShiftWidthOfType(t types.Type) (*types.Basic, int, bool) {
 	named, ok := types.Unalias(t).(*types.Named)
@@ -884,7 +931,7 @@ func (v *Visitor) emitGuardedShift(binaryExpr *ast.BinaryExpr, leftOperand, rawC
 	// A type parameter's shift passes no basic: its untyped constant left operand is already ConvertToType<T>(…).
 	// A computed constant over named untyped constants (`(bias + 1) << s`) renders as an UntypedInt wrapper, which has no
 	// Lsh/Rsh of its own, and shifts at the shift's type in Go: cast it the same way.
-	if basic != nil && (v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr)) {
+	if basic != nil && (v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr) || v.namedUntypedConstShiftOperand(binaryExpr)) {
 		underlyingCS := v.getCSharpTypeName(basic)
 
 		if v.needsParentheses(binaryExpr.X) {
@@ -2265,6 +2312,16 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 			if basic, width, inScope := v.shiftGuardWidth(binaryExpr); inScope && v.shiftCountGuarded(binaryExpr.Y, width) && (isFolded || !v.shiftLeftRendersAsUntypedWrapper(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr)) {
 				return v.emitGuardedShift(binaryExpr, leftOperand, rightOperand, binaryOp, basic)
+			}
+
+			// An UNTYPED constant left operand in a NAMED integer context (`var c U32 = 1 << s`, `m & (1 << uint(i))` on
+			// io/fs's FileMode, `(bias + 1) << s`) shifts at the named type's width in Go. The re-typing below writes it
+			// through the underlying basic with C#'s native shift, which masks the count (`U32` 1 << 33 read 2, Go 0), and
+			// the wrapper's own guarded operator never sees a constant. So a count not provably below the width takes the
+			// underlying basic's guard, and the result converts to the named type: `(U32)(((uint32)1).Lsh(s))`.
+			if basic, width, ok := v.namedUntypedConstShiftWidth(binaryExpr); ok && !isFolded && v.shiftCountGuarded(binaryExpr.Y, width) {
+				namedCS := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.Types[binaryExpr].Type, false))
+				return fmt.Sprintf("(%s)(%s)", namedCS, v.emitGuardedShift(binaryExpr, leftOperand, rightOperand, binaryOp, basic))
 			}
 
 			// An integer TYPE PARAMETER left operand shifts through IShiftOperators<T, int, T>, and .NET's operator

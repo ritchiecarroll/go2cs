@@ -165,15 +165,22 @@ func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 	}
 }
 
-// docs/Limitations.md, the untyped-shift bullet: the converter re-types the constant through the named type's
-// underlying uint32, so the shift is C#'s, which masks its count at 32. A count of 32 or more gives the wrapped
-// result where Go gives 0, and a negative count does not panic.
-func TestKnownIssueUntypedShiftInANamedContextUsesTheMaskingShift(t *testing.T) {
+// L21, cured (claude/r-named-shift; docs/Limitations.md, under the issues of older versions): an untyped constant
+// shifted by a non-constant count in a NAMED integer context takes golib's guard of the underlying basic and converts
+// to the named type, so a count of 32 or more gives 0 and a negative count panics, as in Go. Before the cure the
+// converter re-typed the constant through uint32 and shifted with C#'s operator, which masks its count at 32. This
+// was P5's pin of that emission, flipped by the cure; the behavioral row NamedContextUntypedShift holds the values.
+func TestUntypedShiftInANamedContextTakesTheGuard(t *testing.T) {
 	emitted := convertKnownIssueEmissionFixture(t)
+	const guarded = "(FileMode)(((uint32)1).Lsh((nuint)(32 - 1 - i)))"
 	const masking = "(FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i)))"
 
-	if !strings.Contains(emitted, masking) {
-		t.Errorf("the untyped shift in a FileMode context is no longer C#'s masking shift (%q missing): re-measure a count of 32 and of -1 against go run and, if Go's answers hold, retire the Limitations bullet and this test:\n%s", masking, emitted)
+	if !strings.Contains(emitted, guarded) {
+		t.Errorf("the untyped shift in a FileMode context no longer takes the guard (%q missing):\n%s", guarded, emitted)
+	}
+
+	if strings.Contains(emitted, masking) {
+		t.Errorf("the untyped shift in a FileMode context is C#'s masking shift again (%q present):\n%s", masking, emitted)
 	}
 }
 

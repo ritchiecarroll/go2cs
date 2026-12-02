@@ -24,7 +24,7 @@ internal static (U32 r, @string msg) negative(nint n) {
                 msg = fmt.Sprint(e);
             }
         }, ref ᒐ);
-        r = (U32)((uint32)1 << (int)(n));
+        r = (U32)(((uint32)1).Lsh((int64)(n)));
         (r, msg) = (r, "no panic");
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -43,32 +43,32 @@ internal static void main() {
     nuint s63 = (nuint)63;
     nuint s65 = (nuint)65;
 
-    U32 a = (U32)((uint32)1 << (int)(s31));
-    U32 b = (U32)((uint32)1 << (int)(s33));
-    I64 c = (I64)((int64)1 << (int)(s63));
-    I64 d = (I64)((int64)1 << (int)(s65));
+    U32 a = (U32)(((uint32)1).Lsh(s31));
+    U32 b = (U32)(((uint32)1).Lsh(s33));
+    I64 c = (I64)(((int64)1).Lsh(s63));
+    I64 d = (I64)(((int64)1).Lsh(s65));
     fmt.Println("literal:", a, b, c, d);
 
-    U8 e = (U8)((U8)(uint8)(1 << (int)(s7)));
-    U8 f = (U8)((U8)(uint8)(1 << (int)(s9)));
-    U8 g = (U8)((U8)(uint8)(1 << (int)(s33)));
-    I16 h = (I16)((I16)(int16)(3 << (int)(s3)));
-    I16 i = (I16)((I16)(int16)(1 << (int)(s40)));
+    U8 e = (U8)(((uint8)1).Lsh(s7));
+    U8 f = (U8)(((uint8)1).Lsh(s9));
+    U8 g = (U8)(((uint8)1).Lsh(s33));
+    I16 h = (I16)(((int16)3).Lsh(s3));
+    I16 i = (I16)(((int16)1).Lsh(s40));
     fmt.Println("narrow:", e, f, g, h, i);
 
-    U32 j = (U32)((uint32)0x80000000U >> (int)(s33));
-    I32 k = (I32)(int32)(-1024 >> (int)(s33));
-    I32 l = (I32)(int32)(-1024 >> (int)(s1));
+    U32 j = (U32)(((uint32)0x80000000U).Rsh(s33));
+    I32 k = (I32)(((int32)(-1024)).Rsh(s33));
+    I32 l = (I32)(((int32)(-1024)).Rsh(s1));
     fmt.Println("right:", j, k, l);
 
-    U64 m = (U64)((uint64)one << (int)(s65));
-    U32 n = ((bias + 1) << s1);
-    U32 o = ((bias + 1) << s33);
-    I64 p = ((bias + 1) << s63);
+    U64 m = (U64)(((uint64)one).Lsh(s65));
+    U32 n = (U32)(((uint32)(bias + 1)).Lsh(s1));
+    U32 o = (U32)(((uint32)(bias + 1)).Lsh(s33));
+    I64 p = (I64)(((int64)(bias + 1)).Lsh(s63));
     fmt.Println("constant:", m, n, o, p);
 
     U32 q = 2;
-    fmt.Println("expression:", q + (U32)((uint32)1 << (int)(s33)), (U32)(q | (U32)((uint32)1 << (int)(s9))), (U32)(q & ((U32)((uint32)1 << (int)(s33)))) == 0);
+    fmt.Println("expression:", q + (U32)(((uint32)1).Lsh(s33)), (U32)(q | (U32)(((uint32)1).Lsh(s9))), (U32)(q & ((U32)(((uint32)1).Lsh(s33)))) == 0);
 
     var (r, msg) = negative(-1);
     fmt.Println("negative:", r, msg);
