@@ -45116,4 +45116,17 @@ darwin/amd64 and linux/arm64: 0 files.
 
 — P4 (2026-12-01)
 
+## 2026-12-02 — P1 (union row, second addendum, COORD 235707Z/013644Z): P4's paren seat merged, U1 closed here
+
+The combined tip merges P4's paren seat (1b0c9445caf, then 2b98cabe41), which carries P6's pointer-method operand
+seats; that is the U1 fix the union row was owed. Converter paths merge without a conflict. Docs: the
+labels-and-loop-variables paragraph keeps both added sentences; one note re-cited.
+
+- CNR (predicted 1 to 6 projects, package_info and rows): two package_info records move, ClosureDeepReceiver
+  ([GoValueClone] on `gmid<T>`, `gouter<T>`) and PromotedMethodGenericElement (`[GoValueClone("t")]` on `G<T>`),
+  P2's fold meeting P4's and P6's generic rows. Both rows, and DeferPointerReceiver, pass all four phases.
+- Seeded reconvert, windows/linux/darwin amd64: host files (3/2/2) and the README seed artifact only; 0 std files.
+- go test -count=1 at 2d3ae3cfd0: ok. 2b98cabe41 adds only ClosureDeepReceiver row lines; the row passes.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
