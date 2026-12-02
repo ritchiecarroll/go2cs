@@ -20,6 +20,8 @@ public static slice<ж<Node>> Children(this ref Node n) { return n.kids; }
 public static void Walk<N>(N n)
     where N : Tree<N>
 {
+    n = n.ΔCopy();
+
     fmt.Println("visit", n.Name());
     foreach (var (_, kid) in range(n.Children())) {
         Walk(kid);

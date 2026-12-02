@@ -110,7 +110,7 @@ public static (ж<PrivateKey>, error) TestingOnlyNewPrivateKeyFromSemiExpanded(s
     foreach (var i in range(k)) {
         var tHat = priv.s2[i].Clone();
         foreach (var j in range(l)) {
-            tHat.Assign(polyAdd(tHat.Clone(), nttMul(A[i * l + j], priv.s1[j])));
+            tHat.Assign(polyAdd(tHat, nttMul(A[i * l + j], priv.s1[j])));
         }
         var t = inverseNTT(tHat);
         foreach (var j in range(n)) {

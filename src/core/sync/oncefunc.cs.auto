@@ -53,7 +53,7 @@ public static Action OnceFunc(Action f) {
     };
 }
 
-internal partial struct OnceValue_d<T> /*dyn*/ {
+[GoValueClone("result")] internal partial struct OnceValue_d<T> /*dyn*/ {
     internal Func<T> f;
     internal Once once;
     internal bool valid;
@@ -90,11 +90,11 @@ public static Func<T> OnceValue<T>(Func<T> f) {
         if (!Ꮡd.Value.valid) {
             throw panic(Ꮡd.Value.p);
         }
-        return Ꮡd.Value.result;
+        return Ꮡd.Value.result.ΔCopy();
     };
 }
 
-internal partial struct OnceValues_d<T1, T2> /*dyn*/ {
+[GoValueClone("r1", "r2")] internal partial struct OnceValues_d<T1, T2> /*dyn*/ {
     internal Func<(T1, T2)> f;
     internal Once once;
     internal bool valid;
@@ -132,7 +132,7 @@ public static Func<(T1, T2)> OnceValues<T1, T2>(Func<(T1, T2)> f) {
         if (!Ꮡd.Value.valid) {
             throw panic(Ꮡd.Value.p);
         }
-        return (Ꮡd.Value.r1, Ꮡd.Value.r2);
+        return (Ꮡd.Value.r1.ΔCopy(), Ꮡd.Value.r2.ΔCopy());
     };
 }
 

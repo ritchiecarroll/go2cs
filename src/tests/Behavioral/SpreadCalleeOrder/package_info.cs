@@ -41,10 +41,6 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
-// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
-// go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(tholder))]
-
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -53,11 +49,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCguqUlIKCpoKC6oKCpoKCpoKCgLaCgpC2uISilKKUopSilKKUopSilqKUopaSlJKUgpSCloKQwpSigJKioqaCooKUooCSkqKkgoKC", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "187=Invoke/1/1/4;209=Invoke/1/1/4", "195:25,205:15,216:25", "190:50,191:17,212:50,213:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCgpD6lJSCgqaCguqCgqaCgqaCgoC2goKQtriEopSilKKUopSilKKUopailKKWkpSSlIKUgpaCkLKUooCSoqKmgqKClKKAkpKipIKC", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "189=Invoke/1/1/4;211=Invoke/1/1/4", "197:25,207:15,218:25", "192:50,193:17,214:50,215:17")]
 [assembly: GoPositionMap("pkglevel.go", "pkglevel.cs", "AAkalIKCpoKC6pSCgqi0uKLI1IKCyoKC", "22-22:1")]
-[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpoKCpoKCpoKCpqiClIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSigJKikg==", "134-137:1;135-135:1.1", "", "142=Invoke/1/1/3", "", "145:73,146:21")]
-[assembly: GoPositionMap("spreadleft.go", "spreadleft.cs", "AAkelIKCpoKUgICApIKktKSmgICkgICkgICkgICkgIDogICkgICkgIAACQyAgKSAgKSAgKSAgKSitqLmgMaUgICApICApICApICApICApIDEgoKUpoDUgoKUooKygoKigqKCooKygoKCgoKilIKClIKUtIKUtIKilIKCgoKCqIKCgoKClLSCkoKUgoKCgqqCgoKCgpSCooKilKKCgqKCwoKygrKCkoKihLKCgsKEgqKCooKCgqKCgqKEgoKigoLChLS0gsS0gsSCpKSEtNSkgrS0gpS0tIKUooCSoqKkgg==", "271-275:1;272-272:1.1", "", "440=Invoke/1/1/4", "", "443:60,444:17")]
-[assembly: GoPositionMap("spreadthunk.go", "spreadthunk.cs", "AAkclIKC6oLYgICkgICkgoKApKKCgoKCkoKCgoKAkpCQkoKSgoCSkoCSlIKSgoCSkoCSoqTIgoKCpoCApICApICApICApJaioJKkgqKCgqCAkoKipIKCgoKUgoKCgoI=", "46-46:1;47-47:2;47-47:3;51-51:4;53-53:5;59-59:6;61-61:7;87-87:1;94-94:2", "", "", "47:27,52:27,54:27,56:27,68:27,74:27,79:27,82:21,88:21,145:31,168:21", "136:51,137:13")]
+[assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCprKCpoKCpqiClIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSigJKikg==", "134-137:1;135-135:1.1", "", "147=Invoke/1/1/3", "", "150:73,151:21")]
+[assembly: GoPositionMap("spreadleft.go", "spreadleft.cs", "AAkelIKCpoKUgICApIKktKSmgICkgICkgICkgICkgIDogICkgICkgIAACQyAgKSAgKSAgKSAgKSipKLmgMSAxIKClKaA1IKClKKCsoKCooKigqKCsoKCgoKCopSCgpSClLSClLSCopSCgoKCgqiCgoKCgpS0gpKClIKCgoKqgoKCgoKUgqKCopSigoKigsKCsoKygpKCooKUooCSoqKkgg==", "191-195:1;192-192:1.1", "", "300=Invoke/1/1/4", "", "303:60,304:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,8 +74,6 @@ public static partial class main_package
     internal partial struct lpt {}
     internal partial struct pacc {}
     internal partial struct sacc {}
-    internal partial struct tholder {}
-    internal partial struct tval {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

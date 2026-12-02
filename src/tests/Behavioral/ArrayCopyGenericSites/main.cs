@@ -12,24 +12,28 @@ partial struct Box<T> {
     public T V;
 }
 
-internal static T id<T>(T x) { return x; }
+internal static T id<T>(T x) {
+    x = x.ΔCopy();
+
+    return x;
+}
 
 internal static void mutate<T>(T xʗp, Action<ж<T>> f) {
-    ref var x = ref heap(xʗp, out var Ꮡx);
+    ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
 
     f(Ꮡx);
 }
 
-internal static Box<T> put<T>(T v) { return new Box<T>(v); }
+internal static Box<T> put<T>(T v) { return new Box<T>(v.ΔCopy()); }
 
 internal static void main() {
     var s = new A(array<nint>([1, 2]));
-    var t = id(s.ΔClone());
+    var t = id(s);
     t.Arr[0] = 9;
     fmt.Println("type-parameter argument:", s, t);
 
     var a = array<nint>([1, 2]);
-    mutate(a.Clone(), [GoFunc("main.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
+    mutate(a, [GoFunc("main.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
         p.Value[0] = 7;
     });
     fmt.Println("type-parameter argument, address taken:", a);

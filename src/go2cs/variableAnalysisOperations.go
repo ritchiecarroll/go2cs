@@ -2926,7 +2926,8 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 }
 
 // writeTargetRootIdent returns the base identifier whose OWN STORAGE a write target (or `&` operand)
-// roots at: `t` for `t`, `t.f.g` (value fields), and `a[i]` (array elements). It returns nil when the
+// roots at: `t` for `t`, `t.f.g` (value fields), and `a[i]` (array elements, a type parameter's with an array core
+// type included: its value is a struct over shared storage, not a box). It returns nil when the
 // path leaves the variable's storage: a deref (`*p = …`), an IMPLICIT deref (`p.f = …` with p a
 // pointer — Go's `(*p).f`, which writes the pointee, not the variable), and a slice/map element
 // (`s[i] = …` writes shared backing, which a snapshot copy shares too — no divergence).
@@ -2952,7 +2953,7 @@ func (v *Visitor) writeTargetRootIdent(expr ast.Expr) *ast.Ident {
 				return nil
 			}
 
-			if _, isArray := baseType.Underlying().(*types.Array); !isArray {
+			if !v.hasArrayCore(baseType) {
 				return nil
 			}
 

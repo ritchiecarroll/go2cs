@@ -189,12 +189,13 @@ internal static (T last, nint n) generic<T>(slice<T> s, nint stop) {
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("generic[...]-range1")] (nint i, T v) => {
+        v = v.ΔCopy();
         rangeᴛ1.Enter();
         if (i == stop) {
             nextᴛ1 = -1;
             return rangeᴛ1.Break();
         }
-        last = v;
+        last = v.ΔCopy();
         n++;
         return rangeᴛ1.Continue();
     });

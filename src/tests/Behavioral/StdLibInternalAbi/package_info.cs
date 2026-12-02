@@ -67,7 +67,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("abi.go", "abi.cs", "ABFcgoKClIKCgpSCgoKUAAIYgoKUgoKUAAUQggACEoI=")]
 [assembly: GoPositionMap("compiletype.go", "compiletype.cs", "AAgelpiWlg==")]
-[assembly: GoPositionMap("escape.go", "escape.cs", "AAomgoLegoKU")]
+[assembly: GoPositionMap("escape.go", "escape.cs", "AAomgoLeooKU")]
 [assembly: GoPositionMap("main.go", "main.cs", "7oKCgpSUgoI=")]
 [assembly: GoPositionMap("switch.go", "switch.cs", "ABtAgoKYlKQ=")]
 [assembly: GoPositionMap("type.go", "type.cs", "AEiIAoKClKYAHT6ijKiCgoKUppSCqJaCqIKmggARLqKClKaigpQAAhSCAA4kooKUpoIAFDKigoKUACoIooKUlKSsrKysrKysAAQSopSCpIKkgqSCpIKkqKKClKiigpSoooKUqKKClKiigpSolpQABxCCgoKUpqKCgpSoAA0igpSClIKUgpSCpqKClAANMoKmgqaCpoKmooKClIKUlKKCgpSCgpSmggANHIIADFKCqoKogqiCqIKqgoKCgoKCzIKClIKsgoKCgoKClLqCgpSCqIKClIKCpoKClIKUgoKClIKCgpSCgpSCpoKCgoKCgoKm")]

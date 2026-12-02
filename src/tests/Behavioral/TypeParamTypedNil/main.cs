@@ -8,23 +8,43 @@ partial struct P {
     internal nint x;
 }
 
-internal static @string show<E>(E e) { return fmt.Sprintf("%T %v"u8, (e).OrTypedNilOf(), (e).OrTypedNilOf()); }
+internal static @string show<E>(E e) {
+    e = e.ΔCopy();
 
-internal static any box<E>(E e) { return (e).OrTypedNilOf(); }
+    return fmt.Sprintf("%T %v"u8, (e.ΔCopy()).OrTypedNilOf(), (e).OrTypedNilOf());
+}
 
-internal static bool isNil<E>(E e) { return ((any)(e).OrTypedNilOf()) == nil; }
+internal static any box<E>(E e) {
+    e = e.ΔCopy();
+
+    return (e).OrTypedNilOf();
+}
+
+internal static bool isNil<E>(E e) {
+    e = e.ΔCopy();
+
+    return ((any)(e).OrTypedNilOf()) == nil;
+}
 
 internal static any assign<E>(E e) {
+    e = e.ΔCopy();
+
     any x = default;
-    x = (e).OrTypedNilOf();
+    x = (e.ΔCopy()).OrTypedNilOf();
     return x;
 }
 
-internal static slice<any> slot<E>(E e) { return [(e).OrTypedNilOf()]; }
+internal static slice<any> slot<E>(E e) {
+    e = e.ΔCopy();
+
+    return [(e).OrTypedNilOf()];
+}
 
 internal static any send<E>(E e) {
+    e = e.ΔCopy();
+
     var c = new channel<any>(1);
-    c.ᐸꟷ((e).OrTypedNilOf());
+    c.ᐸꟷ((e.ΔCopy()).OrTypedNilOf());
     return ᐸꟷ(c);
 }
 
@@ -33,7 +53,11 @@ partial interface compError :
 {
 }
 
-internal static @string nameOf<E>(E want) { return fmt.Sprintf("%T"u8, (want).OrTypedNilOf()); }
+internal static @string nameOf<E>(E want) {
+    want = want.ΔCopy();
+
+    return fmt.Sprintf("%T"u8, (want).OrTypedNilOf());
+}
 
 partial struct myErr {
 }

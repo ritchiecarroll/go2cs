@@ -152,8 +152,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// over a FIELD or DEREFERENCED receiver: `() => Ꮡs.Value.cur.Close()` read the receiver when the
 		// thunk ran, so `s.cur = …` after the defer leaked in (`close replaced` where Go prints `close
 		// orig`). An IDENTIFIER receiver is already copied by the capture hoist (`var kʗ1 = k;`) and keeps
-		// that form. The receiver takes one of golib's 16 eager-argument slots.
-		lambdaFormLateReceiver := !v.deferReceiverIsIdentifier(deferStmt.Call)
+		// that form, unless it needs a clone: the capture copy shares its arrays, so `defer s.Report()` takes the
+		// snapshot, which carries the clone (deferGoReceiverNeedsCopy). The receiver takes one of golib's 16
+		// eager-argument slots.
+		lambdaFormLateReceiver := !v.deferReceiverIsIdentifier(deferStmt.Call) || v.deferGoReceiverNeedsCopy(deferStmt.Call)
 
 		recvSnapshot = (methodGroupForm || lambdaFormLateReceiver) && paramCount < 16
 	}

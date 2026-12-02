@@ -19,7 +19,11 @@ partial struct Box<T> {
     public T Item;
 }
 
-public static @string Get<T>(this Box<T> b, @string tag) { return fmt.Sprint((b.Item).OrTypedNilOf(), " ", tag); }
+public static @string Get<T>(this Box<T> b, @string tag) {
+    b = b.ΔClone();
+
+    return fmt.Sprint((b.Item.ΔCopy()).OrTypedNilOf(), " ", tag);
+}
 
 internal static ж<V> shared = Ꮡ(new V(X: 1));
 

@@ -166,7 +166,7 @@ for i := 0; i < 3; i++ {
 }
 fmt.Println(fs[0](), fs[1](), fs[2]())   // Go 1.22+: 0 1 2
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:21-24 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:23-26 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;
@@ -178,7 +178,7 @@ for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
 
 A variable the body (or a closure in it) *writes* adds the copy-backs:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:30-39 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:32-41 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
     var i = iᴛ1;
@@ -196,7 +196,7 @@ An unlabeled `continue` copies back at its own site, and the copy-back at the en
 
 A **heap-boxed** clause variable allocates a *fresh box* each pass — the same rule as the [per-iteration range-variable box](pointers.md#pointers): a stored `&i` must be a distinct pointer per iteration — and always copies back (writes through the pointer are not syntactically detectable):
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:48-53 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs:50-55 -->
 ```csharp
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     ref var i = ref heap<nint>(out var Ꮡi);
@@ -210,6 +210,7 @@ The three stored pointers are distinct, and read 0 1 2.
 
 Loops whose clause variables are neither captured nor boxed keep the plain C# clause — the shared clause variable is then unobservable, so there is no churn. A read-only captured variable skips the copy-backs. Every clause reference (init/cond/post) renders the carrier, so the body keeps the variable's Go name — nested same-name loops compose with shadow renames (`iΔ1` gets carrier `iΔ1ᴛ1`), and a multi-variable clause transforms only the variables that need it. One fallback: a heap-boxed variable that a **clause** func literal references keeps a single box hoisted over the whole loop, since the body-scoped box would not be in scope at the clause. A struct variable that a literal in the condition reads does not yet compile in this fallback ([Known issues](../KnownIssues.md#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile)). (Guarded by the `ForLoopPerIterationVars` behavioral test — read-only capture, body write + unlabeled `continue`, stored `&i` distinctness, boxed + captured closures, labeled continue with a write, nested same-name loops, a multi-variable clause, a struct-typed clause variable, and an immediately-invoked writing closure — values vs Go. The `EscapedLoopVarSiblingIndex` and `RingPointerMethods` goldens also carry the per-iteration shape.)
 Loops whose clause variables are neither captured nor boxed keep the plain C# clause — the shared clause variable is then unobservable, so there is no churn. A read-only captured variable skips the copy-backs. A clause variable that is an array, or a struct holding one, takes the value clone at both copies (`var a = aᴛ1.Clone();`, `aᴛ1 = a.Clone();`): the emitted value shares its backing, so plain copies would leave every iteration and every closure on one storage (guarded by `ArrayCopyAliasSites`, its for-clause row). Every clause reference (init/cond/post) renders the carrier, so the body keeps the variable's Go name — nested same-name loops compose with shadow renames (`iΔ1` gets carrier `iΔ1ᴛ1`), and a multi-variable clause transforms only the variables that need it. One fallback: a heap-boxed variable that a **clause** func literal references keeps a single box hoisted over the whole loop, since the body-scoped box would not be in scope at the clause. (Guarded by the `ForLoopPerIterationVars` behavioral test — read-only capture, body write + unlabeled `continue`, stored `&i` distinctness, boxed + captured closures, labeled continue with a write, nested same-name loops, a multi-variable clause, a struct-typed clause variable, and an immediately-invoked writing closure — values vs Go. The `EscapedLoopVarSiblingIndex` and `RingPointerMethods` goldens also carry the per-iteration shape.)
+Loops whose clause variables are neither captured nor boxed keep the plain C# clause — the shared clause variable is then unobservable, so there is no churn. A read-only captured variable skips the copy-backs; a write through the address of the variable's element or value field (`addTen(&a[1])`, `addTen(&c.n)`), or through a slice of its array, is a write, so that variable keeps them. A clause variable that is an array, or a struct holding one, takes the value clone at both copies (`var a = aᴛ1.Clone();`, `aᴛ1 = a.Clone();`): the emitted value shares its backing, so plain copies would leave every iteration and every closure on one storage; a type parameter's value takes `ΔCopy()` at both, and an element or element field write through it (`a[1] += 10`, `a[1].n += 10`) or its element's address (`addTen(&a[1])`) counts as a write of the variable, so the copy back is written (guarded by `ArrayCopyAliasSites`, its for-clause row, and `GenericBodyArrayCopies`). Every clause reference (init/cond/post) renders the carrier, so the body keeps the variable's Go name — nested same-name loops compose with shadow renames (`iΔ1` gets carrier `iΔ1ᴛ1`), and a multi-variable clause transforms only the variables that need it. One fallback: a heap-boxed variable that a **clause** func literal references keeps a single box hoisted over the whole loop, since the body-scoped box would not be in scope at the clause. (Guarded by the `ForLoopPerIterationVars` behavioral test — read-only capture, body write + unlabeled `continue`, stored `&i` distinctness, boxed + captured closures, labeled continue with a write, nested same-name loops, a multi-variable clause, a struct-typed clause variable, an immediately-invoked writing closure, and element and field address writes — values vs Go. The `EscapedLoopVarSiblingIndex` and `RingPointerMethods` goldens also carry the per-iteration shape.)
 <!-- history: EscapedLoopVarSiblingIndex, ForVariants and RingPointerMethods were re-baselined to the per-iteration
 shape when it landed; at 3e3f18925a ForVariants' golden has no carrier (its goǃ passes i as an argument). -->
 
@@ -574,7 +575,7 @@ for range atyp.Len {
 	offset += etyp.Size()
 }
 ```
-<!-- source: src/core/unique/clone.cs:146-150, 158, 161 -->
+<!-- source: src/core/unique/clone.cs:147-151, 159, 162 -->
 ```csharp
 foreach (var _ᴛ1 in range<uintptr>((~atyp).Len)) {
     var exprᴛ1 = etyp.Kind();
@@ -600,7 +601,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:865 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
+<!-- src/go2cs/visitRangeStmt.go:874 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
 :2240 `public static nint len<T>(in sslice<T> slice)`, :2190 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -649,7 +650,7 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:922-923 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+<!-- src/go2cs/visitRangeStmt.go:931-932 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
 `foreach (%s%s in range(%d))`, and :911 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
@@ -812,7 +813,7 @@ func closuresInBody() int {
 	return total
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:208-232 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:209-233 -->
 ```csharp
 internal static nint closuresInBody() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
@@ -995,7 +996,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2971-2996 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2980-3005 -->
 ```csharp
 internal static @string g() {
     @string retᴛ1 = default;
@@ -1332,7 +1333,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() {
     slice<nint> @out = default;

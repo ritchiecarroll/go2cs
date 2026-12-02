@@ -27,8 +27,10 @@ internal static any escapeSink;
 
 // Escape forces any pointers in x to escape to the heap.
 public static T Escape<T>(T x) {
+    x = x.ΔCopy();
+
     if (alwaysFalse) {
-        escapeSink = (x).OrTypedNilOf();
+        escapeSink = (x.ΔCopy()).OrTypedNilOf();
     }
     return x;
 }
@@ -61,10 +63,10 @@ public static void EscapeNonString<T>(T v) { } // Go COMPILER INTRINSIC: the gc 
 // could just be "heap = EscapeToResultNonString(v)". This way we can model
 // an edge to the result but not necessarily heap.
 public static T EscapeToResultNonString<T>(T vʗp) {
-    ref var v = ref heap(vʗp, out var Ꮡv);
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     EscapeNonString(v);
-    return ~Ꮡv;
+    return (~Ꮡv).ΔCopy();
 }
 
 } // end abi_package

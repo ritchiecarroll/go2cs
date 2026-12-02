@@ -26,7 +26,7 @@ partial class unique_package {
 // indirection).
 internal static T clone<T>(T valueʗp, ж<cloneSeq> Ꮡseq) {
     ref var seq = ref Ꮡseq.DerefOrNull();
-    ref var value = ref heap(valueʗp, out var Ꮡvalue);
+    ref var value = ref heap(valueʗp.ΔCopy(), out var Ꮡvalue);
 
     foreach (var (_, offset) in range(seq.stringOffsets)) {
         var ps = @unsafe.Pointer.To<@string>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡvalue), offset));

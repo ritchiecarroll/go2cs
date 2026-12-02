@@ -63,7 +63,8 @@ public static class GoValueAssign
     /// does a type assertion. The test is a per-T constant, so every other T pays nothing.
     /// </summary>
     public static T Copy<T>(in T value) =>
-        typeof(T).IsValueType && global::go.array<T>.ElementNeedsDeepCopy ? (T)((System.ICloneable)value!).Clone() : value;
+        System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T).IsValueType &&
+        global::go.array<T>.ElementNeedsDeepCopy ? (T)((System.ICloneable)value!).Clone() : value;
 
     /// <summary>
     /// Go's <c>dest = source</c> for a location known only as a type argument (a generic struct's

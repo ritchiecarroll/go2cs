@@ -470,8 +470,8 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// excluded: the SEND site clones (see visitSendStmt), and a buffered element is received
 	// exactly once, so the received struct copy is already unaliased.
 	arrayCloneArm := isSlice || isArray || isMap
-	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeNeedsValueClone(v.getExprType(rangeStmt.Key))
-	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeNeedsValueClone(v.getExprType(rangeStmt.Value))
+	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Key)) && !v.genericBindUnobservable(rangeStmt.Key, rangeStmt.Body.Lbrace)
+	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Value)) && !v.genericBindUnobservable(rangeStmt.Value, rangeStmt.Body.Lbrace)
 
 	keyCloneSuffix, valCloneSuffix := "", ""
 
@@ -506,7 +506,16 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	snapshotted := false
 
 	if isArray && !rangedThroughPointer && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && v.exprReadsValueNeedingClone(rangeStmt.X) {
-		rangeExpr = appendRangeSnapshot(rangeExpr)
+		if typeIsTypeParam(v.getExprType(rangeStmt.X)) {
+			// A type parameter's value has no snapshot method; it takes golib's ΔCopy, and none when the loop cannot
+			// write it (genericRangeUnobservable).
+			if !v.genericRangeUnobservable(rangeStmt) {
+				rangeExpr = appendValueCopy(rangeExpr)
+			}
+		} else {
+			rangeExpr = appendRangeSnapshot(rangeExpr)
+		}
+
 		snapshotted = true
 	}
 

@@ -27,9 +27,9 @@ internal static void input<T>(this gw<T> recvᴛ, any x) => recvᴛ.worker.input
 // interface field in *gw's method set; see the pointer-only satisfaction record.
 internal static void inputs<T>(this gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
 
-internal static void run<T>(this ref gw<T> w) { fmt.Println("run", (w.v).OrTypedNilOf()); }
+internal static void run<T>(this ref gw<T> w) { fmt.Println("run", (w.v.ΔCopy()).OrTypedNilOf()); }
 
-internal static @string name<T>(this ref gw<T> w) { return fmt.Sprint("gw ", (w.v).OrTypedNilOf()); }
+internal static @string name<T>(this ref gw<T> w) { return fmt.Sprint("gw ", (w.v.ΔCopy()).OrTypedNilOf()); }
 
 partial struct impl {
     internal @string tag;
@@ -61,9 +61,9 @@ internal static void input<K, V>(this pair<K, V> recvᴛ, any x) => recvᴛ.work
 // interface field in *pair's method set; see the pointer-only satisfaction record.
 internal static void inputs<K, V>(this pair<K, V> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
 
-internal static void run<K, V>(this ref pair<K, V> p) { fmt.Println("pair run", (p.k).OrTypedNilOf(), (p.v).OrTypedNilOf()); }
+internal static void run<K, V>(this ref pair<K, V> p) { fmt.Println("pair run", (p.k.ΔCopy()).OrTypedNilOf(), (p.v.ΔCopy()).OrTypedNilOf()); }
 
-internal static @string name<K, V>(this ref pair<K, V> p) { return fmt.Sprint("pair ", (p.k).OrTypedNilOf()); }
+internal static @string name<K, V>(this ref pair<K, V> p) { return fmt.Sprint("pair ", (p.k.ΔCopy()).OrTypedNilOf()); }
 
 partial struct gv<T> {
     /*embed*/ internal worker worker;

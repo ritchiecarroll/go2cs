@@ -59,7 +59,7 @@ public static Slice AppendSeq<Slice, E>(Slice s, iter.Seq<E> seq)
     var rangeᴛ1 = new golib.RangeFuncState();
     seq([GoFunc("AppendSeq[...]-range1")] (E v) => {
         rangeᴛ1.Enter();
-        s = append(s, v);
+        s = append(s, v.ΔCopy());
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();

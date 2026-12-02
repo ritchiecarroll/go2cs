@@ -485,9 +485,12 @@ partial struct constraints<T, V> {
 internal static error checkConstraints<T, V, P>(constraints<T, V> c, V s, P p)
     where P : /* string | net.IP | parsedURI | rfc2821Mailbox */ new()
 {
+    s = s.ΔCopy();
+    p = p.ΔCopy();
+
     if (c.permitted != nil) {
         var (_, found) = c.permitted.query(s); if (!found) {
-            return fmt.Errorf("%s %q is not permitted by any constraint"u8, c.constraintType, p);
+            return fmt.Errorf("%s %q is not permitted by any constraint"u8, c.constraintType, p.ΔCopy());
         }
     }
     if (c.excluded != nil) {

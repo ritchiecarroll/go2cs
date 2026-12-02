@@ -83,7 +83,7 @@ partial class runtime_package {
 public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S argʗp) {
     ref var ptr = ref Ꮡptr.DerefOrNull();
     ref var cleanup = ref heap(cleanupʗp, out var Ꮡcleanup);
-    ref var arg = ref heap(argʗp, out var Ꮡarg);
+    ref var arg = ref heap(argʗp.ΔCopy(), out var Ꮡarg);
 
     // This is marked nocheckptr because checkptr doesn't understand the
     // pointer manipulation done when looking at closure pointers.
@@ -101,7 +101,7 @@ public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S arg
     var usptr = (uintptr)Ꮡptr;
 
     // Check that arg is not equal to ptr.
-    var argType = abi.TypeOf((arg).OrTypedNilOf());
+    var argType = abi.TypeOf((arg.ΔCopy()).OrTypedNilOf());
     var kind = argType.Kind();
     if (kind == abi.Pointer || kind == abi.UnsafePointer) {
         if (@unsafe.Pointer.FromPinnedBox(Ꮡptr) == (Ꮡ(new @unsafe.Pointer((uintptr)Ꮡarg))).Value) {
@@ -135,7 +135,7 @@ public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S arg
     } else {
         argv = @new<S>();
     }
-    argv.ValueSlot = arg;
+    argv.ValueSlot = arg.ΔCopy();
 
     // Find the containing object.
     var (@base, span, _) = findObject(usptr, 0, 0);

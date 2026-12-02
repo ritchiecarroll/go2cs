@@ -6,7 +6,11 @@ using Δchild = go.NestedNamespaceReach.child_package;
 
 partial class user_package {
 
-internal static T use<T>(T v) { return v; }
+internal static T use<T>(T v) {
+    v = v.ΔCopy();
+
+    return v;
+}
 
 internal static Δchild.T made = use(x.Make());
 

@@ -12,7 +12,7 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static T val<T>(this box<T> b) { return b.v; }
+internal static T val<T>(this box<T> b) { return b.v.ΔCopy(); }
 
 partial interface valuer {
     point val();
@@ -22,7 +22,7 @@ partial struct cell<T> {
     internal T v;
 }
 
-internal static T get<T>(this ref cell<T> c) { return c.v; }
+internal static T get<T>(this ref cell<T> c) { return c.v.ΔCopy(); }
 
 partial interface getter {
     point get();

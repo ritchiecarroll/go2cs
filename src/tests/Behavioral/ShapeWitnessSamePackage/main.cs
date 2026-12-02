@@ -36,7 +36,7 @@ internal static slice<MappedSpan<T>> lspRangeToVirtual<T, TΔScript>(slice<T> sc
 {
     slice<MappedSpan<T>> @out = default;
     foreach (var (i, s) in range(scripts)) {
-        @out = append(@out, new MappedSpan<T>(s, start + i + len(TΔScript.Text(s))));
+        @out = append(@out, new MappedSpan<T>(s.ΔCopy(), start + i + len(TΔScript.Text(s))));
     }
     return @out;
 }
@@ -73,9 +73,11 @@ public static slice<T> Find<T, TΔNamed>(this ref Index<T, TΔNamed> idx, @strin
     where TΔNamed : struct, NamedΔshape<T>
 {
     slice<T> @out = default;
-    foreach (var (_, e) in range(idx.entries)) {
+    foreach (var (_, vᴛ1) in range(idx.entries)) {
+        var e = vᴛ1.ΔCopy();
+
         if (nameOf<T, TΔNamed>(e) == name) {
-            @out = append(@out, e);
+            @out = append(@out, e.ΔCopy());
         }
     }
     return @out;
@@ -83,7 +85,7 @@ public static slice<T> Find<T, TΔNamed>(this ref Index<T, TΔNamed> idx, @strin
 
 public static void Add<T, TΔNamed>(this ref Index<T, TΔNamed> idx, T e)
     where TΔNamed : struct, NamedΔshape<T>
-{ idx.entries = append(idx.entries, e); }
+{ idx.entries = append(idx.entries, e.ΔCopy()); }
 
 partial struct registry {
     internal Index<ж<Export>, ExportжNamedΔshape> exports;
@@ -245,6 +247,8 @@ internal static void stampFirst(slice<@string> dst, @string v) { dst[0] = v; }
 public static slice<T> StampThrough<T, TΔSource>(T s, slice<@string> parts)
     where TΔSource : struct, SourceΔshape<T>
 {
+    s = s.ΔCopy();
+
     TΔSource.Stamp(s, parts.ꓸꓸꓸ);
     return [s];
 }
@@ -253,7 +257,9 @@ public static (slice<T>, nint) Readers<T, TΔSource>(slice<T> srcs)
     where TΔSource : struct, SourceΔshape<T>
 {
     nint n = 0;
-    foreach (var (_, s) in range(srcs)) {
+    foreach (var (_, vᴛ1) in range(srcs)) {
+        var s = vᴛ1.ΔCopy();
+
         var (b, _) = stdio.ReadAll(TΔSource.Open(s));
         n += len(b);
         n += len(TΔSource.Join(s, ",", "x", "y"));

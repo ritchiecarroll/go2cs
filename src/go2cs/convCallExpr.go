@@ -929,9 +929,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// An EXPLICIT conversion to an interface — `any(s)`, `F(n)` — copies its operand into the interface
 		// exactly as the implicit spelling does, so an array, or a struct holding one, read out of existing
 		// storage takes the clone inside the cast (`(any)s.ΔClone()`). exprReadsValueNeedingClone asks of the
-		// conversion's RESULT, the interface, so the copy is decided here, on the operand.
+		// conversion's RESULT, the interface, so the copy is decided here, on the operand. A generic body's own local
+		// moved into the interface keeps its value unshared without one (genericLocalMovesValue).
 		ifaceOperandCopy := func(rendered string) string {
-			if resultType := v.info.TypeOf(callExpr); resultType != nil && types.IsInterface(resultType) && v.exprReadsValueNeedingClone(arg) {
+			if resultType := v.info.TypeOf(callExpr); resultType != nil && types.IsInterface(resultType) && v.exprReadsValueNeedingClone(arg) && !v.genericLocalMovesValue(arg) {
 				return appendValueClone(rendered, v.getExprType(arg))
 			}
 
@@ -2817,22 +2818,24 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			// Go copies each argument into its parameter. A callee with a value parameter copies an array, or a struct
-			// holding one, on entry, but two kinds cannot: a variadic one receives its trailing arguments in the slice the
-			// call builds, and a generic one is compiled once for every type argument. For them the call takes the clone
-			// (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a; `id(s)` with `id[T any](x T)` returned s's arrays).
+			// holding one, on entry (a generic callee too, for a type parameter whose type argument can be one:
+			// paramNeedsEntryCopy), but a variadic one receives its trailing arguments in the slice the call builds, so
+			// the call takes the clone (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a).
 			if paramHasArg {
-				_, toTypeParam := types.Unalias(paramType).(*types.TypeParam)
 				variadicSlot := funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid()
 
-				if toTypeParam || variadicSlot {
+				if variadicSlot {
 					lastArg := i
+					_, ifaceSlot := isInterface(paramType)
 
 					if variadicSlot {
 						lastArg = len(callExpr.Args) - 1
 					}
 
 					for j := i; j <= lastArg; j++ {
-						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
+						// A generic body's own local boxed into a `...any` slot stays unshared (genericLocalMovesValue), and the
+						// fmt print family keeps no argument (fmtPrintCallKeepsNoArgument).
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !(ifaceSlot && v.genericLocalMovesValue(callExpr.Args[j])) && !fmtKeepsNoArgument {
 							if callExprContext.cloneArrayArg == nil {
 								callExprContext.cloneArrayArg = make(map[int]bool)
 							}
@@ -3005,9 +3008,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
 					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
-					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). The fmt
+					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
+					// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy). The fmt
 					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
-					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
+					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) && !fmtKeepsNoArgument {
 						if callExprContext.cloneArrayArg == nil {
 							callExprContext.cloneArrayArg = make(map[int]bool)
 						}

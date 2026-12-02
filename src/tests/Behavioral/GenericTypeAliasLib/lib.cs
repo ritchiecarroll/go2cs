@@ -9,10 +9,10 @@ partial struct Box<T> {
     public T V;
 }
 
-internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V; }
-internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { b.V = v; }
+internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V.ΔCopy(); }
+internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { b.V = v.ΔCopy(); }
 
-public static Box<T> NewBox<T>(T v) { return new Box<T>(V: v); }
+public static Box<T> NewBox<T>(T v) { return new Box<T>(V: v.ΔCopy()); }
 // type Alias[T any] = Box[T]
 // type Set[T comparable] = map[T]struct{}
 // type List[T any] = []T

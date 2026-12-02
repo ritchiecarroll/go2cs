@@ -17,7 +17,7 @@ public partial struct pair<T> {
     public nint B;
 }
 
-public static T First<T>(this pair<T> p) { return p.A; }
+public static T First<T>(this pair<T> p) { return p.A.ΔCopy(); }
 
 public partial struct duo<K, V> {
     public K Key;

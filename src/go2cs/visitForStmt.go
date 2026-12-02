@@ -564,7 +564,9 @@ func (v *Visitor) deferOrGoCalleeReferences(node ast.Node, obj types.Object) boo
 // and a `for obj = range …`), an increment/decrement, or a pointer-receiver method called on it
 // (`t.Inc()`, Go's implicit `&t`). Nested func literals are included — a closure invoked during the iteration writes
 // the per-iteration variable. Writes through a taken address are not syntactically detectable;
-// callers treat every heap-boxed variable as written.
+// callers treat every heap-boxed variable as written. A variable also counts as written where an
+// operand rooted at its own storage has its address taken (`&a[1]`, `&c.n`) or an array of it is
+// sliced (`a[1:]`), since the alias can write it without the variable being boxed.
 func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 	if node == nil || obj == nil {
 		return false
@@ -572,10 +574,27 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 
 	written := false
 
+	// rootsAtObj reports whether expr is the variable's own storage: the variable, its value fields and its array
+	// elements (writeTargetRootIdent), not a pointee.
+	rootsAtObj := func(expr ast.Expr) bool {
+		ident := v.writeTargetRootIdent(expr)
+		return ident != nil && v.info.Uses[ident] == obj
+	}
+
 	// A write roots at the variable's own storage: the variable, a field of it, or an element of an array in it
-	// (writeTargetRootIdent). A pointer-receiver method called on it writes it too (callImpliesReceiverAddr).
+	// (writeTargetRootIdent). An element or field write through a type-parameter variable (`a[1] += 10`, `a[1].n++`,
+	// with a of type T ~[2]int or T ~[2]cell) writes the variable itself: its value is a struct over shared storage,
+	// not a box. A pointer-receiver method called on it writes it too (callImpliesReceiverAddr, below).
 	markIfObj := func(expr ast.Expr) {
-		if ident := v.writeTargetRootIdent(expr); ident != nil && v.info.Uses[ident] == obj {
+		if rootsAtObj(expr) {
+			written = true
+		}
+	}
+
+	// markIfAliased marks an operand whose address is taken, or that is sliced, when it roots at the variable's own
+	// storage.
+	markIfAliased := func(expr ast.Expr) {
+		if rootsAtObj(expr) {
 			written = true
 		}
 	}
@@ -595,6 +614,15 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 		case *ast.CallExpr:
 			if v.callImpliesReceiverAddr(stmt, obj) {
 				written = true
+			}
+		case *ast.UnaryExpr:
+			// `&a[1]` or `&c.n` handed to a call, or `a[1:]` below, writes the variable's own storage through the alias.
+			if stmt.Op == token.AND {
+				markIfAliased(stmt.X)
+			}
+		case *ast.SliceExpr:
+			if t := v.getExprType(stmt.X); typeIsArrayValue(t) || t != nil && typeIsTypeParam(t) {
+				markIfAliased(stmt.X)
 			}
 		case *ast.RangeStmt:
 			if stmt.Tok == token.ASSIGN {

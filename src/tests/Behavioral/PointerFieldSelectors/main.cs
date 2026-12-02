@@ -41,9 +41,9 @@ partial struct pair<T> {
 }
 
 internal static T bump<T>(ref pair<T> p, T v) {
-    p.First = v;
+    p.First = v.ΔCopy();
     p.Count++;
-    return p.First;
+    return p.First.ΔCopy();
 }
 
 partial struct inner {

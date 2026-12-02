@@ -88,7 +88,7 @@ m := IntMap[string]{1: "one"}
 // type SP[V any] = StrPair[V]
 // type IntMap[V any] = map[int]V
 
-internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val, Val: p.Key); }
+internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val.ΔCopy(), Val: p.Key.ΔCopy()); }
 …
 var m = new map<nint, @string>{[1] = "one"};
 ```

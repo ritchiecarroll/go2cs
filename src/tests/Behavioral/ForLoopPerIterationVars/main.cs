@@ -14,6 +14,8 @@ internal static void main() {
     g7();
     g8();
     g9();
+    g10();
+    g11();
 }
 
 internal static void g1() {
@@ -145,6 +147,36 @@ internal static void g9() {
         iᴛ1 = i;
     }
     fmt.Println("g9:", sum);
+}
+
+internal static void addTen(ref nint p) { p += 10; }
+
+internal static void g10() {
+    slice<Func<array<nint>>> fs = default;
+    for (var aᴛ1 = array<nint>([0, 5]); aᴛ1[0] < 3; aᴛ1[0]++) {
+        var a = aᴛ1.Clone();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("g10.func1")] () => aʗ1.Clone());
+        addTen(ref a[1]);
+        aᴛ1 = a.Clone();
+    }
+    fmt.Println("g10:", fs[0](), fs[1](), fs[2]());
+}
+
+partial struct cell {
+    internal nint i, n;
+}
+
+internal static void g11() {
+    slice<Func<cell>> fs = default;
+    for (var cᴛ1 = (new cell()); cᴛ1.i < 3; cᴛ1.i++) {
+        var c = cᴛ1;
+        addTen(ref c.n);
+        var cʗ1 = c;
+        fs = append(fs, [GoFunc("g11.func1")] () => cʗ1);
+        cᴛ1 = c;
+    }
+    fmt.Println("g11:", fs[0](), fs[1](), fs[2]());
 }
 
 } // end main_package

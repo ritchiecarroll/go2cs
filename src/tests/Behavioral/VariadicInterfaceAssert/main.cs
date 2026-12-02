@@ -50,8 +50,9 @@ partial struct G<T> {
 
 public static void Error<T>(this G<T> g, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.sslice();
+    g = g.ΔClone();
 
-    fmt.Println("G.Error", (g.v).OrTypedNilOf(), len(args));
+    fmt.Println("G.Error", (g.v.ΔCopy()).OrTypedNilOf(), len(args));
 }
 
 partial struct u {

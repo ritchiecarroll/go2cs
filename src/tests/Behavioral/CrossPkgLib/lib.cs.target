@@ -74,9 +74,13 @@ internal static nint Bump⁔<T>(/*this*/ ref Cache<T> c) {
     return c.Hits;
 }
 
-public static slice<T> Wrap<T>(T v) { return [v]; }
+public static slice<T> Wrap<T>(T v) { return [v.ΔCopy()]; }
 
-public static V Pair<K, V>(K k, V v) { return v; }
+public static V Pair<K, V>(K k, V v) {
+    v = v.ΔCopy();
+
+    return v;
+}
 
 public delegate bool Sift(nint _);
 

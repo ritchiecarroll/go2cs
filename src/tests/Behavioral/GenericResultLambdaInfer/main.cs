@@ -12,7 +12,7 @@ public static Func<T> Once<T>(Func<T> f) {
             Ꮡv.ValueSlot = f();
             done = true;
         }
-        return Ꮡv.ValueSlot;
+        return Ꮡv.ValueSlot.ΔCopy();
     };
 }
 
@@ -25,12 +25,12 @@ public static Func<(A, B)> Once2<A, B>(Func<(A, B)> f) {
             (Ꮡa.ValueSlot, Ꮡb.ValueSlot) = f();
             done = true;
         }
-        return (Ꮡa.ValueSlot, Ꮡb.ValueSlot);
+        return (Ꮡa.ValueSlot.ΔCopy(), Ꮡb.ValueSlot.ΔCopy());
     };
 }
 
 internal static E reduce<E>(slice<E> xs, Func<E, E, E> combine) {
-    var acc = xs[0];
+    var acc = xs[0].ΔCopy();
     foreach (var (_, x) in range(xs[1..])) {
         acc = combine(acc, x);
     }
@@ -38,8 +38,10 @@ internal static E reduce<E>(slice<E> xs, Func<E, E, E> combine) {
 }
 
 internal static E pick<E>(slice<E> xs, Func<E, E, bool> better) {
-    var best = xs[0];
-    foreach (var (_, x) in range(xs[1..])) {
+    var best = xs[0].ΔCopy();
+    foreach (var (_, vᴛ1) in range(xs[1..])) {
+        var x = vᴛ1.ΔCopy();
+
         if (better(x, best)) {
             best = x;
         }

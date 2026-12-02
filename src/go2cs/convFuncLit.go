@@ -863,7 +863,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 				// An ARRAY param (direct, aliased, or named — see visitFuncDecl's parameter
 				// preamble) folds its Go by-value clone into the box init.
-				if typeNeedsValueClone(v.getIdentType(ident)) {
+				if paramNeedsEntryCopy(v.getIdentType(ident)) {
 					incomingName += valueCloneSuffix(v.getIdentType(ident))
 				}
 
@@ -927,7 +927,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 					continue
 				}
 
-				if !typeNeedsValueClone(v.getIdentType(name)) {
+				if !paramNeedsEntryCopy(v.getIdentType(name)) || v.genericParamOnlyRead(name, funcLit.Body) {
 					continue
 				}
 

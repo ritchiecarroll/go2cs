@@ -18,6 +18,9 @@ partial struct holder {
 }
 
 internal static T orElse<T>(T value, T orElse) {
+    value = value.ΔCopy();
+    orElse = orElse.ΔCopy();
+
     if (!AreEqual(value, @new<T>().ValueSlot)) {
         return value;
     }
@@ -34,7 +37,9 @@ internal static nint keyCount<K>(params variadic<K> keysʗp) {
 
     var m = new map<K, nint>{};
 
-    foreach (var (_, k) in range(keys)) {
+    foreach (var (_, vᴛ1) in range(keys)) {
+        var k = vᴛ1.ΔCopy();
+
         m[k]++;
     }
 
@@ -42,10 +47,12 @@ internal static nint keyCount<K>(params variadic<K> keysʗp) {
 }
 
 internal static array<T> one<T>(T v) {
-    return array<T>([v]);
+    return array<T>([v.ΔCopy()]);
 }
 
 internal static any asAny<T>(T v) {
+    v = v.ΔCopy();
+
     return (v).OrTypedNilOf();
 }
 
@@ -122,7 +129,7 @@ internal static void main() {
     var a = array<ж<node>>([n, n]);
     a[1] = default;
     a[0] = field.p;
-    fmt.Println(a == new ж<node>[]{}.array(2), same(a.Clone(), new ж<node>[]{}.array(2)));
+    fmt.Println(a == new ж<node>[]{}.array(2), same(a, new ж<node>[]{}.array(2)));
     var byArray = new map<array<ж<node>>, nint>{};
     byArray[one<ж<node>>(nil)]++;
     byArray[new ж<node>[]{}.array(1)]++;

@@ -196,6 +196,21 @@ func valueCloneSuffix(t types.Type) string {
 		return fmt.Sprintf(".%s()", ValueCloneMethod)
 	}
 
+	// Inside a generic body: a type parameter's value is copied by golib's ΔCopy, which clones exactly the type
+	// arguments that own array storage, and a generic struct holding one in a type-parameter field by the ΔClone its
+	// stamp gives it (structValueCloneFields).
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		if constraintAdmitsCloneNeeding(typeParam.Constraint(), map[types.Type]bool{}) {
+			return fmt.Sprintf(".%s()", ValueCopyMethod)
+		}
+
+		return ""
+	}
+
+	if typeMayNeedValueClone(t) {
+		return fmt.Sprintf(".%s()", ValueCloneMethod)
+	}
+
 	return ""
 }
 
@@ -399,12 +414,25 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		return false
 	}
 
+	// `*new(T)` reads a value no other name can reach: the zero value new just allocated.
+	if star, isStar := expr.(*ast.StarExpr); isStar {
+		if call, isCall := ast.Unparen(star.X).(*ast.CallExpr); isCall {
+			if fun, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
+				if builtin, isBuiltin := v.info.Uses[fun].(*types.Builtin); isBuiltin && builtin.Name() == "new" {
+					return false
+				}
+			}
+		}
+	}
+
 	// The array load door answers a new array, copied from the memory (arrayPointerElementDoor.go).
 	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) {
 		return false
 	}
 
-	return typeNeedsValueClone(v.getExprType(expr))
+	// A type parameter's value (or a generic struct holding one) is copied too, when its type argument can own array
+	// storage: a generic body is compiled once for every type argument (valueCloneSuffix).
+	return typeMayNeedValueClone(v.getExprType(expr))
 }
 
 // appendValueClone appends the strongly-typed `.Clone()` to an already-rendered value
@@ -488,13 +516,65 @@ func appendRangeSnapshot(rendered string) string {
 	return rendered + suffix
 }
 
+// appendValueCopy is appendRangeSnapshot for a type parameter's value: golib's ΔCopy.
+func appendValueCopy(rendered string) string {
+	suffix := fmt.Sprintf(".%s()", ValueCopyMethod)
+
+	if strings.HasPrefix(rendered, PointerDerefOp) {
+		return fmt.Sprintf("(%s)%s", rendered, suffix)
+	}
+
+	return rendered + suffix
+}
+
+// genericRangeUnobservable reports whether a range over a type parameter's value can iterate the value as it is: the
+// operand is a local or parameter the body owns (genericLocalOwns), and every use of it inside the loop only reads it.
+// Nothing else can write it there: an owned local is reachable by no other name, and a parameter or binding that kept
+// the caller's storage did so only because nothing could write that storage while it was in use, the loop included
+// (genericParamUnobservable, genericBindUnobservable).
+func (v *Visitor) genericRangeUnobservable(rangeStmt *ast.RangeStmt) bool {
+	ident, isIdent := ast.Unparen(rangeStmt.X).(*ast.Ident)
+
+	if !isIdent || !v.genericLocalOwns(ident) {
+		return false
+	}
+
+	obj := v.info.ObjectOf(ident)
+	var stack []ast.Node
+	observable := false
+
+	ast.Inspect(rangeStmt.Body, func(n ast.Node) bool {
+		if observable {
+			return false
+		}
+
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
+		if node, isIdent := n.(*ast.Ident); isIdent && v.info.Uses[node] == obj && !v.genericUseReads(node, stack) {
+			observable = true
+		}
+
+		stack = append(stack, n)
+
+		return !observable
+	})
+
+	return !observable
+}
+
 // withValueCloneArgs flags every POSITIONAL composite-literal element that reads a CLONE-NEEDING
 // value out of existing storage for the `.Clone()` suffix (CallExprContext.cloneArrayArg — Go
 // copies the value into the composite's slot, and the emitted struct copy would alias its
 // backing). Allocates the context when nil and a flag is needed, matching the nil-context
 // defaults convExprList assumes (u8 string literals stay allowed). Keyed elements clone in
 // convKeyValueExpr instead.
-func (v *Visitor) withValueCloneArgs(elts []ast.Expr, context *CallExprContext) *CallExprContext {
+//
+// lit, when given, is the composite the elements belong to: a generic body's own local boxed into an interface element
+// takes no copy (genericLocalOwnsValue).
+func (v *Visitor) withValueCloneArgs(elts []ast.Expr, context *CallExprContext, lit ...*ast.CompositeLit) *CallExprContext {
 	for i, elt := range elts {
 		if _, isKeyed := elt.(*ast.KeyValueExpr); isKeyed {
 			continue
@@ -502,6 +582,14 @@ func (v *Visitor) withValueCloneArgs(elts []ast.Expr, context *CallExprContext) 
 
 		if !v.exprReadsValueNeedingClone(elt) {
 			continue
+		}
+
+		if len(lit) == 1 && v.genericLocalMovesValue(elt) {
+			if target := compositeElementType(v.info.TypeOf(lit[0]), lit[0], elt, nil); target != nil {
+				if isIface, _ := isInterface(target); isIface && !typeIsTypeParam(target) {
+					continue
+				}
+			}
 		}
 
 		if context == nil {
@@ -553,7 +641,7 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 		return nil
 	}
 
-	if _, isPtr := recv.Type().(*types.Pointer); isPtr {
+	if _, isPtr := types.Unalias(recv.Type()).(*types.Pointer); isPtr {
 		return nil
 	}
 
@@ -587,21 +675,63 @@ func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved 
 // deferGoReceiverCopy appends Go's receiver copy to the receiver a defer or go statement saves for a value
 // method (`defer s.Show()`, its `ᴛ0` eager argument) when that receiver is clone-needing: the saved C#
 // struct copy shared the arrays, so `s.Arr[0] = 9` after the defer reached the deferred call.
+//
+// A method promoted through a pointer (`defer pv.show()`, pv a *AV embedding AC) renders over the box, which has the
+// promoted method but no ΔClone, so the copy is taken of the dereferenced struct: `(~pvʗ1).ΔClone()`.
 func (v *Visitor) deferGoReceiverCopy(call *ast.CallExpr, recvArg string) string {
-	if selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
-		return v.methodValueReceiverCopy(selectorExpr, recvArg)
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || v.methodValueReceiverCopyType(selectorExpr) == nil {
+		return recvArg
 	}
 
-	return recvArg
+	if selection := v.info.Selections[selectorExpr]; selection != nil && len(selection.Index()) > 1 {
+		if _, isPtr := types.Unalias(v.getExprType(selectorExpr.X)).Underlying().(*types.Pointer); isPtr && v.pointerExprRendersAsBox(selectorExpr.X) {
+			recvArg = fmt.Sprintf("(%s%s)", PointerDerefOp, recvArg)
+		}
+	}
+
+	return v.methodValueReceiverCopy(selectorExpr, recvArg)
+}
+
+// deferGoReceiverNeedsCopy reports whether a deferred or spawned call's receiver is a value Go copies at the statement
+// and C# must clone (methodValueReceiverCopyType): its capture copy (`var sʗ1 = s;`) shares the arrays, so the
+// receiver takes the `ᴛ0` snapshot, which carries the clone.
+func (v *Visitor) deferGoReceiverNeedsCopy(call *ast.CallExpr) bool {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	return ok && v.methodValueReceiverCopyType(selectorExpr) != nil
+}
+
+// pointerExprRendersAsBox reports whether a pointer-typed expression renders as its ж box, so a value method or a
+// value copy needs the dereference: every pointer expression except a deref-aliased pointer parameter or pointer
+// receiver, which renders as its value alias. Object identity, not name: a pointer local shadowing the receiver name
+// renders as its box (identResolvesToReceiver).
+func (v *Visitor) pointerExprRendersAsBox(x ast.Expr) bool {
+	ident, isIdent := x.(*ast.Ident)
+
+	if !isIdent {
+		return true
+	}
+
+	if v.identIsParameter(ident) {
+		return false
+	}
+
+	if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(ident, recvName) {
+		return false
+	}
+
+	return true
 }
 
 // typeSwitchBindingCopy appends Go's value copy to a single-type type-switch binding's rendered name when
-// the clause's implicit variable is clone-needing and the clause body reads it; every other binding is
-// returned as is.
+// the clause's implicit variable is clone-needing (a type parameter's value included: `case T:` takes `v.ΔCopy()`)
+// and the clause body reads it; every other binding is returned as is.
 func (v *Visitor) typeSwitchBindingCopy(caseClause *ast.CaseClause, bound string) string {
 	implicitVar, ok := v.info.Implicits[caseClause].(*types.Var)
 
-	if !ok || !typeNeedsValueClone(implicitVar.Type()) {
+	if !ok || valueCloneSuffix(implicitVar.Type()) == "" {
 		return bound
 	}
 
@@ -736,6 +866,1015 @@ func termAdmitsCloneNeeding(term types.Type, seen map[types.Type]bool) bool {
 	}
 
 	return false
+}
+
+// paramNeedsEntryCopy reports whether a value parameter (or value receiver) of type t copies its argument on entry, as
+// Go's call does: an array, or a struct holding one (typeNeedsValueClone), and inside a generic declaration a type
+// parameter whose type argument can be one, or a generic struct holding such a type parameter (typeMayNeedValueClone).
+// A generic body is compiled once for every type argument, so the call cannot know to clone; the callee's entry copy
+// is golib's ΔCopy, which clones exactly the type arguments that own array storage and is the plain value otherwise.
+func paramNeedsEntryCopy(t types.Type) bool {
+	return typeMayNeedValueClone(t)
+}
+
+// tupleIsPermutation reports whether a tuple assignment only rearranges its own operands (`a, b = b, a`,
+// `s[i], s[j] = s[j], s[i]`): every right operand is one of the left operands, spelled the same, each used once, and
+// none calls anything. After it each value is held in exactly one place, as before, so no copy is needed for the
+// values to stay unshared.
+func tupleIsPermutation(lhsExprs, rhsExprs []ast.Expr) bool {
+	if len(lhsExprs) < 2 || len(lhsExprs) != len(rhsExprs) {
+		return false
+	}
+
+	remaining := make(map[string]int, len(lhsExprs))
+
+	for _, lhs := range lhsExprs {
+		if exprCallsAnything(lhs) {
+			return false
+		}
+
+		remaining[types.ExprString(lhs)]++
+	}
+
+	for _, rhs := range rhsExprs {
+		key := types.ExprString(rhs)
+
+		if remaining[key] == 0 || exprCallsAnything(rhs) {
+			return false
+		}
+
+		remaining[key]--
+	}
+
+	return true
+}
+
+func exprCallsAnything(expr ast.Expr) bool {
+	calls := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if _, isCall := n.(*ast.CallExpr); isCall {
+			calls = true
+		}
+
+		return !calls
+	})
+
+	return calls
+}
+
+// genericLocalOwnsValue reports whether expr is a generic body's own local variable or parameter of a type-parameter
+// type (or a generic struct holding one) that nothing else can reach: its address is never taken (no heap box) and no
+// function literal captures it. Every binding of such a variable is a copy (a parameter's entry copy, a bind's ΔCopy),
+// so it holds storage of its own. A return hands that storage to the caller and needs no copy.
+func (v *Visitor) genericLocalOwnsValue(expr ast.Expr) bool {
+	return v.genericLocalOwns(expr)
+}
+
+// genericLocalMovesValue reports whether expr is such a local (genericLocalOwnsValue) read for the last time: nothing
+// after it in the function reads the local again, and no loop or goto can bring control back to it. Its storage then
+// moves to the new name (another owned local, or an interface) and needs no copy. A local still read afterwards keeps
+// the copy: both names would share one array, and either can reach code that writes it (`b := a; b[0] = 9` under
+// `T ~[2]int`, or `sink = x; return x` to a caller that writes the result).
+func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
+	if !v.genericLocalOwns(expr) {
+		return false
+	}
+
+	ident := ast.Unparen(expr).(*ast.Ident)
+	obj := v.info.ObjectOf(ident)
+	last := true
+
+	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
+		if !last || n == nil {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.Ident:
+			if node != ident && node.Pos() > ident.Pos() && v.info.Uses[node] == obj {
+				last = false
+			}
+		case *ast.BranchStmt:
+			if node.Tok == token.GOTO {
+				last = false
+			}
+		case *ast.ForStmt:
+			// A loop around the read that does not declare the local in its body runs the read again. A for-clause
+			// variable lives across iterations, and the post statement writes it after the read (`prev = b` under
+			// `for b := start; b[0] < 3; b[0]++`).
+			if node.Pos() <= ident.Pos() && ident.End() <= node.End() && !(node.Body.Pos() <= obj.Pos() && obj.Pos() < node.Body.End()) {
+				last = false
+			}
+		case *ast.RangeStmt:
+			// A loop around the read that does not also hold the declaration runs the read again; a range variable is
+			// bound anew each iteration.
+			if node.Pos() <= ident.Pos() && ident.End() <= node.End() && !(node.Pos() <= obj.Pos() && obj.Pos() < node.End()) {
+				last = false
+			}
+		}
+
+		return last
+	})
+
+	return last
+}
+
+func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
+	ident, isIdent := ast.Unparen(expr).(*ast.Ident)
+
+	if !isIdent || ident.Name == "_" {
+		return false
+	}
+
+	obj, isVar := v.info.ObjectOf(ident).(*types.Var)
+
+	if !isVar || obj.IsField() || obj.Pkg() == nil || obj.Parent() == obj.Pkg().Scope() {
+		return false
+	}
+
+	if typeNeedsValueClone(obj.Type()) || !typeMayNeedValueClone(obj.Type()) {
+		return false
+	}
+
+	if v.isHeapBoxedExpr(ident) || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+		return false
+	}
+
+	if v.genericLocalBoundShared(obj, v.currentFuncDecl.Body) {
+		return false
+	}
+
+	captured := false
+
+	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
+		if captured {
+			return false
+		}
+
+		lit, isLit := n.(*ast.FuncLit)
+
+		if !isLit || (obj.Pos() >= lit.Pos() && obj.Pos() < lit.End()) {
+			return true
+		}
+
+		ast.Inspect(lit.Body, func(inner ast.Node) bool {
+			if use, isUse := inner.(*ast.Ident); isUse && v.info.Uses[use] == obj {
+				captured = true
+			}
+
+			return !captured
+		})
+
+		return !captured
+	})
+
+	return !captured
+}
+
+// genericLocalBoundShared reports whether a binding of obj takes no copy of its own and leaves it sharing the
+// source's array: a comma-ok map read (`v, ok := m[k]`) or a type assertion (`v := a.(T)`, `v, ok := a.(T)`). Concrete
+// code clones such a value where it is handed on (`return v.Clone()`). A type switch clause variable is copied where
+// the clause binds it (typeSwitchBindingCopy), as concrete code copies it, so it is owned.
+func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) bool {
+	shared := false
+
+	sharesSource := func(rhs ast.Expr, commaOk bool) bool {
+		switch r := ast.Unparen(rhs).(type) {
+		case *ast.TypeAssertExpr:
+			return true
+		case *ast.IndexExpr:
+			_, isMap := v.getExprType(r.X).Underlying().(*types.Map)
+			return commaOk && isMap
+		}
+
+		return false
+	}
+
+	binds := func(lhs []ast.Expr, rhs []ast.Expr) {
+		for k, target := range lhs {
+			ident, isIdent := ast.Unparen(target).(*ast.Ident)
+
+			if !isIdent || v.info.ObjectOf(ident) != obj {
+				continue
+			}
+
+			if len(rhs) == 1 && len(lhs) == 2 && sharesSource(rhs[0], true) {
+				shared = true
+			} else if len(rhs) == len(lhs) && sharesSource(rhs[k], false) {
+				shared = true
+			}
+		}
+	}
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if shared {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.AssignStmt:
+			binds(node.Lhs, node.Rhs)
+		case *ast.ValueSpec:
+			lhs := make([]ast.Expr, len(node.Names))
+
+			for k, name := range node.Names {
+				lhs[k] = name
+			}
+
+			binds(lhs, node.Values)
+		}
+
+		return !shared
+	})
+
+	return shared
+}
+
+func typeIsTypeParam(t types.Type) bool {
+	_, is := types.Unalias(t).(*types.TypeParam)
+	return is
+}
+
+// Copies nothing can observe (COORD 2026-11-30T23:03:27Z, condition 2). Inside a generic body the only code that can
+// write into a type parameter's array is code outside it: a call (a callback, or any function the storage is reachable
+// from), another goroutine (synchronized through a channel operation), or an element write through an array core type.
+// A rebinding (`x = y`, `s[i] = y`) replaces a value and never writes into the one it replaced. So a value that is only
+// read, compared or passed on, and that nothing can write while it is in use, is the same value with or without the
+// copy, and keeps Go's line.
+
+// genericParamOnlyRead reports whether a value parameter of a type-parameter type is only read or compared in body: it
+// is never written, its address is never taken, no function literal captures it, and every use reads it (genericUseReads).
+// Such a parameter takes no entry copy. param is the parameter's *types.Var or its declaring *ast.Ident.
+func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
+	var obj *types.Var
+
+	switch p := param.(type) {
+	case *types.Var:
+		obj = p
+	case *ast.Ident:
+		obj, _ = v.info.Defs[p].(*types.Var)
+	}
+
+	if obj == nil || body == nil || typeNeedsValueClone(obj.Type()) || !typeMayNeedValueClone(obj.Type()) {
+		return false
+	}
+
+	uses, ok := v.genericValueUses(obj, body, nil)
+
+	return ok && v.genericParamUnobservable(body, uses)
+}
+
+// genericParamUnobservable reports whether nothing can write a parameter's array while body still reads it. The
+// parameter holds the caller's storage (the caller passes it as it is, since the callee copies), so code that writes
+// that storage before the last read would show through: Go reads its own copy. Within the read window
+// (genericReadWindow), a call that can run code, a goroutine start, a channel operation, or a store whose target is not
+// rooted in one of the body's own locals refuses. The call that takes the last read as an argument runs after that
+// read (when no later argument runs code), and the stores of an assignment holding it on its right-hand side happen
+// after it, so neither does.
+func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident) bool {
+	window, ok := v.genericReadWindow(body, uses, nil)
+
+	if !ok {
+		return false
+	}
+
+	if window.lastUse == token.NoPos {
+		return true
+	}
+
+	observable := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if observable || n == nil || n.Pos() >= window.end {
+			return false
+		}
+
+		// A function literal's body runs when it is called, and the call is what the window weighs.
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+
+		// A node running past the window acts after it: a call around the exempt one, or the store taking its result.
+		if n.End() > window.end {
+			return true
+		}
+
+		observable = v.genericWindowNodeWrites(n, window, false)
+
+		return !observable
+	})
+
+	return !observable
+}
+
+// readWindow is the span of a generic body in which code can still change what a value's reads see.
+type readWindow struct {
+	lastUse  token.Pos
+	end      token.Pos
+	extended bool          // a loop around a use carries the window past the last use's statement
+	stmt     ast.Node      // the statement holding the last use
+	exempt   *ast.CallExpr // the call reading the last use in an operand, when no operand after it runs code
+}
+
+// genericReadWindow returns the read window of a value with the given uses: from its binding (the caller's entry, for
+// a parameter) to the end of the statement holding its last use, and to the end of any loop holding a use (a loop
+// around bound, the binding, rebinds it, so it does not extend the window). The whole statement counts, not just the
+// code before the read: in `pick(x, mut())` the later argument runs before pick's body takes its entry copy, and in
+// `a, b = x, f()` the operand hoist evaluates f() first. An if, switch or case clause counts only its header. A body
+// holding a goto has no such span (ok false): control can come back to a read.
+func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, bound types.Object) (readWindow, bool) {
+	var window readWindow
+	var last *ast.Ident
+
+	for _, use := range uses {
+		if use.Pos() > window.lastUse {
+			window.lastUse = use.Pos()
+			last = use
+		}
+	}
+
+	if last == nil {
+		return window, true
+	}
+
+	// Each use's ancestors, found by identity rather than by position: the range-over-func lowering writes statements
+	// at positions overlapping the loop's own (rangeFuncLowering.go), so a span does not say what holds a use.
+	isUse := map[*ast.Ident]bool{}
+
+	for _, use := range uses {
+		isUse[use] = true
+	}
+
+	paths := map[*ast.Ident][]ast.Node{}
+	var stack []ast.Node
+	hasGoto := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
+		if branch, isBranch := n.(*ast.BranchStmt); isBranch && branch.Tok == token.GOTO {
+			hasGoto = true
+		}
+
+		if ident, isIdent := n.(*ast.Ident); isIdent && isUse[ident] {
+			paths[ident] = append([]ast.Node{}, stack...)
+		}
+
+		stack = append(stack, n)
+
+		return true
+	})
+
+	if hasGoto {
+		return window, false
+	}
+
+	// childOn answers the node below path[k] on the way to use.
+	childOn := func(path []ast.Node, k int, use *ast.Ident) ast.Node {
+		if k+1 < len(path) {
+			return path[k+1]
+		}
+
+		return use
+	}
+
+	path := paths[last]
+	stmtIndex := -1
+
+	for k := len(path) - 1; k >= 0 && stmtIndex < 0; k-- {
+		if stmt, isStmt := path[k].(ast.Stmt); isStmt {
+			if _, isBlock := stmt.(*ast.BlockStmt); !isBlock {
+				window.stmt, stmtIndex = stmt, k
+			}
+		}
+	}
+
+	if window.stmt == nil {
+		return window, false
+	}
+
+	rangeOnce := false
+
+	switch stmt := window.stmt.(type) {
+	case *ast.IfStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.SwitchStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.TypeSwitchStmt:
+		window.end = stmt.Body.Lbrace
+	case *ast.CaseClause:
+		window.end = stmt.Colon
+	case *ast.CommClause:
+		window.end = stmt.Colon
+	case *ast.RangeStmt:
+		window.end = stmt.End()
+
+		if rangeOperandOnce(stmt, childOn(path, stmtIndex, last)) {
+			window.end, rangeOnce = stmt.Body.Lbrace, true
+		}
+	default:
+		window.end = stmt.End()
+	}
+
+	stmtEnd := window.end
+
+	// A loop holding a use carries the window to its end, unless the use is in the part that runs once before the
+	// first iteration (a for-clause init, a range operand that runs code), or the loop holds bound.
+	for _, use := range uses {
+		usePath := paths[use]
+
+		for k, n := range usePath {
+			child := childOn(usePath, k, use)
+
+			switch node := n.(type) {
+			case *ast.ForStmt:
+				if node.Init != nil && child == node.Init {
+					continue
+				}
+			case *ast.RangeStmt:
+				if rangeOperandOnce(node, child) {
+					continue
+				}
+			default:
+				continue
+			}
+
+			if bound != nil && n.Pos() <= bound.Pos() && bound.Pos() < n.End() {
+				continue
+			}
+
+			if n.End() > window.end {
+				window.end = n.End()
+			}
+		}
+	}
+
+	window.extended = window.end != stmtEnd
+
+	if _, isLoop := window.stmt.(*ast.ForStmt); isLoop {
+		window.extended = true
+	} else if _, isRange := window.stmt.(*ast.RangeStmt); isRange && !rangeOnce {
+		window.extended = true
+	}
+
+	if window.extended {
+		return window, true
+	}
+
+	// The call whose operand (its method receiver, or an argument) reads the last use, with no code-running operand
+	// after it, runs its body after the read: it copies at entry, and what follows it cannot reach the value again.
+	for k := len(path) - 1; k > stmtIndex && window.exempt == nil; k-- {
+		call, isCall := path[k].(*ast.CallExpr)
+
+		if !isCall {
+			continue
+		}
+
+		operands := append([]ast.Expr{}, call.Args...)
+		onPath := childOn(path, k, last)
+
+		if sel, isSel := call.Fun.(*ast.SelectorExpr); isSel {
+			if selection := v.info.Selections[sel]; selection != nil && selection.Kind() == types.MethodVal {
+				operands = append([]ast.Expr{sel.X}, operands...)
+
+				if onPath == sel {
+					onPath = childOn(path, k+1, last)
+				}
+			}
+		}
+
+		for j, operand := range operands {
+			if operand != onPath || exprRunsCode(operand) {
+				continue
+			}
+
+			runsCode := false
+
+			for _, later := range operands[j+1:] {
+				if exprRunsCode(later) {
+					runsCode = true
+				}
+			}
+
+			if !runsCode {
+				window.exempt = call
+				window.end = call.End()
+			}
+		}
+	}
+
+	return window, true
+}
+
+// rangeOperandOnce reports whether child, the node holding a use below a range statement, is the statement's operand
+// and that operand runs code (`range n.Path()`): Go evaluates it once, before the first iteration, and the loop ranges
+// over its result, so the body cannot read the value through it. An operand that only reads (`range t`, `range t.arr`)
+// is read as the loop runs.
+func rangeOperandOnce(stmt *ast.RangeStmt, child ast.Node) bool {
+	return child == stmt.X && exprRunsCode(stmt.X)
+}
+
+// exprRunsCode reports whether evaluating expr can run code other than its own reads: a call (a conversion included,
+// to keep it simple) or a channel receive.
+func exprRunsCode(expr ast.Expr) bool {
+	runs := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.CallExpr:
+			runs = true
+		case *ast.UnaryExpr:
+			if node.Op == token.ARROW {
+				runs = true
+			}
+		}
+
+		return !runs
+	})
+
+	return runs
+}
+
+// genericWindowNodeWrites reports whether n, a node inside a read window, can write storage the value's reads see.
+// typeParamElements adds a bound local's own rule: an element write through a type parameter's array core may write
+// the very array the local was bound from, even when the store is rooted in a local.
+func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typeParamElements bool) bool {
+	storeWrites := func(target ast.Expr) bool {
+		if target == nil {
+			return false
+		}
+
+		if !v.storeRootedInOwnLocal(target) {
+			return true
+		}
+
+		if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); typeParamElements && isIndex && typeIsTypeParam(v.getExprType(index.X)) {
+			return true
+		}
+
+		return false
+	}
+
+	switch node := n.(type) {
+	case *ast.CallExpr:
+		return !v.callCannotWrite(node) && node != window.exempt
+	case *ast.SendStmt, *ast.SelectStmt, *ast.GoStmt:
+		return true
+	case *ast.UnaryExpr:
+		return node.Op == token.ARROW
+	case *ast.AssignStmt:
+		// The stores happen after the right-hand side is read; the last read may be there.
+		if !window.extended && len(node.Rhs) > 0 && node.Rhs[0].Pos() <= window.lastUse && window.lastUse < node.Rhs[len(node.Rhs)-1].End() {
+			return false
+		}
+
+		for _, target := range node.Lhs {
+			if storeWrites(target) {
+				return true
+			}
+		}
+	case *ast.IncDecStmt:
+		return storeWrites(node.X)
+	case *ast.RangeStmt:
+		if node.Tok == token.ASSIGN {
+			return storeWrites(node.Key) || storeWrites(node.Value)
+		}
+	}
+
+	return false
+}
+
+// hasArrayCore reports whether t is an array, or a type parameter whose constraint's core type is one.
+func (v *Visitor) hasArrayCore(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	t = types.Unalias(t)
+
+	if typeParam, isTypeParam := t.(*types.TypeParam); isTypeParam {
+		t = v.getConstraintType(typeParam)
+
+		if t == nil {
+			return false
+		}
+	}
+
+	_, isArray := t.Underlying().(*types.Array)
+
+	return isArray
+}
+
+// storeRootedInOwnLocal reports whether a store into target writes only storage of the current function's own locals:
+// target is a local variable, or an element of an array or a field of a struct reached from one without a pointer,
+// slice or map in between. A package variable, or anything reached through a pointer, a slice or a map, may be storage
+// a caller handed in.
+func (v *Visitor) storeRootedInOwnLocal(target ast.Expr) bool {
+	for {
+		switch t := ast.Unparen(target).(type) {
+		case *ast.Ident:
+			if t.Name == "_" {
+				return true
+			}
+
+			obj, isVar := v.info.ObjectOf(t).(*types.Var)
+
+			return isVar && !obj.IsField() && obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope()
+		case *ast.IndexExpr:
+			if !v.hasArrayCore(v.getExprType(t.X)) {
+				return false
+			}
+
+			target = t.X
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[t]
+
+			if selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+				return false
+			}
+
+			if _, isPointer := v.getExprType(t.X).Underlying().(*types.Pointer); isPointer {
+				return false
+			}
+
+			target = t.X
+		default:
+			return false
+		}
+	}
+}
+
+// genericBindUnobservable reports whether the copy a generic body's local binding would take (`x := s[i]`, a range
+// value) is unobservable: the local is bound exactly once, only read or compared afterwards, and nothing between the
+// binding and the end of its read window (genericReadWindow) can write its source: no call, channel operation, store
+// not rooted in an own local, or element write through a type parameter's array core, and no loop around a use that
+// the binding is outside of. bindEnd is where the binding has taken effect: the end of its statement, or the opening
+// brace of a range body.
+func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool {
+	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
+
+	if !isIdent || ident.Name == "_" || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+		return false
+	}
+
+	obj, isVar := v.info.Defs[ident].(*types.Var)
+
+	if !isVar || typeNeedsValueClone(obj.Type()) || !typeMayNeedValueClone(obj.Type()) || v.isHeapBoxedExpr(ident) {
+		return false
+	}
+
+	body := v.currentFuncDecl.Body
+
+	if bindEnd == token.NoPos {
+		bindEnd = innermostBindingEnd(body, ident)
+
+		if bindEnd == token.NoPos {
+			return false
+		}
+	}
+
+	uses, ok := v.genericValueUses(obj, body, ident)
+
+	if !ok {
+		return false
+	}
+
+	window, ok := v.genericReadWindow(body, uses, obj)
+
+	if !ok {
+		return false
+	}
+
+	if window.lastUse == token.NoPos {
+		return true
+	}
+
+	observable := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if observable || n == nil {
+			return false
+		}
+
+		// A function literal's body runs when it is called, and the call is what the window weighs; not the literal
+		// the binding is in.
+		if lit, isLit := n.(*ast.FuncLit); isLit && !(obj.Pos() >= lit.Pos() && obj.Pos() < lit.End()) {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt:
+			// A use inside a loop the binding is outside of runs again after the loop's later statements.
+			if !(obj.Pos() >= node.Pos() && obj.Pos() < node.End()) {
+				for _, use := range uses {
+					if use.Pos() >= node.Pos() && use.Pos() < node.End() {
+						observable = true
+					}
+				}
+			}
+		}
+
+		if n.Pos() < bindEnd || n.End() > window.end {
+			return !observable
+		}
+
+		if !observable {
+			observable = v.genericWindowNodeWrites(n, window, true)
+		}
+
+		return !observable
+	})
+
+	return !observable
+}
+
+// callCannotWrite reports whether a call runs no code that could write an array: a conversion, or len or cap.
+func (v *Visitor) callCannotWrite(call *ast.CallExpr) bool {
+	if v.callExprIsTypeConversion(call) {
+		return true
+	}
+
+	if fun, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
+		if builtin, isBuiltin := v.info.Uses[fun].(*types.Builtin); isBuiltin {
+			return builtin.Name() == "len" || builtin.Name() == "cap"
+		}
+	}
+
+	return false
+}
+
+// genericValueUses lists obj's uses in body and reports whether every one only reads the value (genericUseReads), none
+// sits in a function literal that does not declare obj, and nothing writes obj or takes its address. bindIdent is the
+// one binding a local may have (its defining identifier); a parameter passes nil and may have none.
+func (v *Visitor) genericValueUses(obj *types.Var, body *ast.BlockStmt, bindIdent *ast.Ident) ([]*ast.Ident, bool) {
+	var uses []*ast.Ident
+	var stack []ast.Node
+	ok := true
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if !ok {
+			return false
+		}
+
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
+		if ident, isIdent := n.(*ast.Ident); isIdent && ident != bindIdent {
+			if v.info.Uses[ident] == obj {
+				uses = append(uses, ident)
+
+				if !v.genericUseReads(ident, stack) {
+					ok = false
+				}
+
+				for _, outer := range stack {
+					if lit, isLit := outer.(*ast.FuncLit); isLit && !(obj.Pos() >= lit.Pos() && obj.Pos() < lit.End()) {
+						ok = false
+					}
+				}
+			} else if v.info.Defs[ident] == obj {
+				ok = false // a second declaration of the same object cannot happen; refuse rather than guess
+			}
+		}
+
+		stack = append(stack, n)
+
+		return true
+	})
+
+	return uses, ok
+}
+
+// genericUseReads reports whether one use of a type-parameter value only reads it, or hands it to a site that takes
+// its own copy: an operand of a comparison or other binary operator, a switch tag or case value, an argument to a
+// parameter that is not an interface (the callee copies what it keeps), an appended value, the value stored into an
+// element, a field, a pointer or a boxed local, a send, a composite element that is not an interface, len or cap, an
+// index read of an array core type, a map key read, the receiver of a method whose receiver is not a pointer and whose
+// call is not deferred, or a field selected out of the value and used in one of these ways or returned. Anything else
+// (a return of the value itself, a bind to a local the body owns, a conversion, a boxing into an interface, an address,
+// a write, a pointer method, a deferred method, which reads its receiver at return) may keep, expose or write the value
+// as it is, and refuses.
+func (v *Visitor) genericUseReads(use *ast.Ident, stack []ast.Node) bool {
+	return v.genericUseReadsAt(use, stack, false)
+}
+
+// genericUseReadsAt is genericUseReads for the expression use, which is the value itself, or (selected) a field
+// selected out of it: stack holds use's ancestors, innermost last.
+func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected bool) bool {
+	var child ast.Node = use
+	i := len(stack) - 1
+
+	for i >= 0 {
+		if _, isParen := stack[i].(*ast.ParenExpr); !isParen {
+			break
+		}
+
+		child = stack[i]
+		i--
+	}
+
+	if i < 0 {
+		return false
+	}
+
+	parent := stack[i]
+
+	var grandparent ast.Node
+
+	if i > 0 {
+		grandparent = stack[i-1]
+	}
+
+	switch p := parent.(type) {
+	case *ast.BinaryExpr:
+		return true
+	case *ast.AssignStmt:
+		// The right operand of a store into an element, a field, a pointer or a boxed local: the store copies what it
+		// keeps. A bind to a local the body owns takes no copy (genericLocalMovesValue), so it refuses.
+		for k, value := range p.Rhs {
+			if value == child && len(p.Lhs) == len(p.Rhs) {
+				local, toLocal := ast.Unparen(p.Lhs[k]).(*ast.Ident)
+				return !toLocal || (local.Name != "_" && v.isHeapBoxedExpr(local))
+			}
+		}
+
+		return false
+	case *ast.SendStmt:
+		return p.Value == child
+	case *ast.CompositeLit:
+		// An element copies into its slot, unless the slot is an interface (genericLocalOwnsValue boxes it as is).
+		target := compositeElementType(v.info.TypeOf(p), p, child, nil)
+		isIface, _ := isInterface(target)
+
+		return target != nil && (!isIface || typeIsTypeParam(target))
+	case *ast.KeyValueExpr:
+		if p.Value != child {
+			return false
+		}
+
+		if lit, isLit := grandparent.(*ast.CompositeLit); isLit {
+			target := compositeElementType(v.info.TypeOf(lit), lit, child, p)
+			isIface, _ := isInterface(target)
+
+			return target != nil && (!isIface || typeIsTypeParam(target))
+		}
+
+		return false
+	case *ast.SwitchStmt:
+		return p.Tag == child
+	case *ast.CaseClause:
+		return true
+	case *ast.IndexExpr:
+		switch g := grandparent.(type) {
+		case *ast.AssignStmt:
+			for _, target := range g.Lhs {
+				if target == parent {
+					return false
+				}
+			}
+		case *ast.IncDecStmt:
+			return false
+		case *ast.UnaryExpr:
+			if g.Op == token.AND {
+				return false
+			}
+		case *ast.SliceExpr:
+			return false
+		}
+
+		return true
+	case *ast.ReturnStmt:
+		// A field selected out of the value is copied by the return (only an owned local returns as it is).
+		return selected
+	case *ast.RangeStmt:
+		// Ranging the value reads it; visitRangeStmt copies it when the loop could write it.
+		return p.X == child && !selected
+	case *ast.SelectorExpr:
+		selection := v.info.Selections[p]
+
+		if selection == nil || p.X != child {
+			return false
+		}
+
+		// A field read out of the value reads as far as its own use does.
+		if selection.Kind() == types.FieldVal {
+			return v.genericUseReadsAt(p, stack[:i], true)
+		}
+
+		call, isCall := grandparent.(*ast.CallExpr)
+
+		if !isCall || call.Fun != parent || selection.Kind() != types.MethodVal {
+			return false
+		}
+
+		// A pointer method can write the value in place.
+		if signature, isSignature := selection.Obj().Type().(*types.Signature); isSignature && signature.Recv() != nil {
+			if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); isPointer {
+				return false
+			}
+		}
+
+		// A deferred call reads its receiver when the function returns, after the read window: `defer a.Put(out)`.
+		if i > 1 {
+			if deferStmt, isDefer := stack[i-2].(*ast.DeferStmt); isDefer && deferStmt.Call == call {
+				return false
+			}
+		}
+
+		return true
+	case *ast.CallExpr:
+		if p.Fun == child {
+			return false
+		}
+
+		if fun, isIdent := ast.Unparen(p.Fun).(*ast.Ident); isIdent {
+			if builtin, isBuiltin := v.info.Uses[fun].(*types.Builtin); isBuiltin {
+				// append copies each value it appends (the converter's append clone).
+				if builtin.Name() == "append" {
+					return len(p.Args) > 0 && p.Args[0] != child && !p.Ellipsis.IsValid()
+				}
+
+				return builtin.Name() == "len" || builtin.Name() == "cap"
+			}
+		}
+
+		signature, isSignature := v.getExprType(p.Fun).Underlying().(*types.Signature)
+
+		if !isSignature || v.callExprIsTypeConversion(p) {
+			return false
+		}
+
+		argIndex := -1
+
+		for k, arg := range p.Args {
+			if arg == child {
+				argIndex = k
+			}
+		}
+
+		if argIndex < 0 {
+			return false
+		}
+
+		params := signature.Params()
+		var paramType types.Type
+
+		switch {
+		case signature.Variadic() && argIndex >= params.Len()-1:
+			if p.Ellipsis.IsValid() {
+				return false
+			}
+
+			slice, isSlice := params.At(params.Len() - 1).Type().(*types.Slice)
+
+			if !isSlice {
+				return false
+			}
+
+			paramType = slice.Elem()
+		case argIndex < params.Len():
+			paramType = params.At(argIndex).Type()
+		default:
+			return false
+		}
+
+		if isIface, _ := isInterface(paramType); isIface && !typeIsTypeParam(paramType) {
+			return false
+		}
+
+		return true
+	}
+
+	return false
+}
+
+// innermostBindingEnd is the end of the assignment or value spec that declares ident, or NoPos.
+func innermostBindingEnd(body *ast.BlockStmt, ident *ast.Ident) token.Pos {
+	end := token.NoPos
+	size := token.Pos(0)
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if n == nil || ident.Pos() < n.Pos() || ident.Pos() >= n.End() {
+			return false
+		}
+
+		switch n.(type) {
+		case *ast.AssignStmt, *ast.ValueSpec:
+			if size == 0 || n.End()-n.Pos() < size {
+				end, size = n.End(), n.End()-n.Pos()
+			}
+		}
+
+		return true
+	})
+
+	return end
 }
 
 // fmtPrintFuncs names the fmt print family whose arguments the any-argument clone may skip

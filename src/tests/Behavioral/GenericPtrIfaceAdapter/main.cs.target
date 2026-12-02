@@ -24,7 +24,7 @@ internal static (T, bool) Next<T>(this ref sliceSource<T> s) {
     if (s.i >= len(s.s)) {
         return (zero, false);
     }
-    var v = s.s[s.i];
+    var v = s.s[s.i].ΔCopy();
     s.i++;
     return (v, true);
 }
@@ -41,7 +41,7 @@ internal static (T, bool) Next<T>(this ref ringSource<T> r) {
     if (r.i >= len(r.s)) {
         return (zero, false);
     }
-    var v = r.s[r.i];
+    var v = r.s[r.i].ΔCopy();
     r.i++;
     return (v, true);
 }
@@ -115,7 +115,7 @@ internal static (V, bool) Next<K, V>(this ref pair<K, V> p) {
     if (p.i >= len(p.v)) {
         return (zero, false);
     }
-    var x = p.v[p.i];
+    var x = p.v[p.i].ΔCopy();
     p.i++;
     return (x, true);
 }

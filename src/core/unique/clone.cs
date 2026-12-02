@@ -81,8 +81,9 @@ internal static T clone<T>(T value, ж<cloneSeq> Ꮡseq)
 
     // Strings behind struct or array fields stay shared — see the file header for why the
     // converted offset walk cannot run against managed layout, and what identity leaves observable
-    // (retention only).
-    return value;
+    // (retention only). The value itself is Go's own parameter copy, so an array (or a struct holding
+    // one) returns a copy of its own rather than the caller's backing.
+    return value.ΔCopy();
 }
 
 // singleStringClone describes how to clone a single string.

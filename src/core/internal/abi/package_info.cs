@@ -78,7 +78,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("internal/abi/abi.go", "abi.cs", "ACxegoKClIKCgpSCgoKUAAIYAAkCgpSCgpQABxCSAAIS9II=")]
 [assembly: GoPositionMap("internal/abi/bounds.go", "bounds.cs", "ABluABgCgoKCgpSClJSClJSCgoKUlIKUlJTygoKCgoKCgoKCgpSClIKClIKUgpQ=")]
 [assembly: GoPositionMap("internal/abi/compiletype.go", "compiletype.cs", "AAce4JaAmJCWgJaA")]
-[assembly: GoPositionMap("internal/abi/escape.go", "escape.cs", "AAkmAAoCgt6SgpQAAiAADhwADgKC")]
+[assembly: GoPositionMap("internal/abi/escape.go", "escape.cs", "AAkmAAoCgt6ygpQAAiAADhwADgKC")]
 [assembly: GoPositionMap("internal/abi/funcpc.go", "funcpc.cs", "AAgsAA4S")]
 [assembly: GoPositionMap("internal/abi/map.go", "map.cs", "AC9qkpSSlJKUkg==")]
 [assembly: GoPositionMap("internal/abi/switch.go", "switch.cs", "ACBAppSk")]

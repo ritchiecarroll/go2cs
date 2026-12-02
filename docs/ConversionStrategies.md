@@ -339,7 +339,7 @@ _ΔpN: src/go2cs/visitFuncDecl.go:1478-1492#03b3c7 and :3078-3086#701c82; :60-68
 `main` -> `Main` until C46 (2026-11-11); since then `main` keeps its name and go2cs-gen's MainEntryGenerator writes `Main`. A Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:375-383#95eaaa).
 A member golib adds itself: src/core/golib/array.cs:589 `public array<T> ΔClone()`.
 The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:93-97#b0ed6c and :151#d96a98.
-Set‿ example: NamedMapMethodShadow/main.cs.target:93#7fd7fe (a user package, so plain literals).
+Set‿ example: NamedMapMethodShadow/main.cs.target:95#7fd7fe (a user package, so plain literals).
 lazyᴛ_Lu (the ᴛ row's holder example): src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`. -->
 
 **A first example.** This Go program declares a struct type, a method with a pointer receiver, and a
@@ -2332,7 +2332,7 @@ too, so `%T` reports `int8`, not `int32`. Here `a` is an `int8` holding 100, so 
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:69 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -5633,7 +5633,7 @@ func (c *Circle) Area() float64 {
 …
 	fmt.Printf("shapes: %.2f\n", totalArea(shapes))
 ```
-<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:18-107 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:18-109 -->
 ```csharp
 partial struct Circle {
     public float64 R;
@@ -5922,7 +5922,7 @@ func halveN[Int ~int32 | ~int64](n Int) Int {
 	return Int(uint64(n) / 2)
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:259-266 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:263-270 -->
 ```csharp
 internal static Int halveN<Int>(Int n)
     where Int : /* ~int32 | ~int64 */ IAdditionOperators<Int, Int, Int>, ISubtractionOperators<Int, Int, Int>, IMultiplyOperators<Int, Int, Int>, IDivisionOperators<Int, Int, Int>, IIncrementOperators<Int>, IDecrementOperators<Int>, IUnaryNegationOperators<Int, Int>, IModulusOperators<Int, Int, Int>, IBitwiseOperators<Int, Int, Int>, IShiftOperators<Int, int, Int>, IEqualityOperators<Int, Int, bool>, IComparisonOperators<Int, Int, bool>, new()
@@ -6210,7 +6210,7 @@ partial struct Pair<K, V> {
 // type SP[V any] = StrPair[V]
 // type IntMap[V any] = map[int]V
 
-internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val, Val: p.Key); }
+internal static Pair<T, T> swap<T>(Pair<T, T> p) { return new Pair<T, T>(Key: p.Val.ΔCopy(), Val: p.Key.ΔCopy()); }
 ```
 
 `Pair<K, V>` is Go's generic struct as a C# generic struct ([Generics](#generics)). `swap` takes and returns
@@ -7170,7 +7170,7 @@ also declares, as `off` is here ([Shadowing](#short-variable-redeclaration-shado
 
 <!-- sources by row (Go -> C#; GOROOT is Go 1.26.10; short paths are under src/tests/Behavioral/):
 GenericTypeInference/GenericTypeInference.go:28 `for i, v := range s {` -> .cs.target:33 `foreach (var (i, v) in range(s)) {`; ArrayRangeSnapshot/ArrayRangeSnapshot.go:18#369a4d -> .cs.target:18#ad323e;
-StringByteSemantics/main.go:12#090d9f -> main.cs.target:9#6128a5; GenericTypeInference/GenericTypeInference.go:138#39c6b8 -> .cs.target:140#39492d;
+StringByteSemantics/main.go:12#090d9f -> main.cs.target:9#6128a5; GenericTypeInference/GenericTypeInference.go:138#39c6b8 -> .cs.target:141#d313cc;
 ChannelSendToClosed/ChannelSendToClosed.go:15#5e475c -> .cs.target:18#6aa335 (the source names the received value `i`; the table names it `v` so a reader does not take it for an index); RangeOverIntegerTypes/main.go:98#97be49 -> main.cs.target:77#07ce5b
 ΔRangeSnapshot: src/core/golib/array.cs:779#0365c4 (an allocation-free copy of the array for the loop).
 Moved to the reference (range over every integer type): the row `for i := range b` -> `foreach (var i in range<uint8>(b))`,
@@ -7203,7 +7203,7 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`.
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
-<!-- The count range: src/go2cs/visitRangeStmt.go:922-923 `case isArrayPointee && rangedThroughPointer && derefdValue:`
+<!-- The count range: src/go2cs/visitRangeStmt.go:931-932 `case isArrayPointee && rangedThroughPointer && derefdValue:`
 then `foreach (%s%s in range(%d))`, and :911 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
 src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(2))")` and :269
 `expect("setAll", "foreach (var i in range(4))")`; src/go2cs/rangeNilPointerArray_test.go:24
@@ -7273,7 +7273,7 @@ shares one variable across all iterations, so closures made in the loop would al
 When a closure captures `i`, the converted loop counts with a hidden `iᴛ1` and declares a fresh `i`
 from it at the top of each iteration. This Go prints `g1: 0 1 2`, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:18-24 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:20-26 -->
 ```go
 func g1() {
 	var fs []func() int
@@ -7283,7 +7283,7 @@ func g1() {
 	fmt.Println("g1:", fs[0](), fs[1](), fs[2]())
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:19-26 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:21-28 -->
 ```csharp
 internal static void g1() {
     slice<Func<nint>> fs = default;
@@ -7300,14 +7300,14 @@ becomes the lambda `() => i` ([Function Values and Closures](#function-values-an
 `"g1:"` stays a plain C# literal; [go2cs-gen](#source-generators) boxes it as a Go string for `fmt.Println`
 ([Strings](#strings-string-and-sstring)).
 
-<!-- The copy-back example: src/tests/Behavioral/ForLoopPerIterationVars/main.go:27#749ae0 (g2, a body that writes i and
-continues) -> main.cs.target:28-44#44ac00, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
+<!-- The copy-back example: src/tests/Behavioral/ForLoopPerIterationVars/main.go:29#749ae0 (g2, a body that writes i and
+continues) -> main.cs.target:30-46#44ac00, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
 Output: g2: 3, then g2v: 2, 4, 6. -->
 **A body that changes `i` copies it back.** If the body writes `i`, the change must also advance the
 loop. So the C# adds `iᴛ1 = i;` at the end of the body and before each `continue`. This Go prints
 `g2: 3`, then 2, 4 and 6, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:27-40 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:29-42 -->
 ```go
 func g2() {
 	var fs []func() int
@@ -7324,7 +7324,7 @@ func g2() {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:28-44 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:30-46 -->
 ```csharp
 internal static void g2() {
     slice<Func<nint>> fs = default;
@@ -7348,7 +7348,7 @@ internal static void g2() {
 **A body that takes `&i` gets a fresh heap box each iteration.** Go's `&i` needs `i` to live on the heap,
 so each iteration's `i` is stored in a golib heap box. This Go prints `g3: 0 1 2`, and so does the C#:
 
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:43-49 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.go:45-51 -->
 ```go
 func g3() {
 	var ps []*int
@@ -7358,7 +7358,7 @@ func g3() {
 	fmt.Println("g3:", *ps[0], *ps[1], *ps[2])
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:46-55 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:48-57 -->
 ```csharp
 internal static void g3() {
     slice<ж<nint>> ps = default;
@@ -7469,7 +7469,7 @@ for v := range countdown(5) {
 }
 fmt.Println(sum)
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:172-185 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:176-189 -->
 ```csharp
 nint sum = 0;
 // for v := range countdown(5)
@@ -7627,7 +7627,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() {
     slice<nint> @out = default;
@@ -8989,7 +8989,7 @@ Anything the proof cannot follow keeps the full stack, unrecorded. That includes
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
-<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:314
+<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:315
      `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:136
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
@@ -10746,7 +10746,7 @@ func main() {
 …
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeNameCompanion/main.cs.target:26-36 -->
+<!-- source: src/tests/Behavioral/GenericTypeNameCompanion/main.cs.target:28-38 -->
 ```csharp
 internal static void main() {
     nameOf<eface, efaceᴅ>("eface");
@@ -11571,7 +11571,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4392-4413#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4396-4417#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.

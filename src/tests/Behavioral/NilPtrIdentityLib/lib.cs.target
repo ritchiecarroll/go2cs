@@ -9,6 +9,9 @@ partial struct Message {
 public static ж<Message> Default = Ꮡ(new Message(Code: 2344));
 
 public static T OrElse<T>(T value, T orElse) {
+    value = value.ΔCopy();
+    orElse = orElse.ΔCopy();
+
     if (!AreEqual(value, @new<T>().ValueSlot)) {
         return value;
     }

@@ -16,7 +16,7 @@ partial struct Expected<T> {
 
 public static bool IsPresent<T>(this ref Expected<T> e) { return e.Valid; }
 
-public static @string Describe<T>(this ref Expected<T> e) { return fmt.Sprintf("%v"u8, (e.Value).OrTypedNilOf()); }
+public static @string Describe<T>(this ref Expected<T> e) { return fmt.Sprintf("%v"u8, (e.Value.ΔCopy()).OrTypedNilOf()); }
 
 partial struct Pair<K, V> {
     public K Key;
@@ -25,7 +25,7 @@ partial struct Pair<K, V> {
 
 public static bool IsPresent<K, V>(this ref Pair<K, V> p) { return true; }
 
-public static @string Describe<K, V>(this ref Pair<K, V> p) { return fmt.Sprintf("%v=%v"u8, (p.Key).OrTypedNilOf(), (p.Val).OrTypedNilOf()); }
+public static @string Describe<K, V>(this ref Pair<K, V> p) { return fmt.Sprintf("%v=%v"u8, (p.Key.ΔCopy()).OrTypedNilOf(), (p.Val.ΔCopy()).OrTypedNilOf()); }
 
 partial struct Fields {
     public Expected<@string> Name;

@@ -56,7 +56,9 @@ internal static float64 totalArea<S>(slice<S> shapes)
 internal static void walkAll<S>(slice<S> shapes)
     where S : Shape
 {
-    foreach (var (_, s) in range(shapes)) {
+    foreach (var (_, vᴛ1) in range(shapes)) {
+        var s = vᴛ1.ΔCopy();
+
         show(s);
     }
 }

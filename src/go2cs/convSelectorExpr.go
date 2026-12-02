@@ -2578,20 +2578,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 					if !isPtrRecvMethod && !types.IsInterface(sig.Recv().Type()) {
 						if _, exprIsPtr := types.Unalias(v.getExprType(selectorExpr.X)).(*types.Pointer); exprIsPtr {
-							needsDeref := true
-
-							if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent {
-								if v.identIsParameter(ident) {
-									needsDeref = false
-								}
-
-								// Object identity, not name: a pointer LOCAL shadowing the
-								// receiver name renders as its box and still needs the deref
-								// (identResolvesToReceiver).
-								if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(ident, recvName) {
-									needsDeref = false
-								}
-							}
+							needsDeref := v.pointerExprRendersAsBox(selectorExpr.X)
 
 							if needsDeref {
 								// Not for the selector of a deferred or spawned call: Go copies *p at the defer or go

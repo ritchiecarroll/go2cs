@@ -902,6 +902,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericAtomicPointerField() => CheckTarget("GenericAtomicPointerField");
 
     [TestMethod]
+    public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
+
+    [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");
 
     [TestMethod]

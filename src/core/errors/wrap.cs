@@ -203,7 +203,7 @@ public static (E, bool) AsType<E>(error err) {
 internal static (E, bool) asType<E>(error err, ref ж<E> ppe) {
     for (;;) {
         if (err._<E>(out var e)) {
-            return (e, true);
+            return (e.ΔCopy(), true);
         }
         {
             var (x, ok) = err._<as_type>(ᐧ); if (ok) {
@@ -211,7 +211,7 @@ internal static (E, bool) asType<E>(error err, ref ж<E> ppe) {
                     ppe = @new<E>();
                 }
                 if (x.As(ppe.OrTypedNil())) {
-                    return (ppe.ValueSlot, true);
+                    return (ppe.ValueSlot.ΔCopy(), true);
                 }
             }
         }
