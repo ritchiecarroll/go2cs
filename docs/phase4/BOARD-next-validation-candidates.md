@@ -44276,4 +44276,21 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## OPEN 2026-12-01 (COORD): one hosted windows leg ended a plain behavioral program with an access violation
+
+**What happened.** behavioral-full windows, run 46517896553 attempt 1 (claude/h-promoted-pointer-record fd9d0b1699), slice
+1/4: `AliasReceiverForms [Output]`, exit code -1073741819 (0xC0000005), stderr `Fatal error.` and nothing else. Compile and
+Target were 275 of 275. Attempt 2 of the same run was green. The program is safe Go with no goroutine, no unsafe and no
+native call, and the branch's change (go2cs-gen, a promoted record) does not reach it.
+
+**What is measured.** At master 4e3850f0b8, Release, win-x64, 2,100 runs on one other machine, all exit 0 with Go's output:
+400 default, 400 with a 64 KiB gen-0 budget, 400 with that budget and conserve-memory, 300 with tiered compilation off, 300
+with PGO off and the small budget, 300 with ReadyToRun off and the small budget. None of the 40 newest failed hosted runs
+holds the same exit code or text.
+
+**What is not.** The cause. The leg kept no dump. Since this row, the hosted windows behavioral steps keep a minidump of a
+crashed .NET process under artifacts/dumps and prove that they do before they run.
+
+**Owner.** COORD. It closes on a cause, or on a dump that shows one; a green re-run does not close it.
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -1458,6 +1458,25 @@ jobs:
           $art = Join-Path $PWD 'artifacts'
           New-Item -ItemType Directory -Force -Path $art | Out-Null
 
+          # A CRASH LEAVES A MINIDUMP (windows). On 2026-11-30 a windows leg ended AliasReceiverForms with an access violation
+          # and no stack, and nothing was kept to read it by. A child inherits these settings, so a .NET process that dies
+          # writes a small dump (type 1) under artifacts/dumps, uploaded with the logs. Windows only: linux many-thread dumps
+          # stay suppressed. The instrument is proven first: a child that fails fast must leave a dump, or the step stops.
+          # A DUMP HOLDS PROCESS MEMORY AND IS UPLOADED: no secret and no job token may be mapped into this step, its job's env
+          # or the workflow's env (repoguard TestCrashDumpStepsHoldNoSecret). P3's read, 2026-12-01.
+          if ($IsWindows) {
+              $dumps = Join-Path $art 'dumps'
+              New-Item -ItemType Directory -Force -Path $dumps | Out-Null
+              $env:DOTNET_DbgEnableMiniDump = '1'
+              $env:DOTNET_DbgMiniDumpType = '1'
+              $env:DOTNET_DbgMiniDumpName = Join-Path $dumps '%e-%p.dmp'
+              & pwsh -NoProfile -Command "[Environment]::FailFast('dump proof')" 2>&1 | Out-Null
+              $proof = @(Get-ChildItem -LiteralPath $dumps -Filter '*.dmp' -ErrorAction SilentlyContinue)
+              if ($proof.Count -ne 1) { Write-Host "::error::the crash-dump proof left $($proof.Count) dump(s) under artifacts/dumps, want 1"; exit 1 }
+              Write-Host "==> crash dumps on: proof $($proof[0].Name), $($proof[0].Length) bytes (removed)"
+              Remove-Item -LiteralPath $proof[0].FullName -Force
+          }
+
           $exeName = if ($IsWindows) { 'go2cs.exe' } else { 'go2cs' }
           Push-Location 'src/go2cs'
           try { & go build -o "bin/$exeName" . ; $goExit = $LASTEXITCODE }
@@ -2314,6 +2333,25 @@ jobs:
           $rid = $env:RID
           $art = Join-Path $PWD 'artifacts'
           New-Item -ItemType Directory -Force -Path $art | Out-Null
+
+          # A CRASH LEAVES A MINIDUMP (windows). On 2026-11-30 a windows leg ended AliasReceiverForms with an access violation
+          # and no stack, and nothing was kept to read it by. A child inherits these settings, so a .NET process that dies
+          # writes a small dump (type 1) under artifacts/dumps, uploaded with the logs. Windows only: linux many-thread dumps
+          # stay suppressed. The instrument is proven first: a child that fails fast must leave a dump, or the step stops.
+          # A DUMP HOLDS PROCESS MEMORY AND IS UPLOADED: no secret and no job token may be mapped into this step, its job's env
+          # or the workflow's env (repoguard TestCrashDumpStepsHoldNoSecret). P3's read, 2026-12-01.
+          if ($IsWindows) {
+              $dumps = Join-Path $art 'dumps'
+              New-Item -ItemType Directory -Force -Path $dumps | Out-Null
+              $env:DOTNET_DbgEnableMiniDump = '1'
+              $env:DOTNET_DbgMiniDumpType = '1'
+              $env:DOTNET_DbgMiniDumpName = Join-Path $dumps '%e-%p.dmp'
+              & pwsh -NoProfile -Command "[Environment]::FailFast('dump proof')" 2>&1 | Out-Null
+              $proof = @(Get-ChildItem -LiteralPath $dumps -Filter '*.dmp' -ErrorAction SilentlyContinue)
+              if ($proof.Count -ne 1) { Write-Host "::error::the crash-dump proof left $($proof.Count) dump(s) under artifacts/dumps, want 1"; exit 1 }
+              Write-Host "==> crash dumps on: proof $($proof[0].Name), $($proof[0].Length) bytes (removed)"
+              Remove-Item -LiteralPath $proof[0].FullName -Force
+          }
 
           # Pure-compute projects: `Defer` is a family of ~13 behavioral packages that exercise
           # defer/panic/recover ordering and print through fmt -- no clock, no filesystem, no

@@ -103,6 +103,7 @@
     <None Include="$(MSBuildThisFileDirectory)embedPromotedClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)emptyStructLiteralCtor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\corpusRelease_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\crashDumpSecrets_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetPackage.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetPackage_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetSubstitute_integration_test.go" />
