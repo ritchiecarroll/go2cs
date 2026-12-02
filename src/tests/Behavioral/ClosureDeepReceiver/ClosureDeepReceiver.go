@@ -212,6 +212,88 @@ func rangeVariable() {
 	fmt.Println("range variable:", total, hs[0].in.n)
 }
 
+// A pointer method called through a parenthesized step on a pointer receiver writes the receiver's own field, as the
+// unparenthesized call does: through a value field, a field promoted by a value embed, one promoted by a pointer embed,
+// and a method value taken through the same step.
+type pbox struct{ c counter }
+
+func (p *pbox) bump() {
+	(p).c.inc()
+	fmt.Println("paren field:", (p).c.n, p.c.n)
+}
+
+// The method value binds the field's address, as `g := p.c.inc` does.
+func (p *pbox) bumpValue() {
+	g := (p).c.inc
+	g()
+	fmt.Println("paren method value:", p.c.n)
+}
+
+type pe struct{ e counter }
+type pembed struct{ pe }
+type pembedPtr struct{ *pe }
+
+func (p *pembed) bump() {
+	(p).e.inc()
+	fmt.Println("paren embed:", (p).e.n, p.e.n)
+}
+
+func (p *pembedPtr) bump() {
+	(p).e.inc()
+	fmt.Println("paren pointer embed:", (p).e.n, p.e.n)
+}
+
+func parenPointerReceiver() {
+	b := pbox{c: counter{n: 1}}
+	b.bump()
+	b.bumpValue()
+	e := pembed{pe{e: counter{n: 1}}}
+	e.bump()
+	ep := pembedPtr{&pe{e: counter{n: 1}}}
+	ep.bump()
+}
+
+// A deferred pointer method on a call result reached through a pointer embed, with a closure reading the same chain:
+// the variable is shared, and the call's receiver is the result taken at the defer statement. No write to r follows
+// the defers, so the variable is shared only because the chain runs through a pointer embed.
+type tally int
+
+func (t *tally) inc() { *t++ }
+
+type getter struct {
+	x counter
+	t tally
+}
+
+func (g *getter) get() *counter { return &g.x }
+func (g *getter) tget() *tally  { return &g.t }
+
+type gmidE struct{ e getter }
+type gtop struct{ *gmidE }
+
+func deferThroughPointerEmbed() {
+	r := gtop{&gmidE{e: getter{x: counter{n: 1}, t: 1}}}
+	defer func() { fmt.Println("defer pointer embed after:", (*r.e.get()).n, int(*r.e.tget())) }()
+	defer (*r.e.get()).inc()
+	defer (*r.e.tget()).inc()
+	fmt.Println("defer pointer embed body:", (*r.e.get()).n, int(*r.e.tget()))
+}
+
+// The same chain with the embedded pointer replaced after the defers: the receivers were taken at the defer
+// statements, so the deferred calls stay on the old target.
+func deferThroughPointerEmbedReplaced() {
+	r := gtop{&gmidE{e: getter{x: counter{n: 1}, t: 1}}}
+	old := r.gmidE
+	defer func() {
+		fmt.Println("defer pointer embed replaced after:", (*r.e.get()).n, int(*r.e.tget()), "old:", old.e.x.n, int(old.e.t))
+	}()
+	defer (*r.e.get()).inc()
+	defer (*r.e.tget()).inc()
+	fmt.Println("defer pointer embed replaced body:", (*r.e.get()).n, int(*r.e.tget()))
+	// The receivers were taken at the defer statements, so replacing the embedded pointer leaves them on the old target.
+	r.gmidE = &gmidE{e: getter{x: counter{n: 10}, t: 10}}
+}
+
 func main() {
 	goTwoFields()
 	deferTwoFields()
@@ -228,4 +310,7 @@ func main() {
 	fmt.Println("named result:", paramAndResult(holder{}).in.n)
 	genericStruct()
 	rangeVariable()
+	parenPointerReceiver()
+	deferThroughPointerEmbed()
+	deferThroughPointerEmbedReplaced()
 }

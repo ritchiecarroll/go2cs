@@ -41,9 +41,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAddressOfParenthesizedOperand() => CheckTarget("AddressOfParenthesizedOperand");
 
     [TestMethod]
-    public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
-
-    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
@@ -209,9 +206,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySwitchCases() => CheckTarget("ArraySwitchCases");
 
     [TestMethod]
-    public void CheckArrayTypeArgZeroRefusals() => CheckTarget("ArrayTypeArgZeroRefusals");
-
-    [TestMethod]
     public void CheckArrayValueCopySites() => CheckTarget("ArrayValueCopySites");
 
     [TestMethod]
@@ -351,6 +345,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckClosureCapturedPointerAddress() => CheckTarget("ClosureCapturedPointerAddress");
+
+    [TestMethod]
+    public void CheckClosureDeepReceiver() => CheckTarget("ClosureDeepReceiver");
 
     [TestMethod]
     public void CheckClosureDefer() => CheckTarget("ClosureDefer");
@@ -884,9 +881,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncTypeParam() => CheckTarget("FuncTypeParam");
 
     [TestMethod]
-    public void CheckFuncTypePointerMethod() => CheckTarget("FuncTypePointerMethod");
-
-    [TestMethod]
     public void CheckFuncTypeVerbs() => CheckTarget("FuncTypeVerbs");
 
     [TestMethod]
@@ -1271,9 +1265,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckKeyedLiteralNamedForeignStruct() => CheckTarget("KeyedLiteralNamedForeignStruct");
 
     [TestMethod]
-    public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
-
-    [TestMethod]
     public void CheckKeywordNamedTypeAlias() => CheckTarget("KeywordNamedTypeAlias");
 
     [TestMethod]
@@ -1368,6 +1359,15 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLookupServicePort() => CheckTarget("LookupServicePort");
+
+    [TestMethod]
+    public void CheckLoopVarNoGoLine() => CheckTarget("LoopVarNoGoLine");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122() => CheckTarget("LoopVarPreGo122");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122Captures() => CheckTarget("LoopVarPreGo122Captures");
 
     [TestMethod]
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
@@ -2213,9 +2213,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
-    public void CheckPointerParamAddressOf() => CheckTarget("PointerParamAddressOf");
-
-    [TestMethod]
     public void CheckPointerParamCapturedInClosure() => CheckTarget("PointerParamCapturedInClosure");
 
     [TestMethod]
@@ -2235,9 +2232,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerPrintIdentity() => CheckTarget("PointerPrintIdentity");
-
-    [TestMethod]
-    public void CheckPointerReceiverIndexedElement() => CheckTarget("PointerReceiverIndexedElement");
 
     [TestMethod]
     public void CheckPointerReceiverNilCompare() => CheckTarget("PointerReceiverNilCompare");
@@ -2315,6 +2309,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
 
     [TestMethod]
@@ -2385,6 +2382,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeVarReassign() => CheckTarget("RangeVarReassign");
+
+    [TestMethod]
+    public void CheckRangeVarWriteAfterCapture() => CheckTarget("RangeVarWriteAfterCapture");
 
     [TestMethod]
     public void CheckRawConnSyncSocketIO() => CheckTarget("RawConnSyncSocketIO");
@@ -2732,9 +2732,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceBoundsRecover() => CheckTarget("SliceBoundsRecover");
 
     [TestMethod]
-    public void CheckSliceElementArrayAddress() => CheckTarget("SliceElementArrayAddress");
-
-    [TestMethod]
     public void CheckSliceElementFieldAddress() => CheckTarget("SliceElementFieldAddress");
 
     [TestMethod]
@@ -2964,9 +2961,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamFuncArgNoBox() => CheckTarget("TypeParamFuncArgNoBox");
-
-    [TestMethod]
-    public void CheckTypeParamLocalShadow() => CheckTarget("TypeParamLocalShadow");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

@@ -416,7 +416,7 @@ internal static void clauseDeepMethod() {
         var t = tᴛ1;
         fs = append(fs, [GoFunc("clauseDeepMethod.func1")] () => t.mid.@in.n);
         t.mid.@in.inc();
-        (t.mid).@in.inc();
+        t.mid.@in.inc();
         tᴛ1 = t;
     }
     fmt.Println("for clause written by a deep method:", len(fs), fs[0](), fs[1]());
@@ -427,7 +427,7 @@ internal static void clauseParenMethod() {
     for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
         var c = cᴛ1;
         fs = append(fs, [GoFunc("clauseParenMethod.func1")] () => c.n);
-        (c).inc();
+        c.inc();
         cᴛ1 = c;
     }
     fmt.Println("for clause written through parentheses:", len(fs), fs[0](), fs[1]());
