@@ -4021,11 +4021,11 @@ pointer-returning call, and a slice behind a pointer.)
 `(*(r))[i]` on a pointer receiver of a named slice, array or map type is `r`'s own element: the
 parentheses around the receiver no longer hide it, so the receiver's ref alias is indexed:
 
-<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.go:15 -->
+<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.go:16 -->
 ```go
 	(*(r))[1].Inc()
 ```
-<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:15 -->
+<!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:16 -->
 ```csharp
     ((r))[1].Inc();
 ```
