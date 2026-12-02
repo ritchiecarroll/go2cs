@@ -617,7 +617,7 @@ internal static nat random⁔(/*this*/ nat z, ж<rand.Rand> Ꮡrand, nat limit, 
     if (bitLengthOfMSW == 0) {
         bitLengthOfMSW = _W;
     }
-    Word mask = ((Word)((nuint)1 << (int)(bitLengthOfMSW))) - 1;
+    Word mask = ((Word)(((nuint)1).Lsh(bitLengthOfMSW))) - 1;
 
     for (;;) {
         switch (_W) {
@@ -869,7 +869,7 @@ internal static nat expNNWindowed⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, na
     nint mtop = (nint)((logM - 2) / (nuint)_W); // -2 because the top word of N bits is the (N-1)/W'th word.
     Word mmask = ~((Word)((Word)0));
     nuint mbits = (logM - 1) & (nuint)(_W - 1); if (mbits != 0) {
-        mmask = ((Word)((nuint)1 << (int)(mbits))) - 1;
+        mmask = ((Word)(((nuint)1).Lsh(mbits))) - 1;
     }
     if (i > mtop) {
         i = mtop;

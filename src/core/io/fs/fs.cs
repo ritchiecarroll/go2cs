@@ -218,7 +218,7 @@ internal static @string String⁔(/*this*/ FileMode m) {
     array<byte> buf = new(32); // Mode is uint32.
     nint w = 0;
     foreach (var (i, c) in (@string)str) {
-        if ((FileMode)(m & ((FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i))))) != 0) {
+        if ((FileMode)(m & ((FileMode)(((uint32)1).Lsh((nuint)(32 - 1 - i))))) != 0) {
             buf[w] = (byte)c;
             w++;
         }
@@ -229,7 +229,7 @@ internal static @string String⁔(/*this*/ FileMode m) {
     }
     @string rwx = rwxᶜ;
     foreach (var (i, c) in (@string)rwx) {
-        if ((FileMode)(m & ((FileMode)((uint32)1 << (int)((nuint)(9 - 1 - i))))) != 0) {
+        if ((FileMode)(m & ((FileMode)(((uint32)1).Lsh((nuint)(9 - 1 - i))))) != 0) {
             buf[w] = (byte)c;
         } else {
             buf[w] = (byte)'-';

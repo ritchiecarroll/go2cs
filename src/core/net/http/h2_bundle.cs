@@ -1570,14 +1570,14 @@ internal static void writeDebug⁔(/*this*/ http2FrameHeader h, ж<bytes.Buffer>
         buf.WriteString(flagsˢ);
         nint set = 0;
         for (var i = (uint8)0; i < 8; i++) {
-            if ((http2Flags)(h.Flags & ((http2Flags)(uint8)(1 << (int)(i)))) == 0) {
+            if ((http2Flags)(h.Flags & ((http2Flags)(((uint8)1).Lsh((uint64)(i))))) == 0) {
                 continue;
             }
             set++;
             if (set > 1) {
                 buf.WriteByte((byte)'|');
             }
-            @string name = http2flagName[h.Type][(http2Flags)(uint8)(1 << (int)(i))];
+            @string name = http2flagName[h.Type][(http2Flags)(((uint8)1).Lsh((uint64)(i)))];
             if (name != ""u8) {
                 buf.WriteString(name);
             } else {

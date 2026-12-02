@@ -345,7 +345,7 @@ internal static slice<byte> itoa⁔(/*this*/ nat x, bool neg, nint @base) { GoFr
         Word b = (Word)(nuint)@base; if (b == (Word)(b & ((Word)0 - b))) {
             // shift is base b digit size in bits
             nuint shift = (nuint)bits.TrailingZeros((nuint)b); // shift > 0 because b >= 2
-            Word mask = (Word)((nuint)1 << (int)(shift)) - 1;
+            Word mask = (Word)(((nuint)1).Lsh(shift)) - 1;
             Word w = x[0];           // current word
             nuint nbits = (nuint)_W; // number of unprocessed bits in w
 

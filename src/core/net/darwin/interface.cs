@@ -54,7 +54,7 @@ internal static slice<@string> flagNames = [
 internal static @string String⁔(/*this*/ Flags f) {
     @string s = ""u8;
     foreach (var (i, name) in range(flagNames)) {
-        if ((Flags)(f & ((Flags)((nuint)1 << (int)((nuint)i)))) != 0) {
+        if ((Flags)(f & ((Flags)(((nuint)1).Lsh((nuint)i)))) != 0) {
             if (s != ""u8) {
                 s += "|"u8;
             }
