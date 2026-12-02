@@ -6,8 +6,9 @@
 
 .DESCRIPTION
     Stages src\core -- the converted Go standard library, the shared golib runtime and the
-    hand-owned packages -- at <root>\core\<pkg>, and the source-generator/analyzer at
-    <root>\gen\go2cs-gen, then writes a Directory.Build.props at <root> pinning $(go2csPath) to
+    hand-owned packages -- at <root>\core\<pkg>, and every source-generator/analyzer project a
+    core project references (go2cs-gen, go2cs-arrays-gen) at <root>\gen\<name>, then writes a
+    Directory.Build.props at <root> pinning $(go2csPath) to
     that root. Because every generated .csproj references its dependencies as
     $(go2csPath)core\<pkg> / $(go2csPath)gen\go2cs-gen, that single props file makes the whole
     deployed tree -- and anything a recursive conversion later drops under the same root --
@@ -148,7 +149,50 @@ $Target = [System.IO.Path]::GetFullPath($Target).TrimEnd('\', '/')
 
 $coreDst = Join-Path $Target 'core'
 $genRoot = Join-Path $Target 'gen'
-$genDst  = Join-Path $genRoot 'go2cs-gen'
+
+# ---- The analyzer projects the standard library references ---------------------------------
+# Derived from the core projects' own Analyzer references, never named here: a generator that joins src\gen
+# reaches the deploy root the day a core project references it. Until 2026-11-29 this script copied
+# gen\go2cs-gen by name, so go2cs-arrays-gen (bee5b04281, 2026-11-13; core\go.arrays references it) was never
+# staged: MSBuild skipped the missing project with only warning MSB9008, go.arrays built with no array family,
+# the verify build stayed green because no standard-library package uses one, and the first program with an
+# inline array (golang.org/x/sys/windows) failed with 73 CS0246 'arrayN<>' errors. Both reference spellings are
+# read: $(go2csPath)gen\<name>\... (converted packages) and ../../gen/<name>/... (hand-owned ones).
+# Each reference is read element by element and then attribute by attribute, so the order of its attributes does not
+# matter. A project carrying more OutputItemType="Analyzer" than the analyzer elements read (an element the pattern
+# cannot delimit, such as one with a '>' inside a Condition) is refused, not skipped (P3's review, 2026-11-29).
+$projectReference = [regex]'<ProjectReference\b[^>]*>'
+$includeAttribute = [regex]'\bInclude="(?<include>[^"]+)"'
+$analyzerAttribute = 'OutputItemType="Analyzer"'
+$genSource = [System.IO.Path]::GetFullPath((Join-Path $srcRoot 'gen')).TrimEnd('\', '/')
+$analyzerProjects = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot 'core') -Recurse -Filter *.csproj |
+    Where-Object { $_.Name -notlike '*.tests.csproj' } | ForEach-Object {
+        $projectFile = $_.FullName
+        $projectDir = $_.DirectoryName
+        $text = [System.IO.File]::ReadAllText($projectFile)
+        $analyzerElements = @($projectReference.Matches($text) | Where-Object { $_.Value.Contains($analyzerAttribute) })
+        $analyzerMentions = [regex]::Matches($text, [regex]::Escape($analyzerAttribute)).Count
+        if ($analyzerMentions -ne $analyzerElements.Count) {
+            throw "$projectFile carries $analyzerMentions $analyzerAttribute but $($analyzerElements.Count) analyzer ProjectReference element(s) could be read: write each analyzer reference as one <ProjectReference ... /> element with no '>' inside it."
+        }
+        foreach ($element in $analyzerElements) {
+            $match = $includeAttribute.Match($element.Value)
+            if (-not $match.Success) { throw "$projectFile has an analyzer ProjectReference with no Include: $($element.Value)" }
+            $include = $match.Groups['include'].Value.Replace('$(go2csPath)', "$srcRoot/")
+            if (-not [System.IO.Path]::IsPathRooted($include)) { $include = Join-Path $projectDir $include }
+            $resolved = [System.IO.Path]::GetFullPath($include)
+            $relative = if ($resolved.StartsWith($genSource + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $resolved.Substring($genSource.Length + 1)
+            }
+            if (-not $relative -or -not (Test-Path -LiteralPath $resolved)) {
+                throw "$projectFile references the analyzer $($match.Groups['include'].Value), which is not a project under $genSource; this script stages only src\gen."
+            }
+            ($relative -split '[\\/]')[0]
+        }
+    } | Sort-Object -Unique)
+if (-not ($analyzerProjects -contains 'go2cs-gen')) {
+    throw "No core project references gen\go2cs-gen as an Analyzer: the reference pattern no longer matches the projects, so the derived analyzer set ($($analyzerProjects -join ', ')) cannot be trusted."
+}
 
 Write-Host "deploy-core: $(Join-Path $srcRoot 'core') -> $Target" -ForegroundColor Cyan
 
@@ -160,9 +204,11 @@ foreach ($dir in @($coreDst, $genRoot)) {
     }
 }
 
-# ---- Deploy the analyzer -----------------------------------------------------------------
-Write-Host "  deploying analyzer  -> gen/go2cs-gen" -ForegroundColor Yellow
-Copy-SourceTree (Join-Path $srcRoot 'gen/go2cs-gen') $genDst
+# ---- Deploy the analyzers ----------------------------------------------------------------
+foreach ($analyzer in $analyzerProjects) {
+    Write-Host "  deploying analyzer  -> gen/$analyzer" -ForegroundColor Yellow
+    Copy-SourceTree (Join-Path $srcRoot "gen/$analyzer") (Join-Path $genRoot $analyzer)
+}
 
 # ---- Deploy the standard library ----------------------------------------------------------
 # A straight copy: src\core already IS the deployed layout. Two exclusions:
@@ -175,9 +221,9 @@ Write-Host "  deploying standard library -> core" -ForegroundColor Yellow
 Copy-SourceTree (Join-Path $srcRoot 'core') $coreDst -ExcludeFiles @('Directory.Build.props', '*.tests.csproj')
 
 # ---- Stage the shared version.props at the deploy root -----------------------------------
-# go2cs-gen.csproj does <Import ..\..\version.props /> (the single-source NuGet version stamp,
-# src\version.props; golib gets it via core's Directory.Build.props instead, which this deploy
-# excludes). Deployed to <root>\gen\go2cs-gen, that relative import resolves to
+# go2cs-gen.csproj and go2cs-arrays-gen.csproj do <Import ..\..\version.props /> (the single-source NuGet
+# version stamp, src\version.props; golib gets it via core's Directory.Build.props instead, which this deploy
+# excludes). Deployed to <root>\gen\<name>, that relative import resolves to
 # <root>\version.props, so the file must sit at the deploy root or every project transitively
 # referencing the analyzer fails with MSB4019.
 Copy-Item (Join-Path $srcRoot 'version.props') -Destination (Join-Path $Target 'version.props') -Force

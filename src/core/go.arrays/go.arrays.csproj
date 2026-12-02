@@ -34,4 +34,13 @@
     <ProjectReference Include="../../gen/go2cs-arrays-gen/go2cs-arrays-gen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="All" />
   </ItemGroup>
 
+  <!-- A missing analyzer project is an ERROR here. MSBuild skips a ProjectReference whose file is absent with only
+       warning MSB9008, and this assembly then builds green with no array family: every arrayN<T> is generated, so
+       the first consumer fails instead, far from the cause (a deploy root without gen/go2cs-arrays-gen, 2026-11-29:
+       go.arrays built clean and golang.org/x/sys/windows failed with 73 CS0246 'arrayN<>' errors). -->
+  <Target Name="GoRequireAnalyzerProjects" BeforeTargets="PrepareForBuild">
+    <Error Condition="'%(ProjectReference.OutputItemType)' == 'Analyzer' AND !Exists('%(ProjectReference.FullPath)')"
+           Text="go.arrays: the analyzer project %(ProjectReference.Identity) does not exist. go.arrays generates its whole array family with it, so it would build empty. A deploy root needs gen/go2cs-arrays-gen beside gen/go2cs-gen (src/deploy-core.ps1 stages every analyzer a core project references)." />
+  </Target>
+
 </Project>
