@@ -56,6 +56,15 @@ func main() {
 	var p I64 = (bias + 1) << s63
 	fmt.Println("constant:", m, n, o, p)
 
+	// A named untyped constant under a sign or a complement: the named route owns it as it does a computed constant,
+	// apart from the predeclared contexts' bare-constant retype.
+	var t I32 = -bias << s1
+	var u I32 = ^bias << s33
+	var w U32 = +bias << s33
+	var x I64 = -bias >> s65
+	var y U64 = +one << s63
+	fmt.Println("signed:", t, u, w, x, y)
+
 	// The context's named type from the other operand.
 	var q U32 = 2
 	fmt.Println("expression:", q+1<<s33, q|1<<s9, q&(1<<s33) == 0)

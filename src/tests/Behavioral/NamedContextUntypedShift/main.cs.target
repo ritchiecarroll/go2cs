@@ -67,6 +67,13 @@ internal static void main() {
     I64 p = (I64)(((int64)(bias + 1)).Lsh(s63));
     fmt.Println("constant:", m, n, o, p);
 
+    I32 t = (I32)(((int32)(-bias)).Lsh(s1));
+    I32 u = (I32)(((int32)(~bias)).Lsh(s33));
+    U32 w = (U32)(((uint32)(+bias)).Lsh(s33));
+    I64 x = (I64)(((int64)(-bias)).Rsh(s65));
+    U64 y = (U64)(((uint64)(+one)).Lsh(s63));
+    fmt.Println("signed:", t, u, w, x, y);
+
     U32 q = 2;
     fmt.Println("expression:", q + (U32)(((uint32)1).Lsh(s33)), (U32)(q | (U32)(((uint32)1).Lsh(s9))), (U32)(q & ((U32)(((uint32)1).Lsh(s33)))) == 0);
 
