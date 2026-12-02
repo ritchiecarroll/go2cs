@@ -557,41 +557,29 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 
 	written := false
 
-	// peelTypeParamIndex unwraps an element path through a type-parameter variable with an array core type (`a[1]`,
-	// with a of type T ~[2]int) to the variable: its value is a struct over shared storage, not a box.
-	peelTypeParamIndex := func(expr ast.Expr) ast.Expr {
-		for {
-			index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
-
-			if !isIndex {
-				return expr
-			}
-
-			if t := v.getExprType(index.X); t == nil || !typeIsTypeParam(t) && !typeIsArrayValue(t) {
-				return expr
-			}
-
-			if root, isIdent := ast.Unparen(index.X).(*ast.Ident); isIdent && !typeIsTypeParam(v.getExprType(root)) {
-				return expr
-			}
-
-			expr = index.X
-		}
+	// rootsAtObj reports whether expr is the variable's own storage: the variable, its value fields and its array
+	// elements (writeTargetRootIdent), not a pointee.
+	rootsAtObj := func(expr ast.Expr) bool {
+		ident := v.writeTargetRootIdent(expr)
+		return ident != nil && v.info.Uses[ident] == obj
 	}
 
 	markIfObj := func(expr ast.Expr) {
-		// An element write through a type-parameter variable writes the variable itself, so the write must flow back.
-		expr = peelTypeParamIndex(expr)
-
 		if ident, ok := ast.Unparen(expr).(*ast.Ident); ok && v.info.Uses[ident] == obj {
+			written = true
+		}
+
+		// An element or field write through a type-parameter variable (`a[1] += 10`, `a[1].n++`, with a of type
+		// T ~[2]int or T ~[2]cell) writes the variable itself: its value is a struct over shared storage, not a box.
+		if typeIsTypeParam(obj.Type()) && rootsAtObj(expr) {
 			written = true
 		}
 	}
 
 	// markIfAliased marks an operand whose address is taken, or that is sliced, when it roots at the variable's own
-	// storage: the variable, its value fields and its array elements (writeTargetRootIdent), not a pointee.
+	// storage.
 	markIfAliased := func(expr ast.Expr) {
-		if ident := v.writeTargetRootIdent(peelTypeParamIndex(expr)); ident != nil && v.info.Uses[ident] == obj {
+		if rootsAtObj(expr) {
 			written = true
 		}
 	}

@@ -376,6 +376,91 @@ internal static slice<T> clauseAddressWrite<T>(T start)
     return @out;
 }
 
+partial struct cell {
+    internal nint i, n;
+}
+
+internal static slice<T> clauseElemField<T>(T start)
+    where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
+{
+    start = start.ΔCopy();
+
+    slice<Func<T>> fs = default;
+    for (var aᴛ1 = start.ΔCopy(); aᴛ1[0].i < 3; aᴛ1[0].i++) {
+        var a = aᴛ1.ΔCopy();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("clauseElemField[...].func1")] T () => aʗ1.ΔCopy());
+        a[1].n += 10;
+        aᴛ1 = a.ΔCopy();
+    }
+    slice<T> @out = default;
+    foreach (var (_, f) in range(fs)) {
+        @out = append(@out, f());
+    }
+    return @out;
+}
+
+internal static slice<T> clauseElemFieldAddr<T>(T start)
+    where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
+{
+    start = start.ΔCopy();
+
+    slice<Func<T>> fs = default;
+    for (var aᴛ1 = start.ΔCopy(); aᴛ1[0].i < 3; aᴛ1[0].i++) {
+        var a = aᴛ1.ΔCopy();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("clauseElemFieldAddr[...].func1")] T () => aʗ1.ΔCopy());
+        addTen(ref a[1].n);
+        aᴛ1 = a.ΔCopy();
+    }
+    slice<T> @out = default;
+    foreach (var (_, f) in range(fs)) {
+        @out = append(@out, f());
+    }
+    return @out;
+}
+
+partial struct A3 /*[3]nint*/;
+
+public static void Put(this A3 a, ж<@string> Ꮡout) {
+    a = a.Clone();
+    ref var @out = ref Ꮡout.DerefOrNull();
+
+    @out = fmt.Sprint((array<nint>)a);
+}
+
+partial interface putter {
+    void Put(ж<@string> @out);
+}
+
+internal static void deferRecv<T>(T a, Action w, ж<@string> @out)
+    where T : putter {
+    GoFrame ᒐ = default;
+    try
+    {
+        a = a.ΔCopy();
+
+        defer(a.Put, @out, ref ᒐ);
+        w();
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
+    where T : putter {
+    GoFrame ᒐ = default;
+    try
+    {
+        var x = s[0].ΔCopy();
+        var xʗ1 = x;
+        defer(xʗ1.Put, @out, ref ᒐ);
+        w();
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
@@ -650,6 +735,20 @@ internal static void main() {
     fmt.Println("type switch write, address:", sw.Clone(), sp.Value.Clone(), swa);
     fmt.Println("for clause captured, element write:", clauseCapture(array<nint>([0, 5])));
     fmt.Println("for clause captured, address write:", clauseAddressWrite(array<nint>([0, 5])));
+    fmt.Println("for clause captured, element field write and address:", clauseElemField(new cell[]{}.array(2)), clauseElemFieldAddr(new cell[]{}.array(2)));
+
+    ref var da = ref heap<A3>(new A3(new nint[]{1, 2, 3}.array()), out var Ꮡda);
+    ref var dout = ref heap(new @string(), out var Ꮡdout);
+    deferRecv(da, [GoFunc("main.func5")] () => {
+        Ꮡda.Value[0] = 99;
+    }, Ꮡdout);
+    var ds = GoReflect.WithElemDims(new A3[]{new nint[]{1, 2, 3}.array()}.slice(), 3);
+    ref var bout = ref heap(new @string(), out var Ꮡbout);
+    var dsʗ1 = ds;
+    deferBoundRecv(ds, [GoFunc("main.func6")] () => {
+        dsʗ1[0][0] = 99;
+    }, Ꮡbout);
+    fmt.Println("deferred receiver, bound deferred receiver:", dout, bout);
 }
 
 } // end main_package
