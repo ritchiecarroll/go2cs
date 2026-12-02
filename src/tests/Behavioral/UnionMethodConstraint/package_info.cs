@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("same", 0, "same_T")]
+[assembly: GoInlineConstraintLift("twins", 0, "twins_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,6 +42,9 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Ints), typeof(list<Ints>))]
 [assembly: GoImplement(typeof(Pair), typeof(named<Pair>))]
 [assembly: GoImplement(typeof(Tri), typeof(triple<Tri>))]
+[assembly: GoImplement<Box, same_T<Box>>]
+[assembly: GoImplement<Pair, same_T<Pair>>]
+[assembly: GoImplement<Pair, twins_T<Pair>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCUgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKimgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,7 +76,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface list<ΔT> {}
     internal partial interface named<ΔT> {}
+    internal partial interface same_T<T> {}
     internal partial interface triple<ΔT> {}
+    internal partial interface twins_T<T> {}
     public partial struct Box {}
     public partial struct Ints {}
     public partial struct Pair {}

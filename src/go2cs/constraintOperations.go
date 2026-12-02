@@ -1552,8 +1552,13 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s", v.newline, v.indent(v.indentLevel), typeParamNames[i], convertToCSTypeName(constraintName)))
 					continue
 				} else {
-					// If interface has methods, can safely assume generic type must implement it directly
-					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					// If interface has methods, can safely assume generic type must implement it directly.
+					// An inline lift that names a type parameter (`[T interface{ ~[2]int; Equal(T) bool }]`)
+					// is declared over the parameters it names, not its implementer, and its name already
+					// carries them (`oneSelf_T<T>`); appending the implementer doubled the list.
+					if inline, isInline := constraint.(*types.Interface); !isInline || len(liftCapturedTypeParams(inline)) == 0 {
+						constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					}
 
 					// A type term beside the methods keeps the surface the same term takes without them: the
 					// lifted interface carries the operators and the methods, and the term's surface carries
@@ -1953,7 +1958,12 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 		return
 	}
 
-	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+	// An inline lift's named view may keep a type term beside its methods (`oneSelf_T[T]` over
+	// `~[2]int; Equal(T) bool`): the method arm declares `where T : oneSelf_T<T>` for it, and the
+	// Implements check below holds the term.
+	_, inline := typeParam.Constraint().(*types.Interface)
+
+	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || (!iface.IsMethodSet() && !inline) {
 		return
 	}
 

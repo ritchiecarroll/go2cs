@@ -59,9 +59,31 @@ func (b Box) Name() string { return fmt.Sprint("box", b.n) }
 
 func describe[T named](v T) string { return "<" + v.Name() + ">" }
 
+// An inline constraint whose method names the type parameter: the lift is declared over T, so it
+// already reads `same_T<T>`.
+func (p Pair) Same(q Pair) bool { return p == q }
+
+func (b Box) Same(c Box) bool { return b.n == c.n }
+
+func same[T interface {
+	~struct{ n int } | ~[2]int
+	Same(T) bool
+}](a, b T) bool {
+	return a.Same(b)
+}
+
+// One term beside such a method keeps the term's surface too.
+func twins[T interface {
+	~[2]int
+	Same(T) bool
+}](v T) bool {
+	return v.Same(v) && len(v) == 2 && v[0] == v[1]
+}
+
 func main() {
 	fmt.Println(sumArray(Tri{1, 2, 3}))
 	fmt.Println(sumSlice(Ints{4, 5, 6, 7}))
 	fmt.Println(describe(Pair{8, 9}))
 	fmt.Println(describe(Box{10}))
+	fmt.Println(same(Pair{1, 2}, Pair{1, 2}), same(Box{3}, Box{4}), twins(Pair{5, 5}), twins(Pair{5, 6}))
 }

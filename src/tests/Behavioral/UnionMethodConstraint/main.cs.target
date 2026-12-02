@@ -81,11 +81,45 @@ internal static @string describe<T>(T v)
     where T : named<T>, new()
 { return "<"u8 + v.Name() + ">"u8; }
 
+public static bool Same(this Pair p, Pair q) {
+    p = p.Clone();
+    q = q.Clone();
+
+    return p == q;
+}
+
+public static bool Same(this Box b, Box c) { return b.n == c.n; }
+
+internal partial interface same_T<T> /*dyn*/ {
+    //  Type constraints: ~struct{ n int } | ~[2]int
+    // Derived operators: none
+    bool Same(T _);
+}
+
+internal static bool same<T>(T a, T b)
+    where T : same_T<T>, new()
+{
+    return a.Same(b);
+}
+
+internal partial interface twins_T<T> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Same(T _);
+}
+
+internal static bool twins<T>(T v)
+    where T : twins_T<T>, IArray<nint>, new()
+{
+    return v.Same(v) && len(v) == 2 && v[0] == v[1];
+}
+
 internal static void main() {
     fmt.Println(sumArray(new Tri(new nint[]{1, 2, 3}.array())));
     fmt.Println(sumSlice(new Ints(new nint[]{4, 5, 6, 7}.slice())));
     fmt.Println(describe(new Pair(new nint[]{8, 9}.array())));
     fmt.Println(describe(new Box(10)));
+    fmt.Println(same(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), same(new Box(3), new Box(4)), twins(new Pair(new nint[]{5, 5}.array())), twins(new Pair(new nint[]{5, 6}.array())));
 }
 
 } // end main_package
