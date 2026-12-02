@@ -964,6 +964,39 @@ on the division; the converted program panics first, so `bump` never runs.
 `x := pick(g, b)` reads `g` after the call in both languages.
 
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
+
+**Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
+concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
+time, but a race can also go unnoticed: the program finishes, and the map can be left missing entries or with a
+damaged table. Now and then the damaged table fails first, and the program prints .NET's
+`System.IndexOutOfRangeException` report instead of Go's text (still exit 2). A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
+concurrent map read and map write`, when the read notices it and its frame is still in the trace; with every
+frame inlined, it reads as two writers do.
+
+**Cause.** A Go map is a .NET `Dictionary` in the converted program, and golib reports Go's text when `Dictionary`
+notices the race, or when the table the race damaged fails on its next resize. Go checks a flag on every map write.
+That flag catches the race every time in our measurements, but it costs up to 5 percent on a map store under Native
+AOT, so go2cs does not carry it. Go's own check is best effort too: it notices a race when it sees one, and does not
+promise to see every one. Eight goroutines writing one map a million times each are reported in every run of a
+program built for the JIT, and in none of a Native AOT build of the same program, which finishes with the map
+damaged.
+<!-- Measured 2026-12-01 (G, claude/g-map-race-text), Windows x64, H3 `concmap` (8 goroutines x 1M writes): at
+     811b29ec79's classifier, Release JIT, 9 of 10 runs report Go's text, 1 completes; at the P3 033003Z fold, Release
+     JIT 20 of 20 report it, and Native AOT (dotnet publish -p:PublishAot=true) 0 of 20: Dictionary noticed nothing and
+     every run exited 0. GolibTests' shape (8 threads, distinct growing keys, 12 cores, Release JIT): 100 of 100 runs
+     caught in the first round; 97 report Go's text, 3 end in an IndexOutOfRangeException whose every map and
+     Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). At 8dd2f46c34's
+     classifier, the writer in a `_package` class as the GolibTests row has it: 13 of 300 runs end that way; the row
+     keeps only Dictionary's own report (G, 2026-12-01, scratch racecatch2; P3 093048Z). The same shape under Native
+     AOT with StackTraceSupport=false: 20 of 20 caught, every frame printed as `module!<BaseAddress>+0x...` (racecatch3),
+     so AOT's 0 of 20 above is H3's shape, not every race. With a hashWriting
+     flag on the store (an uncommitted arm), H3 10 of 10. RaceBench, best of 3, step a -> flag: JIT map[int]int store 6.52 -> 6.51 ns,
+     lookup 4.81 -> 4.83; AOT store 8.06 -> 8.49 (+5.3%), lookup 9.39 -> 9.62 (+2.4%), map[string]int store
+     35.6 -> 36.0 (+1.1%), lookup 35.8 -> 35.9. COORD's bar was 1 percent on JIT and AOT; the flag was not seated. -->
+
+**Workaround.** Guard a map that more than one goroutine writes with a `sync.Mutex`, or use `sync.Map`, as Go
+requires. To look for such races, run the Go program under `go run -race`.
+
 ## A `var` declaration of two names from one value does not order its operand {#a-var-comma-ok-declaration-opens-no-operand-order}
 
 **Symptom.** A `var` statement declares two names from one two-value expression, such as a map index, a type
@@ -1230,6 +1263,39 @@ to build with CS1929.
      not from a run. -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
+
+**Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
+
+- a generic type declared inside a function and instantiated there:
+  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
+- a local alias of an anonymous struct over the function's type parameters:
+  `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
+- a local type whose field is named like a type parameter it reaches only through another local type:
+  `type inner struct{ x K }; type outer struct{ K int; in inner }` inside `func f[K comparable]`;
+- two generic functions that return the same anonymous struct with their type parameters in a different
+  order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
+- a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
+  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`.
+
+**Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
+type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
+type and the same struct written with concrete types are two types, and a local alias cannot carry type
+parameters at all. The first and fourth shapes name the lift by the wrong spelling or parameter order.
+
+**Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
+struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
+
+Each shape fails at build time; none builds and then runs differently.
+<!-- 2026-12-01 (H, generic-impl seat claude/h-generic-impl, COORD 042038Z ruled the first four Known issues; P3's verdict
+     062649Z named the fifth and asked for this entry and a pin per shape). Shapes, as P3 and H read them at 52ee693b1d:
+     (1) FOUND B, the instantiation written `new L<nint>` against the lift `main_L<K>`; (2) the local alias emitted as a
+     `global using` that names the function's parameters; (3) P3's NIT 2, the declaration's walk descends into a named
+     type's underlying type and the field-rename rule's walk (liftedTypeParams.go) does not; (4) P3's NIT 3, a lift reused
+     through the signature registry takes the reading function's parameter order (`new ga_R0<V, K>(k, v)`, CS1503);
+     (5) P3's FOUND, the lift `pairs_R0<@string, nint>` against the closed `plain_e`. Each is pinned on its emission by
+     TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
+     retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
+
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
