@@ -4,6 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
+partial struct I8 /*num:int8*/;
 partial struct U8 /*num:uint8*/;
 partial struct I16 /*num:int16*/;
 partial struct I32 /*num:int32*/;
@@ -14,23 +15,15 @@ partial struct U64 /*num:uint64*/;
 internal static UntypedInt bias => 1023;
 internal static UntypedInt one => 1;
 
-internal static (U32 r, @string msg) negative(nint n) {
-    U32 r = default;
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("negative.func1")] () => {
-            var e = recover(); if (e != nil) {
-                msg = fmt.Sprint(e);
-            }
-        }, ref ᒐ);
-        r = (U32)(((uint32)1).Lsh((int64)(n)));
-        (r, msg) = (r, "no panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (r, msg);
-}
+internal static (U32 r, @string msg) negative(nint n) { U32 r = default; @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("negative.func1")] () => {
+        var e = recover(); if (e != nil) {
+            msg = fmt.Sprint(e);
+        }
+    }, ref ᒐ);
+    r = (U32)(((uint32)1).Lsh((int64)(n)));
+    (r, msg) = (r, "no panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r, msg); }
 
 internal static void main() {
     nuint s1 = (nuint)1;
@@ -73,6 +66,10 @@ internal static void main() {
     I64 x = (I64)(((int64)(-bias)).Rsh(s65));
     U64 y = (U64)(((uint64)(+one)).Lsh(s63));
     fmt.Println("signed:", t, u, w, x, y);
+
+    I8 z8 = (I8)(((int8)1).Lsh(s7));
+    I8 z9 = (I8)(((int8)1).Lsh(s9));
+    fmt.Println("narrow signed:", z8, z9);
 
     U32 q = 2;
     fmt.Println("expression:", q + (U32)(((uint32)1).Lsh(s33)), (U32)(q | (U32)(((uint32)1).Lsh(s9))), (U32)(q & ((U32)(((uint32)1).Lsh(s33)))) == 0);

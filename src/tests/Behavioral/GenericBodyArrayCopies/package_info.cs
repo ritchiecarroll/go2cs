@@ -44,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Cell<>))]
 [assembly: GoFieldAccess(typeof(Stack<>))]
 [assembly: GoFieldAccess(typeof(Wrap<>))]
 
@@ -55,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpKggKSQlJSCgqaUlKCklIKCspSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkooKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUxoKCpoKCpqKklIKqsqSClIKmoqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKaCgoKClIKCgpSCgoKUgoKUgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUloKCgoKCloKCgoKCgpSCgoKCgoKUgoKCgoKCloKCgpaCgoKCgoKCgoKWgoKClIKClIKCgoKUgoKClIKSgpSCgoKClIKClIKAgICQgoKQgpSCgoKCgoKUgoKClIKgkoKUgoKClIKCgpSCgpSCgoKUgpKCgpSCgoCAgJKClIKCgoKCloKCgoKCgoKUgoKClIKCgoKCgoKUgoKCgoKCgpSCgoKCgoKCgoKClIKCgoKCgpSCgoCSgoKQkoI=", "252-252:1;268-268:1;284-284:1;297-297:1;481-481:1;496-498:2;515-515:3;539-539:4;546-546:5;612-612:6;615-615:7")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpKggKSQlJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkooKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUxoKCpoKCpqKklIKqsqSClIKmoqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpSCgoKCgpaCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKC", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;642-642:6;645-645:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +78,7 @@ public static partial class main_package
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A3 {}
     [GoValueClone("v")] public partial struct Box<T> {}
+    [GoValueClone("v")] public partial struct Cell<T> {}
     public partial struct Stack<E> {}
     [GoValueClone("v")] public partial struct Tally<T> {}
     [GoValueClone("V")] public partial struct Wrap<E> {}

@@ -53,8 +53,7 @@ internal static ж<T> ptrOf<T>(slice<T> s) { return Ptr(s[0]); }
 internal static slice<ж<T>> ptrs<T>(slice<T> s) {
     slice<ж<T>> @out = default;
     foreach (var (_, vᴛ1) in range(s)) {
-        ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
-        v = vᴛ1.ΔCopy();
+        ref var v = ref heap(vᴛ1.ΔCopy(), out var Ꮡv);
 
         @out = append(@out, Ꮡv);
     }
@@ -472,6 +471,42 @@ internal static slice<any> clauseKeepAny<T>(T start)
     return kept;
 }
 
+internal static (ж<K>, ж<V>) mapPtrs<K, V>(map<K, V> m) {
+    ж<K> pk = default;
+    ж<V> pv = default;
+    foreach (var (kᴛ1, vᴛ1) in m) {
+        ref var k = ref heap(kᴛ1.ΔCopy(), out var Ꮡk);
+        ref var v = ref heap(vᴛ1.ΔCopy(), out var Ꮡv);
+
+        (pk, pv) = (Ꮡk, Ꮡv);
+    }
+    return (pk, pv);
+}
+
+internal static slice<ж<T>> chanPtrs<T>(channel<T> c) {
+    slice<ж<T>> @out = default;
+    foreach (var iᴛ1 in c) {
+        ref var v = ref heap(iᴛ1, out var Ꮡv);
+
+        @out = append(@out, Ꮡv);
+    }
+    return @out;
+}
+
+partial struct Cell<T> {
+    internal T v;
+}
+
+internal static slice<ж<Cell<T>>> cellPtrs<T>(slice<Cell<T>> s) {
+    slice<ж<Cell<T>>> @out = default;
+    foreach (var (_, vᴛ1) in range(s)) {
+        ref var c = ref heap(vᴛ1.ΔClone(), out var Ꮡc);
+
+        @out = append(@out, Ꮡc);
+    }
+    return @out;
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup<@string, array<nint>, ᴀ2>(m, (@string)"k");
@@ -761,6 +796,24 @@ internal static void main() {
     }, Ꮡbout);
     fmt.Println("deferred receiver, bound deferred receiver:", dout, bout);
     fmt.Println("for clause handed on, kept as any:", clausePrev<array<nint>, ᴀ2>(array<nint>([0, 1])), clauseKeepAny(array<nint>([0, 1])));
+
+    var zm = new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])};
+    var (zk, zv) = mapPtrs(zm);
+    (zk.Value[0], zv.Value[0]) = (5, 7);
+    fmt.Println("address of a range key and value:", zk.Value, zv.Value, zm);
+
+    var zch = new channel<array<nint>>(2, ChanCargo.Of(null, new nint[] { 2 }));
+    zch.ᐸꟷ(array<nint>([1, 2]));
+    zch.ᐸꟷ(array<nint>([3, 4]));
+    close(zch);
+    var zcps = chanPtrs(zch);
+    zcps[0].Value[0] = 9;
+    fmt.Println("address of a received range value:", zcps[0].Value, zcps[1].Value);
+
+    var zcs = slice<Cell<array<nint>>>([new(array<nint>([1, 2]))]);
+    var zcp = cellPtrs(zcs);
+    zcp[0].v[0] = 4;
+    fmt.Println("address of a range struct holding the parameter:", zcs[0], zcp[0].Value);
 }
 
 } // end main_package

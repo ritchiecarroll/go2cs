@@ -78,7 +78,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial class PS {}
     public partial struct C {}
-    public partial struct G<T> {}
+    [GoValueClone("v")] public partial struct G<T> {}
     public partial struct Holder {}
     public partial struct In {}
     [GoValueClone("a")] public partial struct St {}

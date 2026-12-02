@@ -14,16 +14,11 @@ internal static slice<ж<Outer>> kept;
 
 internal static void keep(ж<Outer> o) { kept = append(kept, o); }
 
-internal static void deferHop(map<@string, ж<Outer>> mo) {
-    GoFrame ᒐ = default;
-    try {
-        var moʗ1 = mo;
-        defer(moʗ1["a"].of(Outer.ᏑIn).ᏑS.Inc, ref ᒐ);
-        mo["a"].EI = Ꮡ(new hoplib.EI());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferHop(map<@string, ж<Outer>> mo) { GoFrame ᒐ = default; try {
+    var moʗ1 = mo;
+    defer(moʗ1["a"].of(Outer.ᏑIn).ᏑS.Inc, ref ᒐ);
+    mo["a"].EI = Ꮡ(new hoplib.EI());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var o = ref heap<Outer>(new Outer(Ꮡ(new hoplib.EI())), out var Ꮡo);
