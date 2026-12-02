@@ -6045,3 +6045,57 @@ func TestExternalTestSignatureQualifiesAnOwnTypeTheInternalTestClassAlsoDeclares
 	// method of an exported type stays public.
 	requireRecordedForwarder(t, "value_test"+TempVarMarker+"Point", "public static nint Norm(this value_test_package.Point p) => value_test_package.Norm⁔(p);")
 }
+
+// go test runs in its input directory, and the converted host in a writable run root of its own, so a test that writes
+// to its working directory fails under go and passes under go2cs when the input is not writable: go-sqlite3 v1.14.53
+// from the read-only module cache read two tests that way. -tests warns by name and the record carries the note (COORD's
+// ruling of 2026-11-30 01:29Z); no verdict changes. The note names the package, never the directory.
+func TestTheOracleWarnsWhenItsDirectoryIsNotWritable(t *testing.T) {
+	const pkg = "example.com/mod/p"
+
+	if note := oracleDirNotWritableNote("ignored", pkg, func(string) bool { return false }); !strings.Contains(note, "not writable") || !strings.Contains(note, pkg) {
+		t.Errorf("an unwritable directory gives no note naming the package: %q", note)
+	}
+
+	if note := oracleDirNotWritableNote("ignored", pkg, func(string) bool { return true }); note != "" {
+		t.Errorf("a writable directory gives a note: %q", note)
+	}
+
+	// Real directories: a temp directory is writable, and the probe leaves nothing behind in it.
+	writable := t.TempDir()
+
+	if !directoryWritable(writable) {
+		t.Errorf("%s reads not writable", writable)
+	}
+
+	if left, _ := os.ReadDir(writable); len(left) != 0 {
+		t.Errorf("the writability probe left %d entr(ies) behind", len(left))
+	}
+
+	if runtime.GOOS == "windows" {
+		t.Log("NOT RUN on windows: a directory's read-only attribute does not stop a file being created in it")
+		return
+	}
+
+	readOnly := t.TempDir()
+
+	if err := os.Chmod(readOnly, 0o555); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = os.Chmod(readOnly, 0o755) })
+
+	if probe, err := os.CreateTemp(readOnly, "root-check-*"); err == nil {
+		probe.Close()
+		_ = os.Remove(probe.Name())
+		t.Skip("NOT RUN: this user can write a 0555 directory (root)")
+	}
+
+	if directoryWritable(readOnly) {
+		t.Errorf("a 0555 directory reads writable")
+	}
+
+	if note := oracleDirNotWritableNote(readOnly, pkg, directoryWritable); !strings.Contains(note, pkg) || strings.Contains(note, readOnly) {
+		t.Errorf("the note over a real read-only directory does not name the package, or names the directory: %q", note)
+	}
+}
