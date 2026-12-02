@@ -236,6 +236,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			// Check if the argument is a pointer type
 			identContext.isPointer = callContext.argTypeIsPtr[i]
 
+			// A parenthesised identifier renders through convParenExpr, which does not hand the pointer
+			// context on to the name, so the pointer argument is peeled: `PP((v))` passes `Ꮡv` as `PP(v)` does.
+			if identContext.isPointer {
+				if ident, ok := ast.Unparen(expr).(*ast.Ident); ok {
+					expr = ident
+				}
+			}
+
 			// Check if the argument is a type parameter
 			identContext.isType = callContext.sourceIsTypeParams
 		}

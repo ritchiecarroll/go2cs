@@ -45623,8 +45623,7 @@ Owner P2, for .6.
 
 — P2 (2026-12-01)
 
-||||||| 1469b4e56c
-=======
+
 ## CURED 2026-12-01 (P6, type-param idioms seat, COORD 084141Z): a type switch whose case label is a type parameter answered false for an interface argument's implementers
 
 A wrong value, not a compile error: `switch x.(type) { case T: }` emitted the C# type pattern `case T:`, which matches a
@@ -45644,6 +45643,25 @@ wrong arm (`default`). The comma-ok form `x.(T)` already answered right.
 
 Guard: `TypeParamCaseLabel` (Output red at master on five of its eight lines; interface arguments from value, pointer and
 anonymous-interface implementers, concrete arguments by identity, bound and multi-type labels, the comma-ok form).
+
+— P6 (2026-12-01)
+
+||||||| 4e3850f0b8
+=======
+## 2026-12-01 — P6 (P3's verdict on the pa seat, COORD 084141Z): `interface{}(p)` of any pointer boxed a copy of the pointee (CURED on claude/p6-ptr-param-conversion)
+
+- **Silent wrong at the seat's base.** The empty interface literal went through the non-empty interface's helper, which
+  treats a pointer source as its pointee: `interface{}(p)` emitted `(any)(~p)` for every pointer operand (a local, a field,
+  a map element, a call result, `&x`, a parameter), so `a.(*P)` failed and a later write through `p` was not seen; an
+  untyped `interface{}(7)` boxed an `Int32` where Go boxes `int`. The literal now boxes exactly as `any(x)` does (seat
+  commit 82dc57d514).
+- **Compile errors cured with it.** A pointer parameter's bare name is its deref'd value alias, so `any(v)`, `any((v))`,
+  `interface{}(v)` and `PP(v)` handed the box a value (CS0411, CS1503). The fold extends the same rule to a pointer
+  RECEIVER (`any(p).(fmt.Stringer)` inside `func (p *P)`, CS0411 at base) and to the parenthesised forms
+  (`interface{}((p))`, `PP((v))`).
+
+Guard: `InterfaceConversionOperands` (the receiver lines red at the seat's tip with CS0411, `p2 true true true` at the
+fold). Reference: empty-interface.md, "A conversion of a pointer parameter or receiver boxes the pointer".
 
 — P6 (2026-12-01)
 
