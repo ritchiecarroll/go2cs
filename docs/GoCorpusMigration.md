@@ -4273,13 +4273,17 @@ release published nothing: §2, AMENDED
    `known-limitation` with `bug`, `conversion` or `behavior-difference`. The entry gains "Tracked in #N." An entry
    that only describes an environment or packaging limit gets no issue. A fix expected within about two weeks is
    tracked by its issue alone; a longer one also gets a [Roadmap](Roadmap.md) item, linked both ways. One pinned
-   issue, "Known issues in <version>", lists them all, so a user finds the open issue before filing another. The
-   issues are posted directly; the owner edits or closes any after the fact.
+   issue, `Known issues in <version>`, lists them all, so a user finds the open issue before filing another. The
+   issues are posted directly, by the coordinator; the owner edits or closes any after the fact. An entry added
+   between releases gets its issue on the release day that first publishes it.
    **Closing one is part of its fix, not of a later release**: the commit that cures the shape says `Fixes #N`, flips
    the pin test that turns red with the cure, and moves the entry under
-   [Issues in older versions](KnownIssues.md#issues-in-older-versions) as "With go2cs <version> or earlier, ..." with
-   its anchor kept. The next release day lists every "Tracked in #N" with `gh issue view` and moves any entry whose
-   issue is closed but which still sits among the open entries.
+   [Issues in older versions](KnownIssues.md#issues-in-older-versions) as `With go2cs <version> or earlier, ...` with
+   its anchor kept. A cure of ONE shape of a published entry moves only that shape's sentence there, under a new
+   anchor, and comments on the issue, which stays open; a shape cured before any release published it is retired
+   into a dated comment beside the entry. The next release day lists every "Tracked in #N" with
+   `gh api repos/<owner>/<repo>/issues/N --jq .state` (the REST form, which cloud lanes may call; `gh issue view`
+   goes through GraphQL) and moves any entry whose issue is closed but which still sits among the open entries.
 
 ---
 
