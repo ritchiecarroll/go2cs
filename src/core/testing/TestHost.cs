@@ -984,8 +984,9 @@ public static class TestHost
     }
 
     // Path containment, asked the way the rest of this file asks it: case-insensitively, over fully
-    // resolved paths, with the root's own directory counting as inside itself.
-    private static bool IsWithin(string candidate, string root)
+    // resolved paths, with the root's own directory counting as inside itself. Internal because
+    // PackageAncestry asks the same question at its sandbox and fixture-link bounds.
+    internal static bool IsWithin(string candidate, string root)
     {
         try
         {
@@ -1332,8 +1333,8 @@ public static class TestHost
 
             // A directory NAME never escapes the package directory; anything that resolves outside
             // it did not come from the converter's enumeration and is not created.
-            if (!target.StartsWith(workingDirectory, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"fixture directory escapes run root: {name}");
+            if (!IsWithin(target, workingDirectory))
+                throw new InvalidOperationException($"fixture directory escapes run root: {name} ('{target}' is not inside '{workingDirectory}')");
 
             PackageAncestry.EnsureWritable(target, runRoot);
         }
@@ -1361,9 +1362,8 @@ public static class TestHost
 
             // The run root is the containment boundary, not the working directory: a shared fixture
             // legitimately resolves to a SIBLING of the package directory inside the sandbox.
-            if (!source.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase) ||
-                !target.StartsWith(runRoot, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"fixture escapes run root: {relativePath}");
+            if (FixtureEscape(source, AppContext.BaseDirectory, target, runRoot) is string escape)
+                throw new InvalidOperationException($"fixture escapes run root: {relativePath} ({escape})");
 
             // A RELOCATED copy of the single-file host has no fixture sources beside it — the
             // os/exec-style tests copy the lone executable to a temp directory and re-exec it,
@@ -1405,6 +1405,30 @@ public static class TestHost
                 "fail each reader with a bare file-not-found. This is a broken build/publish staging " +
                 "path, not a missing test input.");
         }
+    }
+
+    /// <summary>
+    /// Why a fixture copy from <paramref name="source"/> to <paramref name="target"/> leaves its bounds, or
+    /// null when it stays inside them: the source must lie in the host's own directory and the target in the
+    /// run root. The reason names the side that failed and both spellings compared.
+    /// </summary>
+    /// <remarks>
+    /// Both sides of each test go through <see cref="IsWithin"/>, so both are resolved by
+    /// <see cref="Path.GetFullPath(string)"/> and the boundary is a separator. On windows GetFullPath expands an
+    /// 8.3 component of a path that exists (RUNNER~1 -> runneradmin), and AppContext.BaseDirectory keeps the
+    /// spelling the host was launched by. Compared raw, a host launched through a short path refused every
+    /// fixture it declared (cgo-e2e run 46320019423 at f015f9e960), and a run root admitted a target in a
+    /// sibling that shared its name as a prefix.
+    /// </remarks>
+    internal static string? FixtureEscape(string source, string baseDirectory, string target, string runRoot)
+    {
+        if (!IsWithin(source, baseDirectory))
+            return $"source '{source}' is not inside the host directory '{baseDirectory}'";
+
+        if (!IsWithin(target, runRoot))
+            return $"target '{target}' is not inside the run root '{runRoot}'";
+
+        return null;
     }
 
     // Whether this host is a lone executable someone copied out — os/exec's TestCommand and
