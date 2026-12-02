@@ -291,7 +291,7 @@ internal static any Get⁔(/*this*/ ref float64Value f) { return (float64)(f); }
 internal static @string String⁔(/*this*/ ref float64Value f) { return strconv.FormatFloat((float64)(f), (byte)'g', -1, 64); }
 
 // -- time.Duration Value
-partial struct durationValue /*global::go.time_package.Duration*/;
+partial struct durationValue /*num:int64*/;
 
 internal static ж<durationValue> newDurationValue(time.Duration val, ж<time.Duration> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -305,11 +305,11 @@ internal static error Set⁔(/*this*/ ref durationValue d, @string s) {
     if (err != nil) {
         err = errParse;
     }
-    d = (durationValue)v;
+    d = (durationValue)(int64)v;
     return err;
 }
 
-internal static any Get⁔(/*this*/ ref durationValue d) { return (time.Duration)d; }
+internal static any Get⁔(/*this*/ ref durationValue d) { return (time.Duration)(int64)(d); }
 
 internal static @string String⁔(/*this*/ ж<durationValue> Ꮡd) { return (Ꮡd.Reinterpret<durationValue, time.Duration>()).Value.String(); }
 

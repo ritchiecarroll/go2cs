@@ -817,15 +817,11 @@ func (v *Visitor) crossBaseConstCastFor(targetType types.Type, expr ast.Expr) st
 		return ""
 	}
 
-	rhs, okRHS := packageTypeSpecRHS[named.Obj()]
+	// foreignWrittenBase is the one rule for "the wrapper keeps a foreign named base"; a base over a
+	// basic type is flattened to it (flattensToBasicUnderlying), so this answers only for the rest.
+	rhsNamed := foreignWrittenBase(named)
 
-	if !okRHS || rhs == nil {
-		return ""
-	}
-
-	rhsNamed, ok := types.Unalias(rhs).(*types.Named)
-
-	if !ok || rhsNamed.Obj().Pkg() == named.Obj().Pkg() {
+	if rhsNamed == nil {
 		return ""
 	}
 

@@ -32,7 +32,7 @@ internal static void overflow⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx
         // TODO(gri) We should report exactly what went wrong. At the
         //           moment we don't have the (go/constant) API for that.
         //           See also TODO in go/constant/value.go.
-        Ꮡcheck.error((atPos)opPos, InvalidConstVal, constantResultIsNotˢ);
+        Ꮡcheck.error((atPos)(nint)opPos, InvalidConstVal, constantResultIsNotˢ);
         return;
     }
 
@@ -52,7 +52,7 @@ internal static void overflow⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx
         if (op != ""u8) {
             op += " "u8;
         }
-        Ꮡcheck.errorf((atPos)opPos, InvalidConstVal, "constant %soverflow", op);
+        Ꮡcheck.errorf((atPos)(nint)opPos, InvalidConstVal, "constant %soverflow", op);
         x.val = constant.MakeUnknown();
     }
 }

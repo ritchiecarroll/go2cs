@@ -216,7 +216,7 @@ internal static bool validateTArgLen⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos
 
     @string msg = Ꮡcheck.sprintf("%s type arguments for type %s: have %d, want %d", qual, name, got, want);
     if (Ꮡcheck != nil) {
-        Ꮡcheck.error((atPos)pos, WrongTypeArgCount, msg);
+        Ꮡcheck.error((atPos)(nint)pos, WrongTypeArgCount, msg);
         return false;
     }
 

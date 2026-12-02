@@ -78,7 +78,7 @@ internal static void embeddedLocalTypes() {
 
 internal partial struct foreignUnderlyingLocalTypes_myTime /*global::go.time_package.Time*/;
 
-internal partial struct foreignUnderlyingLocalTypes_myDur /*global::go.time_package.Duration*/;
+internal partial struct foreignUnderlyingLocalTypes_myDur /*num:int64*/;
 
 internal partial struct foreignUnderlyingLocalTypes_inner /*global::go.time_package.Time*/;
 
@@ -100,7 +100,7 @@ internal static void foreignUnderlyingLocalTypes() {
 
 internal partial struct foreignUnderlyingLocalTypesAgain_myTime /*global::go.time_package.Time*/;
 
-internal partial struct foreignUnderlyingLocalTypesAgain_myDur /*global::go.time_package.Duration*/;
+internal partial struct foreignUnderlyingLocalTypesAgain_myDur /*num:int64*/;
 
 internal static void foreignUnderlyingLocalTypesAgain() {
     var t = @new<foreignUnderlyingLocalTypesAgain_myTime>();

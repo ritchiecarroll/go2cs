@@ -1693,6 +1693,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedEmptyInterface() => CheckTarget("NamedEmptyInterface");
 
     [TestMethod]
+    public void CheckNamedForeignBasicBase() => CheckTarget("NamedForeignBasicBase");
+
+    [TestMethod]
     public void CheckNamedFuncResultPointerArg() => CheckTarget("NamedFuncResultPointerArg");
 
     [TestMethod]

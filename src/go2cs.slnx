@@ -947,6 +947,8 @@
     <Project Path="tests/Behavioral/NamedConstFloatFold/NamedConstFloatFold.csproj" />
     <Project Path="tests/Behavioral/NamedEmptyInterface/NamedEmptyInterface.csproj" />
     <Project Path="tests/Behavioral/NamedDelegateStructuralParam/NamedDelegateStructuralParam.csproj" />
+    <Project Path="tests/Behavioral/NamedForeignBasicBase/NamedForeignBasicBase.csproj" />
+    <Project Path="tests/Behavioral/NamedForeignBasicBase/basics/NamedForeignBasicBase.basics.csproj" />
     <Project Path="tests/Behavioral/NamedFuncResultPointerArg/NamedFuncResultPointerArg.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTypeMapParam/NamedFuncTypeMapParam.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTypeStateMachine/NamedFuncTypeStateMachine.csproj" />

@@ -419,6 +419,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// wrapped type is the alias's target, through any number of hops: the alias's own name is a
 		// `global using` of this compilation, which the generated wrapper cannot read members through. An
 		// alias of a type with no name of its own (`type AS = []int`) keeps the alias's spelling here.
+		// Over another package's named BASIC type (`type digestReference digest.Digest`, flag's `type
+		// durationValue time.Duration`) the defined type takes the same-package arm's form, a wrapper of
+		// the basic underlying (`/*@string*/`, `/*num:int64*/`), and none of the base's methods, as Go
+		// has it. Wrapping the named base left it neither string- nor number-like: string(x), len(x),
+		// int64(x) and x+1 did not compile, and fmt printed it as a struct ("{sha256:abc}").
+		if selector, ok := typeSpecType.(*ast.SelectorExpr); ok {
+			if named, ok := types.Unalias(v.info.TypeOf(typeSpecType)).(*types.Named); ok && flattensToBasicUnderlying(named) {
+				v.visitIdent(selector.Sel, identType, name, v.inFunction)
+				break
+			}
+		}
+
 		if rhsType := v.info.TypeOf(typeSpecType); rhsType != nil {
 			if named, ok := types.Unalias(rhsType).(*types.Named); ok {
 				rhsType = named

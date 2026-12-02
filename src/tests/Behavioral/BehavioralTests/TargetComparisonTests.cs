@@ -1696,6 +1696,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedEmptyInterface() => CheckTarget("NamedEmptyInterface");
 
     [TestMethod]
+    public void CheckNamedForeignBasicBase() => CheckTarget("NamedForeignBasicBase");
+
+    [TestMethod]
     public void CheckNamedFuncResultPointerArg() => CheckTarget("NamedFuncResultPointerArg");
 
     [TestMethod]

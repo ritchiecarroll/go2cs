@@ -87,7 +87,7 @@ public static (nint n, uint32 valtype, error err) GetValue(this Key k, @string n
     }
     ref var l = ref heap<uint32>(out var Ꮡl);
     l = (uint32)len(buf);
-    err = syscall.RegQueryValueEx(((syscall.Handle)k), pname, nil, Ꮡvaltype, pbuf, Ꮡl);
+    err = syscall.RegQueryValueEx(((syscall.Handle)(uintptr)k), pname, nil, Ꮡvaltype, pbuf, Ꮡl);
     if (err != default!) {
         return ((nint)l, valtype, err);
     }
@@ -105,7 +105,7 @@ internal static (slice<byte> date, uint32 valtype, error err) getValue(this Key 
     ref var n = ref heap<uint32>(out var Ꮡn);
     n = (uint32)len(buf);
     while (ᐧ) {
-        err = syscall.RegQueryValueEx(((syscall.Handle)k), p, nil, Ꮡt, Ꮡ(buf, 0), Ꮡn);
+        err = syscall.RegQueryValueEx(((syscall.Handle)(uintptr)k), p, nil, Ꮡt, Ꮡ(buf, 0), Ꮡn);
         if (err == default!) {
             return (buf[..(int)(n)], t, default!);
         }
@@ -162,7 +162,7 @@ public static (@string, error) GetMUIStringValue(this Key k, @string name) {
     var buf = new slice<uint16>(1024);
     ref var buflen = ref heap(new uint32(), out var Ꮡbuflen);
     ж<uint16> pdir = default!;
-    err = regLoadMUIString(((syscall.Handle)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
+    err = regLoadMUIString(((syscall.Handle)(uintptr)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
     if (AreEqual(err, syscall.ERROR_FILE_NOT_FOUND)) {
         // Try fallback path
         // Try to resolve the string value using the system directory as
@@ -179,7 +179,7 @@ public static (@string, error) GetMUIStringValue(this Key k, @string name) {
         if (err != default!) {
             return ("", err);
         }
-        err = regLoadMUIString(((syscall.Handle)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
+        err = regLoadMUIString(((syscall.Handle)(uintptr)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
     }
     while (AreEqual(err, syscall.ERROR_MORE_DATA)) {
         // Grow buffer if needed
@@ -187,7 +187,7 @@ public static (@string, error) GetMUIStringValue(this Key k, @string name) {
             break; // Buffer not growing, assume race; break
         }
         buf = new slice<uint16>((nint)(buflen));
-        err = regLoadMUIString(((syscall.Handle)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
+        err = regLoadMUIString(((syscall.Handle)(uintptr)k), pname, Ꮡ(buf, 0), (uint32)len(buf), Ꮡbuflen, 0, pdir);
     }
     if (err != default!) {
         return ("", err);
@@ -318,9 +318,9 @@ internal static error setValue(this Key k, @string name, uint32 valtype, slice<b
         return err;
     }
     if (len(data) == 0) {
-        return regSetValueEx(((syscall.Handle)k), p, 0, valtype, nil, 0);
+        return regSetValueEx(((syscall.Handle)(uintptr)k), p, 0, valtype, nil, 0);
     }
-    return regSetValueEx(((syscall.Handle)k), p, 0, valtype, Ꮡ(data, 0), (uint32)len(data));
+    return regSetValueEx(((syscall.Handle)(uintptr)k), p, 0, valtype, Ꮡ(data, 0), (uint32)len(data));
 }
 
 // SetDWordValue sets the data and type of a name value
@@ -393,7 +393,7 @@ public static error DeleteValue(this Key k, @string name) {
     if (err != default!) {
         return err;
     }
-    return regDeleteValue(((syscall.Handle)k), namep);
+    return regDeleteValue(((syscall.Handle)(uintptr)k), namep);
 }
 
 // ReadValueNames returns the value names of key k.
@@ -409,7 +409,7 @@ loopItems:
         ref var l = ref heap<uint32>(out var Ꮡl);
         l = (uint32)len(buf);
         while (ᐧ) {
-            var errΔ1 = regEnumValue(((syscall.Handle)k), i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
+            var errΔ1 = regEnumValue(((syscall.Handle)(uintptr)k), i, Ꮡ(buf, 0), Ꮡl, nil, nil, nil, nil);
             if (errΔ1 == default!) {
                 break;
             }

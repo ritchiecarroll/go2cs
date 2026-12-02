@@ -1864,7 +1864,7 @@ rules further down this section):
   `static ref readonly @string name => ref nameᵇ;`, over the private field `nameᵇ`. The value is a struct, the JIT
   will not inline a function that copies a struct out of a static field, and a read through the accessor is a
   reference it can inline; every use still spells the constant's name. Other packages keep the one field.
-<!-- forms: src/go2cs/visitValueSpec.go:1541 `else if constExpr == "const"`, :1564 `static %s %s =>%s %s;`,
+<!-- forms: src/go2cs/visitValueSpec.go:1540 `else if constExpr == "const"`, :1563 `static %s %s =>%s %s;`,
      :1359 `structStaticReadAccessorDecl(access, strTypeName, csIDName`; the accessor:
      src/go2cs/hoistedLiteralOperations.go:1755 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
      int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1282-1289 `writeUntypedConst(true)`, e.g.

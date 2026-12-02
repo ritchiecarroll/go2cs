@@ -18,12 +18,14 @@ import (
 
 // A conversion to a type defined over ANOTHER package's named number type, written OUTSIDE the
 // defining package: logrus hooks/slog's external test converts `logrus.Level` to its own
-// `type Level logrus.Level` and `slog.Level` to `type SlogLevel slog.Level`. The [GoType] wrapper of
-// such a type keeps its NAMED base and declares the one-step operator from it, so the plain cast binds;
-// the converter knew that only for its own package's types (the written RHS was read from the current
-// package's syntax alone), so a foreign target hopped through the number -- `((ΔLevel)(uint32)x)`,
-// whose second leg has no operator (CS0030). The answer must not depend on which package converts.
-func TestForeignTargetWrittenOverANamedNumberCastsDirectly(t *testing.T) {
+// `type Level logrus.Level` and `slog.Level` to `type SlogLevel slog.Level`. The answer must not depend on
+// which package converts. The [GoType] wrapper of such a type takes the base's BASIC underlying
+// (`/*num:uint32*/`, flattensToBasicUnderlying), so the conversion from the named base hops through that
+// number, one user-defined operator per cast, inside the defining package and outside it alike:
+// `(L)(uint32)n` and `((lib.L)(uint32)n)`. (The wrapper once kept the named base and the plain cast bound;
+// the converter read that from the current package's syntax alone, so the foreign target hopped while the
+// local one did not, CS0030.)
+func TestForeignTargetWrittenOverANamedNumberConvertsAlikeEverywhere(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
@@ -91,23 +93,23 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(outDir, "main.cs"))
 	libCs := readGenerated(t, filepath.Join(outDir, "lib", "lib.cs"))
 
-	// The control: inside lib, both conversions cast directly.
-	for _, want := range []string{"return (L)n;", "return (S)n;"} {
+	// Inside lib, both conversions hop through the base's number.
+	for _, want := range []string{"return (L)(uint32)n;", "return (S)(nint)n;"} {
 		if !strings.Contains(libCs, want) {
-			t.Errorf("control: missing %q in lib:\n%s", want, libCs)
+			t.Errorf("inside lib: missing %q in:\n%s", want, libCs)
 		}
 	}
 
-	// Outside lib: the same direct casts, never through the bare number.
-	for _, wrong := range []string{"(uint32)n", "(nint)k"} {
+	// Outside lib: the same hop, never the plain cast the old named-base wrapper bound.
+	for _, wrong := range []string{"((lib.L)n)", "((lib.S)k)"} {
 		if strings.Contains(mainCs, wrong) {
-			t.Errorf("a foreign target hops through the number (%q) in:\n%s", wrong, mainCs)
+			t.Errorf("outside lib: the plain cast %q binds no operator now, in:\n%s", wrong, mainCs)
 		}
 	}
 
-	for _, want := range []string{"((lib.L)n)", "((lib.S)k)"} {
+	for _, want := range []string{"((lib.L)(uint32)n)", "((lib.S)(nint)k)"} {
 		if !strings.Contains(mainCs, want) {
-			t.Errorf("missing the direct cast %q in:\n%s", want, mainCs)
+			t.Errorf("outside lib: missing %q in:\n%s", want, mainCs)
 		}
 	}
 }

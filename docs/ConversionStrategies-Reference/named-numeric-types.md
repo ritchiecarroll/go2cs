@@ -91,7 +91,7 @@ When the argument is *already* the underlying basic (`traceArg(u)` with `u uint6
 
 When the target basic *is* the named type's exact underlying (`int32(s)` for `NameOff`), the implicit operator binds the same one cast. The explicit operators never take part in an implicit conversion, and a cast to one of their types binds the exact-target operator, so no existing cast changes meaning. A conversion INTO a different named type still reaches its underlying in one cast: `traceArg(g)` for a `uint8`-backed `g` is `(traceArg)(uint64)g`.
 
-One kind of named numeric keeps the hop: a type written over ANOTHER package's named type (`type Level logrus.Level`). Its wrapper is defined over that base (`/*…logrus_package.Level*/`) and converts only to it, so it has none of these operators (`namedNumericConvertsDirectly`). Complex and generic named types take none either. (Same `NamedNumericConversion` behavioral test; the operator set by GenTests' `NamedNumericBasicConversionTests`, which compiles each one-step cast against golib and checks its value, wrap-around and float truncation included. Runtime hits this on the `abi` offset types `NameOff`/`TypeOff`/`TextOff` → `uint64`/`uintptr`, `taggedPointer`/`traceTime` → `int64`, etc.)
+A type written over a named numeric type takes these operators whether that base is in its own package or in another (`type Level logrus.Level`, `type dur time.Duration`): its wrapper is defined over the basic underlying, never over the named base (see [A type written over another package's named basic type wraps the basic underlying](#a-type-written-over-another-packages-named-basic-type-wraps-the-basic-underlying)). Complex and generic named types take none. (Same `NamedNumericConversion` behavioral test; the operator set by GenTests' `NamedNumericBasicConversionTests`, which compiles each one-step cast against golib and checks its value, wrap-around and float truncation included. Runtime hits this on the `abi` offset types `NameOff`/`TypeOff`/`TextOff` → `uint64`/`uintptr`, `taggedPointer`/`traceTime` → `int64`, etc.)
 
 **Cast parenthesization (visual fidelity).** A Go conversion `T(x)` reads as a function call; the C# cast `(T)x` is the closest equivalent, so the converter keeps it minimally parenthesized to stay close to the source:
 
@@ -114,17 +114,55 @@ f, err := MapFS(fsys).Open(name)          // fsys is shuffledFS
 var (f, err) = ((global::go.testing.fstest_package.MapFS)fsys).Open(name);
 ```
 
-The written right-hand side is recovered from `packageTypeSpecRHS` (`writtenUnderlyingOperations.go`), the same per-package pre-pass the named-**numeric** hop already consults for its own version of this exception — with one difference: the numeric exception is gated to a CROSS-package base, because a same-package numeric chain resolves to the basic underlying (`/*num:uintptr*/`, no named-base operator to bind). A composite underlying keeps the named base either way, so the composite exception needs no package gate. Both directions are covered (the arg written over the target, and the target written over the arg), and all three composite arms — map, slice and array. Unrecorded or cross-package declarations miss the lookup and keep the pre-existing route.
+The written right-hand side is recovered from `packageTypeSpecRHS` (`writtenUnderlyingOperations.go`), the same per-package pre-pass the named-**numeric** hop already consults for its own version of this exception — with one difference: a defined type over a named BASIC type, in any package, resolves to the basic underlying (`/*num:uintptr*/`, no named-base operator to bind), so that numeric case never takes the exception. A composite underlying keeps the named base either way, so the composite exception needs no package gate. Both directions are covered (the arg written over the target, and the target written over the arg), and all three composite arms — map, slice and array. Unrecorded or cross-package declarations miss the lookup and keep the pre-existing route.
 
 `testing/fstest`'s own suite sat behind this one CS0030.<!-- Measured at the change: the 7-verdict suite then ran at 6 of 7, the residual being TestShuffledFS's runtime assertion that the returned *shuffledFile satisfies fs.ReadDirFile (the pointer-adapter identity class, unrelated). --> (Guarded by the `DefinedOverNamedComposite` behavioral test: a child package owning the named map/slice/array, defined types over each in both directions plus a same-package one, and the net/mail two-raw-map control in the same program so the hop is proven to still fire.)
 
-**A constant or a basic value converted into a type written over another package's named numeric hops through that base.** logrus' `hooks/slog` declares `type Level logrus.Level` and writes `var _ slog.Leveler = Level(0)`. The wrapper keeps `logrus.Level` in its definition comment, so its operators convert only from that base, and the direct cast `((Level)0)` would need two user-defined conversions (CS0030). The conversion now names the base between the two, one operator per cast:
-<!-- illustration: not converter output -->
-```csharp
-internal static slog.Leveler _ᴛ2ʗ = ((ΔLevel)(logrus.Level)0);
-fmt.Println((Level)(levellib.Level)(uint32)u);   // a non-constant operand: basic, then base, then target
+## A type written over another package's named basic type wraps the basic underlying
+
+A defined type written over a named string, integer, float or bool type of ANOTHER package (distribution/reference's `type digestReference digest.Digest`, flag's `type durationValue time.Duration`) is emitted exactly as one written over a same-package named type: a wrapper of the basic underlying, `/*@string*/` or `/*num:int64*/`. It has none of the base's methods, as Go has it, and it is string- or number-like in its own right: `string(x)`, `len(x)`, `int64(x)`, arithmetic, comparisons and fmt's verbs behave as Go's do. A conversion between it and its named base hops through the basic underlying, one user-defined operator per cast.
+
+```go
+type ref basics.Digest
+
+type count basics.Ticks
+
+type dur time.Duration
+…
+	fmt.Println(basics.Digest(r).Algorithm(), basics.Digest(r2) == "sha256:def")
+	c := count(41)
+	fmt.Println(c, int64(c), c*2, basics.Ticks(c))
+…
+	d := dur(x)
+	fmt.Println(d, int64(d), d+1, time.Duration(d))
 ```
-`foreignWrittenBase` reads the written base from the same `packageTypeSpecRHS` pre-pass, so the rule applies to a type the converted package declares itself. A typed const declaration already took this shape through its own path (windows registry's `CLASSES_ROOT = Key(syscall.HKEY_CLASSES_ROOT)` emits `unchecked((Key)(syscallꓸHandle)2147483648)`). (Guarded by the `ForeignDefinedConversion` behavioral test: a constant at package level and in an expression, a `uint32` operand, an `int` expression, and a type over `time.Duration`.)
+<!-- source: src/tests/Behavioral/NamedForeignBasicBase/main.cs.target:11-52 -->
+```csharp
+partial struct @ref /*@string*/;
+…
+partial struct count /*num:int64*/;
+…
+partial struct dur /*num:int64*/;
+…
+    fmt.Println(((basics.Digest)(@string)r).Algorithm(), ((basics.Digest)(@string)r2) == "sha256:def"u8);
+…
+    var c = (count)41;
+…
+    fmt.Println(c, (int64)c, c * 2, (basics.Ticks)(int64)c);
+…
+    var d = (dur)(int64)x;
+    fmt.Println(d, (int64)d, d + 1, (time.Duration)(int64)d);
+```
+
+Why: wrapping the named base gave the wrapper exactly one conversion, to and from that base. The type was neither string- nor number-like, so `string(x)`, `len(x)`, `int64(x)` and `x+1` did not compile, and fmt printed it as a struct (`{sha256:abc}` where Go prints `sha256:abc`). One predicate, `flattensToBasicUnderlying` (`writtenUnderlyingOperations.go`), decides the representation for the declaration (`visitTypeSpec`, through `visitIdent`) and for every conversion route that asks whether a wrapper keeps its named base (`writtenRHSIsNamedType`, `foreignWrittenBase`, `namedNumericConvertsDirectly`), so the two cannot disagree.
+
+Limits: a base that is a generic instantiation, or a type over a COMPOSITE named type, keeps the named-base wrapper and the routes below.
+
+Guarded by: `NamedForeignBasicBase` (string, int64, float64 and bool bases from a nested library, a chain over a named type over a named type, and `time.Duration`; conversions both ways, fmt verbs, map keys and the method-set rule), `ForeignDefinedConversion`.
+<!-- 2026-11-30, H, claude/h-named-foreign-basic: found by docker/docker client's closure. This section
+     replaced "A constant or a basic value converted into a type written over another package's named numeric
+     hops through that base", which described the named-base wrapper and its `((ΔLevel)(logrus.Level)0)` hop;
+     with the wrapper over the basic underlying that hop is the ordinary `((ΔLevel)0)`. -->
 
 > A defined type over a named COMPOSITE gets an inherited wrapper that does not expose the golib sequence surface, so `len(x)` directly on one is CS0315 against `builtin.len<TSeq>`. That is a separate, pre-existing gap — no corpus site asks for it, and the guard above deliberately measures through the base type instead.
 

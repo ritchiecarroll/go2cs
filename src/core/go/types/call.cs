@@ -46,7 +46,7 @@ internal static slice<Type> funcInst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target
         instErrPos = inNode(ix.orig, ix.lbrack);
         x.expr = ix.orig; // if we don't have an index expression, keep the existing expression of x
     } else {
-        instErrPos = ((atPos)pos);
+        instErrPos = ((atPos)(nint)pos);
     }
     var versionErr = !Ꮡcheck.verifyVersionf(instErrPos, go1_18, "function instantiation");
 
@@ -118,7 +118,7 @@ internal static slice<Type> funcInst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target
         var (tparams, params2) = Ꮡcheck.renameTParams(pos, sig.TypeParams().list(), new TupleжType(NewTuple(@params.ꓸꓸꓸ)));
 
         var err = Ꮡcheck.newError(CannotInferTypeArgs);
-        targs = Ꮡcheck.infer((atPos)pos, tparams, targs, params2._<ж<Tuple>>(), args, reverse, err);
+        targs = Ꮡcheck.infer((atPos)(nint)pos, tparams, targs, params2._<ж<Tuple>>(), args, reverse, err);
         if (targs == nil) {
             if (!err.empty()) {
                 err.report();
@@ -184,11 +184,11 @@ internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checke
                 if (i < len(xlistʗ1)) {
                     posΔ1 = xlistʗ1[i].Pos();
                 }
-                Ꮡcheck.softErrorf((atPos)posΔ1, InvalidTypeArg, "%s", err);
+                Ꮡcheck.softErrorf((atPos)(nint)posΔ1, InvalidTypeArg, "%s", err);
             } else {
                 Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, pos, tparams, targsʗ1, xlistʗ1);
             }
-        }).describef((atPos)pos, "verify instantiation");
+        }).describef((atPos)(nint)pos, "verify instantiation");
 
         res = inst;
     }
@@ -332,7 +332,7 @@ internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
         // is an error checking its arguments (for example, if an incorrect number
         // of arguments is supplied).
         if (got == want && want > 0) {
-            Ꮡcheck.verifyVersionf((atPos)ix.lbrack, go1_18, "function instantiation");
+            Ꮡcheck.verifyVersionf((atPos)(nint)ix.lbrack, go1_18, "function instantiation");
             sig = Ꮡcheck.instantiateSignature(ix.Pos(), ix.orig, sig, targs, xlist);
             // targs have been consumed; proceed with checking arguments of the
             // non-generic signature.
@@ -584,7 +584,7 @@ internal static ж<Signature> /*rsig*/ arguments⁔(/*this*/ ж<Checker> Ꮡchec
             at = new ast_Exprᴠpositioner(args[npars].expr); // report at first extra argument
             qualifier = tooManyˢ;
         } else {
-            at = ((atPos)call.Rparen); // report at closing )
+            at = ((atPos)(nint)call.Rparen); // report at closing )
         }
         // take care of empty parameter lists represented by nil tuples
         slice<ж<Var>> @params = default;

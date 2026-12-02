@@ -30,7 +30,7 @@ internal static nint cmpPos(token.Pos p, token.Pos q) { return (nint)(p - q); }
 internal static bool hasDots(ref ast.CallExpr call) { return call.Ellipsis.IsValid(); }
 
 // dddErrPos returns the positioner for reporting an invalid ... use in a call.
-internal static positioner dddErrPos(ref ast.CallExpr call) { return ((atPos)call.Ellipsis); }
+internal static positioner dddErrPos(ref ast.CallExpr call) { return ((atPos)(nint)call.Ellipsis); }
 
 // isdddArray reports whether atyp is of the form [...]E.
 internal static bool isdddArray(ref ast.ArrayType atyp) {

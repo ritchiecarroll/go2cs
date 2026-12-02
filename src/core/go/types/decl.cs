@@ -61,7 +61,7 @@ internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) {
 
         if (tracePos) {
             var evalᴛ1 = obj.Pos();
-            check.pushPos((atPos)evalᴛ1);
+            check.pushPos((atPos)(nint)evalᴛ1);
             defer([GoFunc("(*Checker).objDecl.func1")] () => {
                 // If we're panicking, keep stack of source positions.
                 var p = recover(); if (p != nil) {
@@ -569,7 +569,7 @@ internal static void constDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡob
                 // the constant identifier position for any errors during
                 // init expression evaluation since that is all we have
                 // (see issues go.dev/issue/42991, go.dev/issue/42992).
-                check.errpos = ((atPos)obj.pos);
+                check.errpos = ((atPos)(nint)obj.pos);
             }
             Ꮡcheck.expr(nil, Ꮡx, init);
         }
@@ -694,7 +694,7 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
             if (!versionErr && tparam0 != nil && !Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(tparam0), go1_23, "generic type alias")) {
                 versionErr = true;
             }
-            if (!versionErr && !Ꮡcheck.verifyVersionf((atPos)tdecl.Assign, go1_9, "type alias")) {
+            if (!versionErr && !Ꮡcheck.verifyVersionf((atPos)(nint)tdecl.Assign, go1_9, "type alias")) {
                 versionErr = true;
             }
 

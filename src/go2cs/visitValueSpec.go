@@ -1503,11 +1503,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// conversion per cast: `unchecked((Key)(syscall_package.ΔHandle)2147483648)`.
 						baseHop := ""
 
+						// foreignWrittenBase is the one rule for "the wrapper keeps a foreign named base".
 						if named, ok := types.Unalias(c.Type()).(*types.Named); ok {
-							if rhs, okRHS := packageTypeSpecRHS[named.Obj()]; okRHS && rhs != nil {
-								if rhsNamed, ok := types.Unalias(rhs).(*types.Named); ok && rhsNamed.Obj().Pkg() != named.Obj().Pkg() {
-									baseHop = fmt.Sprintf("(%s)", v.getCSharpTypeName(rhsNamed))
-								}
+							if rhsNamed := foreignWrittenBase(named); rhsNamed != nil {
+								baseHop = fmt.Sprintf("(%s)", v.getCSharpTypeName(rhsNamed))
 							}
 						}
 

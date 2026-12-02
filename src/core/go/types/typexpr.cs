@@ -569,7 +569,7 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
                     if (i < len(Ꮡix.Value.indices)) {
                         pos = Ꮡix.Value.indices[i].Pos();
                     }
-                    Ꮡcheck.softErrorf((atPos)pos, InvalidTypeArg, "%v", err);
+                    Ꮡcheck.softErrorf((atPos)(nint)pos, InvalidTypeArg, "%v", err);
                 } else {
                     var evalᴛ6 = Ꮡix.Value.Pos();
                     Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ6, tparams, targsʗ1, Ꮡix.Value.indices);

@@ -269,10 +269,10 @@ func main() {
 	fmt.Println(g.Meter())       // tagged-meter - the colliding METHOD still works
 
 	// Phase 6: the registry Key shape - a LOCAL defined type over a CROSS-PACKAGE named
-	// numeric (type reading CrossPkgLib.Celsius). Its [GoType] wrapper keeps the NAMED
-	// base, so a conversion back to that base must be the ONE-STEP wrapper operator
-	// (CrossPkgLib.Celsius(rd)) - the underlying hop would chain two user conversions
-	// (reading->Celsius->float64, CS0030 - registry value.go syscall.Handle(k)).
+	// numeric (type reading CrossPkgLib.Celsius). Its [GoType] wrapper takes the BASIC
+	// underlying (`/*num:float64*/`), as a same-package base does, so a conversion back to
+	// that base hops through the underlying: (CrossPkgLib.Celsius)(float64)rd - one user
+	// conversion per cast (registry value.go's syscall.Handle(k) takes the same form).
 	rd := reading(CrossPkgLib.Boiling())
 	cback := CrossPkgLib.Celsius(rd)
 	fmt.Println(float64(cback), cback == CrossPkgLib.Boiling())
@@ -528,10 +528,10 @@ type localCelsius float64
 // reading mirrors registry Key: a defined type whose written base is a cross-package named type.
 type reading CrossPkgLib.Celsius
 
-// stamp mirrors registry Key over an INTEGER base: its wrapper has only stamp<->Ticks operators
-// (no numeric bridge), so a beyond-int32 const must chain through the base
-// (unchecked((stamp)(CrossPkgLib.Ticks)2147483649)) and a constant return ()
-// needs the same hop.
+// stamp mirrors registry Key over an INTEGER base: its wrapper takes the basic underlying
+// (`/*num:uintptr*/`) with the numeric bridge, so a beyond-int32 const casts directly
+// (unchecked((stamp)0x80000001)) and a constant return needs no hop; both once chained
+// through the named base, when the wrapper kept it.
 type stamp CrossPkgLib.Ticks
 
 const bigStamp stamp = 0x80000001
