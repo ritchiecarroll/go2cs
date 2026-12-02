@@ -560,8 +560,9 @@ func (v *Visitor) deferOrGoCalleeReferences(node ast.Node, obj types.Object) boo
 }
 
 // loopVarWrittenIn reports whether node contains a statement that writes obj: an assignment with
-// obj on the left (including a `:=` that REUSES it, and a `for obj = range …`), or an increment/
-// decrement. Nested func literals are included — a closure invoked during the iteration writes
+// obj, a field of it or an element of an array in it on the left (including a `:=` that REUSES it,
+// and a `for obj = range …`), an increment/decrement, or a pointer-receiver method called on it
+// (`t.Inc()`, Go's implicit `&t`). Nested func literals are included — a closure invoked during the iteration writes
 // the per-iteration variable. Writes through a taken address are not syntactically detectable;
 // callers treat every heap-boxed variable as written.
 func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
@@ -571,8 +572,10 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 
 	written := false
 
+	// A write roots at the variable's own storage: the variable, a field of it, or an element of an array in it
+	// (writeTargetRootIdent). A pointer-receiver method called on it writes it too (callImpliesReceiverAddr).
 	markIfObj := func(expr ast.Expr) {
-		if ident, ok := expr.(*ast.Ident); ok && v.info.Uses[ident] == obj {
+		if ident := v.writeTargetRootIdent(expr); ident != nil && v.info.Uses[ident] == obj {
 			written = true
 		}
 	}
@@ -589,6 +592,10 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 			}
 		case *ast.IncDecStmt:
 			markIfObj(stmt.X)
+		case *ast.CallExpr:
+			if v.callImpliesReceiverAddr(stmt, obj) {
+				written = true
+			}
 		case *ast.RangeStmt:
 			if stmt.Tok == token.ASSIGN {
 				if stmt.Key != nil {

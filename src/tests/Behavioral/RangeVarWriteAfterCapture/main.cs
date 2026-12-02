@@ -358,6 +358,81 @@ internal static void inLiteralControls() {
     fmt.Println("in a literal, controls:", fs[0](), fs[1](), fs[2](), fs[3](), fs[4](), gs[0](), gs[1](), h());
 }
 
+internal static nint get(this Counter c) { return c.n; }
+
+internal static void clauseMethodWrite() {
+    slice<Func<nint>> fs = default;
+    for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 3; ) {
+        var c = cᴛ1;
+        fs = append(fs, [GoFunc("clauseMethodWrite.func1")] () => c.n);
+        c.inc();
+        cᴛ1 = c;
+    }
+    fmt.Println("for clause written by a method:", len(fs), fs[0](), fs[1](), fs[2]());
+}
+
+internal static void clauseMethodPost() {
+    slice<Func<nint>> fs = default;
+    for (var cᴛ1 = (new Counter(0)); cᴛ1.get() < 30; cᴛ1.inc()) {
+        var c = cᴛ1;
+        fs = append(fs, [GoFunc("clauseMethodPost.func1")] () => c.n);
+        c.n += 10;
+        cᴛ1 = c;
+    }
+    fmt.Println("for clause field write, method post:", len(fs), fs[0](), fs[1](), fs[2]());
+}
+
+internal static void clauseMethodDefer() {
+    func([GoFunc("clauseMethodDefer.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
+                var c = cᴛ1;
+                defer([GoFunc("clauseMethodDefer.func1.1")] () => {
+                    fmt.Print(c.n, " ");
+                }, ref ᒐ);
+                c.inc();
+                cᴛ1 = c;
+            }
+            fmt.Print("for clause written by a method, deferred: ");
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    fmt.Println();
+}
+
+partial struct counterPair {
+    internal Counter @in;
+}
+
+partial struct nested {
+    internal counterPair mid;
+}
+
+internal static void clauseDeepMethod() {
+    slice<Func<nint>> fs = default;
+    for (var tᴛ1 = (new nested()); tᴛ1.mid.@in.n < 3; ) {
+        var t = tᴛ1;
+        fs = append(fs, [GoFunc("clauseDeepMethod.func1")] () => t.mid.@in.n);
+        t.mid.@in.inc();
+        t.mid.@in.inc();
+        tᴛ1 = t;
+    }
+    fmt.Println("for clause written by a deep method:", len(fs), fs[0](), fs[1]());
+}
+
+internal static void clauseParenMethod() {
+    slice<Func<nint>> fs = default;
+    for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
+        var c = cᴛ1;
+        fs = append(fs, [GoFunc("clauseParenMethod.func1")] () => c.n);
+        c.inc();
+        cᴛ1 = c;
+    }
+    fmt.Println("for clause written through parentheses:", len(fs), fs[0](), fs[1]());
+}
+
 internal static void main() {
     structWrite();
     sliceAppend();
@@ -382,6 +457,11 @@ internal static void main() {
     inLiteralClosureWrites();
     inLiteralDeferred();
     inLiteralControls();
+    clauseMethodWrite();
+    clauseMethodPost();
+    clauseMethodDefer();
+    clauseDeepMethod();
+    clauseParenMethod();
 }
 
 } // end main_package

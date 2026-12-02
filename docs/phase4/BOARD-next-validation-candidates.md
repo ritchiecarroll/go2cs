@@ -44849,6 +44849,33 @@ literal in std production code meets the shape. Regen committed; the package bui
 
 — P4 (2026-12-01)
 
+## 2026-12-01 — P4 (P3 080005Z FOUND 1 and 2, COORD 084154Z): a clause struct changed by a method never reached its carrier (CURED on claude/p4-clause-method-write); a condition literal's snapshot (Known issue)
+
+**Was.** A three-clause loop variable that a closure, `defer` or `go` in the body names is redeclared from its carrier
+each pass, and is copied back to the carrier only when loopVarWrittenIn sees a write. That test accepted the bare
+identifier as an assignment target. A struct variable changed by a pointer-receiver call (`t.Inc()`), or through a
+field while the post is such a call, never reached the carrier: `for c := (Counter{0}); c.n < 3; { ...; c.inc() }`
+never ends (the row's red at 7ff08ba8475 is an OutOfMemoryException from the endless append), and with a method post
+it runs 30 passes for Go's 3 (P3's reading of the emission; the red run stops at the first row). Silent; the same at master and in 1.26.11.1.
+
+**Fix.** loopVarWrittenIn roots each assignment target with writeTargetRootIdent (a field or element write counts) and
+counts a call for which callImpliesReceiverAddr holds (the pointer-receiver method), as P3's trial fix had it. The
+three new RangeVarWriteAfterCapture rows (method write, method post, deferred) read Go's `3 1 2 3`, `3 10 21 32` and
+`2 1`.
+
+**Footprint.** CNR: only RangeVarWriteAfterCapture (the three new functions, each with its `cᴛ1 = c;`). Std,
+two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356 packages each
+arm): 0 files.
+
+**FOUND 2, not fixed.** A struct clause variable that a func literal in the CONDITION reads keeps the box hoisted over
+the loop, and the literal's snapshot is written ahead of the box's declaration (`var tʗ1 = t;` then
+`ref var t = ref heap<T>(out var Ꮡt);`): the C# does not compile. An `int` in the same place is right. Per COORD
+084154Z it is a Known issue (KnownIssues.md, "A loop condition that reads a struct loop variable inside a function
+literal does not compile", with the workaround), pinned by TestClauseConditionLiteralStructSnapshotPin, which fails
+when the order changes. The same emission at 1.26.11.1.
+
+— P4 (2026-12-01)
+
 ## 2026-12-01 — P4 (P3 105926Z FOUND A, COORD 113543Z): a closure that calls a pointer method deep in a local struct value worked on a copy (CURED on claude/p4-closure-deep-receiver)
 
 **Was.** The capture analysis shares a heap-boxed local with a closure, `defer` or `go` (box-ref, `Ꮡs.Value`) when
@@ -44999,5 +45026,94 @@ committed src/core apart from the host-dependent files (3/2/2) and a README badg
 0 std files from the interaction, so no regen is owed by the union. go test -count=1: ok after three sample
 re-cites. CNR moved only those four rows, now re-baselined.
   — P1 (2026-12-02)
+
+## 2026-12-01 — P4 (P3 105926Z SHOULD-FIX 1, COORD 150506Z): a clause struct changed by a method deeper in it, or through parentheses, never reached its carrier (CURED on claude/p4-clause-method-write)
+
+**Was.** The clause seat (entry above, aaeb7bf95fb) copies a for-clause variable back to its carrier when the body
+calls a pointer method on it or on ONE value field of it. A method two value fields down (`t.mid.in.inc()`) or
+through parentheses (`(t.mid).in.inc()`, `(c).inc()`) counted as no write, so the carrier kept its start value: the
+condition never changed and the loop ran forever, or the next iteration started from a stale value.
+
+**Fix.** No new converter code: the seat merges the deep receiver (ac71d0c3267, entry above), whose
+receiverStorageRoot walk (value fields, array elements, parentheses) is what callImpliesReceiverAddr asks, and
+loopVarWrittenIn counts exactly that call. P2's 44-line patch for the same cells (P2 170338Z) is dropped (COORD
+171255Z).
+
+**Rows.** RangeVarWriteAfterCapture gains clauseDeepMethod (two value fields down, and the parenthesized form) and
+clauseParenMethod (`(c).inc()`); Go prints `2 2 4` and `2 1 2`, compared with go run. Red at aaeb7bf95fb: neither
+loop copies back, so neither ends. The deep row first carried an array element too; it printed `2 4 6` against
+Go's `2 3 6`, because the per-iteration copy shares the array with the carrier (R8, P2's S1), so the row dropped it.
+
+**G's closure grid** (e84dfbf67f, all eleven kinds, plain run on linux), against the deep-receiver tip: the `for`
+kind goes from 259 differing cells to 174, cured 85 (pmeth 43, pmeth1 21, pmeth2 21), and no cell in any kind is
+newly wrong; the ten other kinds are unchanged. Of the 174, 169 are in array-holding types (R8, which S1 clones)
+and 5 are the basic-type cells every kind shows. R1 across the grid: 3 cells, the depth-two defers 3610, 5217
+and 6824; P1 151227Z reads 3610 and 6824 as cured by P1 e36f85669b alone and 5217 as a union cell (P1 + P4).
+
+**Footprint.** CNR moves RangeVarWriteAfterCapture only. Std, two-seeded `-stdlib` (deep-receiver tip against the
+merge, seed at ac71d0c3267) on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64 (360/358/358/356
+packages): 0 files, as predicted, since each side alone moved 0 std files and the merge adds no code of its own.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P6 (G's address-chain hunt roots K2 and K6, COORD 20261201T203736Z): a pointer method on a parenthesized operand, and a promoted pointer method on a generic instance (CURED on claude/p6-pointer-method-operands)
+
+- **K2, `(r).get()` (CS1929, 300 cells).** A pointer method takes its operand's address with no `&` written, and the
+  receiver rules and the receiver-boxing analysis match the operand's shape. The loader's ParseFile already removed
+  the parentheses on an address-of path; it now removes them around every selector's and index's base whose bare form
+  is the same expression. A method value and a deferred call through the parentheses compiled at master and bound a
+  copy (`Ꮡ((r)).bump`, `Ꮡ((Ꮡr.Value)).bump`, writes lost, G's A2 class); they bind `Ꮡr.bump` now. `(*q).get()` keeps
+  its dereference: that is K5.
+- **K6, `.of(G[int].ᏑBase)` (CS1525).** The promoted arm takes the embed's view through a synthetic `&x.Base` whose owner
+  type came from dynamicStructTypeName in Go's spelling; a generic instance now takes its C# spelling.
+- **Census, go1.26.11 std on windows/amd64, linux/amd64, darwin/amd64, linux/arm64.** Zero parenthesized selector or
+  index bases of any kind on all four; five promoted-on-generic call sites, all on a plain variable (`unique/handle.go`,
+  `internal/runtime/gc/internal/gen/val.go`), which take the bare field path and never reach the view. Prediction:
+  footprint 0 on every target. Behavioral corpus: ShadowedAssignTargetShapes moves three lines (`(rvΔ1).n`,
+  `(sΔ1)[…]` twice, now bare).
+- **Left on the table.** G's K6 array-element arms (`a.f[1].Bump()`, `arr[0].Bump()`) also name an array box the local
+  does not have at master (CS0103), a non-generic element too; P4's `unboxedArrayElementReceiver`
+  (claude/p4-clause-method-write) calls on the element instead, so on the union they read `a.f[1].Base.Bump()` and
+  never reach the view. Those arms are not in this seat's row.
+
+Guards: `ParenPointerMethodOperand` (CS1929 at master), `PromotedMethodGenericElement` (CS1525 at master),
+`TestSelectorAndIndexBaseParenthesesAreRemovedAtParse` (7 of 10 cases red at master).
+
+— P6 (2026-12-01)
+
+## 2026-12-01 — P4 (P3 204401Z MUST-FIX 1 and 2, U1; COORD 203751Z, 212512Z, 221523Z): a deferred call through a pointer embed, and a parenthesized receiver step, named a box that does not exist (CURED on claude/p4-deep-receiver-paren)
+
+**Was.** With the deep receiver (ac71d0c3267) and the clause fold (34d11af9970), seven cells of G's address-chain
+grid (449e954fc5) that read OK or DIFF at master stopped compiling (U1). Two forms:
+- `defer (*r.e.get()).Inc()` with r embedding a POINTER (`*Mid`) and a closure reading r (cells 5293, 5300, 5307,
+  5315): capture analysis took a copy of r while the emission spelled the call on the copy's box,
+  `Ꮡrʗ1.of(Outer.Ꮡe)`, declared nowhere (CS0103).
+- `(r).f.Inc()` inside a pointer-receiver method (cells 1303, 1339, 1357): `Ꮡr.Ꮡf.Inc();` in a `this ref` method,
+  which has no `Ꮡr` (CS0103). Master wrote `Ꮡ((r).f).Inc();`, which compiled and wrote a copy.
+
+**Fix.** The parenthesized form is P6's: claude/p6-pointer-method-operands (cdd0fb23268, fold 0cec2bfab2f) removes
+a selector or index base's parentheses where the file is parsed, and this seat merges it, so it carries no
+converter code of its own for that form (COORD 221523Z: P6's seat lands first). The pointer-embed form is this
+seat's (3e757653040): selectorImpliesReceiverAddr treats a single field projection promoted through a pointer
+embed (pointerEmbedFieldProjectionRoot) as shared storage, takes no copy, and does not consult the
+promoted-method arm for it; the statement reads `defer(Ꮡr.of(gtop.Ꮡe).get().nilcheck().inc, ref ᒐ);`, the text
+master wrote.
+
+**Rows.** ClosureDeepReceiver gains parenPointerReceiver (`(p).c.inc()`, through a value embed and a pointer embed,
+and the method value `g := (p).c.inc`) and deferThroughPointerEmbed; Go prints 24 lines, compared with go run in
+default and M:N mode. Red at 34d11af9970: CS0103 x8 (`Ꮡp` x4, `Ꮡrʗ1` x2, `Ꮡrʗ2`, `Ꮡrʗ3`). At the merge with P6
+alone (f145ee18507) the pointer-embed arm is still red (CS0103 x4). Registered: the existing ClosureDeepReceiver.
+
+**Grid.** The seven U1 cells, generated by G's gen.go and run as one program: at 34d11af9970 CS0103 x10; on this
+seat they build and print Go's seven lines. H's four `defer (*r[1].get()).Inc()` cells under a closure
+(5563, 5570, 5577, 5585, H 223250Z, COORD 230612Z) are cured by the deep receiver already: G's union column reads
+them OK, and a probe of the shape takes no copy at 34d11af9970 and prints Go's lines.
+
+**Footprint.** CNR moves RangeVarWriteAfterCapture alone: P6's strip removes two parentheses from the clause rows
+(`t.mid.@in.inc();`, `c.inc();`), same statements, output equal to Go; re-baselined in f4884a33e18. Std,
+two-seeded `-stdlib` (the merge f145ee18507 against the fix, seed at f145ee18507) on windows/amd64, linux/amd64,
+darwin/amd64 and linux/arm64: 0 files.
+
+— P4 (2026-12-01)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

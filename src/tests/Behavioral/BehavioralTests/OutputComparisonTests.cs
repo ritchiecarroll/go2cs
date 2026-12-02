@@ -2138,6 +2138,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckParenIifeNilFuncConv() => CheckTarget("ParenIifeNilFuncConv");
 
     [TestMethod]
+    public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]
@@ -2322,6 +2325,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
+
+    [TestMethod]
+    public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");

@@ -16,7 +16,8 @@ import (
 
 // parseFileUnparenAddressOperands is the loader's ParseFile for every load whose syntax is converted. It parses
 // exactly as the loader's default does, then removes the parentheses around the operand of every address-of
-// operator: Go's `&(x)` is `&x`, `&((*T)(p).f)` is `&(*T)(p).f`.
+// operator, `&(x)` is `&x` and `&((*T)(p).f)` is `&(*T)(p).f`, and around the base of every selector and index
+// whose bare form is the same expression: `(r).get()` is `r.get()`, `((r).x).f` is `r.x.f`.
 //
 // The converter's address-of rules match the operand's SHAPE (an identifier, a selector, an index, a field
 // reached through a pointer conversion), and so does every analysis that decides a variable is
@@ -25,6 +26,13 @@ import (
 // `atomic.CompareAndSwapInt32(&((*pthreadMutex)(unsafe.Pointer(m)).owner), 0, tls.ID)`, was never stored, and
 // sqlite's recursive init mutex deadlocked on re-entry. Removing the parentheses where the file is parsed,
 // before go/types runs, means every rule and every analysis sees the one form, with no rule to remember.
+//
+// A pointer method takes its operand's address the same way, with no `&` written: `(r).get()` is `(&r).get()`.
+// Its parenthesized operand matched none of the receiver rules either, and the method was called on the value
+// (CS1929, G's address-chain hunt root K2, 300 cells); a parenthesized receiver inside a method also escaped the
+// analysis that boxes a receiver a pointer method is called on. The selector's base loses its parentheses for
+// every selection, not only a pointer method's, since the parser knows no types: the standard library writes
+// no parenthesized selector or index base at all (four targets), so only a source that does reads differently.
 func parseFileUnparenAddressOperands(fset *token.FileSet, filename string, src []byte) (*ast.File, error) {
 	// The loader's default mode (golang.org/x/tools/go/packages, loader.parseFile).
 	const mode = parser.AllErrors | parser.ParseComments
@@ -39,29 +47,24 @@ func parseFileUnparenAddressOperands(fset *token.FileSet, filename string, src [
 }
 
 // unparenAddressOperands replaces the operand of each `&` in node with the operand inside its parentheses, and
-// does the same down the operand's path to its variable: `&((pt).X)` is `&pt.X`, `&((arr)[1])` is `&arr[1]`. On
-// the path, the parentheses go only where the parser writes the same base bare (an identifier, a selector, an
-// index); `(*p).f` and `((*T)(p)).f` keep theirs, since the bare form would read as another expression.
+// the base of each selector and index with the base inside its parentheses, so a path loses them all the way to
+// its variable: `&((pt).X)` is `&pt.X`, `&((arr)[1])` is `&arr[1]`, `(r).x.get()` is `r.x.get()`. A base loses
+// them only where the parser writes the same base bare (an identifier, a selector, an index); `(*p).f` and
+// `((*T)(p)).f` keep theirs, since the bare form would read as another expression.
 func unparenAddressOperands(node ast.Node) {
 	ast.Inspect(node, func(n ast.Node) bool {
-		if unary, ok := n.(*ast.UnaryExpr); ok && unary.Op == token.AND {
-			unary.X = ast.Unparen(unary.X)
-
-			for operand := unary.X; operand != nil; {
-				switch path := operand.(type) {
-				case *ast.SelectorExpr:
-					path.X = unparenPathBase(path.X)
-					operand = path.X
-				case *ast.IndexExpr:
-					path.X = unparenPathBase(path.X)
-					operand = path.X
-				case *ast.IndexListExpr:
-					path.X = unparenPathBase(path.X)
-					operand = path.X
-				default:
-					operand = nil
-				}
+		// Inspect visits a node before its children, so each base below is visited after its parentheses go.
+		switch path := n.(type) {
+		case *ast.UnaryExpr:
+			if path.Op == token.AND {
+				path.X = ast.Unparen(path.X)
 			}
+		case *ast.SelectorExpr:
+			path.X = unparenPathBase(path.X)
+		case *ast.IndexExpr:
+			path.X = unparenPathBase(path.X)
+		case *ast.IndexListExpr:
+			path.X = unparenPathBase(path.X)
 		}
 
 		return true

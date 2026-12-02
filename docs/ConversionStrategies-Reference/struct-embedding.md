@@ -678,6 +678,29 @@ rg.Device.Sensor.Calibrate(3D);
 ```
 A chain broken by a pointer embed falls through unchanged. Guarded by `CrossPkgUser`.
 
+## A promoted pointer method's embed view names a generic instance in C#
+A pointer method promoted from an embedded struct, called on a generic instance that is reached through a
+pointer field or held in a package variable, takes the embed's view inside the instance's box, and the
+view names the instance by its C# spelling:
+
+<!-- source: src/tests/Behavioral/PromotedMethodGenericElement/main.go:30 -->
+```go
+	r.p.f.Bump()
+```
+<!-- source: src/tests/Behavioral/PromotedMethodGenericElement/main.cs.target:37 -->
+```csharp
+    r.p.Ꮡf.of(G<nint>.ᏑBase).Bump();
+```
+A local, a value field and a slice element take the bare field path, `g.Base.Bump()`, as a non-generic
+instance does ([the multi-hop rule](#promoted-pointer-methods-descend-multi-hop-value-embed-chains)).
+
+**Why.** The view's owner type is written from the receiver expression's type, which spells a generic
+instance in Go's syntax, `G[int]`; C# reads `G[int].ᏑBase` as an element access on a type and refuses it.
+<!-- 2026-12-01, G's address-chain hunt root K6 (29 cells at master), COORD 203736Z. The std census over go1.26.11 on four targets found 5 promoted-on-generic call sites, all on a plain variable, none on this path. G's array-element arms also name an array box the local does not have at master (CS0103, a non-generic element too); P4's claude/p4-clause-method-write cures those by calling on the element. -->
+(Guarded by the `PromotedMethodGenericElement` behavioral output test: G's witness through a pointer field,
+a package variable, and as near misses a local, a value field, a slice element, the instance's own pointer
+method, a value method and a field address.)
+
 ## A promotion forwarder's receiver never shares a name with the method's parameters
 go2cs-gen writes a forwarder for every method promoted through an embedded field, and names its receiver `target` (its box form `Ꮡtarget`). A promoted method can have a parameter of that very name: testify's `suite.Suite` promotes `ErrorAs(err error, target any, ...)` from `assert.Assertions`. Sharing the name declares it twice (CS0100), and inside the forwarder it could bind the parameter where the receiver was meant. The receiver therefore takes the converter's `Δ` prefix whenever a parameter already uses the name:
 <!-- illustration: not converter output -->
