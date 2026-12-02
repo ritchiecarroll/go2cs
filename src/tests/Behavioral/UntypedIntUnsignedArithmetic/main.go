@@ -45,6 +45,16 @@ func main() {
 	var i interface{} = (bias + 1) << s
 	_, isInt := i.(int)
 	fmt.Println(isInt)
+	// an operand Go binds as tightly as the shift, with no parentheses of its own, and a bounded count
+	var j interface{} = 2 * bias << (s & 63)
+	_, isInt = j.(int)
+	fmt.Println(2*bias<<(s&63) < 0, 2*bias<<(s&63), isInt)
+	// literals alone shifted by a variable count, a conversion of a named constant by a count past the width, and a
+	// unary plus over a constant past int32
+	wide := 70
+	const bigc = 1 << 40
+	plus := +bigc
+	fmt.Println((4-1)<<s, (1<<4-1)<<(s&63), uint64(bias)<<wide, plus)
 
 	fmt.Println(m|1 > half, m&top > 0, (m|1)%1000 == 493, addOrMod[int64](0), addAndNot[int64](0))
 }

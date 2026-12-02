@@ -168,6 +168,9 @@ namespace go;
 
     public static UntypedInt operator -(UntypedInt value) => FromValue(-value.Value);
 
+    // Without its own unary plus, `+bigc` bound int's through the implicit 32-bit conversion and read 0 for 1 << 40.
+    public static UntypedInt operator +(UntypedInt value) => value;
+
     public static UntypedInt operator *(UntypedInt left, UntypedInt right) => FromValue(left.Value * right.Value);
 
     public static UntypedInt operator /(UntypedInt left, UntypedInt right) => FromValue(left.Value / right.Value);

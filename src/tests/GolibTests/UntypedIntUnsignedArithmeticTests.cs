@@ -111,6 +111,16 @@ public class UntypedIntUnsignedArithmeticTests
         Assert.AreEqual("5", Text((UntypedInt)6 ^ 3));
     }
 
+    // Unary plus keeps the value: without its own operator C# bound int's through the implicit 32-bit conversion.
+    [TestMethod]
+    public void UnaryPlusKeepsAValuePastInt32()
+    {
+        UntypedInt bigc = 1099511627776L; // 1 << 40
+
+        Assert.AreEqual("1099511627776", Text(+bigc));
+        Assert.AreEqual("14313749767032793493", Text(+M));
+    }
+
     // Controls: signed arithmetic inside int64 reads as it did.
     [TestMethod]
     public void SignedArithmeticIsUnchanged()
