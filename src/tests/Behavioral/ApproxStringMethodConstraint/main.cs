@@ -154,7 +154,7 @@ partial interface lesser<T> {
 }
 
 internal static T top<T>(T a, T b)
-    where T : lesser<T>, new()
+    where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     if (a.Less(b) || a < b) {
         return b + builtin.ConvertToType<T>(1);
@@ -169,7 +169,7 @@ internal partial interface topInline_T<T> /*dyn*/ {
 }
 
 internal static T topInline<T>(T a, T b)
-    where T : topInline_T<T>, new()
+    where T : topInline_T<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     if (a < b) {
         return b - a;
@@ -188,7 +188,7 @@ partial interface joiner<T> {
 }
 
 internal static (T, nint, bool) joinTwo<T>(T a, T b)
-    where T : joiner<T>, IByteSeq<T, byte>, new()
+    where T : joiner<T>, IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (a.Join(b) + a, len(a + b), a < b); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

@@ -1276,7 +1276,7 @@ internal static (nint, nint) sum<T>(T t)
 ```
 
 A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implementation record names the interface with that argument. The record is written in the `typeof` form, because C# refuses an interface with static abstract members as an attribute's generic type argument; go2cs-gen reads both forms the same way:
-<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:42-44 -->
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:43-45 -->
 ```csharp
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
@@ -1285,17 +1285,19 @@ A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implemen
 
 An inline constraint (`func inline[T interface{ ~string; String() string }]`) lifts to `inline_T<ΔT>` and is recorded the same way, as the last line shows.
 
-A constraint that is generic itself names its own type arguments, so it takes no implementer: a method naming the type parameter (`[T interface{ ~[2]int; Equal(T) bool }]`, lifted to `oneSelf_T<T>`) or a generic named constraint (`[T equaler[T]]`) is checked as `where T : oneSelf_T<T>, IArray<nint>, new()`, and each type argument is recorded with the constraint closed over it, `GoImplement<Pair, equaler<Pair>>`, the generic attribute form, since such an interface carries no static operators.
+A constraint that is generic itself names its own type arguments, so it takes no implementer: a method naming the type parameter (`[T interface{ ~[2]int; Equal(T) bool }]`, lifted to `oneSelf_T<T>`) or a generic named constraint (`[T equaler[T]]`) is checked as `where T : oneSelf_T<T>, IArray<nint>, new()`, and each type argument is recorded with the constraint closed over it, `GoImplement<Pair, equaler<Pair>>`, the generic attribute form, since such an interface carries no static operators. Because it carries none, the clause adds the operators of the term after its surface, as the methodless `[T ~int]` clause does: `[T lesser[T]]` over `~int` is checked as `where T : lesser<T>, IAdditionOperators<T, T, T>, …, IComparisonOperators<T, T, bool>, new()`, so a body's `a < b` and `b + 1` bind. An array term has no operators to add.
 
 A package that converts another package's type at that package's constraint (`lib.Show(lib.Kind("k"))`) writes no record of its own when the declaring package already records the pair: the record is read back in its `typeof` form and keyed on the interface without its type argument, which is the record's own target, so the importer's qualified spelling (`Stringer<go.lib_package.Kind>`) and the library's bare one (`Stringer<Kind>`) name one pair. A second record would make go2cs-gen compose a value adapter class in the importer, and an adapter class cannot implement the term's static operators.
 
 No pointer can satisfy a type term, so go2cs-gen writes no generic constraint proxy (`жStringer<E>`) for such an interface: a proxy class could not implement the term's static operators, and no pointer argument needs one. A constraint generic in Go (`Lesser[T]`) keeps the generic attribute form, `GoImplement<age, Lesser<age>>`.
 
-Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), and by `approxStringMethodConstraintPin_test.go` in the converter.
+Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; constraints generic themselves over `~[2]int`, over `~int` with `<`, `+`, `*`, `-` and `%`, and over `~string` with `+`, `len` and `<`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), and by `approxStringMethodConstraintPin_test.go` in the converter.
 <!-- 2026-12-01 (C1, class C, COORD 093855Z). Before this, the record was written bare (GoImplement<Mode, Stringer>, CS0305 and
      go2cs-gen's implementation with ΔT unbound, CS0246/CS0535), and the constraint had no IByteSeq, so len, the index and the byte
      conversions did not bind. The cure arrived in three compiles: the record's type argument (CS8920 next), the typeof form, then the
-     generator's proxy skip, which reads the definition's `operators` key because the operator bases are another generator's output. -->
+     generator's proxy skip, which reads the definition's `operators` key because the operator bases are another generator's output.
+     2026-12-02 (C1, P3 111321Z item 1): a constraint generic itself took no operators in its clause, so `a < b` under
+     `[T lesser[T]]` over `~int` had nothing to bind (RED 79c9584de2); the clause now takes the methodless arm's operator list. -->
 
 ## Explicit type arguments come from the callee's instantiation
 A generic function's explicit type arguments are read from the CALLEE's resolved instantiation (`info.Instances`), not from the RESULT type's arguments -- the two lists differ whenever the callee has more type parameters than the result names. reflect's `rangeNum[T, N](num N, t Type) iter.Seq[Value]` called `rangeNum[int8](v.Int(), v.Type())`: the result `Seq[Value]` carries ONE argument where the method needs TWO (CS0305). The result's own arguments still gate *whether* to emit, so a generic callee returning a plain named type keeps C# inference:

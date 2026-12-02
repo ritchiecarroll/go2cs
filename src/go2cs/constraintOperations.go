@@ -1551,8 +1551,19 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// If interface has methods, can safely assume generic type must implement it directly. A constraint
 					// that is generic itself (`equaler[T]`, or an inline one whose method names T and whose lift is
 					// `oneSelf_T<T>`) already names its type arguments, so it is spelled as C# and takes no `<T>` more.
+					//
+					// Such a lift cannot carry the term's operators on its declaration, as the non-generic lift does
+					// (`plain<ΔT> /*operators = …*/`), because its T is the constraint's own argument and not the
+					// implementer; so the clause takes the operator list the methodless `[T ~int]` takes, after the
+					// term's surface as there, and a body's `a < b` or `b + 1` binds.
+					liftedOperators := ""
+
 					if effective, _ := v.effectiveConstraint(typeParam); isGenericConstraintNamed(effective) {
 						constraintName = convertToCSTypeName(constraintName)
+
+						if !suppressLiftedConstraints {
+							liftedOperators = v.getLiftedConstraints(constraint, typeParamNames[i])
+						}
 					} else {
 						constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
 					}
@@ -1564,6 +1575,10 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// `~[]E` (range, len, the index, make, append), IMap for `~map[K]V`.
 					if len(typeConstraint) > 0 {
 						constraintName = fmt.Sprintf("%s, %s", constraintName, typeConstraint)
+					}
+
+					if len(liftedOperators) > 0 {
+						constraintName = fmt.Sprintf("%s, %s", constraintName, liftedOperators)
 					}
 				}
 
