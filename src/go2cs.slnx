@@ -1274,6 +1274,7 @@
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/RenamedTypeAliasReexportRecords.csproj" />
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/tone/RenamedTypeAliasReexportRecords.tone.csproj" />
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/tonealias/RenamedTypeAliasReexportRecords.tonealias.csproj" />
+    <Project Path="tests/Behavioral/RetiredLimitationShapes/RetiredLimitationShapes.csproj" />
     <Project Path="tests/Behavioral/ReturnPointerFieldOfParam/ReturnPointerFieldOfParam.csproj" />
     <Project Path="tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.csproj" />
     <Project Path="tests/Behavioral/ReturnTupleFuncLitArg/ReturnTupleFuncLitArg.csproj" />
@@ -1351,6 +1352,7 @@
     <Project Path="tests/Behavioral/Solitaire/Solitaire.csproj" />
     <Project Path="tests/Behavioral/SortArrayType/SortArrayType.csproj" />
     <Project Path="tests/Behavioral/SortMethodSelfCapture/SortMethodSelfCapture.csproj" />
+    <Project Path="tests/Behavioral/SpreadCalleeOrder/SpreadCalleeOrder.csproj" />
     <Project Path="tests/Behavioral/SpreadOperator/SpreadOperator.csproj" />
     <Project Path="tests/Behavioral/StackAppendBackingStore/StackAppendBackingStore.csproj" />
     <Project Path="tests/Behavioral/StatementTableFuncNames/StatementTableFuncNames.csproj" />
@@ -1436,6 +1438,7 @@
     <Project Path="tests/Behavioral/TypeSwitchIntWidthCases/TypeSwitchIntWidthCases.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchMultiCase/TypeSwitchMultiCase.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchNamedInterfaceCase/TypeSwitchNamedInterfaceCase.csproj" />
+    <Project Path="tests/Behavioral/TypeSwitchNilArm/TypeSwitchNilArm.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchNilPointer/TypeSwitchNilPointer.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchTagShadowRename/TypeSwitchTagShadowRename.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchPointerAdapter/TypeSwitchPointerAdapter.csproj" />

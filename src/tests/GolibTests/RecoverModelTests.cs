@@ -193,6 +193,55 @@ public class RecoverModelTests
         Assert.AreEqual((@string)"outer", escaped.State);
     }
 
+    // RESIDUAL, docs/Limitations.md: "recover() catches Go panics, not every .NET exception." A .NET exception that is
+    // not a Go runtime error (NotImplementedException here, which a converted stub throws) runs the deferred calls,
+    // recover() reads nil in them, and the exception leaves the frame with its identity. Go has no such exception; the
+    // nearest Go shape, a panic, recovers. When this row fails, recover() has started catching foreign exceptions:
+    // retire the bullet. The control arm is a divide by zero, which recovers as in Go and must keep doing so.
+    [TestMethod]
+    public void ResidualANonGoExceptionRunsTheDefersButRecoverReadsNil()
+    {
+        NotImplementedException thrown = new("a converted stub");
+        object? recovered = "unset";
+        bool deferRan = false;
+        Exception? left = null;
+
+        try
+        {
+            RunInFrame((ref GoFrame frame) =>
+            {
+                frame.Push(() =>
+                {
+                    deferRan = true;
+                    recovered = recover();
+                });
+
+                throw thrown;
+            });
+        }
+        catch (Exception ex)
+        {
+            left = ex;
+        }
+
+        Assert.IsTrue(deferRan, "the deferred call runs while the exception unwinds");
+        Assert.IsNull(recovered, "recover() now stops a NotImplementedException: retire the Limitations bullet and flip this row");
+        Assert.AreSame(thrown, left, "the exception leaves the frame as itself");
+
+        // Control: a divide by zero is a Go runtime error, and recovers.
+        object? divide = "unset";
+        int zero = 0;
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            frame.Push(() => divide = recover());
+            _ = 1 / zero;
+        });
+
+        Assert.IsNull(escaped, "a divide by zero is recovered");
+        StringAssert.Contains(divide?.ToString(), "integer divide by zero");
+    }
+
     [TestMethod]
     public void RecoverOutsideAnyDeferredSequenceReadsNil()
     {

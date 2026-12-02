@@ -34,6 +34,9 @@ public unsafe class InteriorPointerRootTests
     {
         internal long i1;
         internal long i2;
+
+        // Converter-named, as the struct's generated field accessor is: `&p.i2` reads `Ꮡp.of(Pair.Ꮡi2)`.
+        internal static ref long Ꮡi2(ref Pair instance) => ref instance.i2;
     }
 
     // struct{ first, second [4]Pair }: the array fields make it reference-bearing in the managed layout (array<T>
@@ -436,6 +439,30 @@ public unsafe class InteriorPointerRootTests
         GC.KeepAlive(second);
         GC.KeepAlive(elements);
         GC.KeepAlive(bearing);
+    }
+
+    // RESIDUAL, docs/Limitations.md (unsafe): "A pointer to a field made by arithmetic does not compare equal to the
+    // field's own address". Go: p := struct{ x, y int64 }{}; (*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y is
+    // true. go2cs answers false, though both pointers read and write the same field (design DESIGN-interior-pointer-
+    // root.md shape 9, increment I5). This row pins the answer as it stands. When it fails, the shape is cured: retire
+    // the Limitations bullet and turn the IsFalse below into Go's IsTrue.
+    [TestMethod]
+    public void ResidualAFieldPointerMadeByArithmeticIsNotEqualToTheFieldsOwnAddress()
+    {
+        ж<Pair> box = new StandardBox<Pair>(new Pair { i1 = 1, i2 = 2 });
+
+        // (*int64)(unsafe.Add(unsafe.Pointer(&p), 8)), as the converter emits it, and &p.y.
+        ж<long> byArithmetic = @unsafe.Pointer.To<long>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 8));
+        ж<long> fieldAddress = box.of(Pair.Ꮡi2);
+
+        Assert.AreEqual(2L, byArithmetic.Value, "the arithmetic pointer reads p.y");
+        byArithmetic.Value = 77;
+        Assert.AreEqual(77L, fieldAddress.Value, "a write through the arithmetic pointer is read through &p.y");
+
+        Assert.IsFalse(byArithmetic == fieldAddress,
+            "(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y now answers Go's true: retire the Limitations bullet and flip this row");
+
+        GC.KeepAlive(box);
     }
 
     // Pointers that are equal hash alike, or a Go map keyed on unsafe.Pointer misses a key it holds (COORD's condition

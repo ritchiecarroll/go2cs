@@ -545,6 +545,7 @@
     <None Include="$(MSBuildThisFileDirectory)internalTestDynamicTypeLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)keptArrayDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)keptArrayDoor_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)knownIssueEmissionPins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)layoutDuplicates_test.go" />
     <None Include="$(MSBuildThisFileDirectory)layoutKeyFoldReaders_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\nativeCallGateWindows_test.go" />
@@ -823,6 +824,7 @@
     <None Include="$(MSBuildThisFileDirectory)sliceWideningWriteRefusals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)spreadCalleeOrder_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringHoistOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinCallRule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinGuard_test.go" />

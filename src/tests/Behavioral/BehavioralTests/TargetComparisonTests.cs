@@ -2602,6 +2602,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckResolveErrIdentity() => CheckTarget("ResolveErrIdentity");
 
     [TestMethod]
+    public void CheckRetiredLimitationShapes() => CheckTarget("RetiredLimitationShapes");
+
+    [TestMethod]
     public void CheckReturnPointerFieldOfParam() => CheckTarget("ReturnPointerFieldOfParam");
 
     [TestMethod]
@@ -2810,6 +2813,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
+
+    [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
 
     [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");
@@ -3041,6 +3047,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeSwitchNamedInterfaceCase() => CheckTarget("TypeSwitchNamedInterfaceCase");
+
+    [TestMethod]
+    public void CheckTypeSwitchNilArm() => CheckTarget("TypeSwitchNilArm");
 
     [TestMethod]
     public void CheckTypeSwitchNilPointer() => CheckTarget("TypeSwitchNilPointer");

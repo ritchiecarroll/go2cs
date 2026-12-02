@@ -760,8 +760,8 @@ internal static void preprintpanics(ж<_panic> Ꮡp) {
                 break;
             }
             default: {
-                var r = switchᴛ1;
-                @throw(text + ": type "u8 + toRType((~efaceOf(Ꮡ(r)))._type).@string());
+                ref var r = ref heap(switchᴛ1, out var Ꮡr);
+                @throw(text + ": type "u8 + toRType((~efaceOf(Ꮡr))._type).@string());
                 break;
             }}
         }, ref ᒐ);

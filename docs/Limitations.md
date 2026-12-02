@@ -81,6 +81,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 ## What converts, but doesn't behave exactly like Go
 
+* **Where Go leaves the order open, go2cs can read a value at a different moment than gc does.** Go orders a
+  statement's calls, but not a plain read of a variable against them. In a few such statements gc reads the variable
+  before a later call writes it, and go2cs reads it after: a map key built from a struct field beside a method call
+  that changes the field (`m[key{s.g, "a"}] + s.poke()`), a local struct passed to an `any` parameter beside a closure
+  call that changes it (`fmt.Println(s, set())`), and a map key a closure captures and changes (`m[k] + setK()`). Both
+  results are valid Go. Code that depends on one of them depends on the compiler, so read the value into a variable
+  before the call.
+  <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
+       inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
+       "What is never moved", carries the rule. -->
 * **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
   it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
@@ -207,15 +217,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   closure names it only while something else holds the closure. Once nothing does and a collection runs, storing the
   word back into a func variable, or calling through it, panics by name ("names no live func"). In Go, the
   `unsafe.Pointer` keeps the closure alive. A top-level function's word is good for the life of the process.
-* **One array view can end the process.** Go's `(*[N]E)(unsafe.Pointer(&x.f))[:]`, where `f` is an array field
-  read as an array of another element type (an `[8]int8` name read as `[8]byte`), works when `x` is a variable or
-  a pointer, and through any chain of named fields from one (`&x.a.f`). When the field is promoted from an embedded
-  struct (`&w.f`), or belongs to a slice element (`&s[i].f`) or to a call's result (`&g().f`), the converted
-  program can stop with an access violation, which `recover` does not catch. Take the field's address from a
-  variable or a pointer instead: write the embedded field out (`&w.inner.f`), or bind the element or the result
-  first (`p := &s[i]`, then `&p.f`)
-  ([the field view](ConversionStrategies-Reference/pointers.md#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view)).
-  <!-- 2026-11-15, P5, the box-kind seat. The fix (the open slice routed through the array view door) is ruled
+  <!-- 2026-12-01 (P5, the pin census): retired "One array view can end the process" (Go's
+       `(*[N]E)(unsafe.Pointer(&x.f))[:]` over an array field read as another element type, from a promoted field
+       `&w.f`, a slice element's field `&s[i].f` or a call result's field `&g().f`). Measured at master 4e3850f0b8 on
+       linux/amd64: the 11-15 probe (docs/phase4/data/array-pointer-doors/reinterpret-box-1115/probe-open/) emits
+       Pointer.View<byte> for all three roots and prints Go's six lines at Debug and at Release, one arm per process,
+       rc 0 each, no access violation. Cured by P5's D4 seat (claude/p5-d4-open-slice, tip 26c2938653, BOARD row of
+       2026-11-16 "the open slice of an unnamed array takes the array pointer"): the open slice of an unnamed array
+       takes the view door, as a named one does. Held by src/tests/Behavioral/RetiredLimitationShapes, whose three
+       array-view arms write through the view and read the field back against go run; made red once by neutering
+       Pointer.View to return a copy (all three arms then differ from Go). The bullet's own record, as it stood:
+       2026-11-15, P5, the box-kind seat. The fix (the open slice routed through the array view door) is ruled
        for .5 (COORD 13:44Z): BOARD row of 2026-11-15, "the open slice of a pointer conversion over an array field
        of another element type ends the process". This bullet is the disclosure for .4, ruled in the same line: an
        access violation that ends the process is the worst failure class. Measured on linux/amd64, Release, one
@@ -264,11 +276,22 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        are a BOARD row of 2026-10-22 (H); a test host lists a main package's dep lines and none for any other package,
        as Go's test binary does. -->
 * **A few quiet ones**, each rare, where converted code gives a different answer and says nothing:
-  * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
-    into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
-  * Copying a struct by value shares any fixed-size array inside an embedded struct.
-  * A slice of one number type laid over another's storage
-    (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`.
+  <!-- 2026-12-01 (P4): retired "A variadic function that keeps, returns or captures its `...T` parameter, or
+       `append`s or `copy`s into it, works on a private copy". The variadic<T> pack hands a spread the caller's slice
+       itself (src/core/golib/variadicPack.cs:118-119#b93221); src/tests/Behavioral/VariadicSpreadShares checks 21
+       shapes against Go and fails on 20 of them with that line made to copy. -->
+  <!-- 2026-12-01 (P5, the pin census): retired "Copying a struct by value shares any fixed-size array inside an
+       embedded struct". Cured 2026-11-17 (bf4926798c, the W-embed-array seat: the struct is stamped to clone its
+       embed and every copy site clones it); re-measured at master 4e3850f0b8 on linux/amd64, the copy's write does
+       not reach the source. Held by src/tests/Behavioral/EmbeddedArrayCopy, ten copy routes against go run. -->
+  <!-- 2026-12-01 (P5, the pin census): retired "A slice of one number type laid over another's storage
+       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
+       at master 4e3850f0b8 on linux/amd64: the write through the uint64 view reaches b[0] and b[8], and a write to
+       b[15] is read back through the view, as in Go (ConversionStrategies-Reference/manual-conversions.md, "unsafe.Slice
+       over MANAGED element storage ALIASES it"). No single cure commit was found: that aliasing rule is in the
+       reference since at least 2026-11-10, so the bullet may have been stale before this census rather than cured
+       inside it. Held by src/tests/Behavioral/RetiredLimitationShapes, its unsafe.Slice arm against go run; made red
+       once by neutering unsafe.Slice to return a copy (the arm then prints 0 0 2 where Go prints 1 2 9). -->
   * A write through `unsafe.StringData`'s pointer into a string literal or a one-byte string faults in Go, because
     those bytes are read-only. In go2cs those bytes are shared by every equal string, so the write changes every
     later evaluation of that literal, in every package, or every one-byte string of that byte. Set
