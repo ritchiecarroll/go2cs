@@ -83,6 +83,11 @@ func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) b
 		return false
 	}
 
+	// An operand foldedMixedConstShiftOperand folds is emitted as its value, already cast to the shift's type.
+	if _, folded := v.foldedMixedConstShiftOperand(binaryExpr); folded {
+		return false
+	}
+
 	return v.containsUntypedNamedConstRef(binaryExpr.X)
 }
 
@@ -712,7 +717,8 @@ func shiftGuardWidthOfType(t types.Type) (*types.Basic, int, bool) {
 // idiom for a constant C# cannot spell: `((uintptr)(/* ((1 << (min(bits, ptrBits))) - 1) */ 31))`.
 //
 // Scoped to the mix that breaks: an operand of untyped literals and untyped named constants alone keeps
-// its existing UntypedInt rendering (UntypedIntWideShift), and a literal or bare constant is not computed.
+// its existing UntypedInt rendering (UntypedIntWideShift), which untypedConstCompoundShiftOperand casts to
+// the shift's type, and a literal or bare constant is not computed.
 func (v *Visitor) foldedMixedConstShiftOperand(binaryExpr *ast.BinaryExpr) (string, bool) {
 	tv, ok := v.info.Types[binaryExpr.X]
 
