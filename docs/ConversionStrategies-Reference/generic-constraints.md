@@ -767,11 +767,11 @@ value stored by value and by pointer, and a type assertion back, output-compared
 <!-- 2026-11-30, P2 hunt 3c shape B: the value partial forwarded to a Get the struct did not declare (CS1929),
 and the converter warned that the promotion could not be recorded. -->
 
-One shape remains. A constraint with type TERMS beside its methods
-(`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its
-closed form `Str_T<myint>`: an interface with static abstract members cannot be a type argument, not
-even an attribute's (CS8920), so `myint` never implements it (CS0535, named or inline). (Guarded by
-`InlineConstraintLift`, output-compared vs Go.)
+A constraint with type TERMS beside its methods (`interface{ ~int; String() string }`) takes its
+implementer as a type argument instead: see
+[A constraint with a type term and methods takes its implementer as a type argument](#a-constraint-with-a-type-term-and-methods-takes-its-implementer-as-a-type-argument).
+<!-- This paragraph said the shape did not build (CS8920, CS0535) until C1's class C cured it; P6's union-method seat
+     (COORD 20261202T045711Z) points it at the rule. -->
 
 ## A method expression on a type parameter is a lambda over its receiver `p0`
 <!-- 2026-12-01, P6 type-param idioms seat (fdd9de1ac2, and P3's SF1 on it). -->
@@ -1537,13 +1537,111 @@ A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implemen
 
 An inline constraint (`func inline[T interface{ ~string; String() string }]`) lifts to `inline_T<ΔT>` and is recorded the same way, as the last line shows.
 
+An array term beside a method keeps `IArray<E>`, so the body indexes, ranges and takes `len`. A union of terms that share no surface (`~struct{ n int } | ~[2]int`) adds nothing beside the lifted interface: the body can only call the methods, and `where T : named<T>` is what binds them, where a method-free union of composite terms emits no constraint at all ([above](#a-type-set-of-composite-terms-lifts-nothing--the-union-survives-only-as-a-comment)):
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:8-25 -->
+```go
+type triple interface {
+	~[3]int
+	Put(*string)
+}
+
+type Tri [3]int
+
+func (t Tri) Put(s *string) { *s = fmt.Sprint("tri:", t[0]+t[1]+t[2]) }
+
+func sumArray[T triple](v T) string {
+	var s string
+	v.Put(&s)
+	total := 0
+	for _, e := range v {
+		total += e
+	}
+	return fmt.Sprint(s, " len=", len(v), " mid=", v[1], " total=", total)
+}
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:22-23 -->
+```csharp
+internal static @string sumArray<T>(T v)
+    where T : triple<T>, IArray<nint>, new()
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:47-50 -->
+```go
+type named interface {
+	~struct{ n int } | ~[2]int
+	Name() string
+}
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:80-82 -->
+```csharp
+internal static @string describe<T>(T v)
+    where T : named<T>, new()
+{ return "<"u8 + v.Name() + ">"u8; }
+```
+
+
 A constraint that is generic itself names its own type arguments, so it takes no implementer: a method naming the type parameter (`[T interface{ ~[2]int; Equal(T) bool }]`, lifted to `oneSelf_T<T>`) or a generic named constraint (`[T equaler[T]]`) is checked as `where T : oneSelf_T<T>, IArray<nint>, new()`, and each type argument is recorded with the constraint closed over it, `GoImplement<Pair, equaler<Pair>>`, the generic attribute form, since such an interface carries no static operators. Because it carries none, the clause adds the operators of the term after its surface, as the methodless `[T ~int]` clause does: `[T lesser[T]]` over `~int` is checked as `where T : lesser<T>, IAdditionOperators<T, T, T>, …, IComparisonOperators<T, T, bool>, new()`, so a body's `a < b` and `b + 1` bind. An array term has no operators to add.
+
+An inline constraint whose method names the type parameter lifts to an interface declared over that parameter (`twins_T<T>`), not over its implementer, so its name already carries the type argument and nothing is appended. Each type argument is recorded against the interface closed over it, `GoImplement<Pair, twins_T<Pair>>`, and the term keeps its surface:
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:76-81 -->
+```go
+func twins[T interface {
+	~[2]int
+	Same(T) bool
+}](v T) bool {
+	return v.Same(v) && len(v) == 2 && v[0] == v[1]
+}
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:105-115 -->
+```csharp
+internal partial interface twins_T<T> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Same(T _);
+}
+
+internal static bool twins<T>(T v)
+    where T : twins_T<T>, IArray<nint>, new()
+{
+    return v.Same(v) && len(v) == 2 && v[0] == v[1];
+}
+```
+<!-- 2026-12-02 (P6, P3 EARLY READ 073741Z NIT 1 / FOUND 2, COORD 080641Z). Before this the method arm appended the implementer to a
+     lift that already carried it, `where T : twins_T<T><T>` (CS1003), and an inline lift that kept a type term beside its methods
+     wrote no closed record; the union spelling (`same_T`) read `/* same_T<T> */ new()`, leaving `a.Same(b)` unbound. -->
+
+A method that names ANOTHER type parameter lifts the same way, over that parameter (`keyOne_T<K>`), and the record is closed over the whole instantiation, `GoImplement<Pair, keyOne_T<nint>>` for `keyOne[int](Pair{7, 8})`:
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:103-108 -->
+```go
+func keyOne[K comparable, T interface {
+	~[2]int
+	Key() K
+}](v T) (K, int) {
+	return v.Key(), len(v)
+}
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:157-167 -->
+```csharp
+internal partial interface keyOne_T<K> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    K Key();
+}
+
+internal static (K, nint) keyOne<K, T>(T v)
+    where T : keyOne_T<K>, IArray<nint>, new()
+{
+    return (v.Key(), len(v));
+}
+```
+<!-- 2026-12-02 (P6, P3 EARLY READ 083348Z SHOULD-FIX, COORD 085903Z). Before this the union spelling read `/* keyOf_T<K> */ new()` and
+     the single-term one `keyOne_T<K><T>` (CS1003) at master and class C; with the doubled list removed and no record it was CS0315
+     (`Pair` to `keyOf_T<nint>`). The record is written where both arguments are known (recordInstantiatedInlineConstraint). -->
 
 A package that converts another package's type at that package's constraint (`lib.Show(lib.Kind("k"))`) writes no record of its own when the declaring package already records the pair: the record is read back in its `typeof` form and keyed on the interface without its type argument, which is the record's own target, so the importer's qualified spelling (`Stringer<go.lib_package.Kind>`) and the library's bare one (`Stringer<Kind>`) name one pair. A second record would make go2cs-gen compose a value adapter class in the importer, and an adapter class cannot implement the term's static operators.
 
 No pointer can satisfy a type term, so go2cs-gen writes no generic constraint proxy (`жStringer<E>`) for such an interface: a proxy class could not implement the term's static operators, and no pointer argument needs one. A constraint generic in Go (`Lesser[T]`) keeps the generic attribute form, `GoImplement<age, Lesser<age>>`.
 
-Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; constraints generic themselves over `~[2]int`, over `~int` with `<`, `+`, `*`, `-` and `%`, and over `~string` with `+`, `len` and `<`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), and by `approxStringMethodConstraintPin_test.go` in the converter.
+Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; constraints generic themselves over `~[2]int`, over `~int` with `<`, `+`, `*`, `-` and `%`, and over `~string` with `+`, `len` and `<`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), by `UnionMethodConstraint` (the `~[3]int`, `~[]int` and `~struct{ n int } | ~[2]int` sets beside a method, and the inline union and single-term spellings whose method names the type parameter or another one, output-compared against `go run`), and by `approxStringMethodConstraintPin_test.go` in the converter.
 <!-- 2026-12-01 (C1, class C, COORD 093855Z). Before this, the record was written bare (GoImplement<Mode, Stringer>, CS0305 and
      go2cs-gen's implementation with ΔT unbound, CS0246/CS0535), and the constraint had no IByteSeq, so len, the index and the byte
      conversions did not bind. The cure arrived in three compiles: the record's type argument (CS8920 next), the typeof form, then the

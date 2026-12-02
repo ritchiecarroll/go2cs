@@ -3193,6 +3193,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnionElementArrayDoor() => CheckTarget("UnionElementArrayDoor");
 
     [TestMethod]
+    public void CheckUnionMethodConstraint() => CheckTarget("UnionMethodConstraint");
+
+    [TestMethod]
     public void CheckUnixAbstractAddrName() => CheckTarget("UnixAbstractAddrName");
 
     [TestMethod]

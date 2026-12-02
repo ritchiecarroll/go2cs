@@ -1592,7 +1592,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && v.constraintTypeSetIsInexpressible(constraint) {
+					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint)) && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
+						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
+						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
+						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here.
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -2023,6 +2027,7 @@ func (v *Visitor) constraintProxyArg(named *types.Named, i int) (string, bool) {
 	}
 
 	v.recordValueConstraintImplementation(typeParams.At(i), named.TypeArgs().At(i), nil, i)
+	v.recordInstantiatedInlineConstraint(typeParams, named.TypeArgs(), i)
 
 	return v.constraintProxyFor(typeParams.At(i), named.TypeArgs().At(i))
 }
@@ -2101,8 +2106,53 @@ func (v *Visitor) recordNominalProductionConstraint(typeParam *types.TypeParam, 
 //
 // The constraint is closed over the argument where it names this type parameter. A constraint naming
 // any OTHER type parameter (`Linker[T, N]` at N) is left alone, since only the instantiation knows
-// what that one is.
+// what that one is; recordInstantiatedInlineConstraint closes an inline lift over such a parameter.
 func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypeParam, typeArg types.Type) {
+	v.recordClosedConstraint(typeParam, typeArg, nil)
+}
+
+// recordInstantiatedInlineConstraint closes an inline constraint whose lift names ANOTHER type parameter
+// (`[K comparable, T interface{ ~[2]int; Key() K }]` lifts to `keyOne_T<K>`) over the whole
+// instantiation: the method arm declares `where T : keyOne_T<K>`, which C# checks as
+// `Pair : keyOne_T<nint>`, and that record is written only here, where every argument is known.
+func (v *Visitor) recordInstantiatedInlineConstraint(typeParams *types.TypeParamList, typeArgs *types.TypeList, index int) {
+	if typeParams == nil || typeArgs == nil || index >= typeParams.Len() || index >= typeArgs.Len() || typeParams.Len() != typeArgs.Len() {
+		return
+	}
+
+	typeParam := typeParams.At(index)
+	iface, inline := typeParam.Constraint().(*types.Interface)
+
+	if !inline {
+		return
+	}
+
+	namesAnother := false
+
+	for _, captured := range liftCapturedTypeParams(iface) {
+		if captured != typeParam {
+			namesAnother = true
+		}
+	}
+
+	if !namesAnother {
+		return
+	}
+
+	v.recordClosedConstraint(typeParam, typeArgs.At(index), func(tp *types.TypeParam) (types.Type, bool) {
+		for j := range typeParams.Len() {
+			if typeParams.At(j) == tp {
+				return typeArgs.At(j), true
+			}
+		}
+
+		return nil, false
+	})
+}
+
+// recordClosedConstraint is the closing both records share: siblings, when given, supplies the argument
+// of a type parameter other than typeParam, and only an inline lift consults it.
+func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
 	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) {
 		return
 	}
@@ -2112,7 +2162,7 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 	constraint, resolved := v.effectiveConstraint(typeParam)
 
 	if !resolved {
-		v.deferConstraintRecord(typeParam, func() { v.recordClosedConstraintImplementation(typeParam, typeArg) })
+		v.deferConstraintRecord(typeParam, func() { v.recordClosedConstraint(typeParam, typeArg, siblings) })
 		return
 	}
 
@@ -2124,7 +2174,10 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 
 	// A type term beside the methods (`equaler[T] interface{ ~[2]int; Equal(T) bool }`) is recorded the same way:
 	// the closed constraint's lift carries no static operators (a generic constraint interface takes none), so the
-	// generic attribute form holds it, and types.Implements below checks the term.
+	// generic attribute form holds it, and types.Implements below checks the term. An inline lift's named view
+	// (`oneSelf_T[T]` over `~[2]int; Equal(T) bool`) is one such constraint.
+	_, inline := typeParam.Constraint().(*types.Interface)
+
 	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 {
 		return
 	}
@@ -2136,6 +2189,8 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 
 		if tp, ok := arg.(*types.TypeParam); ok && tp == typeParam {
 			closedArgs[i] = typeArg
+		} else if sibling, found := closeSibling(arg, siblings, inline); found {
+			closedArgs[i] = sibling
 		} else if typeContainsTypeParams(arg) {
 			return
 		} else {
@@ -2167,6 +2222,24 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 
 	v.closedConstraintsRecorded[key] = true
 	v.convertToInterfaceType(closed, typeArg, "")
+}
+
+// closeSibling answers the argument an inline lift's OTHER type parameter takes in this instantiation,
+// when it is known and concrete.
+func closeSibling(arg types.Type, siblings func(*types.TypeParam) (types.Type, bool), inline bool) (types.Type, bool) {
+	tp, ok := arg.(*types.TypeParam)
+
+	if !ok || siblings == nil || !inline {
+		return nil, false
+	}
+
+	sibling, found := siblings(tp)
+
+	if !found || sibling == nil || typeContainsTypeParams(sibling) {
+		return nil, false
+	}
+
+	return sibling, true
 }
 
 // constraintProxyFor is the (type parameter, type argument) core shared by every instantiation
@@ -2426,6 +2499,8 @@ func (v *Visitor) constraintProxySigArg(funIdent *ast.Ident, typeArgs *types.Typ
 	if fn, ok := v.info.ObjectOf(funIdent).(*types.Func); ok {
 		v.recordValueConstraintImplementation(typeParams.At(i), typeArgs.At(i), fn, i)
 	}
+
+	v.recordInstantiatedInlineConstraint(typeParams, typeArgs, i)
 
 	if proxyName, ok := v.constraintProxyFor(typeParams.At(i), typeArgs.At(i)); ok {
 		return proxyName, true
@@ -3143,6 +3218,14 @@ func isPredeclaredComparable(t types.Type) bool {
 	obj := named.Obj()
 
 	return obj != nil && obj.Pkg() == nil && obj.Name() == "comparable"
+}
+
+// isGenericConstraintInstance reports whether a constraint names an instantiated generic
+// interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
+// form for such an instance, so the composite-union arm keeps it.
+func isGenericConstraintInstance(constraint types.Type) bool {
+	named, ok := types.Unalias(constraint).(*types.Named)
+	return ok && (named.TypeArgs().Len() > 0 || named.TypeParams().Len() > 0)
 }
 
 // isMethodSetWithPointerNamedUnion reports whether iface is a method set PLUS embedded unions whose

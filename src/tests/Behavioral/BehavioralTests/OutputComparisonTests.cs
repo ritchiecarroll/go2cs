@@ -3122,6 +3122,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnionElementArrayDoor() => CheckTarget("UnionElementArrayDoor");
 
     [TestMethod]
+    public void CheckUnionMethodConstraint() => CheckTarget("UnionMethodConstraint");
+
+    [TestMethod]
     public void CheckUnixAbstractAddrName() => CheckTarget("UnixAbstractAddrName");
 
     [TestMethod]

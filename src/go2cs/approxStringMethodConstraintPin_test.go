@@ -326,3 +326,87 @@ func main() {
 		t.Logf("main.cs:\n%s", main)
 	}
 }
+
+// TestForwardedInlineLiftNamingAnotherParameterPinned pins a Known issue: a type parameter forwarded from one generic
+// to another whose inline constraints both name ANOTHER type parameter. Each declaration lifts its own interface
+// (`outerK_T<K>`, `innerK_T<K>`), because a lift that captures a parameter is keyed by its declaration and never
+// shared by text, so the forwarding call `innerK<K, T>(v)` asks `T : innerK_T<K>` of a T known only as `outerK_T<K>`
+// (CS0314). A cure shares the lift when the text and the captured parameters agree by position, and turns this pin.
+// docs/KnownIssues.md, "A constraint with a method and a type term does not compile", names the shape.
+func TestForwardedInlineLiftNamingAnotherParameterPinned(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/forwardlift\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Pair [2]int
+
+func (p Pair) Key() int { return p[0] }
+
+func innerK[K comparable, T interface {
+	~[2]int
+	Key() K
+}](v T) K {
+	return v.Key()
+}
+
+func outerK[K comparable, T interface {
+	~[2]int
+	Key() K
+}](v T) K {
+	return innerK[K](v)
+}
+
+func main() {
+	fmt.Println(outerK[int](Pair{5, 0}))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", "forwardlift")
+	main := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"the callee constrains T by its own lift", "where T : innerK_T<K>, IArray<nint>, new()"},
+		{"the caller constrains T by a second lift of the same text", "where T : outerK_T<K>, IArray<nint>, new()"},
+		{"the caller forwards T to the callee", "return innerK<K, T>(v);"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
+	}
+}
