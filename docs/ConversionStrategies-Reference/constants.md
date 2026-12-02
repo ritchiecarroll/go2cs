@@ -93,7 +93,7 @@ signed-only or in-`int64`-range comparison is bit-for-bit what it was. (Guarded 
 `1<<64-1` against a wrapper const across all six relations, the signed counter-cases, and the inlined
 `FormatUint` fast-path predicate, output-compared vs Go; the test FAILS `[Output]` without the fix.)
 
-**ARITHMETIC is over the value too.** Every `UntypedInt` operator (`+`, `-`, unary `-`, `*`, `/`, `%`, `<<`,
+**ARITHMETIC is over the value too.** Every `UntypedInt` operator (`+`, `-`, unary `+` and `-`, `*`, `/`, `%`, `<<`,
 `>>`, `&`, `|`, `^` and the complement `~`) computes the mathematical integer the pair denotes, the bitwise ones on its
 two's complement, and stores the result signed where it fits `int64` and unsigned where it fits only `uint64`. With no
 bitwise operator of its own, C# bound `(UntypedInt)(m | 1)` to the `int` operator through the implicit 32-bit
@@ -125,7 +125,7 @@ GolibTests, one case per operator with signed controls.)
 ```csharp
     fmt.Println((uint64)(((uint64)(bias - 1)).Lsh((int64)(s[0]))));
 ```
-The wrapper's own `<<` and `>>` are left to constant expressions the converter emits as written (`half<<1 > half`), where the exact value is Go's. A bare-identifier operand (`bias << n`) is cast to the shift's type at the use site, as before. (Guarded by the `UntypedIntWideShift` behavioral test — package-level `UntypedInt` consts `bias`/`bits`, the compound `bias - 1` left-shifted and `bits - 1` right-shifted by runtime counts 52/40/33 (all > 31, so a 32-bit narrowing would mask them), values verified vs Go — and by `UntypedIntUnsignedArithmetic`'s shift lines: the same shift against an `int64` and a `uint64`, as a bare `int`, by a count of 64, and boxed in an interface.)
+The wrapper's own `<<` and `>>` are left to constant expressions the converter emits as written (`half<<1 > half`), where the exact value is Go's. A bare-identifier operand (`bias << n`) is cast to the shift's type at the use site, as before. The same cast covers a computed operand of literals alone, which C# would otherwise compute as a 32-bit `int` and shift with its count masked to 5 bits (`(4 - 1) << s` is `((nint)(4 - 1)).Lsh((int64)(s))`), and an operand Go binds as tightly as the shift is parenthesized first (`(nint)(2 * bias)`). A conversion of a named constant (`uint64(bias) << wide`) renders as a typed cast and takes the count guard like any typed operand, `((uint64)bias).Lsh((int64)(wide))`. A named result type (`var c U32 = (bias + 1) << s`) is not this rule's: it shifts through the named type's own route. (Guarded by the `UntypedIntWideShift` behavioral test — package-level `UntypedInt` consts `bias`/`bits`, the compound `bias - 1` left-shifted and `bits - 1` right-shifted by runtime counts 52/40/33 (all > 31, so a 32-bit narrowing would mask them), values verified vs Go — and by `UntypedIntUnsignedArithmetic`'s shift lines: the same shift against an `int64` and a `uint64`, as a bare `int`, by a count of 64, and boxed in an interface; `2 * bias` with no parentheses of its own; literals alone, unbounded and bounded; and a conversion by a count past the width.)
 <!-- 2026-12-01, i9 (claude/i9-untypedint-unsigned, P3's SHOULD-FIX 1 on 8b69edf9a8, option (a)). With the converter
      before this change UntypedIntUnsignedArithmetic's shift lines read `false true true {0 false} {2147483648 false}`
      and `false` where Go reads `true false true 0 2147483648` and `true`: the exact wrapper shift, and Println of the

@@ -81,9 +81,16 @@ func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) b
 		return false
 	}
 
-	switch ast.Unparen(binaryExpr.X).(type) {
+	left := ast.Unparen(binaryExpr.X)
+
+	switch left.(type) {
 	case *ast.BinaryExpr, *ast.UnaryExpr:
 	default:
+		return false
+	}
+
+	// A bare constant under a sign (`-1 << s`) takes the existing retype through isUntypedNumericConstArg.
+	if v.isUntypedNumericConstArg(left) {
 		return false
 	}
 
@@ -96,7 +103,37 @@ func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) b
 		return false
 	}
 
-	return v.containsUntypedNamedConstRef(binaryExpr.X)
+	// Untyped constants only: named ones render as the UntypedInt wrapper, and literals alone (`(4 - 1) << s`,
+	// `(1<<4 - 1) << shift`) as C#'s 32-bit int arithmetic, which a shift by a count past 31 masks. A typed constant or
+	// a conversion inside already carries its type.
+	return v.onlyUntypedConstants(binaryExpr.X)
+}
+
+// onlyUntypedConstants reports whether a constant expression is built from untyped literals and untyped named constants
+// alone: no typed constant reference and no conversion.
+func (v *Visitor) onlyUntypedConstants(expr ast.Expr) bool {
+	untyped := true
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if !untyped {
+			return false
+		}
+
+		switch node := n.(type) {
+		case *ast.CallExpr:
+			untyped = false
+		case *ast.Ident:
+			if c, ok := v.info.Uses[node].(*types.Const); ok {
+				if b, ok := c.Type().Underlying().(*types.Basic); !ok || b.Info()&types.IsUntyped == 0 {
+					untyped = false
+				}
+			}
+		}
+
+		return untyped
+	})
+
+	return untyped
 }
 
 // containsUntypedNamedIntegerConstRef reports whether any subexpression is a named untyped
@@ -781,12 +818,18 @@ func (v *Visitor) foldedMixedConstShiftOperand(binaryExpr *ast.BinaryExpr) (stri
 
 // shiftLeftRendersAsUntypedWrapper reports whether the shift's left operand renders as a golib Untyped*
 // wrapper — a COMPUTED constant that references a named untyped constant (`bias - 1`, emitted as
-// UntypedInt arithmetic). Such an operand shifts through UntypedInt.operator<< / >> on its own 64-bit
-// backing, so it is left on that existing path rather than routed to the basic-width guard (UntypedInt
-// has no Rsh/Lsh overload, and its operators are the intended emission — see the UntypedIntWideShift
-// behavioral test). A bare named-const reference or literal is NOT a computed operand, so it stays
-// guardable: emitGuardedShift casts it to the shift's resolved basic type first.
+// UntypedInt arithmetic). UntypedInt has no Rsh/Lsh overload, so such an operand reaches the basic-width
+// guard only once untypedConstCompoundShiftOperand casts it to the shift's type. A bare named-const
+// reference or literal is NOT a computed operand, so it stays guardable: emitGuardedShift casts it to the
+// shift's resolved basic type first. Neither is a CONVERSION (`uint64(bias) << n`): it renders as a cast to
+// its type, `(uint64)bias`, so the count guard applies to it as to any typed operand.
 func (v *Visitor) shiftLeftRendersAsUntypedWrapper(expr ast.Expr) bool {
+	if call, ok := ast.Unparen(expr).(*ast.CallExpr); ok {
+		if isConversion, _ := v.isTypeConversion(call); isConversion {
+			return false
+		}
+	}
+
 	return v.isComputedConstOperand(expr) && v.containsUntypedNamedConstRef(expr)
 }
 
