@@ -41,6 +41,8 @@
     <None Include="$(MSBuildThisFileDirectory)cgoResiduals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoResolveDllSearch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoTargetCheck_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)complexConstantComparisonRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)complexConstantComparisonRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonInterfaceParamPublic_test.go" />
@@ -50,6 +52,7 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)approxStringMethodConstraintPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)archExclusive_test.go" />
     <None Include="$(MSBuildThisFileDirectory)argParse_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayCloneOperations.go" />
@@ -93,6 +96,8 @@
     <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPromotionRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerGlyphRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetgoCgoPackSuite_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internalPackageMarking.go" />
+    <None Include="$(MSBuildThisFileDirectory)internalPackageMarking_test.go" />
     <None Include="$(MSBuildThisFileDirectory)paramSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)canonicalDiagnostics_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goCreatorFrame_test.go" />

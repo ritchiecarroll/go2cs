@@ -38,6 +38,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Mode), typeof(stringer<Mode>))]
 [assembly: GoImplement<E, asErr_T>]
 [assembly: GoImplement<N, show_T>]
 [assembly: GoImplement<P, embeds>(ConstraintProxy = true)]
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NaigqaigoKClKbCgoKUqKKCppCUkJSUkNSigoKCgoSmkPiQ1JCYkJSCgoKCqJD+ooKmgoKCgpSCgoKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NaigqaigoKClKbCgoKUqKKCppCUkJSUkNSigoKCgoSmkPiQ1JCYkJSCgoKCzv6igqaQlJCWkP6igqaCgoKClIKCgoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,9 +82,11 @@ public static partial class main_package
     internal partial interface namer2 {}
     internal partial interface setter {}
     internal partial interface show_T {}
+    internal partial interface stringer<ΔT> {}
     internal partial struct box<T> {}
     [GoLocalName("holder")] internal partial struct elems_holder {}
     public partial struct E {}
+    public partial struct Mode {}
     public partial struct N {}
     public partial struct P {}
     public partial struct S {}

@@ -19,6 +19,15 @@ public readonly struct complex64
     : IConvertible, 
       IEquatable<complex64>, 
       IEqualityOperators<complex64, complex64, bool>,
+      // The arithmetic a Go type set holding ~complex64 lifts to (getGenericDefinition's operator interfaces): without
+      // them a generic instantiated at complex64 failed the constraint (CS0315), though every operator was defined.
+      IAdditionOperators<complex64, complex64, complex64>,
+      ISubtractionOperators<complex64, complex64, complex64>,
+      IMultiplyOperators<complex64, complex64, complex64>,
+      IDivisionOperators<complex64, complex64, complex64>,
+      IIncrementOperators<complex64>,
+      IDecrementOperators<complex64>,
+      IUnaryNegationOperators<complex64, complex64>,
       IFormattable,
       IGoEquatable
 // TODO: Implement new numeric interfaces / validate against System.Numerics.Complex:
@@ -111,6 +120,17 @@ IUtf8SpanFormattable*/
     public static complex64 operator -(complex64 value)
     {
         return new complex64(-value.m_real, -value.m_imaginary);
+    }
+
+    // Go's `c++` and `c--` on a complex value add and subtract 1, which moves the real part only.
+    public static complex64 operator ++(complex64 value)
+    {
+        return new complex64(value.m_real + 1, value.m_imaginary);
+    }
+
+    public static complex64 operator --(complex64 value)
+    {
+        return new complex64(value.m_real - 1, value.m_imaginary);
     }
 
     public static complex64 operator +(complex64 left, complex64 right)

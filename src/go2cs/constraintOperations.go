@@ -1350,6 +1350,15 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// boxed the concrete struct on every one. See golib IByteSeq.
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 					suppressLiftedConstraints = true
+				} else if typeParamIsByteSeqString(typeParam) {
+					// A string-only type set (`~string`, `string`, a named `interface{ ~string }`) takes the
+					// same self-referential IByteSeq<T, byte>, so an index reads a byte and a sub-slice
+					// returns T, and KEEPS the lifted operator constraints: Go's ~string has +, == and the
+					// ordering operators, and @string and every defined string type go2cs-gen wraps implement
+					// them. It was ISlice<byte>, which neither implements, so no type argument at all could
+					// satisfy it (CS0315, the built-in string included). One that also lists methods carries
+					// it beside its lifted interface (the method arm below).
+					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "[]") {
 					// Handle slice via ISlice interface. ISliceWrap supplies the S-preserving factory:
 					// a sub-slice or append of a constrained S must yield S again (Go's named-slice
@@ -1381,6 +1390,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else if strings.HasPrefix(constraintExpr, "<-chan ") {
 					// Handle receive-only channel via IChannel interface
 					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(constraintName[7:]), typeParamNames[i])
+				} else if core := typeParamSliceCore(typeParam); core != nil {
+					// A slice set reached through a named constraint (`interface{ Ints }`, `Ints2`) has no `[]` in
+					// its text; its type set names the element, and it takes the same ISlice surface.
+					elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
+					typeConstraint = fmt.Sprintf("ISlice<%s>, ISupportMake<%s>, ISliceWrap<%s, %s>", elemType, typeParamNames[i], typeParamNames[i], elemType)
+				} else if core := typeParamMapCore(typeParam); core != nil {
+					// The map twin: a map set reached through a named constraint takes the same IMap surface.
+					typeConstraint = fmt.Sprintf("IMap<%s, %s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Key(), false)), convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
@@ -1390,11 +1407,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					v.showWarning("@getGenericDefinition - unhandled struct constraint `%s` on `%s`", constraintName, srcType.String())
 					typeConstraint = originalConstraint
 				} else {
-					// Handle special case for string and []byte types (the union form is hoisted
-					// to the head of this chain - see above)
-					if constraintExpr == "string" || constraintExpr == "[]byte" {
-						typeConstraint = "ISlice<byte>"
-					} else if constraintExpr == "comparable" {
+					// (A string-only type set takes IByteSeq above, decided from the type set; a lone `[]byte`
+					// takes the `[]` prefix arm.)
+					if constraintExpr == "comparable" {
 						// Go's built-in `comparable` admits every ==-able Go type — numerics,
 						// strings, pointers, channels, comparable structs/arrays/interfaces. No C#
 						// constraint can express that set: golib's comparable<T> CRTP is
@@ -1533,8 +1548,38 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s", v.newline, v.indent(v.indentLevel), typeParamNames[i], convertToCSTypeName(constraintName)))
 					continue
 				} else {
-					// If interface has methods, can safely assume generic type must implement it directly
-					constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					// If interface has methods, can safely assume generic type must implement it directly. A constraint
+					// that is generic itself (`equaler[T]`, or an inline one whose method names T and whose lift is
+					// `oneSelf_T<T>`) already names its type arguments, so it is spelled as C# and takes no `<T>` more.
+					//
+					// Such a lift cannot carry the term's operators on its declaration, as the non-generic lift does
+					// (`plain<ΔT> /*operators = …*/`), because its T is the constraint's own argument and not the
+					// implementer; so the clause takes the operator list the methodless `[T ~int]` takes, after the
+					// term's surface as there, and a body's `a < b` or `b + 1` binds.
+					liftedOperators := ""
+
+					if effective, _ := v.effectiveConstraint(typeParam); isGenericConstraintNamed(effective) {
+						constraintName = convertToCSTypeName(constraintName)
+
+						if !suppressLiftedConstraints {
+							liftedOperators = v.getLiftedConstraints(constraint, typeParamNames[i])
+						}
+					} else {
+						constraintName = fmt.Sprintf("%s<%s>", constraintName, typeParamNames[i])
+					}
+
+					// A type term beside the methods keeps the surface the same term takes without them: the
+					// lifted interface carries the operators and the methods, and the term's surface carries
+					// the rest, decided from the type set by the arms above: IByteSeq for `~string` or
+					// `~string | ~[]byte` (len, the index, the sub-slice, the conversions), ISlice for
+					// `~[]E` (range, len, the index, make, append), IMap for `~map[K]V`.
+					if len(typeConstraint) > 0 {
+						constraintName = fmt.Sprintf("%s, %s", constraintName, typeConstraint)
+					}
+
+					if len(liftedOperators) > 0 {
+						constraintName = fmt.Sprintf("%s, %s", constraintName, liftedOperators)
+					}
 				}
 
 				constraintName = fmt.Sprintf("%s, new()", constraintName)
@@ -1925,7 +1970,10 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 		return
 	}
 
-	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+	// A type term beside the methods (`equaler[T] interface{ ~[2]int; Equal(T) bool }`) is recorded the same way:
+	// the closed constraint's lift carries no static operators (a generic constraint interface takes none), so the
+	// generic attribute form holds it, and types.Implements below checks the term.
+	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 {
 		return
 	}
 
@@ -3077,4 +3125,11 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 	}
 
 	return true
+}
+
+// isGenericConstraintNamed reports whether a constraint is an instantiated generic interface, `equaler[T]` or the named
+// view of an inline constraint whose lift takes type parameters (`oneSelf_T<T>`).
+func isGenericConstraintNamed(constraint types.Type) bool {
+	named, ok := types.Unalias(constraint).(*types.Named)
+	return ok && named.TypeArgs().Len() > 0
 }

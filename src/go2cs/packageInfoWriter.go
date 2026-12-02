@@ -677,6 +677,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 					continue
 				}
 
+				// A constraint that takes its implementer (`Stringer<Mode>`) inherits static abstract operators, which
+				// C# refuses as an attribute's generic type argument (CS8920); the typeof form carries the same pair.
+				if implementerConstraintRecords.Contains(recordedInterfaceName) {
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(typeof(%s), typeof(%s))]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
+					continue
+				}
+
 				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
 		}
@@ -1018,6 +1025,8 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	// assembly, whose compile set excludes package_info.cs in favor of the seeded test-info file.
 	packageInfoLines = applyGoSourcePositionMaps(packageInfoLines, packageInfoFileName, mergeExisting)
 	packageInfoLines = applyHoistedLiteralsStamp(packageInfoLines, packageInfoFileName)
+	packageInfoLines = applyInternalRootStamp(packageInfoLines, packageInfoFileName)
+	packageInfoLines = applyInternalPackageBrowsable(packageInfoLines, packageInfoFileName)
 	packageInfoLines = applyFieldAccessRecords(packageInfoLines, packageInfoFileName, mergeExisting, qualifyLocalTypeRef)
 	packageInfoLines = applyBoundedGoRecords(packageInfoLines, packageInfoFileName, mergeExisting)
 	packageInfoLines = applyCgoDynamicImports(packageInfoLines, packageInfoFileName, mergeExisting)

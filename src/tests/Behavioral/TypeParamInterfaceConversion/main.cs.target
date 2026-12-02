@@ -163,6 +163,31 @@ internal static void ifaceArg() {
     fmt.Println(ret(b).Name(), toNamer(b).Name());
 }
 
+partial struct Mode /*@string*/;
+
+public static @string String(this Mode m) { return "mode:"u8 + ((@string)m); }
+
+partial interface stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+    @string String();
+}
+
+internal static @string termAssign<T>(T t)
+    where T : stringer<T>, IByteSeq<T, byte>, new()
+{
+    fmt.Stringer s = ((any)(t).OrTypedNilOf())?._<fmt.Stringer>();
+    return s.String();
+}
+
+internal static fmt.Stringer termReturn<T>(T t)
+    where T : stringer<T>, IByteSeq<T, byte>, new()
+{ return ((any)(t).OrTypedNilOf())?._<fmt.Stringer>(); }
+
+internal static @string termExplicit<T>(T t)
+    where T : stringer<T>, IByteSeq<T, byte>, new()
+{ return ((fmt.Stringer)((any)(t).OrTypedNilOf())?._<fmt.Stringer>()).String(); }
+
 internal static namer control<T>(T v)
     where T : embeds
 { return v; }
@@ -201,6 +226,7 @@ internal static void main() {
     fmt.Println(control(new V(13)).Name(), control<Pжembedsᴾ>(np).Name());
     fmt.Println(reset<Sжsetterᴾ>(Ꮡ(new S("y"))).String());
     ifaceArg();
+    fmt.Println(termAssign((Mode)(@string)"a"), termReturn((Mode)(@string)"b").String(), termExplicit((Mode)(@string)"c"));
 }
 
 } // end main_package

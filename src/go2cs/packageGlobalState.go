@@ -281,6 +281,12 @@ var adapterClassImplementations hashset.HashSet[string]
 // type's own type parameter (closedCarrier.go). Their records are written with `Closed = true`. Guarded by packageLock.
 var closedCarrierImplementations hashset.HashSet[string]
 
+// implementerConstraintRecords marks the recorded interface keys of constraints that take their implementer as a
+// type argument (`Stringer<Mode>`, constraintInterfaceTakesImplementer). Such an interface inherits static abstract
+// operators from its type term, so it cannot be an attribute's generic type argument (CS8920): its records are
+// written in the typeof form, which go2cs-gen reads through the same intake. Guarded by packageLock.
+var implementerConstraintRecords = hashset.HashSet[string]{}
+
 // closedCarrierWarnings holds the closed-carrier refusals already reported from a conversion site, as
 // "file|text", so one pair converted many times in a file is reported once. Guarded by packageLock.
 var closedCarrierWarnings hashset.HashSet[string]

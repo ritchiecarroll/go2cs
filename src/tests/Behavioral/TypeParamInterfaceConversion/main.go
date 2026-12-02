@@ -122,6 +122,26 @@ func ifaceArg() {
 	fmt.Println(ret(b).Name(), toNamer(b).Name())
 }
 
+// A constraint with a TYPE TERM beside the method (`~string`): its C# interface takes the implementer as a type
+// argument, and the conversion takes the same route (P3's pl, COORD 113319Z, at the union with class C).
+type Mode string
+
+func (m Mode) String() string { return "mode:" + string(m) }
+
+type stringer interface {
+	~string
+	String() string
+}
+
+func termAssign[T stringer](t T) string {
+	var s fmt.Stringer = t
+	return s.String()
+}
+
+func termReturn[T stringer](t T) fmt.Stringer { return t }
+
+func termExplicit[T stringer](t T) string { return fmt.Stringer(t).String() }
+
 // Controls: the constraint embeds namer; the constraint inherits fmt.Stringer as a structural base.
 func control[T embeds](v T) namer { return v }
 
@@ -156,4 +176,5 @@ func main() {
 	fmt.Println(control(V{13}).Name(), control(np).Name())
 	fmt.Println(reset(&S{"y"}).String())
 	ifaceArg()
+	fmt.Println(termAssign(Mode("a")), termReturn(Mode("b")).String(), termExplicit(Mode("c")))
 }
