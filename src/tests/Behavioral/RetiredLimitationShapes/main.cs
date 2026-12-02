@@ -75,11 +75,32 @@ internal static @string unsafeSliceOver() {
     return fmt.Sprint(b[0], b[8], u[1] >> 56);
 }
 
+internal static nint g;
+
+internal static (nint, nint) two() {
+    g++;
+    return (1, 2);
+}
+
+internal static nint sum(nint a, nint b) {
+    g++;
+    return a + b;
+}
+
+internal static @string spreadBesideRead() {
+    g = 0;
+    var (ᴛ1, ᴛ2) = two();
+    var evalᴛ1 = sum(ᴛ1, ᴛ2);
+    nint y = g + evalᴛ1;
+    return fmt.Sprint(y);
+}
+
 internal static void main() {
     @try("array view of a promoted field", promoted);
     @try("array view of a field of a slice element", sliceElement);
     @try("array view of a field of a call's result", callResult);
     @try("unsafe.Slice of uint64 over a byte slice", unsafeSliceOver);
+    @try("a read beside a spread call", spreadBesideRead);
 }
 
 } // end main_package

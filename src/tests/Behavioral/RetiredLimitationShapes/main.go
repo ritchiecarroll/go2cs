@@ -1,6 +1,6 @@
-// RetiredLimitationShapes holds shapes that docs/Limitations.md once listed as divergences and that now match Go.
-// Each was measured against go run when its bullet was retired (2026-12-01, the pin census); this row keeps them
-// from coming back. The other two bullets retired that day have rows of their own: EmbeddedArrayCopy (a struct copy
+// RetiredLimitationShapes holds shapes that docs/Limitations.md or docs/KnownIssues.md once listed as divergences
+// and that now match Go. Each was measured against go run when its bullet was retired (2026-12-01 and 2026-12-02, the
+// pin census); this row keeps them from coming back. The other two bullets retired that day have rows of their own: EmbeddedArrayCopy (a struct copy
 // sharing an embedded struct's array) and VariadicSpreadShares (a variadic callee working on a private copy).
 //
 // Each arm runs under a recover that prints a panic, so a wrong answer is a line that differs from Go's and the
@@ -82,9 +82,32 @@ func unsafeSliceOver() string {
 	return fmt.Sprint(b[0], b[8], u[1]>>56)
 }
 
+// ---- A read beside a call whose several results pass straight into another call (KnownIssues, operand-order limits,
+// retired 2026-12-02): Go runs two and sum before it reads g, so y is 2 + 3. Before C2's spread chain (769bb7ecd3)
+// the converted program read g between them and printed 4. The arm was made red once with that converter.
+
+var g int
+
+func two() (int, int) {
+	g++
+	return 1, 2
+}
+
+func sum(a, b int) int {
+	g++
+	return a + b
+}
+
+func spreadBesideRead() string {
+	g = 0
+	y := g + sum(two())
+	return fmt.Sprint(y)
+}
+
 func main() {
 	try("array view of a promoted field", promoted)
 	try("array view of a field of a slice element", sliceElement)
 	try("array view of a field of a call's result", callResult)
 	try("unsafe.Slice of uint64 over a byte slice", unsafeSliceOver)
+	try("a read beside a spread call", spreadBesideRead)
 }

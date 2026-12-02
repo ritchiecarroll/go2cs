@@ -786,8 +786,12 @@ something an earlier operand reads, so most statements match Go
 These forms keep C#'s left-to-right order:
 - a `case` expression of a `switch` (the switch's own tag is covered);
 - a package-level variable's initializer;
-- a statement in which a call whose several results pass straight into another call, such as `sum(two())`, would
-  have to move, as in `x := g + sum(two())`.
+<!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
+     call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
+     `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
+     the spread call ahead of the read: the converted `y := g + sum(two())` prints 5 as Go does, held by the
+     RetiredLimitationShapes behavioral row and by the control in TestKnownIssueOperandOrderKeptFormsStayUnhoisted
+     (src/go2cs/knownIssueEmissionPins_test.go). The row's new arm prints 4 under the converter before that chain. -->
 - any other statement whose calls the converter cannot fully order: such a statement keeps C#'s left-to-right order
   as a whole, and none of its calls moves.
 

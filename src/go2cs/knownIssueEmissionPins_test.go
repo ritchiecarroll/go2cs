@@ -51,7 +51,8 @@ func caseExpr() int {
 	}
 }
 
-// K18 form 3: a multi-value call spread into a call that is an operand.
+// Formerly K18 form 3, a multi-value call spread into a call that is an operand: cured by C2's spread chain
+// (769bb7ecd3), so it is a second control below.
 func multi() int {
 	g = 0
 	y := g + sum(two())
@@ -127,16 +128,17 @@ func convertKnownIssueModule(t *testing.T, name string, files map[string]string)
 }
 
 // docs/KnownIssues.md, "operand order": Go evaluates every call in an expression before it reads a plain operand,
-// and the converter hoists calls to keep that order, but four forms keep C#'s left-to-right order. Measured at master
+// and the converter hoists calls to keep that order, but three forms keep C#'s left-to-right order. Measured at master
 // 4e3850f0b8 against go run: the package-level x reads 1 where Go reads 11; the case matches where Go takes default;
-// multi returns 4 where Go returns 5; division does not call bump where Go does before the divide panics.
+// division does not call bump where Go does before the divide panics. A fourth form, `y := g + sum(two())`, returned 4
+// where Go returns 5 until C2's spread chain (769bb7ecd3) moved its spread call ahead of the read; it is now a control
+// here, and RetiredLimitationShapes compares it with go run.
 func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 	emitted := convertKnownIssueEmissionFixture(t)
 
 	kept := []struct{ form, line string }{
 		{"a package-level initializer", "internal static nint x = pick(g, bump());"},
 		{"a switch case expression", "case var ᴛ when ᴛ == pick(g, bump()):"},
-		{"a spread multi-value call inside an operand", "nint y = g + sum(ᴛ1, ᴛ2);"},
 		{"an operand that can panic before a call", "return use(1 / zero, bump());"},
 	}
 
@@ -146,11 +148,19 @@ func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 		}
 	}
 
-	// The control: the converter's ordinary hoist, so a change in the fixture or the walk shows here and not as a
-	// false cure of the four forms above.
-	for _, line := range []string{"var evalᴛ1 = bump();", "y = g + evalᴛ1;"} {
-		if !strings.Contains(emitted, line) {
-			t.Errorf("the control assignment is not hoisted (%q missing); the fixture no longer measures the hoist:\n%s", line, emitted)
+	// The controls: the converter's ordinary hoist, so a change in the fixture or the walk shows here and not as a
+	// false cure of the three forms above. The first is a plain call beside a read in an assignment; the second is the
+	// spread form C2's chain cured. Each line is matched whole, so one control cannot stand in for the other.
+	controls := []struct{ form, line string }{
+		{"the assignment", `(?m)^\s*var evalᴛ1 = bump\(\);\r?$`},
+		{"the assignment", `(?m)^\s*y = g \+ evalᴛ1;\r?$`},
+		{"the spread call beside a read", `(?m)^\s*var evalᴛ1 = sum\(ᴛ1, ᴛ2\);\r?$`},
+		{"the spread call beside a read", `(?m)^\s*nint y = g \+ evalᴛ1;\r?$`},
+	}
+
+	for _, c := range controls {
+		if !regexp.MustCompile(c.line).MatchString(emitted) {
+			t.Errorf("the control %s is not hoisted (%s missing); the fixture no longer measures the hoist:\n%s", c.form, c.line, emitted)
 		}
 	}
 }
