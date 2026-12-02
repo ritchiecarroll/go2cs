@@ -84,7 +84,6 @@ internal interface ISliceBacking
 
     ISlice<T> Append(params T[] elems);
 
-    // Hides IArray<T>'s indexer, which answers slice<T> for a type parameter with an array core type.
     new ISlice<T> this[Range range] { get; }
 
     ISlice<T> Slice(int start, int length);
