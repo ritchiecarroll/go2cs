@@ -45525,4 +45525,50 @@ packages): 0 files, as predicted, since each side alone moved 0 std files and th
 
 — P4 (2026-12-01)
 
+
+## 2026-11-30 — P1 (FOUND 1, COORD 20261130T120122Z): a method value in a closure, through a pointer parameter, fails CS8175 (CURED, claude/p1-found1-closure-recv)
+
+Cures the OPEN row of the same title dated 2026-11-30. Root: a method value's receiver is saved into a temp declared
+ahead of the statement, and the temp's initializer was rendered with lambda context switched off, which is right at
+function level and wrong inside a function literal, where it named the pointer parameter's `ref var` entry alias
+(convSelectorExpr.go, hoistReceiverTemp and the two receiver-snapshot arms). The initializer is now rendered in the
+scope the declaration lands in: the innermost function literal, or the function itself
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Inside a function literal, the receiver temp is
+rendered as the literal reads it*).
+
+Guard `MethodValueInClosure`, eleven positions output-compared against `go run`; the master converter's emission
+fails to build at seven of them, all CS8175. Footprint: 0 files in the standard library; one behavioral golden,
+`NilPointerValueReceiverCall`, re-baselined (same value, output unchanged).
+
+— P1 (2026-11-30)
+
+## 2026-11-30 — P1 (FOUND 1 seat, P3's read 20261130T144120Z): a value-receiver method value passed to `defer` or `go` is read when the call runs, not at the statement (OPEN, pre-existing)
+
+Found by P3 and confirmed here at a9e999bf93, by emission (not built). Go evaluates a deferred or spawned call's
+arguments at the statement, and a method value saves its receiver when it is evaluated, so a value receiver is
+copied there:
+
+```go
+func probe(n *node) { // Val has a value receiver
+	ready := make(chan bool)
+	wg.Add(1)
+	go goUse(n.Val, ready)
+	defer use(n.Val)
+	n.kind = 77
+	ready <- true
+	wg.Wait()
+}
+```
+
+Go prints `go use 6` and `use 6`. The emission is `goǃ(goUse, () => Ꮡn.Value.Val(), ready);` and
+`defer(use, () => Ꮡn.Value.Val(), ref ᒐ);`, the same at 4e3850f0b8: the lambda reads the pointee when `goUse` and
+`use` call it, after the write, so the inferred output is 77 twice. Silent: the package builds. The same holds inside
+a function literal (`defer use(h.attrs.Val)` gives `() => h.Value.attrs.Val()`). An ordinary call argument is right,
+because it saves the copy first (`var recvʗ1 = n;` ahead of the statement).
+
+Proposal: give the go/defer argument path the receiver copy the call path already makes, declared ahead of the
+statement, with a behavioral guard for both statements, at function level and inside a literal. Owner: COORD.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -1948,10 +1948,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									v.lambdaCapture.detectingCaptures = false
 									snapshotName := v.getCapturedVarName(recvIdent.Name)
 
-									savedInLambda := v.lambdaCapture.conversionInLambda
-									v.lambdaCapture.conversionInLambda = false
-									snapshotInit := v.convExpr(selectorExpr.X, nil)
-									v.lambdaCapture.conversionInLambda = savedInLambda
+									snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
 									v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), snapshotName, snapshotInit, v.newline))
 									recvExpr = snapshotName
@@ -2133,10 +2130,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								v.lambdaCapture.detectingCaptures = false
 								snapshotName = v.getCapturedVarName(recvIdent.Name)
 
-								savedInLambda := v.lambdaCapture.conversionInLambda
-								v.lambdaCapture.conversionInLambda = false
-								snapshotInit := v.convExpr(selectorExpr.X, nil)
-								v.lambdaCapture.conversionInLambda = savedInLambda
+								snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
 								// Leading newline+indent per entry is the hoisted-decls convention; the
 								// TRAILING pair is what generateCaptureDeclarations also writes, and is
@@ -3247,10 +3241,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 	v.lambdaCapture.detectingCaptures = false
 	tempName := v.getCapturedVarName(receiverTempPrefix)
 
-	savedInLambda := v.lambdaCapture.conversionInLambda
-	v.lambdaCapture.conversionInLambda = false
-	initExpr := v.convExpr(recvExpr, nil)
-	v.lambdaCapture.conversionInLambda = savedInLambda
+	initExpr := v.convExprAtHoistSite(recvExpr)
 
 	if initExpr == "" {
 		return ""
@@ -3263,6 +3254,44 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), tempName, initExpr, v.newline))
 
 	return tempName
+}
+
+// convExprAtHoistSite renders expr as the statement a hoisted declaration lands in reads it. A method value's
+// receiver temp is declared into the statement's hoist buffer, ahead of the statement, so its initializer belongs to
+// the statement's scope and not to the wrapper lambda being converted when it is minted: the wrapper's own capture
+// snapshots are declared into the same buffer AFTER the temp (CS0841 if the initializer named them).
+//
+// That scope is the innermost function LITERAL being converted, or the function itself. Inside a literal the
+// initializer is still inside a lambda, so a pointer parameter or receiver must read through its box (`Ꮡh.Value`)
+// rather than the `ref var h` entry alias, which a lambda cannot capture (CS8175), and a captured local reads the
+// literal's own snapshot name. The wrapper's frame (an assignment's method value) and a go/defer pass-through frame
+// declare nothing there, so they are skipped. At function level this is exactly the old rendering: not in a lambda.
+func (v *Visitor) convExprAtHoistSite(expr ast.Expr) string {
+	lc := v.lambdaCapture
+	saved := lambdaConversionState{lc.conversionInLambda, lc.currentConversion, lc.currentLambdaVars, lc.currentLambdaVarObjs}
+	site := saved
+	site.conversionInLambda = false
+
+	if _, inLiteral := saved.currentConversion.(*ast.FuncLit); inLiteral {
+		site = saved
+		site.conversionInLambda = true
+	} else {
+		for i := len(lc.conversionStack) - 1; i >= 0; i-- {
+			if _, inLiteral := lc.conversionStack[i].currentConversion.(*ast.FuncLit); inLiteral {
+				site = lc.conversionStack[i]
+				site.conversionInLambda = true
+				break
+			}
+		}
+	}
+
+	lc.conversionInLambda, lc.currentConversion = site.conversionInLambda, site.currentConversion
+	lc.currentLambdaVars, lc.currentLambdaVarObjs = site.currentLambdaVars, site.currentLambdaVarObjs
+	result := v.convExpr(expr, nil)
+	lc.conversionInLambda, lc.currentConversion = saved.conversionInLambda, saved.currentConversion
+	lc.currentLambdaVars, lc.currentLambdaVarObjs = saved.currentLambdaVars, saved.currentLambdaVarObjs
+
+	return result
 }
 
 // methodExpressionWrapperReceiver spells how a `(*T).M` value-method wrapper reads its receiver, so a nil

@@ -294,6 +294,50 @@ call-argument position
 carrying two sites — and the ninth, the pointer parameter, compiles and silently reports the pointee as it
 stands at CALL time.)
 
+## Inside a function literal, the receiver temp is rendered as the literal reads it
+The temp of the two sections above is declared ahead of the statement, so its initializer belongs to the
+statement's scope. At function level that scope is not a lambda, and the initializer is rendered outside
+lambda context. Inside a function literal the statement is still inside a lambda, and the initializer must
+read what the literal's own body reads: a pointer parameter through its box, never through the `ref var`
+entry alias, which a lambda cannot capture, and a captured local through the literal's own snapshot.
+
+```go
+func viaParam(h *holder) func() int {
+	return func() int {
+		f := h.attrs.Kind // Kind has a pointer receiver
+		return f()
+	}
+}
+```
+<!-- source: src/tests/Behavioral/MethodValueInClosure/main.cs.target:22-28 -->
+```csharp
+internal static Func<nint> viaParam(ж<holder> h) {
+    return [GoFunc("viaParam.func1")] () => {
+        var recvʗ1 = h.Value.attrs;
+        var f = () => recvʗ1.Kind();
+        return f();
+    };
+}
+```
+
+The initializer used to be rendered with lambda context switched off wherever it was declared, which is
+right at function level only. Inside a literal it read `var recvʗ1 = h.attrs;`, naming the entry alias
+`ref var h = ref Ꮡh.DerefOrNull();`, and the package did not build (**CS8175**, "Cannot use ref local inside
+an anonymous method"). The scope is now found from the conversion stack: the innermost function literal
+being converted, or the function itself. The method-value wrapper's own frame and a go/defer pass-through
+frame declare nothing there and are skipped, so the wrapper's capture snapshots, declared into the same
+buffer after the temp, are still never named (the CS0841 case above). The two receiver-snapshot arms of an
+assignment and a value position render their initializers the same way. The standard library has no such
+site.<!-- Footprint, two seeded whole-stdlib emissions on linux/amd64 diffed against each other (master
+4e3850f0b8 against 4ff0fc0f2c): 0 files, 4734 seeded .cs per arm, each arm writing the same 9 files. --> The
+behavioral corpus has one, `NilPointerValueReceiverCall`, whose literal now saves `~pʗ5` (the snapshot the
+rest of that body reads) where it read the enclosing `p`: the same value, and its output is unchanged.
+(Guarded by `MethodValueInClosure`, which output-compares eleven positions against `go run`: a pointer
+field of a pointer parameter, a value method through it, a value method on the parameter itself, the
+enclosing method's pointer receiver, two literals deep, a write after the method value is taken, a
+heap-boxed captured local, and four forms that never declared a temp. The master converter's emission
+fails to build at seven of them, all CS8175.)
+
 ## A bare function value in `:=` takes its named delegate type, not `var`
 Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. The converter cannot emit `var state = lexText;` (a C# method group has no `var`-inferable delegate type — CS8917), and typing the local structurally as `Func<ж<lexer>, stateFn>` makes it a **distinct** C# delegate from the `stateFn` the method group produces and that each `state = state(l)` reassignment yields (CS0029). It declares the local with the matching package named delegate instead:
 
