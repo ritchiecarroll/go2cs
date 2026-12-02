@@ -67,8 +67,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface describe_type {}
-    internal partial struct box<T> {}
-    internal partial struct keeper<T> {}
+    [GoValueClone("v")] internal partial struct box<T> {}
+    [GoValueClone("v")] internal partial struct keeper<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

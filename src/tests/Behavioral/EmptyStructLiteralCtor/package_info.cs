@@ -70,12 +70,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("items")] internal partial struct boxed<T> {}
+    [GoValueClone("items", "last")] internal partial struct boxed<T> {}
     [GoValueClone("grid")] internal partial struct embeds {}
     internal partial struct empty {}
     [GoValueClone("cells")] internal partial struct grid {}
     [GoValueClone("board")] internal partial struct nested {}
-    internal partial struct pair<T> {}
+    [GoValueClone("a", "b")] internal partial struct pair<T> {}
     internal partial struct point {}
     internal partial struct wrapped {}
     public partial struct IntSlice {}

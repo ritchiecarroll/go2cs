@@ -245,6 +245,8 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [The receiver EXPRESSION is evaluated exactly once, for every kind and every shape](value-receiver-delegates.md#the-receiver-expression-is-evaluated-exactly-once-for-every-kind-and-every-shape)
   - [A VALUE receiver reached through a POINTER expression hoists the POINTEE's copy](value-receiver-delegates.md#a-value-receiver-reached-through-a-pointer-expression-hoists-the-pointees-copy)
   - [Inside a function literal, the receiver temp is rendered as the literal reads it](value-receiver-delegates.md#inside-a-function-literal-the-receiver-temp-is-rendered-as-the-literal-reads-it)
+  - [A method value passed to `defer` or `go` saves its receiver at the statement](value-receiver-delegates.md#a-method-value-passed-to-defer-or-go-saves-its-receiver-at-the-statement)
+  - [Under `&&` or `||`, the receiver copy is taken inside the operand](value-receiver-delegates.md#under--or--the-receiver-copy-is-taken-inside-the-operand)
   - [A bare function value in `:=` takes its named delegate type, not `var`](value-receiver-delegates.md#a-bare-function-value-in--takes-its-named-delegate-type-not-var)
   - [A DISCARDED function value is cast, never declared](value-receiver-delegates.md#a-discarded-function-value-is-cast-never-declared)
   - [Two `unsafe.Pointer`s compare as BOXES, not as addresses](value-receiver-delegates.md#two-unsafepointers-compare-as-boxes-not-as-addresses)

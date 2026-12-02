@@ -42,7 +42,7 @@ internal static void main() {
     var s1 = unique.Make<main_value>(new main_value(array<@string>(["s", "t"])));
     var s2 = unique.Make<main_value>(new main_value(array<@string>(["s", "t"])));
     var s3 = unique.Make<main_value>(new main_value(array<@string>(["s", "u"])));
-    fmt.Println("struct same:", s1 == s2, "different:", s1 == s3, "value:", s1.Value().a);
+    fmt.Println("struct same:", s1 == s2, "different:", s1 == s3, "value:", s1.Value().a.Clone());
 
     var d1 = unique.Make<pair>(new pair(new @string[]{"d", "e"}.array()));
     var d2 = unique.Make<pair>(new pair(new @string[]{"d", "e"}.array()));

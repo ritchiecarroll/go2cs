@@ -65,8 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Box<T> {}
-    public partial struct Pair<A, B> {}
+    [GoValueClone("v")] public partial struct Box<T> {}
+    [GoValueClone("a", "b")] public partial struct Pair<A, B> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

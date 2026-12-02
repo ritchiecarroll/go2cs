@@ -176,6 +176,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
+    public void CheckArrayCopyAliasSites() => CheckTarget("ArrayCopyAliasSites");
+
+    [TestMethod]
+    public void CheckArrayCopyGenericSites() => CheckTarget("ArrayCopyGenericSites");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]
@@ -507,6 +513,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
+
+    [TestMethod]
+    public void CheckDeferGoMethodValueArgs() => CheckTarget("DeferGoMethodValueArgs");
 
     [TestMethod]
     public void CheckDeferGoPointerValueReceiver() => CheckTarget("DeferGoPointerValueReceiver");
@@ -2781,6 +2790,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckShiftPrecedenceUnsigned() => CheckTarget("ShiftPrecedenceUnsigned");
+
+    [TestMethod]
+    public void CheckShortCircuitReceiverCopy() => CheckTarget("ShortCircuitReceiverCopy");
 
     [TestMethod]
     public void CheckSiblingPackageNames() => CheckTarget("SiblingPackageNames");

@@ -35,7 +35,7 @@ internal static void main() {
     @unsafe.Pointer.ElementRef<int32>(ptr(ap), 2, 4) += 12;
     @unsafe.Pointer.ElementRef<int32>(ptr(ap), 3, 4) = 13;
     var evalᴛ3 = ptr(ap);
-    fmt.Println(arr.Value, @unsafe.Pointer.ElementRef<int32>(evalᴛ3, 1, 4));
+    fmt.Println(arr.Value.Clone(), @unsafe.Pointer.ElementRef<int32>(evalᴛ3, 1, 4));
 }
 
 } // end main_package

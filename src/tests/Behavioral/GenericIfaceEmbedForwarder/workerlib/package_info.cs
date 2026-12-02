@@ -74,7 +74,7 @@ public static partial class workerlib_package
 
     // <TypeAccessibility>
     internal partial interface worker {}
-    internal partial struct gw<T> {}
+    [GoValueClone("v")] internal partial struct gw<T> {}
     internal partial struct impl {}
     // </TypeAccessibility>
 

@@ -71,8 +71,8 @@ public static partial class fieldlib_package
     // <TypeAccessibility>
     public partial interface Field {}
     public partial interface Getter {}
-    public partial struct Box<T> {}
-    public partial struct Expected<T> {}
+    [GoValueClone("Item")] public partial struct Box<T> {}
+    [GoValueClone("Value")] public partial struct Expected<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

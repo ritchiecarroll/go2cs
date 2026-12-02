@@ -96,7 +96,8 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	// A clause statement that SPILLS an evaluating pre-statement -- a multi-value spread
 	// (`keep(next())` becomes `var (ᴛ1, ᴛ2) = next();` then `keep(ᴛ1, ᴛ2)`) or a ref-lowered
 	// temp, both of which advance spilledTupleTemps, or an operand-order hoist (operandOrder.go), which advances
-	// operandHoistCount -- cannot stay in a C# for-clause, which has no
+	// operandHoistCount, or a method value's receiver copy, which advances receiverCopyCount -- cannot stay in a C#
+	// for-clause, which has no
 	// statement slot. The INIT runs once, first, so its spill goes before the loop. The COND runs
 	// before EVERY pass, so a spilling condition leaves the header and opens the body as
 	// `<spill> if (!(<cond>)) break;` (a spill hoisted before the loop would be evaluated once --
@@ -116,10 +117,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 
 		if forStmt.Cond != nil {
 			v.hoistedDecls = hoistBuf
-			tempsBefore, hoistsBefore := v.spilledTupleTemps(), v.operandHoistCount
+			tempsBefore, hoistsBefore, copiesBefore := v.spilledTupleTemps(), v.operandHoistCount, v.receiverCopyCount
 			cond = v.convIfCond(forStmt.Cond)
 			v.hoistedDecls = savedHoist
-			condSpilled = v.spilledTupleTemps() != tempsBefore || v.operandHoistCount != hoistsBefore
+			condSpilled = v.spilledTupleTemps() != tempsBefore || v.operandHoistCount != hoistsBefore || v.receiverCopyCount != copiesBefore
 		}
 
 		if condSpilled {
@@ -234,10 +235,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 
 		if forStmt.Cond != nil {
 			v.hoistedDecls = condHoistBuf
-			tempsBefore, hoistsBefore := v.spilledTupleTemps(), v.operandHoistCount
+			tempsBefore, hoistsBefore, copiesBefore := v.spilledTupleTemps(), v.operandHoistCount, v.receiverCopyCount
 			cond = v.convIfCond(forStmt.Cond)
 			v.hoistedDecls = savedHoist
-			condSpilled = v.spilledTupleTemps() != tempsBefore || v.operandHoistCount != hoistsBefore
+			condSpilled = v.spilledTupleTemps() != tempsBefore || v.operandHoistCount != hoistsBefore || v.receiverCopyCount != copiesBefore
 		}
 
 		// Replace the marker with the init clause's spill, the hoisted condition snapshot decls, and
@@ -331,16 +332,21 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	for _, perIterVar := range perIterVars {
 		name := getSanitizedIdentifier(perIterVar.name)
 
+		// An array, or a struct holding one, is copied each way: Go gives every iteration its own variable, and the
+		// emitted value shares its backing, so without the clone every pass and every closure would hold one storage.
+		cloneSuffix := valueCloneSuffix(v.getIdentType(perIterVar.ident))
+		carrier := perIterVar.carrier + cloneSuffix
+
 		if perIterVar.boxDecl != "" {
-			blockContext.innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, perIterVar.boxDecl, v.newline+bodyIndent, name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, perIterVar.boxDecl, v.newline+bodyIndent, name, carrier)
 		} else if v.options.preferVarDecl {
-			blockContext.innerPrefix += fmt.Sprintf("%s%svar %s = %s;", v.newline, bodyIndent, name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%svar %s = %s;", v.newline, bodyIndent, name, carrier)
 		} else {
-			blockContext.innerPrefix += fmt.Sprintf("%s%s%s %s = %s;", v.newline, bodyIndent, v.getCSharpTypeName(v.getIdentType(perIterVar.ident)), name, perIterVar.carrier)
+			blockContext.innerPrefix += fmt.Sprintf("%s%s%s %s = %s;", v.newline, bodyIndent, v.getCSharpTypeName(v.getIdentType(perIterVar.ident)), name, carrier)
 		}
 
 		if perIterVar.copyBack {
-			copyBacks = append(copyBacks, fmt.Sprintf("%s = %s;", perIterVar.carrier, name))
+			copyBacks = append(copyBacks, fmt.Sprintf("%s = %s%s;", perIterVar.carrier, name, cloneSuffix))
 		}
 	}
 

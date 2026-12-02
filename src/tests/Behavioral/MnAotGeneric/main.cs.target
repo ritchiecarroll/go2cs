@@ -278,13 +278,13 @@ internal static partial void main() {
     var g3 = hold(new point(1, 2), 3);
     var pp = Ꮡ(new point(3, 4));
     var g4 = hold(pp, 4);
-    var g5 = hold(bg, 5);
+    var g5 = hold(bg.ΔClone(), 5);
     var g6 = hold(array<nint>([5, 6]), 6);
     var g7 = hold<error>(errOdd, 7);
-    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5, g6, g7);
+    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5.ΔClone(), g6.Clone(), g7);
 
     var (k1, v1) = both((@string)"k", 1.5D, 1);
-    var (k2, v2) = both(new point(1, 1), bg, 2);
+    var (k2, v2) = both(new point(1, 1), bg.ΔClone(), 2);
     var (k3, v3) = both<nint, array<@string>>(7, array<@string>(["a", "b"]), 3);
     fmt.Println("both", k1, v1, k2, v2, k3, v3);
 
@@ -302,7 +302,7 @@ internal static partial void main() {
     var bold = bb.swap(new big(s: "new"), 4);
     fmt.Println("box", bv, old, bx.v, bx.n, bbv, bold.s, bb.v.s, bb.n);
 
-    holder<big> hl = bb.Value;
+    holder<big> hl = bb.Value.ΔClone();
     var hv = hl.val(6);
     holder<@string> hs = new box<@string>(v: "hs");
     @string hsv = hs.val(7);

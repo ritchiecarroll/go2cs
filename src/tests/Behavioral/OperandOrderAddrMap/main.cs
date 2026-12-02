@@ -62,7 +62,7 @@ internal static void main() {
     var evalᴛ3 = f("idx");
     var evalᴛ4 = f("last");
     he(g, ref arr[evalᴛ3 % 4], evalᴛ4);
-    show("array element", arr);
+    show("array element", arr.Clone());
 
     var evalᴛ5 = new map<@string, nint>{["k"] = f("m1")};
     var evalᴛ6 = f("m2");

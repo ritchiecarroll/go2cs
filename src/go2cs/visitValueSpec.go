@@ -1605,7 +1605,8 @@ func (v *Visitor) convInterfaceDeclValue(value ast.Expr, ifaceDeclType types.Typ
 		contexts = []ExprContext{identContext, context}
 	}
 
-	return v.convertToInterfaceType(ifaceDeclType, rhsType, v.convExpr(value, contexts))
+	// The interface holds a copy of the value, as the empty-interface arm above takes one.
+	return v.convertToInterfaceType(ifaceDeclType, rhsType, v.cloneValueCopy(nil, value, v.convExpr(value, contexts)))
 }
 
 // visitPackageTupleVarSpec emits a package-level `var a, b = f()` — a single multi-value call

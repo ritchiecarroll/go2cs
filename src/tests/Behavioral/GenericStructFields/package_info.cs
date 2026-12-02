@@ -69,10 +69,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct keeper {}
     internal partial struct pool<T> {}
-    internal partial struct tag<T> {}
-    internal partial struct wrapped<T> {}
+    [GoValueClone("label")] internal partial struct tag<T> {}
+    [GoValueClone("tag")] internal partial struct wrapped<T> {}
     public partial struct Container {}
-    public partial struct Result<T> {}
+    [GoValueClone("Value")] public partial struct Result<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

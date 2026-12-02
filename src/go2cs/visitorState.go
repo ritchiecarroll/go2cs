@@ -158,6 +158,12 @@ type Visitor struct {
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
 
+	// The prelude of the defer or go statement whose call visitDeferStmt/visitGoStmt are converting, or nil. Its
+	// arguments convert with no statement sink, so a value-receiver method value among them would read its receiver
+	// when the deferred or spawned call runs; Go saves it at the statement. The method-value argument arm declares its
+	// receiver temp here, which the statement writes ahead of itself (convSelectorExpr). A literal's body detaches it.
+	deferGoArgSink *strings.Builder
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info
@@ -640,6 +646,10 @@ type Visitor struct {
 	// operandHoistCount counts the hoists beginOperandOrder has written, so a loop header can tell that its condition
 	// spilled a prelude (visitForStmt), as it tells a tuple spread by tupleTempIndex.
 	operandHoistCount int
+	// receiverCopyCount counts the method-value receiver copies declareReceiverCopy has written to a statement's prelude.
+	// A loop condition that wrote one spilled an evaluating pre-statement, which must run before every pass, never once
+	// ahead of the loop (visitForStmt).
+	receiverCopyCount int
 	// operandHoistSink and operandHoistEnd mark where the last hoist ended, so a capture declaration written straight
 	// after it does not open with a blank line.
 	operandHoistSink *strings.Builder

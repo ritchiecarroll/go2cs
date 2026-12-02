@@ -49,7 +49,7 @@ internal static void main() {
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
     var mixed = array<any>([(nint)1, oneˢ]);
-    fmt.Println(keyed, empty, mixed);
+    fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
     fmt.Println(grid, len(grid[1]));

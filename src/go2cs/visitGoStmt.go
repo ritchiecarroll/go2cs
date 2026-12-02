@@ -235,8 +235,11 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps.
 	savedArgumentHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
+	savedArgSink := v.deferGoArgSink
+	v.deferGoArgSink = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(goStmt.Call, lambdaContext))
 	v.hoistedDecls = savedArgumentHoist
+	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
 
 	// The receiver snapshot splits the rendered call exactly as visitDeferStmt's does.
@@ -255,6 +258,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
+		} else if recvArg != "" {
+			recvArg = v.deferGoReceiverCopy(goStmt.Call, recvArg)
 		}
 	}
 

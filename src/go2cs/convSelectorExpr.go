@@ -1937,7 +1937,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// so this arm fires nowhere in the corpus today and the emission is expected byte-identical;
 		// it closes a shape that is one refactor away, not an observed wrong answer.
 		if recvExpr == "" {
-			if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.hoistedDecls != nil && v.lambdaCapture != nil && v.isLambdaBoxRefVar(v.info.ObjectOf(recvIdent)) {
+			if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.receiverCopySinkExists() && v.lambdaCapture != nil && v.isLambdaBoxRefVar(v.info.ObjectOf(recvIdent)) {
 				if funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func); ok {
 					if sig, ok := funcObj.Type().(*types.Signature); ok && sig.Recv() != nil {
 						_, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer)
@@ -1950,7 +1950,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 									snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
-									v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), snapshotName, snapshotInit, v.newline))
+									v.declareReceiverCopy(snapshotName, snapshotInit, selectorExpr)
 									recvExpr = snapshotName
 								}
 							}
@@ -2119,9 +2119,19 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// IDENT receiver of non-pointer type, which is the shape the census found; a
 					// POINTER receiver expression auto-deref'd to a value receiver takes the pointee
 					// hoist immediately below instead, because what it has to snapshot is the DEREF.
+					//
+					// A defer or go ARGUMENT converts with no statement sink, so every arm below declined there and
+					// the deferred call read its receiver when it ran (`defer use(n.Val)` printed a later write to
+					// `*n`). The statement's own prelude takes the temp instead: visitDeferStmt and visitGoStmt
+					// write it ahead of the defer or go, exactly where Go evaluates the argument.
 					snapshotName := ""
 
-					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.hoistedDecls != nil && v.lambdaCapture != nil {
+					if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+						v.hoistedDecls = v.deferGoArgSink
+						defer func() { v.hoistedDecls = nil }()
+					}
+
+					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.receiverCopySinkExists() && v.lambdaCapture != nil {
 						if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 							if _, isPtr := types.Unalias(recvType).(*types.Pointer); !isPtr {
 								// getCapturedVarName only advances its per-name counter once the
@@ -2139,7 +2149,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// visitAssignStmt's flush), so a buffer that only leads glues the next
 								// statement on. Same reasoning convSyscallFunnelCall records for its
 								// temps.
-								v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), snapshotName, snapshotInit, v.newline))
+								v.declareReceiverCopy(snapshotName, snapshotInit, selectorExpr)
 							}
 						}
 					}
@@ -2154,7 +2164,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// rename.
 					if snapshotName == "" && v.receiverExprIsAutoDerefdPointee(selectorExpr) {
 						if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-							snapshotName = v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X))
+							snapshotName = v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X), selectorExpr)
 						}
 					}
 
@@ -2189,7 +2199,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						if _, recvIsIdent := selectorExpr.X.(*ast.Ident); !recvIsIdent {
 							if root := refChainRootIdent(selectorExpr.X); root != nil && v.exprIsDerefAliasedPointer(root) {
 								if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-									snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
+									snapshotName = v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr)
 								}
 							}
 						}
@@ -3135,7 +3145,7 @@ func (v *Visitor) getSelIdentContext(selectorExpr *ast.SelectorExpr) IdentContex
 // Where there is no statement-level sink, the previous rendering stands and the site is left as it
 // was -- never apply a rename you cannot also declare.
 func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, rendered string) string {
-	if rendered == "" || v.hoistedDecls == nil || v.lambdaCapture == nil {
+	if rendered == "" || !v.receiverCopySinkExists() || v.lambdaCapture == nil {
 		return rendered
 	}
 
@@ -3161,7 +3171,7 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	// this helper cannot place — do not hoist what you cannot render correctly.
 	if v.receiverExprIsAutoDerefdPointee(selectorExpr) {
 		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-			if tempName := v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X)); tempName != "" {
+			if tempName := v.hoistReceiverTemp(selectorExpr.X, !v.exprIsDerefAliasedPointer(selectorExpr.X), selectorExpr); tempName != "" {
 				return tempName
 			}
 		}
@@ -3169,13 +3179,16 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 		return rendered
 	}
 
-	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent {
+	// A LOCAL whose value Go copies by a clone (an array, or a struct holding one) is the exception: the capture's
+	// snapshot is a C# struct copy that shares the arrays, so a later write to the local reached the call. It takes
+	// the temp, which holds the copy (methodValueReceiverCopy).
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil {
 		if packageVar, ok := v.info.ObjectOf(ident).(*types.Var); !ok || packageVar.Parent() != v.pkg.Scope() {
 			return rendered
 		}
 	}
 
-	if tempName := v.hoistReceiverTemp(selectorExpr.X, false); tempName != "" {
+	if tempName := v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr); tempName != "" {
 		return tempName
 	}
 
@@ -3229,19 +3242,30 @@ func (v *Visitor) receiverExprIsAutoDerefdPointee(selectorExpr *ast.SelectorExpr
 // captured base. Rendering the ORIGINAL expression in the enclosing context yields `h6.f`, which is
 // in scope at the statement position where this declaration lands. Same discipline the ident arms
 // already use, and for the same reason.
-func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
-	if v.hoistedDecls == nil || v.lambdaCapture == nil {
+func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr *ast.SelectorExpr) string {
+	if !v.receiverCopySinkExists() {
 		return ""
 	}
 
-	// Shares getCapturedVarName's per-prefix counter so a receiver temp can never collide with a
-	// capture name; the flag it clears is the same one prepareStmtCaptures clears, and for the same
-	// reason (the counter does not advance while the detection phase is still set, which would hand
-	// out one name twice).
-	v.lambdaCapture.detectingCaptures = false
-	tempName := v.getCapturedVarName(receiverTempPrefix)
+	var tempName, initExpr string
 
-	initExpr := v.convExprAtHoistSite(recvExpr)
+	switch {
+	case v.lambdaCapture != nil:
+		// Shares getCapturedVarName's per-prefix counter so a receiver temp can never collide with a
+		// capture name; the flag it clears is the same one prepareStmtCaptures clears, and for the same
+		// reason (the counter does not advance while the detection phase is still set, which would hand
+		// out one name twice).
+		v.lambdaCapture.detectingCaptures = false
+		tempName = v.getCapturedVarName(receiverTempPrefix)
+		initExpr = v.convExprAtHoistSite(recvExpr)
+	case v.shortCircuitPrefix != nil && !v.inFunction:
+		// A package-level initializer has no capture machinery and no lambda to leave: the copy is named
+		// the way the operand's other pattern variables are, in the package's static scope.
+		tempName = v.shortCircuitTempName(receiverTempPrefix)
+		initExpr = v.convExpr(recvExpr, nil)
+	default:
+		return ""
+	}
 
 	if initExpr == "" {
 		return ""
@@ -3251,9 +3275,40 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 		initExpr = PointerDerefOp + initExpr
 	}
 
-	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), tempName, initExpr, v.newline))
+	v.declareReceiverCopy(tempName, initExpr, selectorExpr)
 
 	return tempName
+}
+
+// receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
+// of an && or || the method value sits in, or the statement's prelude (declareReceiverCopy).
+func (v *Visitor) receiverCopySinkExists() bool {
+	return v.shortCircuitPrefix != nil || v.hoistedDecls != nil
+}
+
+// declareReceiverCopy declares a method value's receiver copy where Go evaluates it. In the right operand of an && or ||
+// that is inside the operand, after its left operand, as a pattern that always matches: `p != nil && (p is var recvʗ1
+// && apply(() => recvʗ1.Val()))`. Ahead of the statement it would run whatever the left operand said, so a nil guard
+// would not guard the copy's deref, and a left operand that writes the receiver would not reach it. Anywhere else the
+// statement's prelude takes it, and a loop condition's prelude then runs before every pass (receiverCopyCount).
+//
+// selectorExpr is the method value the copy is for, or nil. Go copies a value receiver when the method value is
+// evaluated, so a receiver that holds an array (an array, a named array, a struct carrying one) is copied here, not
+// shared with the variable it was read from (methodValueReceiverCopy).
+func (v *Visitor) declareReceiverCopy(name, initExpr string, selectorExpr *ast.SelectorExpr) {
+	if selectorExpr != nil {
+		initExpr = v.methodValueReceiverCopy(selectorExpr, initExpr)
+	}
+
+	if v.shortCircuitPrefix != nil {
+		// Unparenthesized: initExpr is a receiver expression (an ident, a selector, an index, a call, or `~` over one),
+		// each of which binds tighter than `is`.
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", initExpr, name))
+		return
+	}
+
+	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), name, initExpr, v.newline))
+	v.receiverCopyCount++
 }
 
 // convExprAtHoistSite renders expr as the statement a hoisted declaration lands in reads it. A method value's

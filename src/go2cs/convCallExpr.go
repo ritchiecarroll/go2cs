@@ -886,6 +886,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		expr := v.checkForImplicitConversion(funcType, arg, targetTypeName, convContexts)
 
+		// An EXPLICIT conversion to an interface — `any(s)`, `F(n)` — copies its operand into the interface
+		// exactly as the implicit spelling does, so an array, or a struct holding one, read out of existing
+		// storage takes the clone inside the cast (`(any)s.ΔClone()`). exprReadsValueNeedingClone asks of the
+		// conversion's RESULT, the interface, so the copy is decided here, on the operand.
+		ifaceOperandCopy := func(rendered string) string {
+			if resultType := v.info.TypeOf(callExpr); resultType != nil && types.IsInterface(resultType) && v.exprReadsValueNeedingClone(arg) {
+				return appendValueClone(rendered, v.getExprType(arg))
+			}
+
+			return rendered
+		}
+
+		expr = ifaceOperandCopy(expr)
+
 		// A conversion whose TARGET is a non-empty INTERFACE and whose SOURCE is a POINTER —
 		// `image.Image(dst)` with `dst *image.RGBA` (image/draw) — is Go's ordinary
 		// pointer-to-interface conversion in explicit clothing: route it through the same
@@ -946,7 +960,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if argType := v.getType(arg, false); argType != nil {
 					if named, ok := types.Unalias(argType).(*types.Named); ok && !types.IsInterface(named) {
 						if pkg := named.Obj().Pkg(); pkg != nil {
-							return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, v.convExpr(arg, nil)))
+							return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
 						}
 					}
 				}
@@ -2121,6 +2135,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// today's emission and the invoke-time thunk derives each ref (marked for convExprList).
 	refLoweredPositions := v.refLoweredCalleePositions(callExpr)
 
+	// The fmt print family keeps no argument, so an array it formats takes no clone (see
+	// fmtPrintCallKeepsNoArgument for the proof).
+	fmtKeepsNoArgument := v.fmtPrintCallKeepsNoArgument(callExpr, context)
+
 	if funcSignature != nil {
 		// Check if any parameters of callExpr.Fun are interface or pointer types
 		params := funcSignature.Params()
@@ -2738,6 +2756,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// Go copies each argument into its parameter. A callee with a value parameter copies an array, or a struct
+			// holding one, on entry, but two kinds cannot: a variadic one receives its trailing arguments in the slice the
+			// call builds, and a generic one is compiled once for every type argument. For them the call takes the clone
+			// (`m(a)` with `m(xs ...[2]int)` wrote xs[0] into a; `id(s)` with `id[T any](x T)` returned s's arrays).
+			if paramHasArg {
+				_, toTypeParam := types.Unalias(paramType).(*types.TypeParam)
+				variadicSlot := funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid()
+
+				if toTypeParam || variadicSlot {
+					lastArg := i
+
+					if variadicSlot {
+						lastArg = len(callExpr.Args) - 1
+					}
+
+					for j := i; j <= lastArg; j++ {
+						if v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
+							if callExprContext.cloneArrayArg == nil {
+								callExprContext.cloneArrayArg = make(map[int]bool)
+							}
+
+							callExprContext.cloneArrayArg[j] = true
+						}
+					}
+				}
+			}
+
 			// A func LITERAL bound to a parameter whose DECLARED signature returns a TYPE
 			// PARAMETER — `sync.OnceValue[T any](f func() T)`, `OnceValues[T1, T2 any](f func()
 			// (T1, T2))` — puts the lambda in C# type-argument INFERENCE position: C# derives the
@@ -2896,6 +2941,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				for j := i; j <= lastArg; j++ {
 					if !isEmpty {
 						callExprContext.interfaceTypes[j] = paramType
+					}
+
+					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
+					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
+					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). The fmt
+					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
+					if j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !fmtKeepsNoArgument {
+						if callExprContext.cloneArrayArg == nil {
+							callExprContext.cloneArrayArg = make(map[int]bool)
+						}
+
+						callExprContext.cloneArrayArg[j] = true
 					}
 
 					// An inline array crosses as its deep array<T> copy (C1's review, M1).

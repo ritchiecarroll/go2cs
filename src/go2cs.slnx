@@ -403,6 +403,8 @@
     <Project Path="tests/Behavioral/ByteTableStringConst/ByteTableStringConst.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringVar/ByteTableStringVar.csproj" />
     <Project Path="tests/Behavioral/ArrayCastDerefClone/ArrayCastDerefClone.csproj" />
+    <Project Path="tests/Behavioral/ArrayCopyAliasSites/ArrayCopyAliasSites.csproj" />
+    <Project Path="tests/Behavioral/ArrayCopyGenericSites/ArrayCopyGenericSites.csproj" />
     <Project Path="tests/Behavioral/ArrayLiteralBuiltin/ArrayLiteralBuiltin.csproj" />
     <Project Path="tests/Behavioral/ArrayLiteralDeclaredLength/ArrayLiteralDeclaredLength.csproj" />
     <Project Path="tests/Behavioral/ArrayOfCrossPackageType/ArrayOfCrossPackageType.csproj" />
@@ -516,6 +518,7 @@
     <Project Path="tests/Behavioral/DeferEvalParamFunc/DeferEvalParamFunc.csproj" />
     <Project Path="tests/Behavioral/DeferFinallyLowering/DeferFinallyLowering.csproj" />
     <Project Path="tests/Behavioral/DeferFrameScopes/DeferFrameScopes.csproj" />
+    <Project Path="tests/Behavioral/DeferGoMethodValueArgs/DeferGoMethodValueArgs.csproj" />
     <Project Path="tests/Behavioral/DeferHeapFieldPtrMethod/DeferHeapFieldPtrMethod.csproj" />
     <Project Path="tests/Behavioral/DescriptorCarrierFieldName/DescriptorCarrierFieldName.csproj" />
     <Project Path="tests/Behavioral/DeferHeapLocalPtrMethod/DeferHeapLocalPtrMethod.csproj" />
@@ -1371,6 +1374,7 @@
     <Project Path="tests/Behavioral/ShellCacheNilFunc/ShellCacheNilFunc.csproj" />
     <Project Path="tests/Behavioral/ShellCacheReassertEquality/ShellCacheReassertEquality.csproj" />
     <Project Path="tests/Behavioral/ShellForwardArity/ShellForwardArity.csproj" />
+    <Project Path="tests/Behavioral/ShortCircuitReceiverCopy/ShortCircuitReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/SiblingPackageNames.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo1/SiblingPackageNames.teststructs.foo1.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo2/SiblingPackageNames.teststructs.foo2.csproj" />

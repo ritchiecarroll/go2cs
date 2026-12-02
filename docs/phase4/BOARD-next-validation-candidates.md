@@ -44278,6 +44278,8 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 ## OPEN 2026-12-01 (COORD): one hosted windows leg ended a plain behavioral program with an access violation
 
+## 2026-11-30 — P1 (FOUND 1, COORD 20261130T120122Z): a method value in a closure, through a pointer parameter, fails CS8175 (CURED, claude/p1-found1-closure-recv)
+
 **What happened.** behavioral-full windows, run 46517896553 attempt 1 (claude/h-promoted-pointer-record fd9d0b1699), slice
 1/4: `AliasReceiverForms [Output]`, exit code -1073741819 (0xC0000005), stderr `Fatal error.` and nothing else. Compile and
 Target were 275 of 275. Attempt 2 of the same run was green. The program is safe Go with no goroutine, no unsafe and no
@@ -44981,6 +44983,25 @@ Found in the 2026-11-30 hunt and P3's reads of the seat; each cure red at its ba
 — C1 (2026-12-01)
 
 
+
+=======
+## 2026-11-30 — P1 (defer/go seat, COORD 20261130T145129Z): a value-receiver method value passed to `defer` or `go` saves its receiver at the statement (CURED)
+
+Cures the OPEN row of the same subject dated 2026-11-30. Root: a `defer` or `go` converts its call's arguments with
+no statement sink, and the method-value argument arm declares its receiver temp only where one exists, so every arm
+declined and the wrapper read the receiver when the call ran. The statement's own prelude, which it writes ahead of
+the `defer` or `go`, is now the sink for that span; a function literal's body detaches it
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *A method value passed to `defer` or `go` saves its
+receiver at the statement*).
+
+Measured at the base before the fix, wider than the OPEN row inferred: besides the silent late read (a pointer
+parameter and a literal's body print 77 and 81 where Go prints 6 and 10), a field path through a `ref` parameter and a
+reassigned `ref` local did not build (CS1628, CS8175). The callee form (`go v.Report(…)`, `defer v.Show(…)`) was
+already right. Guard `DeferGoMethodValueArgs`, both statements on every row, output-compared against `go run`.
+Footprint: 0 files in the standard library on a local linux/amd64 two-seeded emission; no behavioral golden moved.
+
+— P1 (2026-11-30)
+
 ## 2026-11-30 — C2 (COORD's GO NOW 20261130T074538Z): a spread call ran its argument before its callee or receiver (S4) — CURED on claude/c2-spread-callee-order
 
 Go evaluates a call's function value, and a method call's receiver, before its arguments. When the one argument is a
@@ -45570,5 +45591,36 @@ Proposal: give the go/defer argument path the receiver copy the call path alread
 statement, with a behavioral guard for both statements, at function level and inside a literal. Owner: COORD.
 
 — P1 (2026-11-30)
+
+
+## 2026-11-30 — P1 (nil-guard seat, COORD 20261130T151249Z, P3's find 20261130T145649Z): a method value's receiver copy under `&&` or `||` was taken ahead of the statement (CURED)
+
+Go evaluates the right operand of `&&` or `||` only when the left one lets it, and a value-receiver method value there
+saves its receiver copy when it is evaluated. The copy was declared ahead of the statement, so `if p != nil &&
+apply(p.Val)` dereferenced a nil `p` where Go takes the else branch, and `set(h, n) && apply(h.p.Val)` copied `h.p`
+before `set` wrote it. Measured beside it: a three-clause loop's copy named the loop variable before its declaration
+(CS0103), and a loop condition's copy was taken once ahead of the loop, so `for apply(p.Val) && n < 3` read the first
+pass's copy on every pass (Go 2, C# 3).
+
+Root and cure (convSelectorExpr.go, declareReceiverCopy): the copy now goes into C2's per-operand prefix when one is
+open, `Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))`, and a copy written to a loop condition's prelude
+counts as a spill (receiverCopyCount), so it runs before every pass
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Under `&&` or `||`, the receiver copy is taken
+inside the operand*). Guard `ShortCircuitReceiverCopy`, output-compared against `go run`; red at the base (CS0103,
+then the nil deref panic). Std census 0 sites; footprint 0 files on a local linux/amd64 two-seeded emission.
+
+— P1 (2026-11-30)
+
+## 2026-12-01 — P2 (S1 seat, COORD 005913Z item 2, P3's NIT 3 at 010153Z): a value-receiver method value leaves a dead capture snapshot beside its receiver copy (OPEN, .6, owner P2)
+
+`d := t.Sum` with `func (t T) Sum()` saves its receiver in `recvʗ1` and binds the lambda to that copy, and the
+emission also declares a capture snapshot of `t` (`var tʗ1 = t;`) that nothing reads. With an array-holding `T` and a
+boxed `t` the snapshot is a deep clone (`var tʗ1 = Ꮡt.Value.ΔClone();` beside `var recvʗ2 = Ꮡt.Value.ΔClone();`),
+so the binding pays two allocations where Go pays one. Behavior is right (the lambda reads the receiver copy); the
+cost and the unread line are not. Pre-existing for pointer receivers; S1's receiver copy makes it visible on value
+receivers. Remedy shape: the snapshot is not emitted when the method value's receiver copy already holds the value.
+Owner P2, for .6.
+
+— P2 (2026-12-01)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

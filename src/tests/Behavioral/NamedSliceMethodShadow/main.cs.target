@@ -137,9 +137,10 @@ internal static void main() {
     fmt.Println("Vec Slice:", v.Slice(1, 3));
     fmt.Println("Vec ToSpan/GetEnumerator:", v.ToSpan(), v.GetEnumerator());
     fmt.Println("Vec Length/Source/Make:", v.Length(), v.Source(), v.Make());
+    var recvʗ1 = v.Clone();
     
     var vʗ1 = v;
-    var vl = () => vʗ1.Length();
+    var vl = () => recvʗ1.Length();
     fmt.Println("Vec method value:", vl(), len(v));
 
     var w = new V(new nint[]{5, 6, 7, 8}.array());
