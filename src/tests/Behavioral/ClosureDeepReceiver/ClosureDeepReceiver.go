@@ -254,8 +254,8 @@ func parenPointerReceiver() {
 }
 
 // A deferred pointer method on a call result reached through a pointer embed, with a closure reading the same chain:
-// the variable is shared, and the call's receiver is the result taken at the defer statement, so a later
-// replacement of the embedded pointer leaves the deferred calls on the old target.
+// the variable is shared, and the call's receiver is the result taken at the defer statement. No write to r follows
+// the defers, so the variable is shared only because the chain runs through a pointer embed.
 type tally int
 
 func (t *tally) inc() { *t++ }
@@ -273,13 +273,23 @@ type gtop struct{ *gmidE }
 
 func deferThroughPointerEmbed() {
 	r := gtop{&gmidE{e: getter{x: counter{n: 1}, t: 1}}}
-	old := r.gmidE
-	defer func() {
-		fmt.Println("defer pointer embed after:", (*r.e.get()).n, int(*r.e.tget()), "old:", old.e.x.n, int(old.e.t))
-	}()
+	defer func() { fmt.Println("defer pointer embed after:", (*r.e.get()).n, int(*r.e.tget())) }()
 	defer (*r.e.get()).inc()
 	defer (*r.e.tget()).inc()
 	fmt.Println("defer pointer embed body:", (*r.e.get()).n, int(*r.e.tget()))
+}
+
+// The same chain with the embedded pointer replaced after the defers: the receivers were taken at the defer
+// statements, so the deferred calls stay on the old target.
+func deferThroughPointerEmbedReplaced() {
+	r := gtop{&gmidE{e: getter{x: counter{n: 1}, t: 1}}}
+	old := r.gmidE
+	defer func() {
+		fmt.Println("defer pointer embed replaced after:", (*r.e.get()).n, int(*r.e.tget()), "old:", old.e.x.n, int(old.e.t))
+	}()
+	defer (*r.e.get()).inc()
+	defer (*r.e.tget()).inc()
+	fmt.Println("defer pointer embed replaced body:", (*r.e.get()).n, int(*r.e.tget()))
 	// The receivers were taken at the defer statements, so replacing the embedded pointer leaves them on the old target.
 	r.gmidE = &gmidE{e: getter{x: counter{n: 10}, t: 10}}
 }
@@ -302,4 +312,5 @@ func main() {
 	rangeVariable()
 	parenPointerReceiver()
 	deferThroughPointerEmbed()
+	deferThroughPointerEmbedReplaced()
 }
