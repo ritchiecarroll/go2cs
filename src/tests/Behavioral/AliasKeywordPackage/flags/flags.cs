@@ -19,7 +19,7 @@ internal static uint64 Options⁔(/*this*/ Bools b, @internal.NotForPublicUse _)
 
 internal static @checked.Token Check⁔(/*this*/ Bools b, @checked.Token t) { return t.Twice() + ((@checked.Token)(nint)b); }
 
-internal static bool Has⁔(/*this*/ Bools b, Flag f) { return (Bools)(b & ((Bools)((uint64)1 << (int)(f)))) != 0; }
+internal static bool Has⁔(/*this*/ Bools b, Flag f) { return (Bools)(b & ((Bools)(((uint64)1).Lsh((uint64)(f))))) != 0; }
 
 internal static @lock.Kind Lock⁔(/*this*/ Bools b, @lock.Kind k) { return k + ((@lock.Kind)(nint)((Bools)(b & 1))); }
 
