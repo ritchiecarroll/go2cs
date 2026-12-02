@@ -1335,6 +1335,24 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
      build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
+## Four uses of the pointer-method constraint idiom are refused {#four-uses-of-the-pointer-method-constraint-idiom-are-refused}
+The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
+`type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
+are called through a shape witness (see
+[the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+That is the master branch; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
+On master, four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
+- a method value taken through `PT`: `f := p.Set`;
+- a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`;
+- a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
+  or `F[other.T]`;
+- `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
+  embeds: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set` without
+  embedding `Setter`.
+**Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
+pointer rather than `PT`, inside a function that names the type; or instantiate over a non-generic named type of the
+package that declares the method itself; or make the wider constraint embed the narrower one
+(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

@@ -69,6 +69,102 @@ type shapeWitnessPair struct {
 func resetShapeWitnessState() {
 	shapeWitnessDecls = map[types.Object]*shapeWitnessDecl{}
 	shapeWitnessPairs = map[string]string{}
+	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
+	shapeWitnessPredictedLifts = map[*types.Interface]string{}
+}
+
+// shapeWitnessInlineConstraints names the INLINE spelling of the pointer-method idiom, `[T any, PT interface{ *T;
+// Set(string) }]`, by its lift's generic view (`FromStrings_PT[T]`, inlineConstraintNamed), so the witness reads it
+// exactly as it reads the named spelling `PT Setter[T]`. Filled by the selection, which has a visitor to ask.
+var shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
+
+// shapeWitnessNamedConstraint is the named interface a witness is built from: the constraint itself when it is named,
+// else the registered lift view of an inline pointer-method constraint, else nil.
+func shapeWitnessNamedConstraint(tp *types.TypeParam) *types.Named {
+	if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok {
+		return named
+	}
+
+	return shapeWitnessInlineConstraints[tp]
+}
+
+// registerShapeWitnessInlineConstraint records an inline pointer-method constraint's lift view. The selection runs before
+// any file is visited, so the lift is usually not named yet; its name is then the one liftTypeParamConstraints will give
+// it, `<owner>_<parameter>` (predicted), which the lift confirms (confirmShapeWitnessInlineLift).
+func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, predicted string) {
+	if _, ok := pointerMethodCore(tp); !ok {
+		return
+	}
+
+	iface, isInterface := tp.Constraint().(*types.Interface)
+
+	if !isInterface {
+		return
+	}
+
+	if named, resolved, ok := v.inlineConstraintNamed(tp); ok && resolved {
+		shapeWitnessInlineConstraints[tp] = named
+		return
+	}
+
+	captured := liftCapturedTypeParams(iface)
+
+	if len(captured) == 0 || predicted == "" {
+		return
+	}
+
+	origin, _ := v.inlineConstraintOrigin(iface, captured, predicted)
+	args := make([]types.Type, len(captured))
+
+	for i, param := range captured {
+		args[i] = param
+	}
+
+	if instance, err := types.Instantiate(nil, origin, args, false); err == nil {
+		if named, ok := instance.(*types.Named); ok {
+			shapeWitnessInlineConstraints[tp] = named
+			shapeWitnessPredictedLifts[iface] = predicted
+		}
+	}
+}
+
+// shapeWitnessPredictedLifts is the lift name the selection predicted for each inline pointer-method constraint.
+var shapeWitnessPredictedLifts = map[*types.Interface]string{}
+
+// confirmShapeWitnessInlineLift checks a lift against the name the selection predicted for it, and says so loudly when
+// they differ: the witness would then name an interface the lift does not declare.
+func (v *Visitor) confirmShapeWitnessInlineLift(iface *types.Interface, liftName string) {
+	predicted, ok := shapeWitnessPredictedLifts[iface]
+
+	if !ok {
+		return
+	}
+
+	if idx := strings.IndexByte(liftName, '<'); idx >= 0 {
+		liftName = liftName[:idx]
+	}
+
+	if liftName != predicted {
+		v.showWarning("@confirmShapeWitnessInlineLift - the pointer-method constraint lifted as `%s` where its shape witness names `%s`; emission will not compile", liftName, predicted)
+	}
+}
+
+// shapeWitnessTypeParamFieldNames maps each type parameter of a list to the first name of its field, the name an inline
+// constraint's lift takes after its owner (`[A, B interface{…}]` lifts once, under A).
+func shapeWitnessTypeParamFieldNames(list *ast.FieldList) []string {
+	var names []string
+
+	if list == nil {
+		return names
+	}
+
+	for _, field := range list.List {
+		for range field.Names {
+			names = append(names, field.Names[0].Name)
+		}
+	}
+
+	return names
 }
 
 // shapeWitnessSelfReferential is the SELECTION-ONLY predicate (decision (b), 2026-11-18): the constraint mentions
@@ -99,13 +195,18 @@ func shapeWitnessSelfReferential(tp *types.TypeParam) bool {
 // same-package constraint, so an inline constraint (lifted by the converter) or another package's interface keeps
 // today's routes -- the proxy where it applies, GO2CS2005/2006 where it does not -- until stage 2.
 func shapeWitnessConstraint(tp *types.TypeParam) bool {
-	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
+	ok := named != nil
 
 	if !ok || named.Obj().Pkg() == nil || tp.Obj().Pkg() == nil || named.Obj().Pkg().Path() != tp.Obj().Pkg().Path() {
 		return false
 	}
 
 	iface, ok := named.Underlying().(*types.Interface)
+
+	if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+		return !shapeWitnessSelfReferential(tp)
+	}
 
 	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
 		return false
@@ -253,11 +354,27 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 				sig := fn.Type().(*types.Signature)
 				tps := map[int]*types.TypeParam{}
+				fieldNames := shapeWitnessTypeParamFieldNames(decl.Type.TypeParams)
 
 				for i := range sig.TypeParams().Len() {
 					tp := sig.TypeParams().At(i)
 
-					if !shapeWitnessConstraint(tp) || !v.methodSetConstraintNeeded(fn, i) {
+					if i < len(fieldNames) {
+						v.registerShapeWitnessInlineConstraint(tp, getSanitizedFunctionName(decl.Name.Name)+"_"+fieldNames[i])
+					}
+
+					if !shapeWitnessConstraint(tp) {
+						continue
+					}
+
+					// The pointer-method idiom is always witnessed: its parameter is erased to the box, so the witness
+					// is the only way its methods are reached.
+					if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+						tps[i] = tp
+						continue
+					}
+
+					if !v.methodSetConstraintNeeded(fn, i) {
 						continue
 					}
 
@@ -299,7 +416,13 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					tps := map[int]*types.TypeParam{}
 
+					fieldNames := shapeWitnessTypeParamFieldNames(typeSpec.TypeParams)
+
 					for i := range named.TypeParams().Len() {
+						if i < len(fieldNames) {
+							v.registerShapeWitnessInlineConstraint(named.TypeParams().At(i), getSanitizedIdentifier(typeSpec.Name.Name)+"_"+fieldNames[i])
+						}
+
 						if shapeWitnessConstraint(named.TypeParams().At(i)) {
 							tps[i] = named.TypeParams().At(i)
 						}
@@ -676,7 +799,7 @@ func (v *Visitor) shapeWitnessInterfaceRef(iface *types.Named, self string) stri
 // `s.Text()`. The marker keeps it apart from any name the Go source declares (review NIT): a plain `TScript` could be a
 // user's own type parameter or package-level type.
 func (v *Visitor) shapeWitnessParamName(tp *types.TypeParam) string {
-	iface, _ := types.Unalias(tp.Constraint()).(*types.Named)
+	iface := shapeWitnessNamedConstraint(tp)
 	name := getSanitizedIdentifier(tp.Obj().Name())
 
 	if iface == nil {
@@ -832,7 +955,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	switch x := types.Unalias(arg).(type) {
 	case *types.TypeParam:
 		if name, ok := scope[x]; ok {
-			if enclosing, ok := types.Unalias(x.Constraint()).(*types.Named); ok && (types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface)) {
+			if enclosing := shapeWitnessNamedConstraint(x); enclosing != nil && (types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface)) {
 				return name, ""
 			}
 
@@ -847,8 +970,13 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			return "", fmt.Sprintf("the pointer %s is not to a non-generic named type of this package (stage 2)", x)
 		}
 
+		// A generic constraint's pointer witness is canonical when the constraint's own pointer term IS the argument
+		// (the pointer-method idiom, `Setter[Ref]` over `*Ref`): its type arguments follow from the pointer, so one
+		// witness per pointer serves every such instantiation.
 		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-			return "", fmt.Sprintf("a pointer witness for the generic constraint %s is stage 2", iface.Obj().Name())
+			if term, ok := interfacePointerTermBesideMethods(ifaceType, 0); !ok || !types.Identical(term, x) {
+				return "", fmt.Sprintf("a pointer witness for the generic constraint %s is stage 2", iface.Obj().Name())
+			}
 		}
 
 		if !render {
@@ -1635,7 +1763,12 @@ func refuseForeignCarrierFlows(pkg *packages.Package, refuse func(token.Pos, str
 // `wrap[T]` at Deref[Ptr[u8], Ptr[u8]] is wrap[Ptr[u8]].
 func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.TypeList) types.Type {
 	constraint := tp.Constraint()
-	named, ok := types.Unalias(constraint).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
+	ok := named != nil
+
+	if ok {
+		constraint = named
+	}
 
 	if !ok || named.TypeArgs() == nil || named.TypeArgs().Len() == 0 {
 		return constraint
@@ -1907,6 +2040,12 @@ func (v *Visitor) shapeWitnessCallParts(callExpr *ast.CallExpr) (string, string,
 		return "", "", false
 	}
 
+	// A pointer-convention parameter (`p PT`, erased to its box) renders as its dereferenced local; the witness takes the
+	// box itself, so pass the parameter's box, as a pass-as-pointer use does.
+	if ident, ok := ast.Unparen(sel.X).(*ast.Ident); ok && v.isDerefdPointerParamIdent(ident) {
+		return witness + "." + getSanitizedFunctionName(sel.Sel.Name), v.identBoxExpr(ident), true
+	}
+
 	return witness + "." + getSanitizedFunctionName(sel.Sel.Name), v.convExpr(sel.X, nil), true
 }
 
@@ -2121,4 +2260,43 @@ func refuseShapeWitnessTestDivergence(pkg *packages.Package, variant map[types.O
 	})
 
 	return refusal
+}
+
+// shapeWitnessDeclOwning is the selected declaration whose witnessed position tp is: by identity for a function's or a
+// type's own list, by name for a generic type's method, whose receiver list declares copies of the type's parameters.
+// Only a pointer-method parameter is asked about (typeParamErased), so a miss costs nothing elsewhere.
+func shapeWitnessDeclOwning(tp *types.TypeParam) *shapeWitnessDecl {
+	if _, ok := pointerMethodCore(tp); !ok {
+		return nil
+	}
+
+	for _, decl := range shapeWitnessDecls {
+		for _, selected := range decl.tps {
+			if selected == tp {
+				return decl
+			}
+
+			if selected.Obj().Name() == tp.Obj().Name() && selected.Index() == tp.Index() && selected.Obj().Pkg() == tp.Obj().Pkg() {
+				if _, ok := pointerMethodCore(selected); ok {
+					return decl
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+// shapeWitnessErasedPosition reports whether position i of origin's type-argument list is an erased pointer-method
+// parameter, which its witness replaces: an instantiation then omits the argument (`Box[Label, *Label]` is
+// `Box<Label, LabelжSetterΔshape>`).
+func shapeWitnessErasedPosition(origin types.Object, i int) bool {
+	decl := shapeWitnessDeclFor(origin)
+
+	if decl == nil || decl.tps[i] == nil {
+		return false
+	}
+
+	_, ok := pointerMethodCore(decl.tps[i])
+	return ok
 }

@@ -209,6 +209,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An array-core constraint `~[N]E` lifts to `IArray<E>`](generic-constraints.md#an-array-core-constraint-ne-lifts-to-iarraye)
   - [A type set of COMPOSITE terms lifts nothing — the union survives only as a comment](generic-constraints.md#a-type-set-of-composite-terms-lifts-nothing--the-union-survives-only-as-a-comment)
   - [A single-term pointer constraint `[P *T]` erases the parameter to `ж<T>`](generic-constraints.md#a-single-term-pointer-constraint-p-t-erases-the-parameter-to-жt)
+  - [The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness](generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)
   - [An integer named-numeric wrapper implements the integer operator interfaces](generic-constraints.md#an-integer-named-numeric-wrapper-implements-the-integer-operator-interfaces)
   - [A named-numeric wrapper is `IComparable<T>` as well as ordered by operators](generic-constraints.md#a-named-numeric-wrapper-is-icomparablet-as-well-as-ordered-by-operators)
   - [An untyped constant argument to `min`/`max` takes the call's type](generic-constraints.md#an-untyped-constant-argument-to-minmax-takes-the-calls-type)

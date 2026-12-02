@@ -2288,6 +2288,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]
+    public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]

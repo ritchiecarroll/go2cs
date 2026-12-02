@@ -1,0 +1,144 @@
+// go2cs code converter defines `global using` statements here for imported type
+// aliases as package references are encountered via `import' statements. Exported
+// type aliases that need a `global using` declaration will be loaded from the
+// referenced package by parsing its 'package_info.cs' source file and reading its
+// defined `GoTypeAlias` attributes.
+
+// Package name separator "dot" used in imported type aliases is extended Unicode
+// character '\uA4F8' which is a valid character in a C# identifier name. This is
+// used to simulate Go's package level type aliases since C# does not yet support
+// importing type aliases at a namespace level.
+
+// <ImportedTypeAliases>
+// </ImportedTypeAliases>
+
+using go;
+using static go.main_package;
+
+// For encountered type alias declarations, e.g., `type Table = map[string]int`,
+// go2cs code converter will generate a `global using` statement for the alias in
+// the converted source, e.g.: `global using Table = go.map<go.@string, nint>;`.
+// Although scope of `global using` is available to all files in the project, all
+// converted Go code for the project targets the same package, so `global using`
+// statements will effectively have package level scope.
+
+// Additionally, `GoTypeAlias` attributes will be generated here for exported type
+// aliases. This allows the type alias to be imported and used from other packages
+// when referenced.
+
+// <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("Describe", 1, "Describe_PT")]
+[assembly: GoInlineConstraintLift("FromStrings", 1, "FromStrings_PT")]
+[assembly: GoInlineConstraintLift("ViaInlineAlias", 1, "ViaInlineAlias_PT")]
+// </ExportedTypeAliases>
+
+// As types are cast to interfaces in Go source code, the go2cs code converter
+// will generate an assembly level `GoImplement` attribute for each unique cast.
+// This allows the interface to be implemented in the C# source code using source
+// code generation (see go2cs-gen). Resolving each duck-typed cast at compile time
+// this way is what keeps startup free of reflection.
+
+// <InterfaceImplementations>
+[assembly: GoImplement<Count, Resetter>(Pointer = true)]
+// </InterfaceImplementations>
+
+// <ImplicitConversions>
+// </ImplicitConversions>
+
+// Go source positions are recorded here, one `GoPositionMap` attribute per converted
+// source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
+// can name the GO file and line a frame was converted from rather than the emitted C# one.
+// Each record carries the Go file's identity and an encoded C#-line to Go-line table
+// TOGETHER: a frame either has a record and reports a position that exists in the Go tree,
+// or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
+
+// <GoSourcePositionMaps>
+[assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqAAIAoLWsoKCgqKCopKC7IIACQS6goKCzoCApIKikpKCgoKCgoKC", "43-43:1;95-98:1", "", "", "117:21")]
+// </GoSourcePositionMaps>
+
+namespace go;
+
+[GoPackage("main")]
+[GoTestMatchingConsoleOutput]
+public static partial class main_package
+{
+    // C# nested types declared with no access modifier are always private, and the
+    // Go type declarations in this package's converted sources are deliberately
+    // bare so they read more like the original Go code. The real accessibility for
+    // the types - public for a Go-exported name, internal otherwise - are defined
+    // via declarations below.
+
+    // <TypeAccessibility>
+    public partial interface Adder<T> {}
+    public partial interface AliasSetter<T> {}
+    public partial interface Describe_PT<T> {}
+    public partial interface FromStrings_PT<T> {}
+    public partial interface ResetPtr<T> {}
+    public partial interface Resetter {}
+    public partial interface SetGetter<T> {}
+    public partial interface Setter<T> {}
+    public partial interface ViaInlineAlias_PT<T> {}
+    public partial struct Box<T, PTΔSetter> {}
+    public partial struct Count {}
+    public partial struct Holder<T, PTΔSetter> {}
+    public partial struct Label {}
+    public partial struct Named {}
+    public partial struct Num {}
+    public partial struct Ref {}
+    public partial struct Signal {}
+    public partial struct Tally {}
+    // </TypeAccessibility>
+
+    // Go initializes an imported package before the importing package, for every import
+    // form - not only the blank one. .NET would never load an assembly nothing has touched
+    // yet, so each import that initializes anything is forced below: once per assembly, and
+    // ahead of this package's own `init` functions, which this file being the first compile
+    // item of the project guarantees.
+
+    // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface AdderΔshape<TΔself, T> { static abstract void Add(TΔself self, nint p0); static abstract nint Get(TΔself self); }
+    public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
+    public interface Describe_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); static abstract @string String(TΔself self); }
+    public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface ResetPtrΔshape<TΔself, T> : ResetterΔshape<TΔself> {  }
+    public interface ResetterΔshape<T> { static abstract void Reset(T self); }
+    public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
+    public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public readonly struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
+    public readonly struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
+    public readonly struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
+    public readonly struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
+    public readonly struct FromStrings_PTΔshapeOf<TΔself, T> : FromStrings_PTΔshape<TΔself, T> where TΔself : FromStrings_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+    public readonly struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+    public readonly struct NamedжDescribe_PTΔshape : Describe_PTΔshape<ж<Named>, Named> { public static void Set(ж<Named> self, @string p0) => self.Set(p0); public static @string String(ж<Named> self) => self.String(); }
+    public readonly struct NumжSetterΔshape : SetterΔshape<ж<Num>, Num> { public static void Set(ж<Num> self, @string p0) => self.Set(p0); }
+    public readonly struct RefжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+    public readonly struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+    public readonly struct ResetPtrΔshapeOf<TΔself, T> : ResetPtrΔshape<TΔself, T> where TΔself : ResetPtr<T> { public static void Reset(TΔself self) => self.Reset(); }
+    public readonly struct ResetterΔshapeOf<T> : ResetterΔshape<T> where T : Resetter { public static void Reset(T self) => self.Reset(); }
+    public readonly struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    // </ShapeWitnesses>
+}

@@ -545,6 +545,25 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	if ok, targetTypeName := v.isTypeConversion(callExpr); ok {
 		arg := callExpr.Args[0]
 
+		// A conversion to an ERASED pointer parameter (`PT(&v)` under `[T any, PT interface{ *T; M() }]`) of an operand
+		// that already has its pointer type is the identity: both sides render as `ж<T>`, so the operand stands alone.
+		if targetParam, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(targetParam); erased {
+				if argType := v.info.TypeOf(arg); argType != nil && types.Identical(types.Unalias(argType), pointer) {
+					// An identifier renders in pointer context, as a pointer argument does: a deref-aliased `*T`
+					// parameter `v` is its box `Ꮡv` there, and its alias `v` is a T.
+					if ident, ok := ast.Unparen(arg).(*ast.Ident); ok {
+						ptrContext := DefaultIdentContext()
+						ptrContext.isPointer = true
+
+						return v.convIdent(ident, ptrContext)
+					}
+
+					return v.convExpr(arg, nil)
+				}
+			}
+		}
+
 		// A nil→POINTER conversion — `(*T)(nil)` or `NamedPtr(nil)` — renders the nil in
 		// POINTER context (golib `nil`), so the target's implicit NilType conversion yields its
 		// CANONICAL typed nil instance (ж<T>.NilBox / the named wrapper's NilInstance). The boxed
@@ -7696,13 +7715,22 @@ func (v *Visitor) instantiatedParamIsPointer(callExpr *ast.CallExpr, declaredPar
 		} else if sel, ok := idx.X.(*ast.SelectorExpr); ok {
 			funIdent = sel.Sel
 		}
+	} else if idx, ok := callExpr.Fun.(*ast.IndexListExpr); ok {
+		// The same with two or more type arguments: rec[T, PT](n-1, p).
+		if id, ok := idx.X.(*ast.Ident); ok {
+			funIdent = id
+		} else if sel, ok := idx.X.(*ast.SelectorExpr); ok {
+			funIdent = sel.Sel
+		}
 	}
 
 	if funIdent != nil {
 		if inst, ok := v.info.Instances[funIdent]; ok {
 			if sig, ok := inst.Type.(*types.Signature); ok {
 				if paramType, ok := getParameterType(sig, i); ok {
-					return isPointer(paramType)
+					// An instantiation at the caller's own ERASED type parameter (`rec[T, PT]` inside `rec`)
+					// is a pointer too: it renders as `ж<T>`.
+					return isPointer(paramType) || v.paramTypeIsErasedInScope(paramType)
 				}
 			}
 		}

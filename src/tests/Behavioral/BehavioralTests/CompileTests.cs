@@ -2335,6 +2335,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]
+    public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]

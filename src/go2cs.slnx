@@ -1199,6 +1199,7 @@
     <Project Path="tests/Behavioral/PointerFieldOfBoxedGlobal/PointerFieldOfBoxedGlobal.csproj" />
     <Project Path="tests/Behavioral/PointerFieldSelectors/PointerFieldSelectors.csproj" />
     <Project Path="tests/Behavioral/PointerInterfaceStructField/PointerInterfaceStructField.csproj" />
+    <Project Path="tests/Behavioral/PointerMethodConstraint/PointerMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/PointerParamCapturedInClosure/PointerParamCapturedInClosure.csproj" />
     <Project Path="tests/Behavioral/PointerParamInClosure/PointerParamInClosure.csproj" />
     <Project Path="tests/Behavioral/PointerParamNilWalk/PointerParamNilWalk.csproj" />

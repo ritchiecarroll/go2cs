@@ -486,6 +486,7 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 		}
 
 		liftName := v.visitInterfaceType(interfaceType, iface, name, nil, true, nil)
+		v.confirmShapeWitnessInlineLift(iface, liftName)
 
 		// Every instantiation reads this declared constraint object (inlineConstraintNamed).
 		registerConstraintLift(inlineConstraintKey(iface), liftName)

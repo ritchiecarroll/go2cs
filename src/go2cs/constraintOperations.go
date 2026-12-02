@@ -391,6 +391,16 @@ func (v *Visitor) isTypeConstraint(expr ast.Expr) (bool, int) {
 
 // exprIsTypeConstraint determines if a expression represents a type constraint
 func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
+	// An alias of a pointer type (`Ptr[T]` under `type Ptr[T any] = *T`, an instantiated generic alias the cases
+	// below do not see) is the pointer term itself, as the StarExpr case.
+	if termType := v.info.TypeOf(expr); termType != nil {
+		if _, isAlias := termType.(*types.Alias); isAlias {
+			if _, isPointer := types.Unalias(termType).(*types.Pointer); isPointer {
+				return true, 0
+			}
+		}
+	}
+
 	switch t := expr.(type) {
 	case *ast.UnaryExpr:
 		// Check for the ~ operator, an approximate type constraint
@@ -714,7 +724,96 @@ func pointerCoreConstraint(typeParam *types.TypeParam) (*types.Pointer, bool) {
 		return nil, false
 	}
 
-	return interfacePointerTerm(iface, 0)
+	if pointer, ok := interfacePointerTerm(iface, 0); ok {
+		return pointer, true
+	}
+
+	return pointerMethodCore(typeParam)
+}
+
+// pointerMethodCore reports the pointer-method constraint idiom, `[T any, PT interface{ *T; M() }]` (inline or named,
+// Go's own generics proposal teaches it): a constraint whose type set is the single non-tilde pointer term `*T`, T a
+// type parameter of the same declaration, beside methods. Its type set is still the singleton *T, so the parameter is
+// erased to `ж<T>` exactly as a methodless `[P *T]` is, and its methods are carried by a shape witness over the box
+// (shapeWitness.go), since C# cannot call them on a box of an unknown T.
+func pointerMethodCore(typeParam *types.TypeParam) (*types.Pointer, bool) {
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() == 0 {
+		return nil, false
+	}
+
+	pointer, ok := interfacePointerTermBesideMethods(iface, 0)
+
+	if !ok {
+		return nil, false
+	}
+
+	if elem, ok := types.Unalias(pointer.Elem()).(*types.TypeParam); !ok || elem == typeParam {
+		return nil, false
+	}
+
+	return pointer, true
+}
+
+// interfacePointerTermBesideMethods finds the single non-tilde pointer term of an interface that may also carry
+// methods: every embedded element is that one term, or an interface contributing methods only (none, or the same
+// single term, nested). Any second term, a tilde or a non-pointer term declines.
+func interfacePointerTermBesideMethods(iface *types.Interface, depth int) (*types.Pointer, bool) {
+	if depth > 8 {
+		return nil, false
+	}
+
+	var found *types.Pointer
+
+	take := func(pointer *types.Pointer) bool {
+		if found != nil {
+			return false
+		}
+
+		found = pointer
+		return true
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		// An embedded alias of the pointer (`interface{ Ptr[T]; M() }`, `type Ptr[T any] = *T`) is the pointer.
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
+		case *types.Union:
+			if embedded.Len() != 1 || embedded.Term(0).Tilde() {
+				return nil, false
+			}
+
+			// An alias of the pointer (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`) is the pointer: go/types keeps
+			// the alias in the term.
+			pointer, ok := types.Unalias(embedded.Term(0).Type()).(*types.Pointer)
+
+			if !ok || !take(pointer) {
+				return nil, false
+			}
+		case *types.Pointer:
+			if !take(embedded) {
+				return nil, false
+			}
+		default:
+			nested, ok := embedded.Underlying().(*types.Interface)
+
+			if !ok {
+				return nil, false
+			}
+
+			if nested.IsMethodSet() {
+				continue
+			}
+
+			pointer, ok := interfacePointerTermBesideMethods(nested, depth+1)
+
+			if !ok || !take(pointer) {
+				return nil, false
+			}
+		}
+	}
+
+	return found, found != nil
 }
 
 // interfacePointerTerm reports whether the interface's type-set is a single non-tilde pointer
@@ -729,6 +828,7 @@ func interfacePointerTerm(iface *types.Interface, depth int) (*types.Pointer, bo
 
 	// The single embedded element is the term type directly, a one-term union (go/types wraps
 	// explicit terms in a Union; both shapes appear in practice), or a named constraint interface.
+	// An alias of the pointer (`[P Ptr[T]]` under `type Ptr[T any] = *T`) is the pointer: go/types keeps the alias.
 	switch embedded := types.Unalias(iface.EmbeddedType(0)).(type) {
 	case *types.Union:
 		if embedded.Len() != 1 || embedded.Term(0).Tilde() {
@@ -851,8 +951,18 @@ func collectErasedTypeParams(signature *types.Signature) map[*types.TypeParam]*t
 // non-tilde pointer term. Identity-keyed, so a same-named parameter of some other declaration
 // (a generic named type, a named func type, another function) never matches.
 func (v *Visitor) typeParamErased(typeParam *types.TypeParam) (*types.Pointer, bool) {
-	pointer, ok := v.erasedTypeParams[typeParam]
-	return pointer, ok
+	if pointer, ok := v.erasedTypeParams[typeParam]; ok {
+		return pointer, true
+	}
+
+	// The pointer-method idiom's parameter is erased in EVERY declaration that has one -- a generic type's fields and its
+	// methods' receiver lists included -- because its witness takes its place in the list (shapeWitness.go). It only
+	// appears inside its own declaration, so no other context can meet it.
+	if decl := shapeWitnessDeclOwning(typeParam); decl != nil {
+		return pointerMethodCore(typeParam)
+	}
+
+	return nil, false
 }
 
 // paramPointerType resolves a type's pointer form for parameter/ident classification: a
@@ -869,6 +979,21 @@ func (v *Visitor) paramPointerType(t types.Type) (*types.Pointer, bool) {
 	}
 
 	return nil, false
+}
+
+// paramTypeIsErasedInScope reports whether a callee's parameter type, AFTER instantiation, is an erased type parameter
+// of the code being converted: an explicit `rec[T, PT](n-1, p)` inside `rec` itself instantiates the slot at the
+// caller's own `PT`, which renders as `ж<T>`, so the argument is passed as the box. The callee's own declared
+// parameters are signatureErasedParamPointerOk's.
+func (v *Visitor) paramTypeIsErasedInScope(t types.Type) bool {
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return false
+	}
+
+	_, erased := v.typeParamErased(typeParam)
+	return erased
 }
 
 // signatureErasedParamPointer reports the erased pointer behind a CALLEE's declared parameter
@@ -1269,6 +1394,13 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		}
 
 		if witness != nil && witness.tps[i] != nil {
+			// The pointer-method idiom's parameter is erased to its box, and its witness parameter takes its place.
+			if pointer, ok := pointerMethodCore(typeParam); ok {
+				erasedParams[i] = true
+				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.getAliasQualifiedTypeName(typeParam.Constraint(), false), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+			}
+
 			continue
 		}
 
@@ -1596,11 +1728,17 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			}
 
 			witnessName := v.shapeWitnessParamName(typeParams.At(i))
-			constraintNamed := types.Unalias(typeParams.At(i).Constraint()).(*types.Named)
+			constraintNamed := shapeWitnessNamedConstraint(typeParams.At(i))
 			v.recordShapeWitnessInterface(constraintNamed)
 			emittedNames = append(emittedNames, witnessName)
+			self := typeParamNames[i]
+
+			if pointer, ok := pointerMethodCore(typeParams.At(i)); ok {
+				self = v.pointerMethodCoreBox(pointer)
+			}
+
 			constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : struct, %s", v.newline, v.indent(v.indentLevel), witnessName,
-				v.shapeWitnessInterfaceRef(constraintNamed, typeParamNames[i])))
+				v.shapeWitnessInterfaceRef(constraintNamed, self)))
 		}
 	}
 
@@ -3102,4 +3240,9 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 	}
 
 	return true
+}
+
+// pointerMethodCoreBox renders an erased pointer-method parameter's box, `ж<T>`.
+func (v *Visitor) pointerMethodCoreBox(pointer *types.Pointer) string {
+	return fmt.Sprintf("%s<%s>", PointerPrefix, convertToCSTypeName(v.getAliasQualifiedTypeName(pointer.Elem(), false)))
 }

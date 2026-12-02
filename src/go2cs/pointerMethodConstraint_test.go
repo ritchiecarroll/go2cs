@@ -1,0 +1,327 @@
+// pointerMethodConstraint_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"go/build"
+	"go/types"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// The pointer-method constraint idiom, `[T any, PT interface{ *T; M() }]`: PT erases to its box and its methods ride a
+// shape witness (pointerMethodCore, shapeWitness.go). The behavioral guard is PointerMethodConstraint; these rows pin
+// the predicate, the selection of both spellings, and the three shapes the witness still refuses by name.
+
+const pointerMethodFixture = `package pm
+
+type Ref struct{ N int }
+
+func (r *Ref) Set(s string) { r.N = len(s) }
+
+type Setter[T any] interface {
+	*T
+	Set(string)
+}
+
+func Named[T any, PT Setter[T]](s string) T {
+	var v T
+	PT(&v).Set(s)
+	return v
+}
+
+func Inline[T any, PT interface {
+	*T
+	Set(string)
+}](s string) T {
+	var v T
+	PT(&v).Set(s)
+	return v
+}
+
+func MethodValue[T any, PT Setter[T]](s string) T {
+	var v T
+	f := PT(&v).Set // REFUSED method-value
+	f(s)
+	return v
+}
+
+func ToInterface[T any, PT Setter[T]](s string) T {
+	var v T
+	var i interface{ Set(string) } = PT(&v) // REFUSED to-interface
+	i.Set(s)
+	return v
+}
+
+type Pair[K any] struct{ A K }
+
+func (p *Pair[K]) Set(string) {}
+
+func (r *Ref) Get() string { return "" }
+
+type SetGetter[T any] interface {
+	*T
+	Set(string)
+	Get() string
+}
+
+func setOnly[T any, PT Setter[T]](p PT) { p.Set("x") }
+
+func Narrower[T any, PT SetGetter[T]](p PT) {
+	setOnly[T, PT](p) // REFUSED narrower-forward
+}
+
+func Use() {
+	_ = Named[Ref]("a") // ALLOWED
+	_ = Inline[Ref]("b")
+	_ = MethodValue[Ref]("c")
+	_ = ToInterface[Ref]("d")
+	_ = Named[Pair[int]]("e") // REFUSED generic-pointer
+	var r Ref
+	Narrower[Ref](&r)
+}
+`
+
+// TestPointerMethodCoreRecognizesTheIdiom: the predicate takes the single non-tilde term *T beside methods, inline or
+// named or through an embedded core, and nothing else: a methodless [P *T] stays the plain erasure (interfacePointerTerm),
+// and a tilde, a second term or a term that is not a sibling type parameter's pointer declines.
+func TestPointerMethodCoreRecognizesTheIdiom(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "pmc", `package pmc
+
+type M interface{ M() }
+
+type Core[T any] interface {
+	*T
+	M()
+}
+
+type Embedded[T any] interface {
+	Core[T]
+	N()
+}
+
+type Ptr[T any] = *T
+
+func named[T any, PT Core[T]]()                     {}
+func inline[T any, PT interface{ *T; M() }]()        {}
+func embedded[T any, PT Embedded[T]]()              {}
+func methodless[T any, P *T]()                      {}
+func aliased[T any, PT interface{ Ptr[T]; M() }]()  {}
+func tilde[T any, PT interface{ ~*T; M() }]()        {}
+func twoTerms[T, U any, PT interface{ *T | *U; M() }]() {}
+func concrete[PT interface{ *int; M() }]()          {}
+func methodsOnly[T any, PT M]()                     {}
+`)
+
+	want := map[string]bool{"named": true, "inline": true, "embedded": true, "aliased": true, "methodless": false, "tilde": false, "twoTerms": false, "concrete": false, "methodsOnly": false}
+	scope := pkg.Types.Scope()
+
+	for name, expected := range want {
+		fn := scope.Lookup(name).(*types.Func)
+		tps := fn.Type().(*types.Signature).TypeParams()
+		last := tps.At(tps.Len() - 1)
+
+		if _, got := pointerMethodCore(last); got != expected {
+			t.Errorf("%s: pointerMethodCore = %v, want %v", name, got, expected)
+		}
+	}
+}
+
+// TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops: both spellings are selected for a witness, and the
+// four shapes the witness does not carry yet are refused (GO2CS2013) on their own lines and nowhere else: a method
+// value through PT, PT converted to a non-empty interface, a pointer to a generic type, and PT forwarded to a callee
+// whose constraint its own neither is nor embeds.
+func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "pm", pointerMethodFixture)
+	refusal := prepareShapeWitness(pkg)
+
+	var selected []string
+
+	for object := range shapeWitnessDecls {
+		selected = append(selected, object.Name())
+	}
+
+	sort.Strings(selected)
+
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"Inline", "MethodValue", "Named", "Narrower", "ToInterface", "setOnly"}) {
+		t.Errorf("selected %v, want both spellings, the two refused bodies and the forwarding pair", selected)
+	}
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds three stage-1 limits")
+	}
+
+	reasons := map[string]string{
+		"REFUSED method-value":     "needs a witness delegate",
+		"REFUSED to-interface":     "converts to the interface",
+		"REFUSED generic-pointer":  "is not to a non-generic named type of this package",
+		"REFUSED narrower-forward": "forwards a witness for",
+	}
+
+	got := map[int]string{}
+
+	for _, site := range refusal.sites {
+		got[site.position.Line] += site.text + "\n"
+	}
+
+	for marker, reason := range reasons {
+		line := shapeWitnessFixtureLine(t, pointerMethodFixture, marker)
+
+		if !strings.Contains(got[line], reason) {
+			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+		}
+
+		delete(got, line)
+	}
+
+	for line, text := range got {
+		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	}
+}
+
+// TestPointerMethodIdiomHelperShapesEmitTheBox pins the idiom's helper shapes P3 read at 05b4ba4466, each of which
+// converted with no diagnostic and could not compile: a *T parameter converted to PT, a goroutine started through
+// PT, a PT local passed on, compared, boxed into an interface and asserted back, and a PT parameter passed on with
+// explicit type arguments, directly and from a closure. A PT value renders as ж<T>, so each passes the box; the
+// behavioral guard is PointerMethodConstraint (helpers.go).
+func TestPointerMethodIdiomHelperShapesEmitTheBox(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/pthelpers\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Tally struct{ N int }
+
+func (t *Tally) Set(s string) { t.N += len(s) }
+func (t *Tally) Get() string  { return "" }
+
+type SetGetter[T any] interface {
+	*T
+	Set(string)
+	Get() string
+}
+
+func Direct[T any, PT SetGetter[T]](v *T, s string) string {
+	PT(v).Set(s)
+	q := PT(v)
+	return q.Get()
+}
+
+func StartSet[T any, PT SetGetter[T]](v *T, s string) {
+	go PT(v).Set(s)
+}
+
+func setVia[T any, PT SetGetter[T]](p PT, s string) { p.Set(s) }
+
+func Inferred[T any, PT SetGetter[T]](s string) string {
+	var v T
+	p := PT(&v)
+	setVia(p, s)
+	return p.Get()
+}
+
+func Compare[T any, PT SetGetter[T]]() (bool, bool) {
+	var v T
+	q := PT(&v)
+	r := PT(&v)
+	var x any = q
+	back := x.(PT)
+	return q == r, back == q
+}
+
+type Ptr[T any] = *T
+
+type AliasSetter[T any] interface {
+	Ptr[T]
+	Set(string)
+}
+
+func ViaAlias[T any, PT AliasSetter[T]](v *T) { PT(v).Set("a") }
+
+func storeVia[T any, P Ptr[T]](p P, v T) { *p = v }
+
+func FromClosure[T any, PT SetGetter[T]](n int, p PT) string {
+	if n == 0 {
+		return p.Get()
+	}
+	f := func() string { return FromClosure[T, PT](n-1, p) }
+	return f()
+}
+
+func main() {
+	var t Tally
+	Direct[Tally](&t, "a")
+	StartSet[Tally](&t, "b")
+	Inferred[Tally]("c")
+	Compare[Tally]()
+	FromClosure[Tally](1, &t)
+	ViaAlias[Tally](&t)
+	storeVia(&t, Tally{})
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pthelpers", "main.cs"))
+
+	for _, arm := range []struct{ name, want string }{
+		{"a *T parameter converted to PT is the pointer, so the parameter needs no deref alias", "Direct<T, PTΔSetGetter>(ж<T> v, @string s)"},
+		{"a goroutine through PT goes through the witness", "goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);"},
+		{"a PT local passes itself", "setVia<T, PTΔSetGetter>(p, s);"},
+		{"PT locals compare as themselves", "AreEqual(q, r)"},
+		{"a PT local boxes as itself", "any x = (q).OrTypedNilOf();"},
+		{"an assertion to PT asserts the pointer", "x._<ж<T>>()"},
+		{"a PT parameter passed on from a closure is the box", "FromClosure<T, PTΔSetGetter>(n - 1, p);"},
+		{"an aliased pointer term is a type-set term, not a base", "//  Type constraints: Ptr[T]"},
+		{"an aliased methodless pointer term erases", "storeVia<T>(ж<T> Ꮡp, T v)"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+
+	for _, wrong := range []string{"Ꮡq", "(Ꮡp, s)", "_<PT>", "p.Value", "v.Value.Set", "ref var v = ref Ꮡv", "Ptr.Value<T>"} {
+		if strings.Contains(main, wrong) {
+			t.Errorf("the emission still holds %s", wrong)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
+	}
+}
