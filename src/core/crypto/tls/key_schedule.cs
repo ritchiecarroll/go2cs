@@ -255,8 +255,7 @@ internal static (slice<byte>, keyShare, error) serverSharedSecret⁔(/*this*/ ж
     if (len(clientKeyShare) != ke.ecdhElementSize + ke.mlkemPublicKeySize) {
         return (default, new keyShare(), errors.New(tlsInvalidClientKeyShareˢ2));
     }
-    slice<byte> ecdhShareData = default;
-    slice<byte> mlkemShareData = default;
+    slice<byte> ecdhShareData = default, mlkemShareData = default;
     if (ke.id == X25519MLKEM768) {
         mlkemShareData = clientKeyShare.slice(0, ke.mlkemPublicKeySize);
         ecdhShareData = clientKeyShare.slice(ke.mlkemPublicKeySize);
@@ -302,8 +301,7 @@ internal static (slice<byte>, error) clientSharedSecret⁔(/*this*/ ж<hybridKey
     if (len(serverKeyShare) != ke.ecdhElementSize + ke.mlkemCiphertextSize) {
         return (default, errors.New(tlsInvalidServerKeyShareˢ2));
     }
-    slice<byte> ecdhShareData = default;
-    slice<byte> mlkemShareData = default;
+    slice<byte> ecdhShareData = default, mlkemShareData = default;
     if (ke.id == X25519MLKEM768) {
         mlkemShareData = serverKeyShare.slice(0, ke.mlkemCiphertextSize);
         ecdhShareData = serverKeyShare.slice(ke.mlkemCiphertextSize);

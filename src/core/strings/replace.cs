@@ -349,8 +349,7 @@ internal static (nint n, error err) WriteString⁔(/*this*/ ж<genericReplacer> 
     ref var r = ref Ꮡr.DerefOrNull();
 
     var sw = getStringWriter(w);
-    nint last = default;
-    nint wn = default;
+    nint last = default, wn = default;
     bool prevMatchEmpty = default;
     for (nint i = 0; i <= len(s); ) {
         // Fast path: s[i] is not a prefix of any pattern.
@@ -428,8 +427,7 @@ internal static (nint n, error err) WriteString⁔(/*this*/ ref singleStringRepl
     error err = default;
 
     var sw = getStringWriter(w);
-    nint i = default;
-    nint wn = default;
+    nint i = default, wn = default;
     for (;;) {
         nint match = r.finder.next(s.slice(i));
         if (match == -1) {

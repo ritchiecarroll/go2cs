@@ -212,10 +212,7 @@ public static (@string, error) Rel(@string basePath, @string targPath) {
     // Position base[b0:bi] and targ[t0:ti] at the first differing elements.
     nint bl = len(@base);
     nint tl = len(targ);
-    nint b0 = default;
-    nint bi = default;
-    nint t0 = default;
-    nint ti = default;
+    nint b0 = default, bi = default, t0 = default, ti = default;
     for (;;) {
         while (bi < bl && @base[bi] != Separator) {
             bi++;

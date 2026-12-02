@@ -1602,7 +1602,7 @@ defer(Ꮡs.Bump, (nint)3, ref ᒐ);
 and an array element of each, deferred and spawned, output-compared vs Go.)
 
 The same box-ref treatment covers a **promoted** pointer-receiver method reached through **value embeds** — `lazyCert.Do(…)` on `var lazyCert struct { sync.Once; v *Certificate }` (crypto/x509 `AppendCertsFromPEM`): Go takes `&lazyCert.Once`, an address into the variable's own storage, so the closure must share the original variable. The detection resolves the call through `info.Selections` and walks the selection's embedded-field index path — only **value** embeds along the path root the address at the variable (a **pointer** embed re-roots it at that pointer's target, where the snapshot, which copies the pointer, stays sound). Emission then renders the promoted call through the box's field projection and field uses through the box read; the snapshot form had referenced a never-declared snapshot box (`ᏑlazyCertʗ1`, CS0103) *and* divorced the closure's writes from the original:
-<!-- source: src/core/crypto/x509/cert_pool.cs:263-268 -->
+<!-- source: src/core/crypto/x509/cert_pool.cs:261-266 -->
 ```csharp
 ᏑlazyCert.of(AppendCertsFromPEM_lazyCert.ᏑOnce).Do([GoFunc("(*CertPool).AppendCertsFromPEM.func1.1")] () => {
     // This can't fail, as the same bytes already parsed above.

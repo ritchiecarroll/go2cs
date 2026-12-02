@@ -156,8 +156,7 @@ internal static void sais_8_32(slice<byte> text, nint textMax, slice<int32> sa, 
     // If there's only enough tmp for one slice,
     // we make it the bucket offsets and recompute
     // the character frequency each time we need it.
-    slice<int32> freq = default;
-    slice<int32> bucket = default;
+    slice<int32> freq = default, bucket = default;
     if (len(tmp) >= 2 * textMax) {
         (freq, bucket) = (tmp.slice(0, textMax), tmp.slice(textMax, 2 * textMax));
         freq[0] = -1; // mark as uninitialized

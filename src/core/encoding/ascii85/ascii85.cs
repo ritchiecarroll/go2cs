@@ -289,9 +289,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref decoder d, slice<byte> 
         }
 
         // Decode leftover input from last read.
-        nint nn = default;
-        nint nsrc = default;
-        nint ndst = default;
+        nint nn = default, nsrc = default, ndst = default;
         if (d.nbuf > 0) {
             (ndst, nsrc, d.err) = Decode(d.outbuf[0..], d.buf.slice(0, d.nbuf), d.readErr != nil);
             if (ndst > 0) {

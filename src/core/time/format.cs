@@ -1033,8 +1033,7 @@ internal static (nint, @string, error) getnum(@string s, bool @fixed) {
 // as a decimal integer and returns the integer and the remainder
 // of the string.
 internal static (nint, @string, error) getnum3(@string s, bool @fixed) {
-    nint n = default;
-    nint i = default;
+    nint n = default, i = default;
     for (i = 0; i < 3 && isDigit(s, i); i++) {
         n = n * 10 + (nint)((byte)(s[i] - '0'));
     }
@@ -1372,10 +1371,7 @@ internal static (Time, error) parse(@string layout, @string value, ж<Location> 
         }
         if (fallthrough || !matchᴛ1 && (exprᴛ1 == stdNumTZ || exprᴛ1 == stdNumShortTZ || exprᴛ1 == stdNumColonTZ || exprᴛ1 == stdNumSecondsTz || exprᴛ1 == stdNumColonSecondsTZ)) { matchᴛ1 = true;
             do {
-                @string sign = default;
-                @string hourΔ2 = default;
-                @string minΔ2 = default;
-                @string seconds = default;
+                @string sign = default, hourΔ2 = default, minΔ2 = default, seconds = default;
                 if (std == stdISO8601ColonTZ || std == stdNumColonTZ) {
                     if (len(value) < 6) {
                         err = errBad;
@@ -1415,9 +1411,7 @@ internal static (Time, error) parse(@string layout, @string value, ж<Location> 
                     }
                     (sign, hourΔ2, minΔ2, seconds, value) = (value[0..1], value[1..3], value[3..5], "00", value[5..]);
                 }
-                nint hr = default;
-                nint mm = default;
-                nint ss = default;
+                nint hr = default, mm = default, ss = default;
                 (hr, _, err) = getnum(hourΔ2, true);
                 if (err == nil) {
                     (mm, _, err) = getnum(minΔ2, true);
@@ -1851,9 +1845,8 @@ public static (Duration, error) ParseDuration(@string s) {
         return (0, new parseDurationErrorжerror(Ꮡ(new parseDurationError("invalid duration", orig))));
     }
     while (s != ""u8) {
-        uint64 v = default; // integers before, after decimal point
-        uint64 f = default;
-        float64 scale = 1D; // value = v + f/scale
+        uint64 v = default, f = default; // integers before, after decimal point
+        float64 scale = 1D;              // value = v + f/scale
 
         error err = default;
 

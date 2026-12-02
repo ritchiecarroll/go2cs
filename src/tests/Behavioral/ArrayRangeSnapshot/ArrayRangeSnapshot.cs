@@ -113,8 +113,7 @@ internal static void indexOnly() {
 
 internal static void assignVars() {
     var a = array<nint>([1, 2, 3, 4]);
-    nint i = default;
-    nint v = default;
+    nint i = default, v = default;
 
     foreach (var (iᴛ1, vᴛ1) in range(a.ΔRangeSnapshot())) {
         i = iᴛ1;

@@ -319,8 +319,7 @@ internal static relationship comparePaths⁔(/*this*/ ref pattern p1, ж<pattern
     }
 
     // Consider corresponding segments in the two path patterns.
-    slice<segment> segs1 = default;
-    slice<segment> segs2 = default;
+    slice<segment> segs1 = default, segs2 = default;
     relationship rel = equivalent;
     for ((segs1, segs2) = (p1.segments, p2.segments); len(segs1) > 0 && len(segs2) > 0; (segs1, segs2) = (segs1[1..], segs2[1..])) {
         rel = combineRelationships(rel, compareSegments(segs1[0], segs2[0]));
@@ -486,8 +485,7 @@ internal static void writeSegment(ж<strings.Builder> b, segment s) {
 // It assumes there is such a path.
 internal static @string commonPath(ref pattern p1, ref pattern p2) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-    slice<segment> segs1 = default;
-    slice<segment> segs2 = default;
+    slice<segment> segs1 = default, segs2 = default;
     for ((segs1, segs2) = (p1.segments, p2.segments); len(segs1) > 0 && len(segs2) > 0; (segs1, segs2) = (segs1[1..], segs2[1..])) {
         var s1 = segs1[0]; if (s1.wild) {
             writeSegment(Ꮡb, segs2[0]);
@@ -508,8 +506,7 @@ internal static @string commonPath(ref pattern p1, ref pattern p2) {
 internal static @string differencePath(ref pattern p1, ref pattern p2) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
 
-    slice<segment> segs1 = default;
-    slice<segment> segs2 = default;
+    slice<segment> segs1 = default, segs2 = default;
     for ((segs1, segs2) = (p1.segments, p2.segments); len(segs1) > 0 && len(segs2) > 0; (segs1, segs2) = (segs1[1..], segs2[1..])) {
         var s1 = segs1[0];
         var s2 = segs2[0];

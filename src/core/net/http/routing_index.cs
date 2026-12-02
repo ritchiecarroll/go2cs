@@ -97,8 +97,7 @@ internal static error /*err*/ possiblyConflictingPatterns⁔(/*this*/ ref routin
     // position.
     // We could intersect all the possible matches at each position, but we
     // do something simpler: we find the position with the fewest patterns.
-    slice<ж<pattern>> lmin = default;
-    slice<ж<pattern>> wmin = default;
+    slice<ж<pattern>> lmin = default, wmin = default;
     nint min = math.MaxInt;
     var hasLit = false;
     foreach (var (i, seg) in range(pat.segments)) {

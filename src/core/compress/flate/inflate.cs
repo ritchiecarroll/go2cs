@@ -123,8 +123,7 @@ internal static bool init⁔(/*this*/ ref huffmanDecoder h, slice<nint> lengths)
     // Count number of codes of each length,
     // compute min and max length.
     array<nint> count = new(16); /* maxCodeLen */
-    nint min = default;
-    nint max = default;
+    nint min = default, max = default;
     foreach (var (_, n) in range(lengths)) {
         if (n == 0) {
             continue;

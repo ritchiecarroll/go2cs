@@ -409,9 +409,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     format = (Format)((Format)(FormatUSTAR | FormatPAX) | FormatGNU);
     paxHdrs = new map<@string, @string>();
 
-    @string whyNoUSTAR = default;
-    @string whyNoPAX = default;
-    @string whyNoGNU = default;
+    @string whyNoUSTAR = default, whyNoPAX = default, whyNoGNU = default;
     bool preferPAX = default; // Prefer PAX over USTAR
     var hʗ1 = h;
     var paxHdrsʗ1 = paxHdrs;
@@ -531,8 +529,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     verifyTime(h.ChangeTime, len(evalᴛ15), changeTimeˢ, paxCtime);
 
     // Check for header-only types.
-    @string whyOnlyPAX = default;
-    @string whyOnlyGNU = default;
+    @string whyOnlyPAX = default, whyOnlyGNU = default;
     switch (h.Typeflag) {
     case var ᴛ when ᴛ == TypeReg || ᴛ == TypeChar || ᴛ == TypeBlock || ᴛ == TypeFifo || ᴛ == TypeGNUSparse: {
         // Exclude TypeLink and TypeSymlink, since they may reference directories.

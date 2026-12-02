@@ -58,10 +58,7 @@ internal static void encryptBlockGeneric(ref blockExpanded c, slice<byte> dst, s
 
     // Middle rounds shuffle using tables.
     nint k = 4;
-    uint32 t0 = default;
-    uint32 t1 = default;
-    uint32 t2 = default;
-    uint32 t3 = default;
+    uint32 t0 = default, t1 = default, t2 = default, t3 = default;
     for (nint r = 0; r < c.rounds - 1; r++) {
         t0 = xk[k + 0] ^ te0[(uint8)(s0 >> 24)] ^ te1[(uint8)(s1 >> 16)] ^ te2[(uint8)(s2 >> 8)] ^ te3[(uint8)s3];
         t1 = xk[k + 1] ^ te0[(uint8)(s1 >> 24)] ^ te1[(uint8)(s2 >> 16)] ^ te2[(uint8)(s3 >> 8)] ^ te3[(uint8)s0];
@@ -108,10 +105,7 @@ internal static void decryptBlockGeneric(ref blockExpanded c, slice<byte> dst, s
 
     // Middle rounds shuffle using tables.
     nint k = 4;
-    uint32 t0 = default;
-    uint32 t1 = default;
-    uint32 t2 = default;
-    uint32 t3 = default;
+    uint32 t0 = default, t1 = default, t2 = default, t3 = default;
     for (nint r = 0; r < c.rounds - 1; r++) {
         t0 = xk[k + 0] ^ td0[(uint8)(s0 >> 24)] ^ td1[(uint8)(s3 >> 16)] ^ td2[(uint8)(s2 >> 8)] ^ td3[(uint8)s1];
         t1 = xk[k + 1] ^ td0[(uint8)(s1 >> 24)] ^ td1[(uint8)(s0 >> 16)] ^ td2[(uint8)(s3 >> 8)] ^ td3[(uint8)s2];

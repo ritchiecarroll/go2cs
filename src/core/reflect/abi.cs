@@ -163,8 +163,7 @@ internal static (ж<abiStep>, bool) addRcvr⁔(/*this*/ ref abiSeq a, ж<abi.Typ
 
     // The receiver is always one word.
     a.valueStart = append(a.valueStart, len(a.steps));
-    bool ok = default;
-    bool ptr = default;
+    bool ok = default, ptr = default;
     if (!rcvr.IsDirectIface() || rcvr.Pointers()) {
         ok = a.assignIntN(0, goarch.PtrSize, 1, 0b1);
         ptr = true;

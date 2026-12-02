@@ -16,8 +16,7 @@ internal static void main() {
     fmt.Println("define:", m1, m2);
 
     b = 1;
-    nint n1 = default;
-    nint n2 = default;
+    nint n1 = default, n2 = default;
     var evalᴛ2 = setB();
     (n1, n2) = (b, evalᴛ2);
     fmt.Println("assign:", n1, n2);

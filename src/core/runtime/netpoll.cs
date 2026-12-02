@@ -437,8 +437,7 @@ internal static void poll_runtime_pollSetDeadline(ж<pollDesc> Ꮡpd, int64 d, n
     // If we set the new deadline in the past, unblock currently pending IO if any.
     // Note that pd.publishInfo has already been called, above, immediately after modifying rd and wd.
     var delta = (int32)0;
-    ж<g> rg = default;
-    ж<g> wg = default;
+    ж<g> rg = default, wg = default;
     if (pd.rd < 0) {
         rg = netpollunblock(Ꮡpd, 'r', false, ref delta);
     }
@@ -470,8 +469,7 @@ internal static void poll_runtime_pollUnblock(ж<pollDesc> Ꮡpd) {
     pd.closing = true;
     pd.rseq++;
     pd.wseq++;
-    ж<g> rg = default;
-    ж<g> wg = default;
+    ж<g> rg = default, wg = default;
     Ꮡpd.publishInfo();
     var delta = (int32)0;
     rg = netpollunblock(Ꮡpd, 'r', false, ref delta);
@@ -509,8 +507,7 @@ internal static int32 netpollready(ж<gList> ᏑtoRun, ж<pollDesc> pd, int32 mo
     ref var toRun = ref ᏑtoRun.DerefOrNull();
 
     var delta = (int32)0;
-    ж<g> rg = default;
-    ж<g> wg = default;
+    ж<g> rg = default, wg = default;
     if (mode == 'r' || mode == (rune)'r' + (rune)'w') {
         rg = netpollunblock(pd, 'r', true, ref delta);
     }

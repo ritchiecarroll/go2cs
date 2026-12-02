@@ -218,7 +218,7 @@ const (
     stateDict
 )
 ```
-<!-- source: src/core/compress/flate/inflate.cs:495-496 -->
+<!-- source: src/core/compress/flate/inflate.cs:494-495 -->
 ```csharp
 const nint stateInit = iota; // Zero value must be stateInit
 const nint stateDict = 1;
@@ -246,12 +246,11 @@ var c64 complex64 = complex(2.5, -3.5)
 var c64b complex64 = 2.5 - 3.5i
 var a, b float32 = 2.5, -3.5
 ```
-<!-- source: src/tests/Behavioral/UntypedConstFloatContext/UntypedConstFloatContext.cs:12-15 -->
+<!-- source: src/tests/Behavioral/UntypedConstFloatContext/UntypedConstFloatContext.cs:12-14 -->
 ```csharp
 complex64 c64 = complex(2.5F, -3.5F);
 complex64 c64b = 2.5F + -3.5F.i();
-float32 a = 2.5F;
-float32 b = -3.5F;
+float32 a = 2.5F, b = -3.5F;
 ```
 
 An **imaginary literal** is emitted in POSTFIX form — Go `3.5i` becomes `3.5D.i()`, the closest C# rendering of the Go literal — via golib extension methods on the suffixed real literal. The receiver suffix drives the overload choice: `…F.i()` (`i(this float)`) returns a `complex64` and `…D.i()` (`i(this double)`) a `complex128`, so the suffix follows the literal's resolved complex type per the same propagated context — replacing the earlier fits-in-float32 heuristic, which routed `0.1i` in a `complex128` context through `complex64` and silently lost precision (`(double)(0.1f) != 0.1`). The postfix form exists because a bare `i(…)` call is poisoned by Go's single most common identifier: a local or parameter named `i` in scope binds the bare call instead of the using-static golib helper (encoding/gob `encComplex`'s `i *encInstr` parameter, `c != 0+0i` → CS0149; C# block-scope rules make even a later-declared local poison an earlier bare call, CS0135/CS0844). Member access cannot bind a local, needs zero scope analysis, and — since the F/D suffix is emitted unconditionally — the receiver always lexes as a real literal (`0D.i()`, `.25D.i()`, `1e2D.i()` all parse; a suffixless `3.i()` would not). Member invocation also binds tighter than unary minus, so `-3.5D.i()` is `-(3.5i)`; for a constant that negation would sign the zero real part, so a negated imaginary constant renders `(-3.5D).i()` instead (see *A complex constant emits a complex VALUE* above). The prior solution was the class-qualified `builtin.i(3.5D)` — equally shadow-immune, replaced for readability; the static call form remains valid on the `this`-modified overloads. (Guarded by the `UntypedConstFloatContext` behavioral test — the shapes above plus nested parens, quotient operands, `min`/`max`, `real`/`imag` round-trips, and a named-`float32` context, values verified vs Go — by `ComplexImaginaryShadow` — the gob-shaped shadowing parameter — and by `ComplexFormat` — complex printing round-trips.)

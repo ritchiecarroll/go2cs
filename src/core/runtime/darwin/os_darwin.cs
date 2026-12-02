@@ -114,8 +114,7 @@ internal static void semawakeup(ж<m> Ꮡmp) {
 }
 
 // The read and write file descriptors used by the sigNote functions.
-internal static int32 sigNoteRead;
-internal static int32 sigNoteWrite;
+internal static int32 sigNoteRead, sigNoteWrite;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string duplicateSigNoteSetupˢ => ref duplicateSigNoteSetupˢᵇ;

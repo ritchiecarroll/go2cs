@@ -782,8 +782,7 @@ internal static (bool unhandled, error err) parseNameConstraintsExtension(ref Ce
             }
             case var ᴛ when ᴛ == ipTag: {
                 nint l = len(value);
-                slice<byte> ip = default;
-                slice<byte> mask = default;
+                slice<byte> ip = default, mask = default;
 
                 switch (l) {
                 case 8: {

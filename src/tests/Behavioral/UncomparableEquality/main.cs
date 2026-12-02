@@ -183,9 +183,7 @@ internal static void main() {
         _ = AreEqual(wa2ʗ1, wa2ʗ1);
     });
 
-    any wc1 = new withAny(1, (nint)5);
-    any wc2 = new withAny(1, (nint)5);
-    any wc3 = new withAny(1, (nint)6);
+    any wc1 = new withAny(1, (nint)5), wc2 = new withAny(1, (nint)5), wc3 = new withAny(1, (nint)6);
     fmt.Println("struct w/ any=int:", AreEqual(wc1, wc2), AreEqual(wc1, wc3));
 
     fmt.Println();
@@ -255,59 +253,42 @@ internal static void main() {
     fmt.Println();
     fmt.Println("== comparable values still compare ==");
 
-    any i1 = (nint)5;
-    any i2 = (nint)5;
-    any i3 = (nint)6;
+    any i1 = (nint)5, i2 = (nint)5, i3 = (nint)6;
     fmt.Println("int:      ", AreEqual(i1, i2), AreEqual(i1, i3));
 
-    any s1 = (@string)"hi";
-    any s2 = (@string)"hi";
-    any s3 = (@string)"ho";
+    any s1 = (@string)"hi", s2 = (@string)"hi", s3 = (@string)"ho";
     fmt.Println("string:   ", AreEqual(s1, s2), AreEqual(s1, s3));
 
-    any b1 = true;
-    any b2 = false;
+    any b1 = true, b2 = false;
     fmt.Println("bool:     ", AreEqual(b1, b1), AreEqual(b1, b2));
 
-    any f1 = 1.5D;
-    any f2 = 2.5D;
+    any f1 = 1.5D, f2 = 2.5D;
     fmt.Println("float:    ", AreEqual(f1, f1), AreEqual(f1, f2));
 
-    any p1 = new point(1, 2);
-    any p2 = new point(1, 2);
-    any p3 = new point(1, 3);
+    any p1 = new point(1, 2), p2 = new point(1, 2), p3 = new point(1, 3);
     fmt.Println("struct:   ", AreEqual(p1, p2), AreEqual(p1, p3));
 
-    any arr1 = array<nint>([1, 2]);
-    any arr2 = array<nint>([1, 2]);
-    any arr3 = array<nint>([1, 3]);
+    any arr1 = array<nint>([1, 2]), arr2 = array<nint>([1, 2]), arr3 = array<nint>([1, 3]);
     fmt.Println("array:    ", AreEqual(arr1, arr2), AreEqual(arr1, arr3));
 
     ref var x = ref heap<nint>(out var Ꮡx);
     x = 1;
     ref var y = ref heap<nint>(out var Ꮡy);
     y = 2;
-    any ptr1 = Ꮡx;
-    any ptr2 = Ꮡx;
-    any ptr3 = Ꮡy;
+    any ptr1 = Ꮡx, ptr2 = Ꮡx, ptr3 = Ꮡy;
     fmt.Println("pointer:  ", AreEqual(ptr1, ptr2), AreEqual(ptr1, ptr3));
 
     ref var pm = ref heap<map<@string, nint>>(new map<@string, nint>{}, out var Ꮡpm);
-    any pmap1 = Ꮡpm;
-    any pmap2 = Ꮡpm;
+    any pmap1 = Ꮡpm, pmap2 = Ꮡpm;
     fmt.Println("ptr-to-map:", AreEqual(pmap1, pmap2));
 
     var (ch1, ch2) = (new channel<nint>(0), new channel<nint>(0));
-    any c1 = ch1;
-    any c2 = ch1;
-    any c3 = ch2;
+    any c1 = ch1, c2 = ch1, c3 = ch2;
     fmt.Println("chan:     ", AreEqual(c1, c2), AreEqual(c1, c3));
 
-    any e1 = ((any)(nint)7);
-    any e2 = ((any)(nint)7);
+    any e1 = ((any)(nint)7), e2 = ((any)(nint)7);
     fmt.Println("iface:    ", AreEqual(e1, e2));
-    any nc1 = new main_nestedComparable(new point(1, 2), array<nint>([3, 4]));
-    any nc2 = new main_nestedComparable(new point(1, 2), array<nint>([3, 4]));
+    any nc1 = new main_nestedComparable(new point(1, 2), array<nint>([3, 4])), nc2 = new main_nestedComparable(new point(1, 2), array<nint>([3, 4]));
     fmt.Println("nested:   ", AreEqual(nc1, nc2));
 
     fmt.Println();

@@ -248,8 +248,7 @@ internal static void flushChild⁔(/*this*/ ref Builder b) {
         if (child.pendingLenLen != 1) {
             throw panic("cryptobyte: internal error");
         }
-        uint8 lenLen = default;
-        uint8 lenByte = default;
+        uint8 lenLen = default, lenByte = default;
         if ((int64)length > 0xfffffffeL) {
             b.err = errors.New(pendingAsn1ChildTooLongˢ);
             return;

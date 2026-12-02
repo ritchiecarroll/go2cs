@@ -11,8 +11,7 @@ internal partial struct main_meters /*num:float32*/;
 internal static void main() {
     complex64 c64 = complex(2.5F, -3.5F);
     complex64 c64b = 2.5F + -3.5F.i();
-    float32 a = 2.5F;
-    float32 b = -3.5F;
+    float32 a = 2.5F, b = -3.5F;
     float32 nested = -(1.5F + 2.0F);
     float32 quo = 7.0F / 2.0F;
     complex128 c128 = 2.5D + -3.5D.i();

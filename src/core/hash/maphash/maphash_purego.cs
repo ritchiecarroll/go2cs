@@ -50,8 +50,7 @@ internal static UntypedInt m5 => 0x1d8e4e27c47d124f;
 internal static uint64 wyhash(slice<byte> key, uint64 seed, uint64 len) {
     var p = key;
     var i = len;
-    uint64 a = default;
-    uint64 b = default;
+    uint64 a = default, b = default;
     seed ^= (uint64)(hashkey[0]);
 
     if (i > 16) {

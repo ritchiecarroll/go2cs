@@ -286,8 +286,7 @@ internal static (nint n, error err) sendmsgN(nint fd, slice<byte> p, slice<byte>
 
 //sys	kevent(kq int, change unsafe.Pointer, nchange int, event unsafe.Pointer, nevent int, timeout *Timespec) (n int, err error)
 public static (nint n, error err) Kevent(nint kq, slice<Kevent_t> changes, slice<Kevent_t> events, ж<Timespec> timeout) {
-    @unsafe.Pointer change = default;
-    @unsafe.Pointer @event = default;
+    @unsafe.Pointer change = default, @event = default;
     if (len(changes) > 0) {
         change = @unsafe.Pointer.FromPinnedBox(Ꮡ(changes, 0));
     }

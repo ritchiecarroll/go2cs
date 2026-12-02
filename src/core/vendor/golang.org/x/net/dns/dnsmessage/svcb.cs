@@ -197,8 +197,7 @@ internal static (SVCBResource, error) unpackSVCBResource(slice<byte> msg, nint o
     off = paramsOff;
     uint16 previousKey = default;
     while (off < bodyEnd) {
-        uint16 key = default;
-        uint16 size = default;
+        uint16 key = default, size = default;
         (key, off, err) = unpackUint16(msg, off); if (err != nil) {
             return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params key", err))));
         }
@@ -229,8 +228,7 @@ internal static (SVCBResource, error) unpackSVCBResource(slice<byte> msg, nint o
     off = paramsOff;
     for (nint i = 0; i < n; i++) {
         var p = Ꮡ(r.Params, i);
-        uint16 key = default;
-        uint16 size = default;
+        uint16 key = default, size = default;
         (key, off, err) = unpackUint16(msg, off); if (err != nil) {
             return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param key", err))));
         }

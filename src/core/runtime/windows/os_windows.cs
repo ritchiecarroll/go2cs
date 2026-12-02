@@ -74,57 +74,7 @@ partial struct stdFunction /*global::go.unsafe_package.Pointer*/;
 // Following syscalls are available on every Windows PC.
 // All these variables are set by the Windows executable
 // loader before the Go program starts.
-internal static stdFunction _AddVectoredContinueHandler;
-internal static stdFunction _AddVectoredExceptionHandler;
-internal static stdFunction _CloseHandle;
-internal static stdFunction _CreateEventA;
-internal static stdFunction _CreateIoCompletionPort;
-internal static stdFunction _CreateThread;
-internal static stdFunction _CreateWaitableTimerA;
-internal static stdFunction _CreateWaitableTimerExW;
-internal static stdFunction _DuplicateHandle;
-internal static stdFunction _ExitProcess;
-internal static stdFunction _FreeEnvironmentStringsW;
-internal static stdFunction _GetConsoleMode;
-internal static stdFunction _GetCurrentThreadId;
-internal static stdFunction _GetEnvironmentStringsW;
-internal static stdFunction _GetErrorMode;
-internal static stdFunction _GetProcAddress;
-internal static stdFunction _GetProcessAffinityMask;
-internal static stdFunction _GetQueuedCompletionStatusEx;
-internal static stdFunction _GetStdHandle;
-internal static stdFunction _GetSystemDirectoryA;
-internal static stdFunction _GetSystemInfo;
-internal static stdFunction _GetThreadContext;
-internal static stdFunction _SetThreadContext;
-internal static stdFunction _LoadLibraryExW;
-internal static stdFunction _PostQueuedCompletionStatus;
-internal static stdFunction _QueryPerformanceCounter;
-internal static stdFunction _QueryPerformanceFrequency;
-internal static stdFunction _RaiseFailFastException;
-internal static stdFunction _ResumeThread;
-internal static stdFunction _RtlLookupFunctionEntry;
-internal static stdFunction _RtlVirtualUnwind;
-internal static stdFunction _SetConsoleCtrlHandler;
-internal static stdFunction _SetErrorMode;
-internal static stdFunction _SetEvent;
-internal static stdFunction _SetProcessPriorityBoost;
-internal static stdFunction _SetThreadPriority;
-internal static stdFunction _SetUnhandledExceptionFilter;
-internal static stdFunction _SetWaitableTimer;
-internal static stdFunction _SuspendThread;
-internal static stdFunction _SwitchToThread;
-internal static stdFunction _TlsAlloc;
-internal static stdFunction _VirtualAlloc;
-internal static stdFunction _VirtualFree;
-internal static stdFunction _VirtualQuery;
-internal static stdFunction _WaitForSingleObject;
-internal static stdFunction _WaitForMultipleObjects;
-internal static stdFunction _WerGetFlags;
-internal static stdFunction _WerSetFlags;
-internal static stdFunction _WriteConsoleW;
-internal static stdFunction _WriteFile;
-internal static stdFunction _ᴛ1ʗ;
+internal static stdFunction _AddVectoredContinueHandler, _AddVectoredExceptionHandler, _CloseHandle, _CreateEventA, _CreateIoCompletionPort, _CreateThread, _CreateWaitableTimerA, _CreateWaitableTimerExW, _DuplicateHandle, _ExitProcess, _FreeEnvironmentStringsW, _GetConsoleMode, _GetCurrentThreadId, _GetEnvironmentStringsW, _GetErrorMode, _GetProcAddress, _GetProcessAffinityMask, _GetQueuedCompletionStatusEx, _GetStdHandle, _GetSystemDirectoryA, _GetSystemInfo, _GetThreadContext, _SetThreadContext, _LoadLibraryExW, _PostQueuedCompletionStatus, _QueryPerformanceCounter, _QueryPerformanceFrequency, _RaiseFailFastException, _ResumeThread, _RtlLookupFunctionEntry, _RtlVirtualUnwind, _SetConsoleCtrlHandler, _SetErrorMode, _SetEvent, _SetProcessPriorityBoost, _SetThreadPriority, _SetUnhandledExceptionFilter, _SetWaitableTimer, _SuspendThread, _SwitchToThread, _TlsAlloc, _VirtualAlloc, _VirtualFree, _VirtualQuery, _WaitForSingleObject, _WaitForMultipleObjects, _WerGetFlags, _WerSetFlags, _WriteConsoleW, _WriteFile, _ᴛ1ʗ;
 
 // Use ProcessPrng to generate cryptographically random data.
 internal static stdFunction _ProcessPrng;
@@ -139,9 +89,7 @@ internal static stdFunction _RtlGetCurrentPeb;
 internal static stdFunction _RtlGetVersion;
 
 // These are from non-kernel32.dll, so we prefer to LoadLibraryEx them.
-internal static stdFunction _timeBeginPeriod;
-internal static stdFunction _timeEndPeriod;
-internal static stdFunction _ᴛ2ʗ;
+internal static stdFunction _timeBeginPeriod, _timeEndPeriod, _ᴛ2ʗ;
 
 [GoLazy] partial class lazyᴛbcryptprimitivesdll { internal static array<uint16> bcryptprimitivesdll = array<uint16>(['b', 'c', 'r', 'y', 'p', 't', 'p', 'r', 'i', 'm', 'i', 't', 'i', 'v', 'e', 's', '.', 'd', 'l', 'l', 0]); }
 internal static array<uint16> ntdlldll = array<uint16>(['n', 't', 'd', 'l', 'l', '.', 'd', 'l', 'l', 0]);

@@ -533,12 +533,9 @@ internal static void writeSOS⁔(/*this*/ ref encoder e, image.Image m) {
     // Scratch buffers to hold the YCbCr values.
     // The blocks are in natural (not zig-zag) order.
     ref var b = ref heap(new block(), out var Ꮡb);
-    array<block> cb = new(4);
-    array<block> cr = new(4);
+    array<block> cb = new(4), cr = new(4);
     // DC components are delta-encoded.
-    int32 prevDCY = default;
-    int32 prevDCCb = default;
-    int32 prevDCCr = default;
+    int32 prevDCY = default, prevDCCb = default, prevDCCr = default;
     var bounds = m.Bounds();
     switch (m.type()) {
     // TODO(wathiede): switch on m.ColorModel() instead of type.

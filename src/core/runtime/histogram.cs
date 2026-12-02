@@ -113,8 +113,7 @@ internal static void record⁔(/*this*/ ж<timeHistogram> Ꮡh, int64 duration) 
     // bucket is the bucket index, which is the bucketBit minus the
     // highest bit of the minimum, plus one to leave room for the catch-all
     // bucket for samples lower than the minimum.
-    nuint bucketBit = default;
-    nuint bucket = default;
+    nuint bucketBit = default, bucket = default;
     nint l = sys.Len64((uint64)duration); if (l < timeHistMinBucketBits) {
         bucketBit = timeHistMinBucketBits;
         bucket = 0; // bucketBit - timeHistMinBucketBits

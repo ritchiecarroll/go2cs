@@ -1615,6 +1615,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
+    public void CheckMultiNameVarSpec() => CheckTarget("MultiNameVarSpec");
+
+    [TestMethod]
     public void CheckMultiPointerEmbedPromotion() => CheckTarget("MultiPointerEmbedPromotion");
 
     [TestMethod]

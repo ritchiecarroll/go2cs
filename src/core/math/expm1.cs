@@ -177,8 +177,7 @@ internal static float64 expm1(float64 x) {
     float64 c = default;
     nint k = default;
     if (absx > Ln2Half) { // if  |x| > 0.5 * ln2
-        float64 hi = default;
-        float64 lo = default;
+        float64 hi = default, lo = default;
         if (absx < Ln2HalfX3) { // and |x| < 1.5 * ln2
             if (!sign) {
                 hi = x - Ln2Hi;

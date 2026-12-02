@@ -2052,8 +2052,7 @@ internal static (@string rest, error err) parseClass⁔(/*this*/ ж<parser> Ꮡp
 
         // Single character or simple range.
         ref var rng = ref heap<@string>(t, out var Ꮡrng);
-        rune lo = default;
-        rune hi = default;
+        rune lo = default, hi = default;
         (lo, t, errΔ2) = p.parseClassChar(t, s); if (errΔ2 != nil) {
             return ("", errΔ2);
         }

@@ -1518,8 +1518,7 @@ public static Value BinaryOp(Value x_, token.Token op, Value y_) {
         var yΔ2 = y._<complexVal>();
         var (a, b) = (xΔ1.re, xΔ1.im);
         var (c, d) = (yΔ2.re, yΔ2.im);
-        Value re = default;
-        Value im = default;
+        Value re = default, im = default;
         switch (op) {
         case var ᴛ when ᴛ == token.ADD: {
             // (a+c) + i(b+d)

@@ -18,18 +18,15 @@ partial struct pix {
 }
 
 internal static void main() {
-    uint8 a = 200;
-    uint8 b = 100;
+    uint8 a = 200, b = 100;
 
     fmt.Println(takeU8((uint8)(a + b)));
     fmt.Println(takeU8((uint8)((uint8)(~a))));
 
-    int8 c = 100;
-    int8 d = 100;
+    int8 c = 100, d = 100;
     fmt.Println(takeI8((int8)(c + d)));
 
-    uint16 e = 60000;
-    uint16 f = 10000;
+    uint16 e = 60000, f = 10000;
     fmt.Println(takeU16((uint16)(e + f)));
 
     fmt.Println(takeU8((uint8)(a * 2 + b)));

@@ -69,8 +69,7 @@ internal static void main() {
     fmt.Println(t[2], len(t));
 
     var seen = new map<tb, nint>{};
-    tb k1 = default;
-    tb k2 = default;
+    tb k1 = default, k2 = default;
     (k1[0], k1[3]) = (7, 9);
     (k2[0], k2[3]) = (7, 9);
     seen[k1] = 42;
@@ -83,8 +82,7 @@ internal static void main() {
     seen[k3] = 5;
     fmt.Println(len(seen), seen[k1], seen[k3]);
 
-    tb z1 = default;
-    tb z2 = default;
+    tb z1 = default, z2 = default;
     var zeroSeen = new map<tb, bool>{};
     zeroSeen[z1] = true;
     fmt.Println(zeroSeen[z2], len(zeroSeen), z1 == z2);

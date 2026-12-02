@@ -133,8 +133,7 @@ internal static void setMimeTypes(map<@string, @string> lowerExt, map<@string, @
 internal static readonly ж<Δsync.Once> Ꮡonce = new StaticBox<Δsync.Once>(default(Δsync.Once));
 internal static ref Δsync.Once once => ref ((StaticBox<Δsync.Once>)Ꮡonce).ValueSlot; // guards initMime
 
-internal static Action testInitMime;
-internal static Action osInitMime;
+internal static Action testInitMime, osInitMime;
 
 internal static void initMime() {
     var fn = testInitMime; if (fn != nil) {

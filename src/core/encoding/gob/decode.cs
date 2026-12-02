@@ -1463,8 +1463,7 @@ internal static UntypedInt intBits => /* 32 << (^uint(0) >> 63) */ 64;
 internal static UntypedInt uintptrBits => /* 32 << (^uintptr(0) >> 63) */ 64;
 
 [GoInit] internal static void init() {
-    decOp iop = default;
-    decOp uop = default;
+    decOp iop = default, uop = default;
     switch (intBits) {
     case var ᴛ when ᴛ == 32: {
         iop = decInt32;

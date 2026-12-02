@@ -55,8 +55,7 @@ internal partial struct pair_p /*dyn*/ {
 }
 
 internal static uint32 pair(uint32 a, uint32 b) {
-    pair_p p = default;
-    pair_p q = default;
+    pair_p p = default, q = default;
     (p.A, q.A) = (a, b);
     return p.A * 10 + q.A;
 }
@@ -66,8 +65,7 @@ internal partial struct sliceShape_s /*dyn*/ {
 }
 
 internal static uint32 sliceShape(uint32 a, uint32 b) {
-    slice<sliceShape_s> s = default;
-    slice<sliceShape_s> t = default;
+    slice<sliceShape_s> s = default, t = default;
     s = append(s, new sliceShape_s(a));
     t = append(t, new sliceShape_s(b));
     return s[0].A * 10 + t[0].A;
@@ -78,8 +76,7 @@ internal partial struct pointerShape_c /*dyn*/ {
 }
 
 internal static uint32 pointerShape(uint32 a, uint32 b) {
-    ж<pointerShape_c> c = default;
-    ж<pointerShape_c> d = default;
+    ж<pointerShape_c> c = default, d = default;
     (c, d) = (Ꮡ(new pointerShape_c(a)), Ꮡ(new pointerShape_c(b)));
     c.Value.B++;
     return (~c).B * 10 + (~d).B;
@@ -94,8 +91,7 @@ internal partial struct nestedShape_n /*dyn*/ {
 }
 
 internal static uint32 nestedShape(uint32 a, uint32 b) {
-    nestedShape_n n = default;
-    nestedShape_n m = default;
+    nestedShape_n n = default, m = default;
     (n.In.C, m.In.C) = (a, b);
     return n.In.C * 10 + m.In.C;
 }

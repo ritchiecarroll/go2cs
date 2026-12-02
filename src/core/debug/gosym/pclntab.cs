@@ -408,8 +408,7 @@ internal static funcData findFunc⁔(/*this*/ ж<LineTable> Ꮡt, uint64 pc) {
 internal static uint32 readvarint⁔(/*this*/ ref LineTable t, ж<slice<byte>> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
-    uint32 v = default;
-    uint32 shift = default;
+    uint32 v = default, shift = default;
     var p = pp;
     for (shift = 0; ; shift += 7) {
         var b = p[0];

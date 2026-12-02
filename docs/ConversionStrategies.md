@@ -502,7 +502,7 @@ partial struct Outer {
 For example, `GoFrame` is the golib type of the local that runs a function's deferred calls
 ([Defer / Panic / Recover](#defer--panic--recover)), so a Go struct named `GoFrame` becomes `ΔGoFrame`:
 
-<!-- reserved-name list: src/go2cs/identifierNaming.go:177-187#79aa67; a type named like a method keeps its name: src/core/time/time.cs:326 `partial struct Month /*num:nint*/;` (Go type Month; the method Time.Month's body is :839 `internal static Month Month⁔(/*this*/ Time t) {`, and its forwarder src/core/time/linux/package_info.cs:223 `public static Month Month(this Time t) => time_package.Month⁔(t);`); the same test's deferInShadowedPackage (ReservedNameShadows/main.cs.target:43-49#b901ae) declares golib's `GoFrame ᒐ` beside the renamed `ΔGoFrame` local type -->
+<!-- reserved-name list: src/go2cs/identifierNaming.go:177-187#79aa67; a type named like a method keeps its name: src/core/time/time.cs:325 `partial struct Month /*num:nint*/;` (Go type Month; the method Time.Month's body is :839 `internal static Month Month⁔(/*this*/ Time t) {`, and its forwarder src/core/time/linux/package_info.cs:223 `public static Month Month(this Time t) => time_package.Month⁔(t);`); the same test's deferInShadowedPackage (ReservedNameShadows/main.cs.target:43-49#b901ae) declares golib's `GoFrame ᒐ` beside the renamed `ΔGoFrame` local type -->
 <!-- source: src/tests/Behavioral/ReservedNameShadows/main.go:45 -->
 ```go
 type GoFrame struct{ k int }
@@ -1423,7 +1423,7 @@ a rule, the conversion would stop and name it.
      :120 `// A test file's own vars stay eager`; the unboxed address (probe at 3e3f18925a: a 21-field struct var whose
      method value `mv.sum` is taken stays `internal static six mv = new six(…);`, read as `Ꮡ(mv).sum`):
      :164 `candidate.reason = "its address is taken where the converter keeps no box for it"`;
-     the refusal of a listed var: src/go2cs/visitValueSpec.go:819 `panic(fmt.Sprintf("@visitValueSpec - lazyPackageVars entry %s cannot be built on its first read: %s", goIDName, refusal))`.
+     the refusal of a listed var: src/go2cs/visitValueSpec.go:847 `panic(fmt.Sprintf("@visitValueSpec - lazyPackageVars entry %s cannot be built on its first read: %s", goIDName, refusal))`.
      A malloc table's holder: src/core/runtime/malloc_tables_generated.cs:9 `[GoLazy] partial class lazyᴛmallocScanTable { internal static array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>> mallocScanTable = array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>>([`.
      Why those two are listed: their one reader, mallocgc's size-specialized branch, is gated by a const false
      (goexperiment.SizeSpecializedMalloc is off). Guards: TestLazyPackageVarIsBuiltOnFirstRead,
@@ -1916,10 +1916,10 @@ rules further down this section):
   `static ref readonly @string name => ref nameᵇ;`, over the private field `nameᵇ`. The value is a struct, the JIT
   will not inline a function that copies a struct out of a static field, and a read through the accessor is a
   reference it can inline; every use still spells the constant's name. Other packages keep the one field.
-<!-- forms: src/go2cs/visitValueSpec.go:1542 `else if constExpr == "const"`, :1563 `static %s %s =>%s %s;`,
+<!-- forms: src/go2cs/visitValueSpec.go:1574 `else if constExpr == "const"`, :1563 `static %s %s =>%s %s;`,
      :1359 `structStaticReadAccessorDecl(access, strTypeName, csIDName`; the accessor:
      src/go2cs/hoistedLiteralOperations.go:1755 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
-     int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1285-1292 `writeUntypedConst(true)`, e.g.
+     int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1317-1324 `writeUntypedConst(true)`, e.g.
      src/core/math/big/arith.cs:23-24 `internal static ref readonly GoBigConst _B => ref _Bᵇ;` … `private static readonly GoBigConst _Bᵇ`
      (the accessor over its backing field); the alias: src/go2cs/csproj-template.xml:156 `Alias="GoBigConst"`. -->
 
@@ -2338,10 +2338,9 @@ var a, b uint8 = 200, 100
 // Argument context.
 fmt.Println(takeU8(a + b)) // 300 wraps to 44
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:21-24 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:21-23 -->
 ```csharp
-uint8 a = 200;
-uint8 b = 100;
+uint8 a = 200, b = 100;
 
 fmt.Println(takeU8((uint8)(a + b)));
 ```
@@ -2356,7 +2355,7 @@ fmt.Println(y)
 y = y + 1 // reassignment, 45
 fmt.Println(y)
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:37-41 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:34-38 -->
 ```csharp
 var y = (uint8)(a + b);
 fmt.Println(y);
@@ -2371,7 +2370,7 @@ A comparison gets the cast too, even though nothing is stored. Without it, C# wo
 ```go
 fmt.Println(a+b == 44)   // 300 wraps to 44 (uint8) -> true
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:60 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:57 -->
 ```csharp
 fmt.Println((uint8)(a + b) == 44);
 ```
@@ -2446,7 +2445,7 @@ The constant `1` becomes `(uint64)1`, so the shift happens at 64 bits, as in Go,
 takes `hi`'s type `uint64` ([Constant Values](#constant-values)). A large unsigned literal gets C#'s `UL` suffix so it compiles. The
 shift keeps its parentheses because C#'s `~` binds tighter than a shift, as Go's `^` does. The `&` keeps its
 cast because its right operand is a constant.
-<!-- golden: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:25 `(uint8)(~a)` for Go `^a`. -->
+<!-- golden: src/tests/Behavioral/NarrowArithmeticArg/main.cs.target:24 `(uint8)(~a)` for Go `^a`. -->
 
 **Shifts and bitwise operators get parentheses where C# would regroup them.** Go puts `<<`, `>>` and `&` at
 the level of `*`, and `|` and `^` at the level of `+`. C# ranks shifts below `+` and `-`, and `&`, `^` and `|`
@@ -2658,7 +2657,7 @@ func (d Duration) Seconds() float64 {
 	return float64(sec) + float64(nsec)/1e9
 }
 ```
-<!-- source: src/core/time/time.cs:936, 953-958, 1115-1119 -->
+<!-- source: src/core/time/time.cs:935-1118 -->
 ```csharp
 partial struct Duration /*num:int64*/;
 …
@@ -2771,7 +2770,7 @@ const (
 	December
 )
 ```
-<!-- source: src/core/time/time.cs:326-339 -->
+<!-- source: src/core/time/time.cs:325-338 -->
 ```csharp
 partial struct Month /*num:nint*/;
 
@@ -2893,7 +2892,7 @@ a golib type that keeps the constant's exact value.
      for main.go:25 `a := 0x1p-2` and :31 `d := 2.`. Typed const:
      src/core/math/asinh.cs:49 `const float64 Ln2 = 6.93147180559945286227e-01;` and
      src/core/runtime/stubs.cs:157 `0.875f;`, from
-     src/go2cs/visitValueSpec.go:1493-1494 `constValExpr += "f"`. -->
+     src/go2cs/visitValueSpec.go:1525-1526 `constValExpr += "f"`. -->
 
 **A float prints as Go prints it.** go2cs converts `fmt` and `strconv` from Go's own source, so `fmt.Println`
 formats a float with Go's own `strconv` code, never with .NET's `ToString`. Go's default form is the shortest
@@ -2992,6 +2991,27 @@ Go and C# both print `zeroValue true 0 0`, then `emptyLiteral false 0 0`. `@stri
 `nint` is Go's `int` ([Integer Types](#integer-types-and-arithmetic)). A literal passed to a `string`
 parameter, such as `"zeroValue"`, is a plain C# literal that golib converts once and shares
 ([Strings](#strings-string-and-sstring)). `.slice()` wraps a C# array as a non-nil golib slice.
+
+**A var spec with several names stays one declaration.** Go's `var x, y int` declares both names at once, and
+so does the C#, with each name's own initializer (a zero value reads `default`). A name whose declaration would
+read differently, such as a heap-boxed local or one of a different type, starts its own line:
+
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.go:31-33 -->
+```go
+	var x, y int
+	var k, l = 3, 4
+	var m, n float64 = 1.5, 2.5
+```
+<!-- source: src/tests/Behavioral/MultiNameVarSpec/main.cs.target:30-34 -->
+```csharp
+    nint x = default, y = default;
+    ref var k = ref heap(new nint(), out var Ꮡk);
+    k = 3;
+    nint l = 4;
+    float64 m = 1.5D, n = 2.5D;
+```
+
+Here `k` is boxed because the program takes its address, so it keeps its own declaration ([detail](ConversionStrategies-Reference/nil-and-zero-values.md#a-var-spec-with-several-names-declares-a-run-of-same-head-names-once)).
 
 **Each nil value behaves as it does in Go.** The golib types, pointers included, give their nil value these
 behaviors:
@@ -3187,7 +3207,7 @@ a constructor that takes golib's `nil` and builds the zero value. That construct
 value embed by its own `new T(nil)`, and a pointer embed as a nil `ж<T>` box rather than a C# `null`, so a
 promoted access through it panics as Go does. `new(nil)` calls it. Here `Padded` is a struct of plain fields, so
 it stays `default`, and `Embedded` embeds it:
-<!-- src/go2cs/visitValueSpec.go:507-512 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
+<!-- src/go2cs/visitValueSpec.go:535-540 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
      embed is declared as a field: src/go2cs/visitStructType.go:1119#2c5c9d (commit 814ff707c7). -->
 
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:33-40,44-48,140-141 -->
@@ -6585,7 +6605,7 @@ after the call's arguments are evaluated, which is when Go takes the copy. golib
 	…
 	fmt.Println(pb.Len()) // 3
 ```
-<!-- source: src/tests/Behavioral/SortArrayType/SortArrayType.cs.target:206-208 -->
+<!-- source: src/tests/Behavioral/SortArrayType/SortArrayType.cs.target:205-207 -->
 ```csharp
     var pb = @new<PeopleByAge>();
     …
@@ -7298,14 +7318,12 @@ for i, num = range nums {
 	total += i
 }
 ```
-<!-- source: src/tests/Behavioral/RangeStatements/RangeStatements.cs.target:8-21 -->
+<!-- source: src/tests/Behavioral/RangeStatements/RangeStatements.cs.target:8-19 -->
 ```csharp
 var nums = slice<nint>([2, 3, 4]);
 nint sum = 0;
 
-nint i = default;
-nint num = default;
-nint total = default;
+nint i = default, num = default, total = default;
 
 foreach (var (iᴛ1, vᴛ1) in range(nums)) {
     i = iᴛ1;
@@ -9542,7 +9560,7 @@ holds a nil `ж<T>` box rather than a C# `null`.
 <!-- the predicate: src/go2cs/visitStructType.go:1308 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`,
      which skips :1354 `// A same-package interface embed renders as a plain interface field — no box.` and a
      builtin or unnamed embed; a cross-package embed always counts. The zero-value emission:
-     src/go2cs/visitValueSpec.go:507 `} else if v.structHasPromotedEmbeds(def.Type()) {`. -->
+     src/go2cs/visitValueSpec.go:535 `} else if v.structHasPromotedEmbeds(def.Type()) {`. -->
 
 **A struct is copied by value, as in Go.** A C# struct assignment copies the fields. But golib's
 `array<T>` is a small struct that points at its element storage, so a plain copy would share the
@@ -13509,7 +13527,7 @@ The body also declares `x`, a C# `ref` alias to the value inside the box. This l
 `x.neg` just as the Go does ([Implicit Pointer Dereferencing](#implicit-pointer-dereferencing)).
 `DerefOrNull()` returns that reference. For a nil pointer, it lets the first use panic, as Go does.
 
-<!-- source: src/core/math/big/int.cs:1314-1339 -->
+<!-- source: src/core/math/big/int.cs:1305-1330 -->
 ```csharp
 internal static ж<Int> And⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
@@ -13522,7 +13540,7 @@ internal static ж<Int> And⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy
     }
 …
 ```
-<!-- Int: type at src/core/math/big/int.cs:32#96ce65 inside partial class big_package (:13#ab4666); the same-named method is (*Float).Int, GOROOT/src/math/big/float.go:1080 -> its body src/core/math/big/float.cs:1143#68938b `Int⁔`, and its forwarder src/core/math/big/package_info.cs:220#806380, in the holder at :190#92b32a `partial class bigᴛFloat {`. Until 2026-11-11 (methods in the package class) the type was renamed ΔInt, read at master 4efe149858. DerefOrNull on a nil box returns Unsafe.NullRef: src/core/golib/ж.PointerExtensions.cs:614#cf53a4. -->
+<!-- Int: type at src/core/math/big/int.cs:32#96ce65 inside partial class big_package (:13#ab4666); the same-named method is (*Float).Int, GOROOT/src/math/big/float.go:1080 -> its body src/core/math/big/float.cs:1139#68938b `Int⁔`, and its forwarder src/core/math/big/package_info.cs:220#806380, in the holder at :190#92b32a `partial class bigᴛFloat {`. Until 2026-11-11 (methods in the package class) the type was renamed ΔInt, read at master 4efe149858. DerefOrNull on a nil box returns Unsafe.NullRef: src/core/golib/ж.PointerExtensions.cs:614#cf53a4. -->
 
 The swap exchanges the two boxes, so the aliases `x` and `y` must then be pointed at the new boxes. Either
 order of those two statements is correct C#. The converter collects them in a map and writes them in

@@ -669,171 +669,178 @@ private static readonly @string locationˢᵇ = "Location"u8;
 internal static ref readonly @string refererˢ => ref refererˢᵇ;
 private static readonly @string refererˢᵇ = "Referer"u8;
 
-internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> Ꮡc, ж<Request> Ꮡreq) { ж<Response> retres = default; error reterr = default; GoFrame ᒐ = default; try {
-    ref var c = ref Ꮡc.DerefOrNull();
-    ref var req = ref Ꮡreq.DerefOrNull();
+internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> Ꮡc, ж<Request> Ꮡreq) {
+    ж<Response> retres = default;
+    error reterr = default;
+    GoFrame ᒐ = default;
+    try {
+        ref var c = ref Ꮡc.DerefOrNull();
+        ref var req = ref Ꮡreq.DerefOrNull();
 
-    if (testHookClientDoResult != nil) {
-        defer([GoFunc("(*Client).do.func1")] () => {
-            testHookClientDoResult(retres, reterr);
-        }, ref ᒐ);
-    }
-    if (req.URL == nil) {
-        req.closeBody();
-        (retres, reterr) = (default, new url.Errorжerror(Ꮡ(new url.Error(
-            Op: urlErrorOp(req.Method),
-            Err: errors.New(httpNilRequestUrlˢ)
-        )))); goto ᒐdone;
-    }
-    _ = c; // panic early if c is nil; see go.dev/issue/53521
-
-    time.Time deadline = c.deadline();
-    ref var reqs = ref heap<slice<ж<Request>>>(out var Ꮡreqs);
-    ref var resp = ref heap<ж<Response>>(out var Ꮡresp);
-    Action<ж<Request>, bool, bool> copyHeaders = Ꮡc.makeHeadersCopier(Ꮡreq);
-    bool reqBodyClosed = false; // have we closed the current req.Body?
-
-    // Redirect behavior:
-    ref var redirectMethod = ref heap(new @string(), out var ᏑredirectMethod);
-    bool includeBody = true;
-    bool stripSensitiveHeaders = false;
-    [GoFunc("(*Client).do.func2")] error uerr(error err) {
-        // the body may have been closed already by c.send()
-        if (!reqBodyClosed) {
-            Ꮡreq.Value.closeBody();
+        if (testHookClientDoResult != nil) {
+            defer([GoFunc("(*Client).do.func1")] () => {
+                testHookClientDoResult(retres, reterr);
+            }, ref ᒐ);
         }
-        ref var urlStr = ref heap(new @string(), out var ᏑurlStr);
-        if (Ꮡresp.ValueSlot != nil && Ꮡresp.ValueSlot.Request != nil) {
-            urlStr = stripPassword(Ꮡresp.ValueSlot.Request.URL);
-        } else {
-            urlStr = stripPassword(Ꮡreq.Value.URL);
+        if (req.URL == nil) {
+            req.closeBody();
+            (retres, reterr) = (default, new url.Errorжerror(Ꮡ(new url.Error(
+                Op: urlErrorOp(req.Method),
+                Err: errors.New(httpNilRequestUrlˢ)
+            )))); goto ᒐdone;
         }
-        return new url.Errorжerror(Ꮡ(new url.Error(
-            Op: urlErrorOp(Ꮡreqs.ValueSlot[0].Method),
-            URL: urlStr,
-            Err: err
-        )));
-    }
-    for (;;) {
-        // For all but the first request, create the next
-        // request hop and replace req.
-        if (len(reqs) > 0) {
-            @string loc = resp.Header.Get(locationˢ);
-            if (loc == ""u8) {
-                // While most 3xx responses include a Location, it is not
-                // required and 3xx responses without a Location have been
-                // observed in the wild. See issues #17773 and #49281.
-                (retres, reterr) = (resp, default); goto ᒐdone;
+        _ = c; // panic early if c is nil; see go.dev/issue/53521
+
+        time.Time deadline = c.deadline();
+        ref var reqs = ref heap<slice<ж<Request>>>(out var Ꮡreqs);
+        ref var resp = ref heap<ж<Response>>(out var Ꮡresp);
+        Action<ж<Request>, bool, bool> copyHeaders = Ꮡc.makeHeadersCopier(Ꮡreq);
+        bool reqBodyClosed = false; // have we closed the current req.Body?
+
+        // Redirect behavior:
+        ref var redirectMethod = ref heap(new @string(), out var ᏑredirectMethod);
+        bool includeBody = true;
+        bool stripSensitiveHeaders = false;
+        [GoFunc("(*Client).do.func2")] error uerr(error err) {
+            // the body may have been closed already by c.send()
+            if (!reqBodyClosed) {
+                Ꮡreq.Value.closeBody();
             }
-            var (u, errΔ1) = req.URL.Parse(loc);
-            if (errΔ1 != nil) {
-                resp.closeBody();
-                (retres, reterr) = (default, uerr(fmt.Errorf("failed to parse Location header %q: %v"u8, loc, errΔ1))); goto ᒐdone;
+            ref var urlStr = ref heap(new @string(), out var ᏑurlStr);
+            if (Ꮡresp.ValueSlot != nil && Ꮡresp.ValueSlot.Request != nil) {
+                urlStr = stripPassword(Ꮡresp.ValueSlot.Request.URL);
+            } else {
+                urlStr = stripPassword(Ꮡreq.Value.URL);
             }
-            ref var host = ref heap<@string>(""u8, out var Ꮡhost);
-            if (req.Host != ""u8 && req.Host != req.URL.Host) {
-                // If the caller specified a custom Host header and the
-                // redirect location is relative, preserve the Host header
-                // through the redirect. See issue #22233.
-                var (uΔ1, _) = url.Parse(loc); if (uΔ1 != nil && !uΔ1.IsAbs()) {
-                    host = req.Host;
+            return new url.Errorжerror(Ꮡ(new url.Error(
+                Op: urlErrorOp(Ꮡreqs.ValueSlot[0].Method),
+                URL: urlStr,
+                Err: err
+            )));
+        }
+        for (;;) {
+            // For all but the first request, create the next
+            // request hop and replace req.
+            if (len(reqs) > 0) {
+                @string loc = resp.Header.Get(locationˢ);
+                if (loc == ""u8) {
+                    // While most 3xx responses include a Location, it is not
+                    // required and 3xx responses without a Location have been
+                    // observed in the wild. See issues #17773 and #49281.
+                    (retres, reterr) = (resp, default); goto ᒐdone;
                 }
-            }
-            var ireq = reqs[0];
-            Ꮡreq = Ꮡ(new Request(
-                Method: redirectMethod,
-                Response: resp,
-                URL: u,
-                Header: new Header(0),
-                Host: host,
-                Cancel: ireq.Cancel,
-                ctx: ireq.ctx
-            )); req = ref Ꮡreq.DerefOrNull();
-            if (includeBody && ireq.GetBody != nil) {
-                (req.Body, errΔ1) = ireq.GetBody();
+                var (u, errΔ1) = req.URL.Parse(loc);
                 if (errΔ1 != nil) {
                     resp.closeBody();
-                    (retres, reterr) = (default, uerr(errΔ1)); goto ᒐdone;
+                    (retres, reterr) = (default, uerr(fmt.Errorf("failed to parse Location header %q: %v"u8, loc, errΔ1))); goto ᒐdone;
                 }
-                req.GetBody = ireq.GetBody;
-                req.ContentLength = ireq.ContentLength;
+                ref var host = ref heap<@string>(""u8, out var Ꮡhost);
+                if (req.Host != ""u8 && req.Host != req.URL.Host) {
+                    // If the caller specified a custom Host header and the
+                    // redirect location is relative, preserve the Host header
+                    // through the redirect. See issue #22233.
+                    var (uΔ1, _) = url.Parse(loc); if (uΔ1 != nil && !uΔ1.IsAbs()) {
+                        host = req.Host;
+                    }
+                }
+                var ireq = reqs[0];
+                Ꮡreq = Ꮡ(new Request(
+                    Method: redirectMethod,
+                    Response: resp,
+                    URL: u,
+                    Header: new Header(0),
+                    Host: host,
+                    Cancel: ireq.Cancel,
+                    ctx: ireq.ctx
+                )); req = ref Ꮡreq.DerefOrNull();
+                if (includeBody && ireq.GetBody != nil) {
+                    (req.Body, errΔ1) = ireq.GetBody();
+                    if (errΔ1 != nil) {
+                        resp.closeBody();
+                        (retres, reterr) = (default, uerr(errΔ1)); goto ᒐdone;
+                    }
+                    req.GetBody = ireq.GetBody;
+                    req.ContentLength = ireq.ContentLength;
+                }
+
+                // Copy original headers before setting the Referer,
+                // in case the user set Referer on their first request.
+                // If they really want to override, they can do it in
+                // their CheckRedirect func.
+                if (!stripSensitiveHeaders && reqs[0].URL.Host != req.URL.Host) {
+                    if (!shouldCopyHeaderOnRedirect(reqs[0].URL, req.URL)) {
+                        stripSensitiveHeaders = true;
+                    }
+                }
+                copyHeaders(Ꮡreq, stripSensitiveHeaders, !includeBody);
+                // Add the Referer header from the most recent
+                // request URL to the new one, if it's not https->http:
+                var evalᴛ1 = len(reqs);
+                var evalᴛ2 = req.Header.Get(refererˢ);
+                @string @ref = refererForURL(reqs[evalᴛ1 - 1].URL, ref (req.URL).DerefOrNull(), evalᴛ2); if (@ref != ""u8) {
+                    req.Header.Set(refererˢ, @ref);
+                }
+                errΔ1 = c.checkRedirect(Ꮡreq, reqs);
+
+                // Sentinel error to let users select the
+                // previous response, without closing its
+                // body. See Issue 10069.
+                if (AreEqual(errΔ1, ErrUseLastResponse)) {
+                    (retres, reterr) = (resp, default); goto ᒐdone;
+                }
+
+                // Close the previous response's body. But
+                // read at least some of the body so if it's
+                // small the underlying TCP connection will be
+                // re-used. No need to check for errors: if it
+                // fails, the Transport won't reuse it anyway.
+                const int64 maxBodySlurpSize = /* 2 << 10 */ 2048;
+                if (resp.ContentLength == -1 || resp.ContentLength <= maxBodySlurpSize) {
+                    io.CopyN(io.Discard, resp.Body, maxBodySlurpSize);
+                }
+                resp.Body.Close();
+
+                if (errΔ1 != nil) {
+                    // Special case for Go 1 compatibility: return both the response
+                    // and an error if the CheckRedirect function failed.
+                    // See https://golang.org/issue/3795
+                    // The resp.Body has already been closed.
+                    var ue = uerr(errΔ1);
+                    ue._<ж<url.Error>>().URL = loc;
+                    (retres, reterr) = (resp, ue); goto ᒐdone;
+                }
             }
 
-            // Copy original headers before setting the Referer,
-            // in case the user set Referer on their first request.
-            // If they really want to override, they can do it in
-            // their CheckRedirect func.
-            if (!stripSensitiveHeaders && reqs[0].URL.Host != req.URL.Host) {
-                if (!shouldCopyHeaderOnRedirect(reqs[0].URL, req.URL)) {
-                    stripSensitiveHeaders = true;
+            reqs = append(reqs, Ꮡreq);
+            error err = default;
+            Func<bool> didTimeout = default;
+            (resp, didTimeout, err) = c.send(Ꮡreq, deadline); if (err != nil) {
+                // c.send() always closes req.Body
+                reqBodyClosed = true;
+                if (!deadline.IsZero() && didTimeout()) {
+                    err = new timeoutErrorжerror(Ꮡ(new timeoutError(err.Error() + " (Client.Timeout exceeded while awaiting headers)"u8)));
                 }
+                (retres, reterr) = (default, uerr(err)); goto ᒐdone;
             }
-            copyHeaders(Ꮡreq, stripSensitiveHeaders, !includeBody);
-            // Add the Referer header from the most recent
-            // request URL to the new one, if it's not https->http:
-            var evalᴛ1 = len(reqs);
-            var evalᴛ2 = req.Header.Get(refererˢ);
-            @string @ref = refererForURL(reqs[evalᴛ1 - 1].URL, ref (req.URL).DerefOrNull(), evalᴛ2); if (@ref != ""u8) {
-                req.Header.Set(refererˢ, @ref);
-            }
-            errΔ1 = c.checkRedirect(Ꮡreq, reqs);
 
-            // Sentinel error to let users select the
-            // previous response, without closing its
-            // body. See Issue 10069.
-            if (AreEqual(errΔ1, ErrUseLastResponse)) {
+            bool shouldRedirect = default, includeBodyOnHop = default;
+            (redirectMethod, shouldRedirect, includeBodyOnHop) = redirectBehavior(req.Method, ref (resp).DerefOrNull(), reqs[0]);
+            if (!shouldRedirect) {
                 (retres, reterr) = (resp, default); goto ᒐdone;
             }
-
-            // Close the previous response's body. But
-            // read at least some of the body so if it's
-            // small the underlying TCP connection will be
-            // re-used. No need to check for errors: if it
-            // fails, the Transport won't reuse it anyway.
-            const int64 maxBodySlurpSize = /* 2 << 10 */ 2048;
-            if (resp.ContentLength == -1 || resp.ContentLength <= maxBodySlurpSize) {
-                io.CopyN(io.Discard, resp.Body, maxBodySlurpSize);
+            if (!includeBodyOnHop) {
+                // Once a hop drops the body, we never send it again
+                // (because we're now handling a redirect for a request with no body).
+                includeBody = false;
             }
-            resp.Body.Close();
 
-            if (errΔ1 != nil) {
-                // Special case for Go 1 compatibility: return both the response
-                // and an error if the CheckRedirect function failed.
-                // See https://golang.org/issue/3795
-                // The resp.Body has already been closed.
-                var ue = uerr(errΔ1);
-                ue._<ж<url.Error>>().URL = loc;
-                (retres, reterr) = (resp, ue); goto ᒐdone;
-            }
+            req.closeBody();
         }
-
-        reqs = append(reqs, Ꮡreq);
-        error err = default;
-        Func<bool> didTimeout = default;
-        (resp, didTimeout, err) = c.send(Ꮡreq, deadline); if (err != nil) {
-            // c.send() always closes req.Body
-            reqBodyClosed = true;
-            if (!deadline.IsZero() && didTimeout()) {
-                err = new timeoutErrorжerror(Ꮡ(new timeoutError(err.Error() + " (Client.Timeout exceeded while awaiting headers)"u8)));
-            }
-            (retres, reterr) = (default, uerr(err)); goto ᒐdone;
-        }
-
-        bool shouldRedirect = default;
-        bool includeBodyOnHop = default;
-        (redirectMethod, shouldRedirect, includeBodyOnHop) = redirectBehavior(req.Method, ref (resp).DerefOrNull(), reqs[0]);
-        if (!shouldRedirect) {
-            (retres, reterr) = (resp, default); goto ᒐdone;
-        }
-        if (!includeBodyOnHop) {
-            // Once a hop drops the body, we never send it again
-            // (because we're now handling a redirect for a request with no body).
-            includeBody = false;
-        }
-
-        req.closeBody();
     }
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (retres, reterr); }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    ᒐdone: return (retres, reterr);
+}
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cookieˢ => ref cookieˢᵇ;

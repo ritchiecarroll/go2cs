@@ -15,8 +15,7 @@ internal static void cmov(ref uint64 @out, uint64 cond, uint64 a, uint64 b) {
 }
 
 internal static void norm(ref array<uint64> @out, uint64 k) {
-    uint64 c0 = default;
-    uint64 c1 = default;
+    uint64 c0 = default, c1 = default;
     cmov(ref c0, k, @out[0] ^ k, @out[0] + k);
     cmov(ref c1, @out[1] & 1, @out[1] + c0, @out[1] ^ c0);
     @out[0] = c0;
@@ -38,8 +37,7 @@ internal static void mix(ref felem e, ref felem t, uint64 k) {
 internal static void main() {
     var start = time.Now().UnixNano();
 
-    felem e = new();
-    felem t = new();
+    felem e = new(), t = new();
     e.x.Assign(array<uint64>([0x9e3779b97f4a7c15UL, 0xbf58476d1ce4e5b9UL, 0x94d049bb133111ebUL, 0x2545f4914f6cdd1dUL]));
     t.x.Assign(array<uint64>([1, 2, 3, 4]));
     for (nint r = 0; r < 20000000; r++) {

@@ -33,8 +33,7 @@ public static (syscall.Handle, error e1) Openat(syscall.Handle dirfd, @string na
         return (syscall.InvalidHandle, syscall.ERROR_FILE_NOT_FOUND);
     }
 
-    uint32 access = default;
-    uint32 options = default;
+    uint32 access = default, options = default;
     // Map Win32 file flags to NT create options.
     var fileFlags = (uint32)flag & (uint32)FileFlagsMask;
     if ((fileFlags & ~(uint32)ValidFileFlagsMask) != 0) {

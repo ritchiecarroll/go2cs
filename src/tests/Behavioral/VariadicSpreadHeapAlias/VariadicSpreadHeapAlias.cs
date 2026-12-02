@@ -191,8 +191,7 @@ internal static void main() {
     fmt.Println("reflect Call builds its own slice:", stashed);
 
     for (nint i = 0; i < 2; i++) {
-        any aΔ1 = default;
-        any bΔ1 = default;
+        any aΔ1 = default, bΔ1 = default;
         writeFirst(aΔ1, bΔ1);
         writeFirst((any)(default), (any)(default));
         fmt.Println("nil constants stay nil:", aΔ1, bΔ1);

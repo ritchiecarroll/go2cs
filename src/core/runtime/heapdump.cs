@@ -332,9 +332,7 @@ internal static void dumpframe(ж<stkframe> Ꮡs, ж<childInfo> Ꮡchild) {
 internal static void dumpgoroutine(ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
-    uintptr sp = default;
-    uintptr pc = default;
-    uintptr lr = default;
+    uintptr sp = default, pc = default, lr = default;
     if (gp.syscallsp != 0) {
         sp = gp.syscallsp;
         pc = gp.syscallpc;
@@ -528,8 +526,7 @@ internal static void dumpparams() {
         dumpbool(true); // big-endian ptrs
     }
     dumpint(goarch.PtrSize);
-    uintptr arenaStart = default;
-    uintptr arenaEnd = default;
+    uintptr arenaStart = default, arenaEnd = default;
     foreach (var i1 in range(len(mheap_.arenas))) {
         if (mheap_.arenas[i1] == nil) {
             continue;

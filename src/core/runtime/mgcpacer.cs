@@ -1063,9 +1063,7 @@ internal static uint64 memoryLimitHeapGoal⁔(/*this*/ ж<gcControllerState> Ꮡ
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Start by pulling out some values we'll need. Be careful about overflow.
-    uint64 heapFree = default;
-    uint64 heapAlloc = default;
-    uint64 mappedReady = default;
+    uint64 heapFree = default, heapAlloc = default, mappedReady = default;
     for (;;) {
         heapFree = Ꮡc.ᏑheapFree.load();                           // Free and unscavenged memory.
         heapAlloc = Ꮡc.ᏑtotalAlloc.Load() - Ꮡc.ᏑtotalFree.Load(); // Heap object bytes in use.

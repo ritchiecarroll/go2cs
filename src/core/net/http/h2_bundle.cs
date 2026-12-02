@@ -3028,8 +3028,7 @@ internal static slice<hpack.HeaderField> PseudoFields⁔(/*this*/ ref http2MetaH
 }
 
 internal static error checkPseudos⁔(/*this*/ ref http2MetaHeadersFrame mh) {
-    bool isRequest = default;
-    bool isResponse = default;
+    bool isRequest = default, isResponse = default;
     var pf = mh.PseudoFields();
     foreach (var (i, hf) in range(pf)) {
         var exprᴛ1 = hf.Name;
@@ -3368,8 +3367,7 @@ internal static (uint64 n, error err) http2parseUintBytes(slice<byte> s, nint @b
     uint64 n = default;
     error err = default;
 
-    uint64 cutoff = default;
-    uint64 maxVal = default;
+    uint64 cutoff = default, maxVal = default;
 
     if (bitSize == 0) {
         bitSize = (nint)strconv.IntSize;

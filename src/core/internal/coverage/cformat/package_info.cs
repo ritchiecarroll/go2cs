@@ -53,11 +53,6 @@ using System.Runtime.CompilerServices;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
-// This is a Go internal or vendored package: Go lets only code at or below the root named
-// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn
-// (GO2CS0022) on hand-written C# that names its types from outside that root.
-[assembly: GoInternalRoot("", Standard = true)]
-
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(pstate))]
@@ -70,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/coverage/cformat/format.go", "format.cs", "AFSoAYIABRTCgpSCgoKCgoKUrLKClIKCgoKClIKCgoKCuJSuwoKCgoCCyICCpICCpICCpICCpAADFAAJAoKUgoKCpoCCpIKCgoKUgoKUgoKCgqa4rNKCgoK4goKUlIKCpqaCkoKCgpSClIKCgoKmgoCCpICCyIKCuAAGFAAKAoKUgoKUlIKSgqaCgoKUgoLugoKCgoKSkoKCgpTWgpSmgoKCgoKUgoKUlIK4goKCpoCCtoCUpA==", "143-164:1;221-233:1;281-286:1;313-318:2;319-334:3", "", "359=Invoke/1/1/1;395=Invoke/1/1/1", "319:17")]
+[assembly: GoPositionMap("internal/coverage/cformat/format.go", "format.cs", "AFSoAYIABRTCgpSCgoKCgoKUrLKClIKCgoKClIKCgoKCuJSuwoKCgoCCyICCpICCpICCpICCpAADFAAJAoKUgoKCpoCCpIKCgoKUgoKUgoKCgqa4rNKCgoK4goKUlIKCpqaCgoKCgpSClIKCgoKmgoCCpICCyIKCuAAGFAAMAoKUgoKUlIKSgqaCgoKUgoLugoKCgoKCkoKCgpTWgpSmgoKCgoKUgoKUlIK4goKCpoCCtoCUpA==", "143-164:1;221-233:1;281-286:1;313-318:2;319-334:3", "", "359=Invoke/1/1/1;395=Invoke/1/1/1", "320:21")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.coverage;
@@ -79,7 +74,6 @@ using static go.@internal.coverage.cformat_package;
 using coverage = go.@internal.coverage_package;
 using io = go.io_package;
 
-[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 [GoPackage("cformat")]
 public static partial class cformat_package
 {

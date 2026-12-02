@@ -689,8 +689,7 @@ internal static void popDefer(ref g gp) {
     var pp = (~mp).p.ptr();
     if (len((~pp).deferpool) == cap((~pp).deferpool)) {
         // Transfer half of local cache to the central cache.
-        ж<_defer> first = default;
-        ж<_defer> last = default;
+        ж<_defer> first = default, last = default;
         while (len((~pp).deferpool) > cap((~pp).deferpool) / 2) {
             nint n = len((~pp).deferpool);
             var dΔ1 = (~pp).deferpool[n - 1];

@@ -147,9 +147,7 @@ internal static slice<potentialParent> findPotentialParents⁔(/*this*/ ж<CertP
     //   AKID and SKID match
     //   AKID present, SKID missing / AKID missing, SKID present
     //   AKID and SKID don't match
-    slice<potentialParent> matchingKeyID = default;
-    slice<potentialParent> oneKeyID = default;
-    slice<potentialParent> mismatchKeyID = default;
+    slice<potentialParent> matchingKeyID = default, oneKeyID = default, mismatchKeyID = default;
     foreach (var (_, c) in range(s.byName[builtin.tmpstring(cert.RawIssuer)])) {
         var (candidate, constraint, err) = s.cert(c);
         if (err != nil) {

@@ -62,8 +62,7 @@ internal static error statUnix(fs.FileInfo fi, ж<Header> Ꮡh, bool doNameLooku
         var exprᴛ1 = runtime.GOOS;
         switch (ᐧ) {
         case {} when exprᴛ1 == "aix"u8: {
-            uint32 major = default;
-            uint32 minor = default;
+            uint32 major = default, minor = default;
             major = (uint32)((dev & 0x3fffffff00000000UL) >> 32);
             minor = (uint32)((dev & 0x00000000ffffffffU) >> 0);
             (h.Devmajor, h.Devminor) = ((int64)major, (int64)minor);

@@ -1152,8 +1152,7 @@ internal static bool /*moreWork*/ findMaybeRunnableGoroutines() {
     // vIndex and ivIndex. During the loop, anything < vIndex should be
     // valid stackRoots and anything >= ivIndex should be invalid stackRoots.
     // The loop terminates when the two indices meet.
-    nint vIndex = work.nMaybeRunnableStackRoots;
-    nint ivIndex = work.nStackRoots;
+    nint vIndex = work.nMaybeRunnableStackRoots, ivIndex = work.nStackRoots;
     // Reorder goroutine list
     while (vIndex < ivIndex) {
         if (work.stackRoots[vIndex].isMaybeRunnable()) {
@@ -2162,8 +2161,7 @@ internal static void clearpools() {
     // Disconnect cached list before dropping it on the floor,
     // so that a dangling ref to one entry does not pin all of them.
     @lock(Ꮡsched.of(schedt.Ꮡsudoglock));
-    ж<sudog> sg = default;
-    ж<sudog> sgnext = default;
+    ж<sudog> sg = default, sgnext = default;
     for (sg = sched.sudogcache; sg != nil; sg = sgnext) {
         sgnext = sg.Value.next;
         sg.Value.next = default;
@@ -2176,8 +2174,7 @@ internal static void clearpools() {
     @lock(Ꮡsched.of(schedt.Ꮡdeferlock));
     // disconnect cached list before dropping it on the floor,
     // so that a dangling ref to one entry does not pin all of them.
-    ж<_defer> d = default;
-    ж<_defer> dlink = default;
+    ж<_defer> d = default, dlink = default;
     for (d = sched.deferpool; d != nil; d = dlink) {
         dlink = d.Value.link;
         d.Value.link = default;

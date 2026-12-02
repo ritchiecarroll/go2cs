@@ -88,8 +88,7 @@ partial struct vdsoInfo {
     internal ж<elfVerdef> verdef;
 }
 
-internal static uintptr vdsoLoadStart;
-internal static uintptr vdsoLoadEnd;
+internal static uintptr vdsoLoadStart, vdsoLoadEnd;
 
 // see vdso_linux_*.go for vdsoSymbolKeys[] and vdso*Sym vars
 internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡhdr) {
@@ -128,8 +127,7 @@ internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡh
 
     // Fish out the useful bits of the dynamic table.
 
-    ж<array<uint32>> hash = default;
-    ж<array<uint32>> gnuhash = default;
+    ж<array<uint32>> hash = default, gnuhash = default;
     info.symstrings = ж<array<byte>>.NilBoxOfDims(1125899906842623L);
     info.symtab = ж<array<elfSym>>.NilBoxOfDims(46912496118442L);
     info.versym = ж<array<uint16>>.NilBoxOfDims(562949953421311L);

@@ -182,8 +182,7 @@ internal static newIPNetConstraints_R0 newIPNetConstraints(slice<ж<net.IPNet>> 
     if (len(l) == 0) {
         return default;
     }
-    slice<ж<net.IPNet>> ipv4 = default;
-    slice<ж<net.IPNet>> ipv6 = default;
+    slice<ж<net.IPNet>> ipv4 = default, ipv6 = default;
     foreach (var (_, n) in range(l)) {
         if (len(n.IP) == net.IPv4len) {
             ipv4 = append(ipv4, n);
@@ -191,8 +190,7 @@ internal static newIPNetConstraints_R0 newIPNetConstraints(slice<ж<net.IPNet>> 
             ipv6 = append(ipv6, n);
         }
     }
-    ж<nameConstraintsSet<ж<net.IPNet>, net.IP>> v4c = default;
-    ж<nameConstraintsSet<ж<net.IPNet>, net.IP>> v6c = default;
+    ж<nameConstraintsSet<ж<net.IPNet>, net.IP>> v4c = default, v6c = default;
     if (len(ipv4) > 0) {
         v4c = Ꮡ(new nameConstraintsSet<ж<net.IPNet>, net.IP>(
             set: ipv4

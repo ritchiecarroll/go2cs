@@ -850,8 +850,7 @@ internal static bool readASN1⁔(/*this*/ ref String s, ж<String> Ꮡout, ж<as
     //
     // Bit 8 of the first length byte indicates whether the length is short- or
     // long-form.
-    uint32 length = default; // length includes headerLen
-    uint32 headerLen = default;
+    uint32 length = default, headerLen = default; // length includes headerLen
     if ((byte)(lenByte & 0x80) == 0) {
         // Short-form length (section 8.1.3.4), encoded in bits 1-7.
         length = (uint32)lenByte + 2;

@@ -211,9 +211,7 @@ internal static (nint, error) encodeColorTable(slice<byte> dst, Δcolor.Palette 
         if (c == nil) {
             return (0, errors.New(gifCannotEncodeColorˢ2));
         }
-        uint8 r = default;
-        uint8 g = default;
-        uint8 b = default;
+        uint8 r = default, g = default, b = default;
         // It is most likely that the palette is full of color.RGBAs, so they
         // get a fast path.
         var (rgba, ok) = c._<Δcolor.RGBA>(ᐧ); if (ok) {

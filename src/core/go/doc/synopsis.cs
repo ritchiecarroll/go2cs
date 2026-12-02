@@ -14,9 +14,7 @@ partial class doc_package {
 // The sentence ends after the first period followed by space and
 // not preceded by exactly one uppercase letter.
 internal static @string firstSentence(@string s) {
-    rune ppp = default;
-    rune pp = default;
-    rune p = default;
+    rune ppp = default, pp = default, p = default;
     foreach (var (i, rᴛ1) in s) {
         var q = rᴛ1;
 

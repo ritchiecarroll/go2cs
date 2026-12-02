@@ -1147,9 +1147,7 @@ internal static (slice<byte> newp, bool ok) step(slice<byte> p, ref uintptr pc, 
 
 // readvarint reads a varint from p.
 internal static (uint32 read, uint32 val) readvarint(slice<byte> p) {
-    uint32 v = default;
-    uint32 shift = default;
-    uint32 n = default;
+    uint32 v = default, shift = default, n = default;
     for (;;) {
         var b = p[n];
         n++;

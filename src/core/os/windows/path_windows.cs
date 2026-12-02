@@ -151,8 +151,7 @@ internal static @string addExtendedPrefix(@string path) {
         return path;
     }
 
-    bool isUNC = default;
-    bool isDevice = default;
+    bool isUNC = default, isDevice = default;
     if (len(path) >= 2 && IsPathSeparator(path[0]) && IsPathSeparator(path[1])) {
         if (len(path) >= 4 && path[2] == '.' && IsPathSeparator(path[3])) {
             // Starts with //./

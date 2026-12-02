@@ -195,8 +195,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref decoder d, slice<byte> 
 
     // Fill internal buffer with sufficient bytes to decode
     if (len(d.@in) < 2 && d.err == nil) {
-        nint numCopy = default;
-        nint numRead = default;
+        nint numCopy = default, numRead = default;
         numCopy = copy(d.arr[..], d.@in); // Copies either 0 or 1 bytes
         (numRead, d.err) = d.r.Read(d.arr.slice(numCopy));
         d.@in = d.arr.slice(0, numCopy + numRead);

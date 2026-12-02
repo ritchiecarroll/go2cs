@@ -25,70 +25,74 @@ partial class big_package {
 //
 // As of Go 1.8, ProbablyPrime(0) is allowed and applies only a Baillie-PSW test.
 // Before Go 1.8, ProbablyPrime applied only the Miller-Rabin tests, and ProbablyPrime(0) panicked.
-internal static bool ProbablyPrime⁔(/*this*/ ж<Int> Ꮡx, nint n) { GoFrame ᒐ = default; try {
-    ref var x = ref Ꮡx.DerefOrNull();
+internal static bool ProbablyPrime⁔(/*this*/ ж<Int> Ꮡx, nint n) {
+    GoFrame ᒐ = default;
+    try {
+        ref var x = ref Ꮡx.DerefOrNull();
 
-    // Note regarding the doc comment above:
-    // It would be more precise to say that the Baillie-PSW test uses the
-    // extra strong Lucas test as its Lucas test, but since no one knows
-    // how to tell any of the Lucas tests apart inside a Baillie-PSW test
-    // (they all work equally well empirically), that detail need not be
-    // documented or implicitly guaranteed.
-    // The comment does avoid saying "the" Baillie-PSW test
-    // because of this general ambiguity.
+        // Note regarding the doc comment above:
+        // It would be more precise to say that the Baillie-PSW test uses the
+        // extra strong Lucas test as its Lucas test, but since no one knows
+        // how to tell any of the Lucas tests apart inside a Baillie-PSW test
+        // (they all work equally well empirically), that detail need not be
+        // documented or implicitly guaranteed.
+        // The comment does avoid saying "the" Baillie-PSW test
+        // because of this general ambiguity.
 
-    if (n < 0) {
-        throw panic("negative n for ProbablyPrime");
-    }
-    if (x.neg || len(x.abs) == 0) {
-        return false;
-    }
+        if (n < 0) {
+            throw panic("negative n for ProbablyPrime");
+        }
+        if (x.neg || len(x.abs) == 0) {
+            return false;
+        }
 
-    // primeBitMask records the primes < 64.
-    const uint64 primeBitMask = /* 1<<2 | 1<<3 | 1<<5 | 1<<7 |
+        // primeBitMask records the primes < 64.
+        const uint64 primeBitMask = /* 1<<2 | 1<<3 | 1<<5 | 1<<7 |
 	1<<11 | 1<<13 | 1<<17 | 1<<19 | 1<<23 | 1<<29 | 1<<31 |
 	1<<37 | 1<<41 | 1<<43 | 1<<47 | 1<<53 | 1<<59 | 1<<61 */ 2891462833508853932;
 
-    Word w = x.abs[0];
-    if (len(x.abs) == 1 && w < 64) {
-        return (primeBitMask & (((uint64)1).Lsh(w))) != 0;
-    }
+        Word w = x.abs[0];
+        if (len(x.abs) == 1 && w < 64) {
+            return (primeBitMask & (((uint64)1).Lsh(w))) != 0;
+        }
 
-    if ((Word)(w & 1) == 0) {
-        return false; // x is even
-    }
+        if ((Word)(w & 1) == 0) {
+            return false; // x is even
+        }
 
-    UntypedInt primesA = /* 3 * 5 * 7 * 11 * 13 * 17 * 19 * 23 * 37 */ 4127218095;
-    UntypedInt primesB = /* 29 * 31 * 41 * 43 * 47 * 53 */ 3948078067;
+        UntypedInt primesA = /* 3 * 5 * 7 * 11 * 13 * 17 * 19 * 23 * 37 */ 4127218095;
+        UntypedInt primesB = /* 29 * 31 * 41 * 43 * 47 * 53 */ 3948078067;
 
-    uint32 rA = default;
-    uint32 rB = default;
-    switch (_W) {
-    case var ᴛ when ᴛ == 32: {
-        rA = (uint32)x.abs.modW(primesA);
-        rB = (uint32)x.abs.modW(primesB);
-        break;
-    }
-    case var ᴛ when ᴛ == 64: {
-        Word r = x.abs.modW(unchecked((nuint)(16294579238595022365UL)));
-        rA = (uint32)(r % (nuint)primesA);
-        rB = (uint32)(r % (nuint)primesB);
-        break;
-    }
-    default: {
-        throw panic("math/big: invalid word size");
-        break;
-    }}
+        uint32 rA = default, rB = default;
+        switch (_W) {
+        case var ᴛ when ᴛ == 32: {
+            rA = (uint32)x.abs.modW(primesA);
+            rB = (uint32)x.abs.modW(primesB);
+            break;
+        }
+        case var ᴛ when ᴛ == 64: {
+            Word r = x.abs.modW(unchecked((nuint)(16294579238595022365UL)));
+            rA = (uint32)(r % (nuint)primesA);
+            rB = (uint32)(r % (nuint)primesB);
+            break;
+        }
+        default: {
+            throw panic("math/big: invalid word size");
+            break;
+        }}
 
-    if (rA % 3 == 0 || rA % 5 == 0 || rA % 7 == 0 || rA % 11 == 0 || rA % 13 == 0 || rA % 17 == 0 || rA % 19 == 0 || rA % 23 == 0 || rA % 37 == 0 || rB % 29 == 0 || rB % 31 == 0 || rB % 41 == 0 || rB % 43 == 0 || rB % 47 == 0 || rB % 53 == 0) {
-        return false;
-    }
+        if (rA % 3 == 0 || rA % 5 == 0 || rA % 7 == 0 || rA % 11 == 0 || rA % 13 == 0 || rA % 17 == 0 || rA % 19 == 0 || rA % 23 == 0 || rA % 37 == 0 || rB % 29 == 0 || rB % 31 == 0 || rB % 41 == 0 || rB % 43 == 0 || rB % 47 == 0 || rB % 53 == 0) {
+            return false;
+        }
 
-    var stk = getStack();
-    var stkʗ1 = stk;
-    defer(stkʗ1.free, ref ᒐ);
-    return x.abs.probablyPrimeMillerRabin(stk, n + 1, true) && x.abs.probablyPrimeLucas(stk);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+        var stk = getStack();
+        var stkʗ1 = stk;
+        defer(stkʗ1.free, ref ᒐ);
+        return x.abs.probablyPrimeMillerRabin(stk, n + 1, true) && x.abs.probablyPrimeLucas(stk);
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
+    finally { ᒐ.Run(); }
+}
 
 // probablyPrimeMillerRabin reports whether n passes reps rounds of the
 // Miller-Rabin primality test, using pseudo-randomly chosen bases.
@@ -104,9 +108,7 @@ internal static bool probablyPrimeMillerRabin⁔(/*this*/ nat n, ж<stack> stk, 
     var nm3 = ((nat)default).sub(nm1, natTwo);
     var randΔ1 = rand.New(rand.NewSource((int64)n[0]));
 
-    nat x = default;
-    nat y = default;
-    nat quotient = default;
+    nat x = default, y = default, quotient = default;
     nint nm3Len = nm3.bitLen();
 
 NextRandom:

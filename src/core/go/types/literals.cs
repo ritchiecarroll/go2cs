@@ -151,8 +151,7 @@ internal static void compositeLit⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
     ref var x = ref Ꮡx.DerefOrNull();
     ref var e = ref Ꮡe.DerefOrNull();
 
-    Type typ = default;
-    Type @base = default;
+    Type typ = default, @base = default;
     bool isElem = default; // true if composite literal is an element of an enclosing composite literal
 
     switch (ᐧ) {
@@ -385,8 +384,7 @@ private static readonly @string arrayOrSliceLiteralˢᵇ = "array or slice liter
 // literal (maximum index value + 1).
 internal static int64 indexedElts⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> elts, Type typ, int64 length) {
     var visited = new map<int64, bool>(len(elts));
-    int64 index = default;
-    int64 max = default;
+    int64 index = default, max = default;
     foreach (var (_, e) in range(elts)) {
         // determine and check index
         var validIndex = false;

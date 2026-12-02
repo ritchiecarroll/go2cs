@@ -54,8 +54,7 @@ internal static (bool, error) Advance⁔(/*this*/ ж<ordering> Ꮡo, ж<baseEven
         o.initialGen = gen;
     }
 
-    schedCtx curCtx = default;
-    schedCtx newCtx = default;
+    schedCtx curCtx = default, newCtx = default;
     curCtx.M = m;
     newCtx.M = m;
 

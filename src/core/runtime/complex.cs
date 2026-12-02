@@ -16,8 +16,7 @@ internal static float64 inf2one(float64 f) {
 }
 
 internal static complex128 complex128div(complex128 n, complex128 m) {
-    float64 e = default; // complex(e, f) = n/m
-    float64 f = default;
+    float64 e = default, f = default; // complex(e, f) = n/m
 
     // Algorithm for robust complex division as described in
     // Robert L. Smith: Algorithm 116: Complex division. Commun. ACM 5(8): 435 (1962).

@@ -40,8 +40,7 @@ public static (uint32, uint32) HashStr<T>(T sep)
     for (nint i = 0; i < len(sep); i++) {
         hash = hash * (uint32)PrimeRK + (uint32)sep[i];
     }
-    uint32 pow = 1;
-    uint32 sq = PrimeRK;
+    uint32 pow = 1, sq = PrimeRK;
     for (nint i = len(sep); i > 0; i >>= 1) {
         if ((i & 1) != 0) {
             pow *= sq;
@@ -60,8 +59,7 @@ public static (uint32, uint32) HashStrRev<T>(T sep)
     for (nint i = len(sep) - 1; i >= 0; i--) {
         hash = hash * (uint32)PrimeRK + (uint32)sep[i];
     }
-    uint32 pow = 1;
-    uint32 sq = PrimeRK;
+    uint32 pow = 1, sq = PrimeRK;
     for (nint i = len(sep); i > 0; i >>= 1) {
         if ((i & 1) != 0) {
             pow *= sq;

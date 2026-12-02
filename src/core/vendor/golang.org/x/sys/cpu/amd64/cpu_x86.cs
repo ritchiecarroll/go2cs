@@ -86,8 +86,7 @@ internal static void archInit() {
     X86.HasOSXSAVE = isSet(27, ecx1);
     X86.HasRDRAND = isSet(30, ecx1);
 
-    bool osSupportsAVX = default;
-    bool osSupportsAVX512 = default;
+    bool osSupportsAVX = default, osSupportsAVX512 = default;
     // For XGETBV, OSXSAVE bit is required and sufficient.
     if (X86.HasOSXSAVE) {
         var (eax, _) = xgetbv();

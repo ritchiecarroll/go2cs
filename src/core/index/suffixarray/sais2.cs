@@ -32,8 +32,7 @@ internal static void sais_8_64(slice<byte> text, nint textMax, slice<int64> sa, 
     // If there's only enough tmp for one slice,
     // we make it the bucket offsets and recompute
     // the character frequency each time we need it.
-    slice<int64> freq = default;
-    slice<int64> bucket = default;
+    slice<int64> freq = default, bucket = default;
     if (len(tmp) >= 2 * textMax) {
         (freq, bucket) = (tmp.slice(0, textMax), tmp.slice(textMax, 2 * textMax));
         freq[0] = -1; // mark as uninitialized
@@ -95,8 +94,7 @@ internal static void sais_32(slice<int32> text, nint textMax, slice<int32> sa, s
     // If there's only enough tmp for one slice,
     // we make it the bucket offsets and recompute
     // the character frequency each time we need it.
-    slice<int32> freq = default;
-    slice<int32> bucket = default;
+    slice<int32> freq = default, bucket = default;
     if (len(tmp) >= 2 * textMax) {
         (freq, bucket) = (tmp.slice(0, textMax), tmp.slice(textMax, 2 * textMax));
         freq[0] = -1; // mark as uninitialized
@@ -158,8 +156,7 @@ internal static void sais_64(slice<int64> text, nint textMax, slice<int64> sa, s
     // If there's only enough tmp for one slice,
     // we make it the bucket offsets and recompute
     // the character frequency each time we need it.
-    slice<int64> freq = default;
-    slice<int64> bucket = default;
+    slice<int64> freq = default, bucket = default;
     if (len(tmp) >= 2 * textMax) {
         (freq, bucket) = (tmp.slice(0, textMax), tmp.slice(textMax, 2 * textMax));
         freq[0] = -1; // mark as uninitialized

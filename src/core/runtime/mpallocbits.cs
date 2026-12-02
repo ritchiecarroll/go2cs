@@ -135,9 +135,7 @@ partial struct pallocBits /*pageBits*/;
 internal static pallocSum summarize⁔(/*this*/ ж<pallocBits> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nuint start = default;
-    nuint most = default;
-    nuint cur = default;
+    nuint start = default, most = default, cur = default;
     nuint notSetYet = /* ^uint(0) */ unchecked((nuint)18446744073709551615); // sentinel for start value
     start = notSetYet;
     for (nint i = 0; i < 8; i++) {

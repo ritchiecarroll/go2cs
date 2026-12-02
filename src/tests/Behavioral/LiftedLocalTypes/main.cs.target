@@ -104,8 +104,7 @@ internal partial struct foreignUnderlyingLocalTypesAgain_myDur /*num:int64*/;
 
 internal static void foreignUnderlyingLocalTypesAgain() {
     var t = @new<foreignUnderlyingLocalTypesAgain_myTime>();
-    foreignUnderlyingLocalTypesAgain_myDur d = default;
-    foreignUnderlyingLocalTypesAgain_myDur d2 = default;
+    foreignUnderlyingLocalTypesAgain_myDur d = default, d2 = default;
     fmt.Println(t != nil, d == d2);
 }
 

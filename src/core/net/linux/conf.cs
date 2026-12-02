@@ -409,8 +409,7 @@ internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) lookupOrder⁔(/*th
     bool hasDNSSource = default;
     bool hasDNSSourceChecked = default;
 
-    bool filesSource = default;
-    bool dnsSource = default;
+    bool filesSource = default, dnsSource = default;
     @string first = default;
     foreach (var (i, src) in range(srcs)) {
         if (src.source == "files"u8 || src.source == "dns"u8) {

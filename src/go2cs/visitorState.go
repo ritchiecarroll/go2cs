@@ -190,6 +190,8 @@ type Visitor struct {
 	lastDeclShape      declShape           // the shape of the top-level declaration just emitted (topLevelSeparation.go)
 	callParens         [][3]token.Pos      // the `(`, `)` and first argument of each call being converted, innermost last (convExprList)
 	processedComments  hashset.HashSet[token.Pos]
+	multiNameComment   *ast.CommentGroup // a multi-name var spec's trailing comment, whose offset writeCommentString records
+	multiNameCommentAt int               // where multiNameComment was written in the output builder, -1 before (visitValueSpec.go)
 	trailingRuns       map[token.Pos]int // each Go trailing // comment's gofmt-aligned run (trailingCommentAlignment.go)
 	alignedRuns        []alignedRun      // the runs alignEmittedTrailingComments padded in the finished text
 	newline            string

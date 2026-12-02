@@ -1571,6 +1571,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
+    public void CheckMultiNameVarSpec() => CheckTarget("MultiNameVarSpec");
+
+    [TestMethod]
     public void CheckMultiPointerEmbedPromotion() => CheckTarget("MultiPointerEmbedPromotion");
 
     [TestMethod]

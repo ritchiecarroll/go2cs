@@ -539,8 +539,7 @@ internal static void releaseSudog(ж<sudog> Ꮡs) {
     var pp = (~mp).p.ptr();
     if (len((~pp).sudogcache) == cap((~pp).sudogcache)) {
         // Transfer half of local cache to the central cache.
-        ж<sudog> first = default;
-        ж<sudog> last = default;
+        ж<sudog> first = default, last = default;
         while (len((~pp).sudogcache) > cap((~pp).sudogcache) / 2) {
             nint n = len((~pp).sudogcache);
             var p = (~pp).sudogcache[n - 1];

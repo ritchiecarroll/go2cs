@@ -457,8 +457,7 @@ internal static (slice<ж<ast.Ident>> names, slice<ж<Var>> @params, bool variad
         return (names, @params, variadic);
     }
 
-    bool named = default;
-    bool anonymous = default;
+    bool named = default, anonymous = default;
     foreach (var (i, field) in range(list.List)) {
         var ftype = field.Type;
         var (t, _) = ftype._<ж<ast.Ellipsis>>(ᐧ); if (t != nil) {

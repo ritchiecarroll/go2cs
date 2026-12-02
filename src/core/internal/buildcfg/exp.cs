@@ -71,8 +71,7 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
     // supported and enabled by default.
     // regabiAlwaysOn is set to true on platforms where register ABI is
     // always on.
-    bool regabiSupported = default;
-    bool regabiAlwaysOn = default;
+    bool regabiSupported = default, regabiAlwaysOn = default;
     switch (ᐧ) {
     case {} when goarch == "amd64"u8 || goarch == "arm64"u8 || goarch == "loong64"u8 || goarch == "ppc64le"u8 || goarch == "ppc64"u8 || goarch == "riscv64"u8: {
         regabiAlwaysOn = true;

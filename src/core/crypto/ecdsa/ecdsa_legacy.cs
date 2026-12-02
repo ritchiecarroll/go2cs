@@ -123,10 +123,7 @@ internal static (slice<byte> sig, error err) signLegacy(ref PrivateKey priv, io.
     if (N.Sign() == 0) {
         return (default, errZeroParam);
     }
-    ж<big.Int> k = default;
-    ж<big.Int> kInv = default;
-    ж<big.Int> r = default;
-    ж<big.Int> s = default;
+    ж<big.Int> k = default, kInv = default, r = default, s = default;
     for (;;) {
         for (;;) {
             (k, err) = randFieldElement(c, csprng);

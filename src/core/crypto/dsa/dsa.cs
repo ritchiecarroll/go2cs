@@ -80,8 +80,7 @@ public static error GenerateParameters(ж<Parameters> Ꮡparams, io.Reader rand,
     // seed doesn't appear to be exported or used by other code and
     // omitting it makes the code cleaner.
 
-    nint L = default;
-    nint N = default;
+    nint L = default, N = default;
     switch (sizes) {
     case var ᴛ when ᴛ == L1024N160: {
         L = 1024;

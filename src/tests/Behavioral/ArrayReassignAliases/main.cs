@@ -34,8 +34,7 @@ internal static void main() {
     set(ref c);
     fmt.Println("array pointer argument:", c[0]);
 
-    array<nint> d = new(4);
-    array<nint> other = new(4);
+    array<nint> d = new(4), other = new(4);
     other[0] = 9;
     var t = d[..];
     d.Assign(other);

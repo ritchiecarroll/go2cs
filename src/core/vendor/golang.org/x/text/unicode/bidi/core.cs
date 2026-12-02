@@ -306,9 +306,7 @@ internal static bool lastDirectionalIsolateStatus⁔(/*this*/ ref directionalSta
 // Determine explicit levels using rules X1 - X8
 internal static void determineExplicitEmbeddingLevels⁔(/*this*/ ref paragraph p) {
     directionalStatusStack stack = new();
-    nint overflowIsolateCount = default;
-    nint overflowEmbeddingCount = default;
-    nint validIsolateCount = default;
+    nint overflowIsolateCount = default, overflowEmbeddingCount = default, validIsolateCount = default;
 
     // Rule X1.
     stack.push(p.embeddingLevel, ON, false);
@@ -635,8 +633,7 @@ internal static void resolveNeutralTypes⁔(/*this*/ ref isolatingRunSequence s)
             nint runEnd = s.findRunLimit(runStart, B, S, WS, ON, RLI, LRI, FSI, PDI);
 
             // determine effective types at ends of run
-            Class leadType = default;
-            Class trailType = default;
+            Class leadType = default, trailType = default;
 
             // Note that the character found can only be L, R, AN, or
             // EN.

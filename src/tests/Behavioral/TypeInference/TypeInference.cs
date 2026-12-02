@@ -22,8 +22,7 @@ internal partial struct main_MyBoolᴛ1 /*bool*/;
 
 internal static void main() {
     const bool c = /* 3 < 4 */ true;
-    nint x = default;
-    nint y = default;
+    nint x = default, y = default;
     bool b3 = x == y;
     bool b4 = x == y;
     main_MyBoolᴛ1 b5 = x == y;

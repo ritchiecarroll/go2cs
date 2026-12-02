@@ -184,9 +184,7 @@ internal static (printFlags must, printFlags cant) calcFlags(ref Regexp re, ref 
         // Gather the must and cant for each subexpression.
         // When we find a conflicting subexpression, insert the necessary
         // flags around the previously identified span and start over.
-        printFlags mustΔ2 = default;
-        printFlags cantΔ2 = default;
-        printFlags allCant = default;
+        printFlags mustΔ2 = default, cantΔ2 = default, allCant = default;
         nint start = 0;
         nint last = 0;
         var did = false;

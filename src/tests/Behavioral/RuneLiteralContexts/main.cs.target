@@ -97,8 +97,7 @@ internal static partial void main() {
     fmt.Printf("%T %v %T %v\n"u8, inferred, inferred, ident((rune)'i'), ident((rune)'i'));
     var got = apply([GoFunc("main.func6")] rune () => (rune)'g');
     fmt.Printf("%T %v\n"u8, got, got);
-    uint16 tx = default;
-    uint16 ty = default;
+    uint16 tx = default, ty = default;
     (tx, ty) = ('x', 'y');
     fmt.Printf("%T %v %v\n"u8, tx, tx, ty);
 

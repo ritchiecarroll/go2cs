@@ -788,8 +788,7 @@ nextLevel:
         //
         // size contains the size of the currently considered
         // run of consecutive pages.
-        nuint @base = default;
-        nuint size = default;
+        nuint @base = default, size = default;
         for (nint jΔ1 = j0; jΔ1 < len(entries); jΔ1++) {
             var sum = entries[jΔ1];
             if (sum == 0) {

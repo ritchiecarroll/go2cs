@@ -518,7 +518,7 @@ tree:
 			}
 ```
 
-<!-- source: src/core/vendor/golang.org/x/text/unicode/bidi/core.cs:703-709 -->
+<!-- source: src/core/vendor/golang.org/x/text/unicode/bidi/core.cs:700-706 -->
 ```csharp
             if (t == L) {
                 // no change
@@ -639,7 +639,7 @@ An empty block:
 		}
 ```
 
-<!-- source: src/core/encoding/xml/xml.cs:1196-1202 -->
+<!-- source: src/core/encoding/xml/xml.cs:1193-1199 -->
 ```csharp
         if (b == '\r') {
             d.buf.WriteByte((byte)'\n');
@@ -705,7 +705,7 @@ var unitMap = map[string]uint64{
 	"μs": uint64(Microsecond), // U+03BC = Greek letter mu
 ```
 
-<!-- source: src/core/time/format.cs:1816-1820 -->
+<!-- source: src/core/time/format.cs:1810-1814 -->
 ```csharp
 [GoLazy] partial class lazyᴛunitMap { internal static map<@string, uint64> unitMap = new map<@string, uint64>{
     ["ns"] = (uint64)Nanosecond,
@@ -784,7 +784,7 @@ internal static slice<byte> appendLines(slice<byte> x, slice<byte> y) {
 		clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */)
 ```
 
-<!-- source: src/core/crypto/tls/handshake_client.cs:941 -->
+<!-- source: src/core/crypto/tls/handshake_client.cs:939 -->
 ```csharp
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
 ```

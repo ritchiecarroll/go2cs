@@ -926,10 +926,8 @@ internal static error establishKeys⁔(/*this*/ ref clientHandshakeState hs) {
     var c = hs.c;
 
     var (clientMAC, serverMAC, clientKey, serverKey, clientIV, serverIV) = keysFromMasterSecret(c.vers, ref (hs.suite).DerefOrNull(), hs.masterSecret, hs.hello.random, hs.serverHello.random, hs.suite.macLen, hs.suite.keyLen, hs.suite.ivLen);
-    any clientCipher = default;
-    any serverCipher = default;
-    hash.Hash clientHash = default;
-    hash.Hash serverHash = default;
+    any clientCipher = default, serverCipher = default;
+    hash.Hash clientHash = default, serverHash = default;
     if (hs.suite.cipher != nil) {
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
         clientHash = hs.suite.mac(clientMAC);
@@ -1340,8 +1338,7 @@ internal static ж<CertificateRequestInfo> certificateRequestInfoFromMsg(context
         ctx: ctx
     ));
 
-    bool rsaAvail = default;
-    bool ecAvail = default;
+    bool rsaAvail = default, ecAvail = default;
     foreach (var (_, certType) in range(certReq.certificateTypes)) {
         switch (certType) {
         case var ᴛ when ᴛ == certTypeRSASign: {

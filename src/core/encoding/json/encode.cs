@@ -1170,8 +1170,7 @@ internal static structFields typeFields(reflect.Type t) {
     var next = slice<field>([new(typ: t)]);
 
     // Count of queued names for current level and the next.
-    map<reflect.Type, nint> count = default;
-    map<reflect.Type, nint> nextCount = default;
+    map<reflect.Type, nint> count = default, nextCount = default;
 
     // Types already visited at an earlier level.
     var visited = new map<reflect.Type, bool>{};
