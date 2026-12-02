@@ -688,6 +688,7 @@
     <Project Path="tests/Behavioral/FuncLitStringConcatReturn/FuncLitStringConcatReturn.csproj" />
     <Project Path="tests/Behavioral/FuncLitUntypedConstReturn/FuncLitUntypedConstReturn.csproj" />
     <Project Path="tests/Behavioral/FuncTypeParam/FuncTypeParam.csproj" />
+    <Project Path="tests/Behavioral/FuncTypePointerMethod/FuncTypePointerMethod.csproj" />
     <Project Path="tests/Behavioral/FuncValueMethodClash/FuncValueMethodClash.csproj" />
     <Project Path="tests/Behavioral/FuncVsMethodOverload/FuncVsMethodOverload.csproj" />
     <Project Path="tests/Behavioral/FuncWordShapes/FuncWordShapes.csproj" />
@@ -1197,6 +1198,7 @@
     <Project Path="tests/Behavioral/PointerConversionAliasing/PointerConversionAliasing.csproj" />
     <Project Path="tests/Behavioral/PointerConversionAnonymousTarget/PointerConversionAnonymousTarget.csproj" />
     <Project Path="tests/Behavioral/PointerReinterpretIdentity/PointerReinterpretIdentity.csproj" />
+    <Project Path="tests/Behavioral/PointerParamAddressOf/PointerParamAddressOf.csproj" />
     <Project Path="tests/Behavioral/PointerParamClosureRepoint/PointerParamClosureRepoint.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverRepoint/PointerReceiverRepoint.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverSliceSwap/PointerReceiverSliceSwap.csproj" />

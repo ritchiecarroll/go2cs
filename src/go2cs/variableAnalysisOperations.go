@@ -2937,7 +2937,7 @@ func (v *Visitor) varIsDerefdPointerParam(varObj types.Object) bool {
 		return false
 	}
 
-	if _, isVar := varObj.(*types.Var); !isVar {
+	if _, isVar := varObj.(*types.Var); !isVar || v.pointerParamIsBoxedLocal(varObj) {
 		return false
 	}
 

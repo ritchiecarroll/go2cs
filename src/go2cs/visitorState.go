@@ -624,6 +624,11 @@ type Visitor struct {
 	// assigns: they keep their box, take no entry alias, and every value read renders `Ꮡp.Value`
 	// (see closureRepointedPointerParams).
 	closureRepointedParams map[types.Object]bool
+	// addressTakenPointerParamsSet memoizes addressTakenPointerParams for addressTakenPointerParamsDecl: the current
+	// declaration's pointer parameters whose own address is taken, declared as heap-boxed locals
+	// (see pointerParamIsBoxedLocal).
+	addressTakenPointerParamsDecl *ast.FuncDecl
+	addressTakenPointerParamsSet  map[types.Object]bool
 	// blankResultNames interns the generated slot name for each BLANK (`_`) result of a
 	// namedReturnDefer signature — Go allows mixing blank and named results
 	// (`func parse(…) (_ *Regexp, err error)`), and the blank slot still needs a C# local so

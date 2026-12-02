@@ -913,6 +913,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncTypeParam() => CheckTarget("FuncTypeParam");
 
     [TestMethod]
+    public void CheckFuncTypePointerMethod() => CheckTarget("FuncTypePointerMethod");
+
+    [TestMethod]
     public void CheckFuncTypeVerbs() => CheckTarget("FuncTypeVerbs");
 
     [TestMethod]
@@ -2252,6 +2255,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
+
+    [TestMethod]
+    public void CheckPointerParamAddressOf() => CheckTarget("PointerParamAddressOf");
 
     [TestMethod]
     public void CheckPointerParamCapturedInClosure() => CheckTarget("PointerParamCapturedInClosure");

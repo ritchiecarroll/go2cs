@@ -604,7 +604,10 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				pointerContext := DefaultIdentContext()
 				pointerContext.isPointer = true
 
-				pointer := memberOperand(star.X, v.convExpr(star.X, []ExprContext{pointerContext}))
+				// `&*(p)` is `&*p`: parentheses around the operand would drop the pointer context and render a
+				// parameter's deref alias instead of its box (`(*(p)).Wrap(3)`, P3's read of F2).
+				operand := ast.Unparen(star.X)
+				pointer := memberOperand(operand, v.convExpr(operand, []ExprContext{pointerContext}))
 
 				if !isBox {
 					elemTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(pointerType.Elem(), false))
@@ -1272,7 +1275,8 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			if ident := getIdentifier(unaryExpr.X); ident != nil {
 				if v.isAddressedGlobal(ident) {
 					identityBoxed = true
-				} else if obj := v.info.ObjectOf(ident); obj != nil && v.identEscapesHeap[obj] {
+				} else if obj := v.info.ObjectOf(ident); obj != nil && (v.identEscapesHeap[obj] || v.pointerParamIsBoxedLocal(obj)) {
+					// A pointer parameter whose own address is taken is boxed at entry (addressTakenPointerParams).
 					identityBoxed = true
 				}
 			}

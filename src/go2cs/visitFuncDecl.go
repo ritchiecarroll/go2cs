@@ -727,7 +727,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.closureRepointedParams = nil
 
 	for obj := range closureRepointedPointerParams(funcDecl, v.info) {
-		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
 			continue
 		}
 
@@ -1115,7 +1115,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 			// paramPointerType also classifies an ERASED pointer-core type parameter (`p P` under
 			// `[P *T]` renders as `ж<T> Ꮡp` — see pointerCoreConstraint), so it takes the same
 			// deref-alias and box conventions as a plain pointer parameter.
-			if pointerType, ok := v.paramPointerType(param.Type()); ok {
+			if pointerType, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
 				if i == 0 && funcDecl.Recv != nil && !directBoxReceiver {
 					// Skip receiver parameter (direct-ж receivers get the deref below, so
 					// the box parameter `Ꮡx` resolves to the value `x` in the body).
@@ -1380,7 +1380,14 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 						// references still read as `b`, while `&b.field` uses the box `Ꮡb`.
 						updatedSignature.WriteString(v.getCSharpTypeName(param.Type()))
 						updatedSignature.WriteRune(' ')
-						updatedSignature.WriteString(AddressPrefix + param.Name())
+
+						// A receiver whose own address is taken arrives under the `ʗp` name and is boxed at entry,
+						// like a heap-boxed value parameter (see addressTakenPointerParams).
+						if v.pointerParamIsBoxedLocal(param) {
+							updatedSignature.WriteString(getHeapBoxParamName(param))
+						} else {
+							updatedSignature.WriteString(AddressPrefix + param.Name())
+						}
 					} else {
 						updatedSignature.WriteString(recvTypeName)
 						updatedSignature.WriteRune(' ')
@@ -1464,7 +1471,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 					updatedSignature.WriteString(v.getCSharpTypeName(param.Type()))
 					updatedSignature.WriteRune(' ')
 
-					if _, ok := v.paramPointerType(param.Type()); ok {
+					if _, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
 						// An unnamed or blank (`_`) pointer param is never referenced (no deref alias
 						// above), so emit a plain name without the box `Ꮡ` convention — synthesized
 						// unique only when blanks would collide (else a lone `_` is kept).
@@ -1820,7 +1827,9 @@ func (v *Visitor) identIsParameter(ident *ast.Ident) bool {
 	// undefined `ᏑtΔ2`). Verify the resolved object is genuinely a parameter; fall back to the name
 	// match when it cannot be resolved.
 	if obj := v.info.ObjectOf(ident); obj != nil && v.paramObjects != nil {
-		return v.paramObjects[obj]
+		// A pointer parameter whose own address is taken is declared as a heap-boxed local and renders as one
+		// (see addressTakenPointerParams).
+		return v.paramObjects[obj] && !v.pointerParamIsBoxedLocal(obj)
 	}
 
 	return true
@@ -2448,7 +2457,9 @@ func (v *Visitor) paramNeedsHeapBox(param *types.Var) bool {
 	}
 
 	if _, isPointer := types.Unalias(param.Type()).(*types.Pointer); isPointer {
-		return false
+		// A pointer parameter whose own address is taken is the one pointer boxed at entry: `&p` is its box
+		// (see addressTakenPointerParams).
+		return v.pointerParamIsBoxedLocal(param)
 	}
 
 	if !v.identHasHeapBox(param, param.Type()) {
