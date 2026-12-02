@@ -385,8 +385,9 @@ the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement 
 element of an array member (`s[i].a[j] = x`), and `copy` into, `clear` of or an `append` within the capacity of such
 a slice are refused by name. Through a pointer to an element (`p := &s[i]`) the fields and the whole element read as
 through the index, but an element of an array member (`p.a[j]`) is refused by name: read it as `s[i].a[j]`.
-Handing such a pointer to a function (`f(p)` with a `*C.T` parameter) and reading a field through a written
-dereference (`(*p).f`) are refused by name: read the element as `*p` or the field as `p.f` where the pointer is.
+Handing such a pointer to a function that reads through it (`f(p)` with a `*C.T` parameter) and reading a field
+through a written dereference (`(*p).f`) are refused by name: read the element as `*p` or the field as `p.f` where
+the pointer is.
 A slice of an array member of a nested struct (`s[i].in.a[:]`) is refused by name.
 <!-- Door B's reference elements (P5, claude/p5-doorb-code; docs/phase4/DESIGN-array-pointer-doors.md 23.8), master
      once that seat lands. Arms against go run in src/go2cs/testdata/cgo/p3/main.go: slicecolsview, slicerecview,
