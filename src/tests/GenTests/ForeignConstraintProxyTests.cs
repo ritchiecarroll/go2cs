@@ -43,7 +43,7 @@ public class ForeignConstraintProxyTests
         """
         namespace go
         {
-            public class ж<T> { public ж(T value) { Value = value; } public T Value; }
+            public class ж<T> { public static readonly ж<T> NilBox = new(default!); public ж(T value) { Value = value; } public T Value; }
 
             public struct slice<T> { }
 

@@ -3097,6 +3097,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamFuncArgNoBox() => CheckTarget("TypeParamFuncArgNoBox");
 
     [TestMethod]
+    public void CheckTypeParamInterfaceConversion() => CheckTarget("TypeParamInterfaceConversion");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]

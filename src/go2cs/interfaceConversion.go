@@ -260,6 +260,23 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// A value of TYPE-PARAMETER type converted to an interface its constraint does not reach in C#
+	// (`var s fmt.Stringer = v` under `T interface{ String() string }`, or `var n namer = v` under a constraint
+	// with more methods than namer and no embed of it): C# checks the constraint nominally, so the bare value
+	// is CS0266 and an explicit cast an InvalidCastException, and no [GoImplement] record can name the
+	// dynamic type the body never sees. The value goes through `any` and golib's run-time interface assert,
+	// which binds the dynamic type's methods from its own assembly, as `any(v).(namer)` already does. A NULL
+	// stays null (`?.`): an interface type argument holding nil is Go's nil interface after the conversion too,
+	// where the assert would panic on it. A TYPE-PARAMETER target (`U(v)`) is not an interface value at all and
+	// keeps its own route.
+	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
+		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
+			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && !typeParamReachesInterface(tp, interfaceType) {
+				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
+			}
+		}
+	}
+
 	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {
 		return exprResult
 	}
@@ -1493,6 +1510,59 @@ func interfaceAliasTarget(t types.Type) types.Type {
 	}
 
 	return t
+}
+
+// typeParamReachesInterface reports whether a value of type parameter tp is already, in C#, the interface target:
+// the constraint is target itself, embeds it (Go embedding is C# inheritance), or is a package-level named
+// method-set interface that inherits target as a structural base (getStructuralInterfaceBases: an exported,
+// non-generic interface of a package the constraint's own package imports, with fewer methods, that the
+// constraint implements).
+func typeParamReachesInterface(tp *types.TypeParam, target types.Type) bool {
+	target = types.Unalias(target)
+	constraint := types.Unalias(tp.Constraint())
+
+	if types.Identical(constraint, target) {
+		return true
+	}
+
+	constraintIface, ok := constraint.Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	if interfaceEmbedsType(constraintIface, target, 0) {
+		return true
+	}
+
+	named, ok := constraint.(*types.Named)
+
+	if !ok || named.Obj().Pkg() == nil || named.Obj().Parent() != named.Obj().Pkg().Scope() || !constraintIface.IsMethodSet() {
+		return false
+	}
+
+	targetNamed, ok := target.(*types.Named)
+
+	if !ok || targetNamed.Obj().Pkg() == nil || !targetNamed.Obj().Exported() || targetNamed.TypeParams().Len() > 0 {
+		return false
+	}
+
+	targetIface, ok := targetNamed.Underlying().(*types.Interface)
+
+	if !ok || !targetIface.IsMethodSet() || targetIface.NumMethods() == 0 || targetIface.NumMethods() >= constraintIface.NumMethods() {
+		return false
+	}
+
+	imported := false
+
+	for _, pkg := range named.Obj().Pkg().Imports() {
+		if pkg == targetNamed.Obj().Pkg() {
+			imported = true
+			break
+		}
+	}
+
+	return imported && types.Implements(named, targetIface)
 }
 
 // constraintInterfaceTakesImplementer reports whether interfaceType is a non-generic interface that lists both
