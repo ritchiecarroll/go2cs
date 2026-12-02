@@ -741,8 +741,10 @@ operand (its method receiver or an argument) that runs no code, with no later op
 it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
 swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
-comma-ok map read, a type assertion or a type switch clause shares its source's array, so it is not owned and its
-return copies (`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A pointer method called on the
+comma-ok map read or a type assertion shares its source's array, so it is not owned and its return copies
+(`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
+type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
+or its address leaves the interface's array alone. A pointer method called on the
 value keeps the entry copy. A range over a type parameter's value copies it with `ΔCopy()`
 where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
 the loop (`for _, x := range a` stays `range(a)`).

@@ -223,6 +223,42 @@ func viaSwitch[T any](a any) T {
 	return z
 }
 
+// A type switch clause variable of type-parameter type is the clause's own copy: a write through it, or through its
+// address, leaves the interface's array alone.
+func switchWrite[T ~[2]int](x any) T {
+	switch v := x.(type) {
+	case T:
+		v[0] = 9
+		return v
+	}
+	var zero T
+	return zero
+}
+
+func switchAddress[T ~[2]int](x any) *T {
+	switch v := x.(type) {
+	case T:
+		p := &v
+		(*p)[0] = 8
+		return p
+	}
+	return nil
+}
+
+// A for-clause variable of type-parameter type, captured and written by element, flows back to the next iteration.
+func clauseCapture[T ~[2]int](start T) []T {
+	var fs []func() T
+	for a := start; a[0] < 3; a[0]++ {
+		fs = append(fs, func() T { return a })
+		a[1] += 10
+	}
+	var out []T
+	for _, f := range fs {
+		out = append(out, f())
+	}
+	return out
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -479,4 +515,10 @@ func main() {
 	r4 := viaSwitch[[2]int](ia)
 	r4[0] = 9
 	fmt.Println("comma-ok, assertion and switch binds returned:", vm["a"], ia, r1, r2, r3, r4)
+
+	var swa any = [2]int{1, 2}
+	sw := switchWrite[[2]int](swa)
+	sp := switchAddress[[2]int](swa)
+	fmt.Println("type switch write, address:", sw, *sp, swa)
+	fmt.Println("for clause captured, element write:", clauseCapture([2]int{0, 5}))
 }
