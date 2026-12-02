@@ -960,6 +960,75 @@ on the division; the converted program panics first, so `bump` never runs.
 `x := pick(g, b)` reads `g` after the call in both languages.
 
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
+## A `var` declaration of two names from one value does not order its operand {#a-var-comma-ok-declaration-opens-no-operand-order}
+
+**Symptom.** A `var` statement declares two names from one two-value expression, such as a map index, a type
+assertion or a channel receive with its `ok`. Two things go wrong in the operand:
+- A call whose several results pass straight into another call does not compile: `var y, ok = m[f(g())]`, with a `g`
+  that returns two values, fails with CS7036.
+- A method value is not copied when the statement runs, so calling it later sees later writes to its receiver:
+  after `var f1, ok1 = any(c.Get).(func() int)` and `c.Inc()`, `f1()` returns the incremented value in the converted
+  program and the old one under Go. Nothing reports it.
+
+**Cause.** go2cs moves a statement's calls and copies ahead of it where Go's order needs them
+([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-call-runs-before-the-plain-operands-of-its-statement)).
+For a `var` declaration it does this only when the names and values pair one to one, so a two-name, one-value
+declaration keeps its operand as it is. The same statement written with `:=` is ordered.
+
+**Workaround.** Write the declaration with `:=`: `y, ok := m[f(g())]` and `f1, ok1 := any(c.Get).(func() int)`
+convert as Go runs them. A package-level `var` has no such form; give its operand a variable of its own first.
+<!-- C2, 2026-12-01. Found by C2 while curing the comma-ok spread (060810Z; the `:=` and `=` forms were cured that day
+     by commaOkOperands, visitAssignStmt.go) and by P1 (round 8, `var w, has = m[idx()+add(two())]`); the silent
+     method-value symptom is P3's (082849Z / 082854Z). Root: visitValueSpec.go opens the operand order only when
+     len(Values) == len(Names). Ruled a Known issue with pins, no cure (COORD 065133Z, 084234Z). Opening the prelude for
+     a single value alone does not change the emission (tried on this branch and reverted): the spread spill and the
+     receiver copy are made elsewhere, so a cure is more than that one condition.
+     Pins: TestVarCommaOkDeclarationLeavesASpreadUnspilled and TestVarCommaOkDeclarationLeavesAMethodValueUncopied
+     (spreadCalleeOrder_test.go), each against the `:=` control in the same fixture; both made to fail once by writing
+     the fixture's two `var` lines as `:=`. Emission pinned as it is: `var (y, ok) = m[f(g()), ꟷ];` and
+     `var (f1, ok1) = ((any)() => c.Get())._ᶠ<Func<nint>>(ᐧ);` (the `:=` form copies, `var cʗ1 = c;`).
+     Census std (+tests) at go1.26.11, parsed, on windows/amd64, darwin/amd64, linux/amd64 and linux/arm64: 2
+     function-local two-name, one-value `var` declarations on each, 0 with a spread and 0 with a method value in the
+     operand (predicate controlled both ways on the fixture: 1 and 1 with `var`, 0 with `:=`). -->
+
+## A local from a function of a self-referential func type reports the named type {#a-self-referential-func-local-reports-the-named-type}
+
+**Symptom.** A `:=` local takes a function or method value whose signature leads back to a package func type, as
+`st := lexStart` does beside `type stateFn func(*lexer) stateFn`, or `pp := pingStart` beside `type ping func(*lexer)
+pong` and `type pong func(*lexer) ping`. Go gives the local the unnamed func type. The converted program gives it the
+named one, so once the local is put in an interface it reports the wrong type: `fmt.Printf("%T", st)` prints
+`main.stateFn` where Go prints `func(*main.lexer) main.stateFn`, and `switch any(st).(type)` takes the `case stateFn`
+arm where Go takes `case func(*lexer) stateFn`. Nothing reports it.
+
+**Cause.** go2cs declares such a `:=` local with the named delegate so that a reassignment from a call through it
+(`st = st(l)`, which yields `stateFn`) needs no conversion. C# can write the unnamed type: an explicitly typed local
+is declared `Func<ж<lexer>, stateFn>` and each reassignment is converted, and that program reports Go's type. Any
+other `:=` signature gets the unnamed type, as Go gives it
+([Value-Receiver Delegates](ConversionStrategies-Reference/value-receiver-delegates.md)).
+
+**Workaround.** Declare the local with its type written out: `var st func(*lexer) stateFn = lexStart`, or
+`var pp func(*lexer) pong = pingStart`. Calls through the local and reassignments into it behave as in Go either
+way; only the `:=` local's dynamic type differs, so the symptom needs the local itself in an interface.
+<!-- C2, 2026-12-01. Found by P3 (163608Z NIT on claude/c2-methodvalue-local-type; probe c2mv2/pb), ruled a Known issue
+     entry on this branch by COORD 171322Z. Measured by C2 on a throwaway probe (deleted): go run printed
+     `func(*main.lexer) main.stateFn` / unnamed arm and `func(*main.lexer) main.pong` / unnamed arm; the converted
+     program, built for linux, printed `main.stateFn` / `case stateFn` and `main.ping` / `case ping`. Emission:
+     `stateFn st = lexStart;` and `ping pp = pingStart;`, the same before and after the method-value cure.
+     Pins: TestMethodlessFuncTypeNameNeverTypesALocal (methodlessFuncTypeLocal_test.go, `stateFn state = `) and, on
+     claude/c2-methodvalue-local-type, TestMethodValueLocalTakesTheUnnamedDelegate (`stateFn state = ` and
+     `ping pp = pingStart;`).
+     Workaround measured by C2 2026-12-01 (COORD 185318Z, after P3's 185456Z NIT), throwaway probes deleted: with the
+     explicit type, go run and the linux-built C# both print `func(*main.lexer) main.stateFn` / unnamed arm / 3, and
+     `func(*main.lexer) main.pong` / unnamed arm / 4. Emission: `Func<ж<lexer>, stateFn> st = lexStart;` and
+     `st = builtin.NilSafeDelegateConversion<Func<ж<lexer>, stateFn>, stateFn>(st(l));`, the same from the
+     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 was
+     the probe's environment: that run used the host's go 1.24.7 against the probe's `go 1.26` go.mod, and
+     the package load refused it ("go.mod requires go >= 1.26"). Rerun the same way, it fails the same way, and
+     under the 1.26.11 toolchain it converts with exit 0 on three converters.
+     The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
+     conversion the typed form now carries, so a cure looks reachable; not measured. -->
+
+## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
 concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
