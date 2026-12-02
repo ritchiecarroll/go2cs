@@ -1129,6 +1129,32 @@ method, converts and runs as in Go.
      read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
      none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
 
+## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
+has a channel core (`[C ~chan E]`, or a named constraint over one) uses a value of it in a `select` case, or converts
+it to the plain channel type (`(chan E)(c)`).
+
+**Cause.** go2cs constrains such a parameter to `IChannel<E>`, which declares the typed send and receive, `close` and
+ranging, and these convert and run as in Go, as does comparing the value with `nil`. A `select` case needs the
+channel's select forms, which `IChannel<E>` does not declare, and C# has no conversion from a type parameter to the
+plain channel type. Converting to the parameter's own type (`C(c)`) converts.
+
+**Workaround.** Convert to the plain channel type at the call site, where the type is concrete, and pass the plain
+channel (`chan E`) to the code that selects on it.
+
+Under the experimental M:N scheduler (`GO2CS_MN=1`), a send or receive through such a type parameter does not park:
+it is a plain call, and the goroutine keeps its thread until it returns, as a plain standard-library call does
+([Async twins](AsyncTwins.md)).
+
+<!-- 2026-12-01 (R, r-approx-chan seat, P3's early read inbox/R/20261201T114134Z-P3.md items 4a and 4c; R proposed
+     disclosure in 20261201T114424Z because a select needs more golib surface than the two IChannel<T> defaults COORD
+     accepted). Built (scratch probe, converter at 81ac51e601, go.lib of the seat): select CS1061 at `@out.ᐸꟷ(v, ꓸꓸꓸ)`
+     and at `inᴛ1.ꟷᐳ(out var x, out var ok)`, CS0411 at `ᐸꟷ(inᴛ1, ꓸꓸꓸ)`; `(chan E)(c)` CS0030 at
+     `(channel<E>)(c)`; `C(c)` compiles. Census (go/types, controlled): no type parameter with a channel core in the
+     standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
+     TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
+
 ## A constant meeting a complex type parameter is not converted {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
 
 **Symptom.** In a generic function whose type parameter admits a complex type (`[T ~complex64 | ~complex128]`, or a

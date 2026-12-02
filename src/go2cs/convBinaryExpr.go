@@ -1985,10 +1985,10 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	// families cannot drift the way two rules can, which is exactly how the sibling literal branches
 	// of defect D came to disagree.
 	//
-	// CHANNELS are deliberately NOT included: IChannel has no IsNil member today, and the corpus
-	// carries exactly ONE chan-constrained generic declaration in either release. Adding the member
-	// without a reaching case would be speculative; this arm gains `|| typeParamChanCore(tp) != nil`
-	// the day one arrives, and until then a chan type parameter keeps the operator form it has.
+	// CHANNELS take golib's one nilness rule as the pointer terms below do, not an IsNil member: IChannel
+	// has none, and GoReflect.IsNilGoValue already answers a channel<T> and a generated named-channel
+	// wrapper through the type's own `== nil` operator. A `[C ~chan E]` parameter compared with nil
+	// (ApproxChanConstraint, P3's 2026-12-01 item 4b) emitted `c == default`, CS8761.
 	//
 	// POINTERS joined for TypeScript's checker (catalogue C4): a type parameter whose type set is all
 	// plain pointer terms and is NOT erased (`[T *ast.Node | *ast.Symbol | *Type]`, or a generic TYPE's
@@ -2010,7 +2010,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				return v.convExpr(operand, nil) + ".IsNil", true
 			}
 
-			if typeParamPointerTerms(tp) && !v.typeIsErasedPointerCore(tp) {
+			if typeParamPointerTerms(tp) && !v.typeIsErasedPointerCore(tp) || typeParamChanCore(tp) != nil {
 				return "GoReflect.IsNilGoValue(" + v.convExpr(operand, nil) + ")", true
 			}
 

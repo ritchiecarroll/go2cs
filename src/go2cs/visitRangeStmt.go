@@ -659,6 +659,14 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			keyType = "var "
 		}
 
+		// A TYPE PARAMETER with a channel core (`[C ~chan E]`) is constrained to IChannel<E>, which enumerates as the
+		// non-generic IEnumerable: name the element type, so foreach casts each value to it as Go types the variable.
+		if tp, ok := types.Unalias(v.getType(rangeStmt.X, false)).(*types.TypeParam); ok {
+			if core := typeParamChanCore(tp); core != nil {
+				keyType = convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)) + " "
+			}
+		}
+
 		iterExpr := scalarIterExpr()
 		v.writeOutput("foreach (%s%s in %s%s)", keyType, iterExpr, rangeExpr, ptrDeref)
 	} else if isInt {

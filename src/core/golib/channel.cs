@@ -137,6 +137,34 @@ internal interface IGoReflectChannel
     bool Sent(in T value);
 
     bool Received(out T value);
+
+    /// <summary>
+    /// Receives a value, blocking until one is sent; a receive on a closed, drained channel returns the zero value.
+    /// </summary>
+    /// <remarks>
+    /// The typed receive a TYPE PARAMETER reaches: Go's <c>[C ~chan E]</c> constrains <c>C</c> to <c>IChannel&lt;E&gt;</c>,
+    /// and <c>&lt;-c</c> converts to <c>c.Receive()</c>. <see cref="channel{T}"/> and a generated named-channel wrapper
+    /// implement it with their own public <c>Receive()</c>; this default is a fallback through the untyped
+    /// <see cref="IChannel.ChanRecv"/>. A default, not abstract: a new abstract member on a public interface would
+    /// break any existing implementer.
+    /// </remarks>
+    new T Receive()
+    {
+        ChanRecv(out object value, out _, block: true);
+        return value is null ? builtin.GoZero<T>() : (T)value;
+    }
+
+    /// <summary>
+    /// Receives a value with Go's comma-ok result: <c>ok</c> is <c>false</c> when the zero value was produced because the
+    /// channel is closed and drained.
+    /// </summary>
+    /// <param name="_">Overload discriminator for the comma-ok form, <see cref="builtin.ꟷ"/>.</param>
+    /// <remarks>The comma-ok twin of <see cref="Receive()"/>, for <c>v, ok := &lt;-c</c> on a type parameter.</remarks>
+    (T val, bool ok) Receive(bool _)
+    {
+        ChanRecv(out object value, out bool ok, block: true);
+        return (value is null ? builtin.GoZero<T>() : (T)value, ok);
+    }
 }
 
 /// <summary>

@@ -172,6 +172,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
+    public void CheckApproxChanConstraint() => CheckTarget("ApproxChanConstraint");
+
+    [TestMethod]
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]

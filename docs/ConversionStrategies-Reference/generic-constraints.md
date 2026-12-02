@@ -289,6 +289,40 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **An EXPLICITLY-instantiated generic function through a package selector renders its type arguments once.** Go's `pkg.Func[T](…)` is an `IndexExpr` (or `IndexListExpr` for `pkg.Func[K, V]`) whose base `X` is the selector `pkg.Func`. `convIndexExpr`/`convIndexListExpr` renders the `[T]` as `<T>` itself. But the base is *also* a generic-function value, and `convSelectorExpr` spells a generic function's inferred type arguments when it appears as a method-group **value** (the `slices.SortFunc(all, slices.Compare)` path, needed because C# can't infer a method group's type parameters), so appending there too would produce `pkg.Func<T><T>()` — CS1525 (`reflect.TypeFor[X]()` → invalid expression term), CS0119 (a plain-return generic like `saferio.SliceCap[T]`), or CS8124 (`<T>()` parsed as a one-element tuple), across encoding/gob, xml, asn1, json, text/template, database/sql/driver, debug/macho·pe·elf, and unique. The index expression therefore converts its base with a `suppressGenericTypeArgs` context flag, so `convSelectorExpr` skips the value-path append when it is the base of an explicit instantiation (the standalone method-group-value case carries no flag and appends). A *local* generic function (`Func[T]()`, base is an `Ident` not a selector) never hit this, since only `convSelectorExpr` appends. (Guarded by the `CrossPkgUser` extension — `CrossPkgLib.Wrap[int](5)` (IndexExpr) and `CrossPkgLib.Pair[string, int](…)` (IndexListExpr), both rendering single type-argument lists, output vs Go.) <!-- at the fix: ~67 errors. -->
 
+## A `~chan E` type parameter takes the `IChannel<E>` surface
+
+A type parameter whose type set is a channel (`[C ~chan E, E any]`, or a named constraint over one such as
+`interface{ ~chan E }`) is constrained to `IChannel<E>, ISupportMake<C>`, as the plain `chan E` constraint is. Its
+operations cannot use the forms a concrete channel takes, which need a `channel<T>` (or a named-channel wrapper) and do
+not bind a type parameter, so each goes through the interface: a send is `c.Send(v)`, a receive `c.Receive()` and the
+comma-ok receive `c.Receive(ꟷ)`, `close(c)` is `c.Close()`, and `range c` names the element type
+(`foreach (E v in c)`), since `IChannel` enumerates as the non-generic `IEnumerable`. `len`, `cap` and `make(C, n)` bind
+golib's `IChannel` and `ISupportMake` overloads unchanged.
+
+<!-- source: src/tests/Behavioral/ApproxChanConstraint/ApproxChanConstraint.cs.target:19-28 -->
+```csharp
+public static E Recv<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{ return c.Receive(); }
+
+public static (E, bool) RecvOk<C, E>(C c)
+    where C : /* ~chan E */ IChannel<E>, ISupportMake<C>, new()
+{
+    var (v, ok) = c.Receive(ꟷ);
+    return (v, ok);
+}
+```
+
+The typed receive and its comma-ok twin are default members of `IChannel<T>`. `channel<T>` and every generated
+named-channel wrapper implement them with their own public `Receive()` and `Receive(bool)`; the defaults are a fallback
+through the untyped `ChanRecv`, and they are defaults rather than abstract members so the interface stays additive.
+The channel core is found by `typeParamChanCore`, the twin of `typeParamSliceCore` and `typeParamMapCore`, reading the
+type set through its named terms. (Guarded by `ApproxChanConstraint`: send, receive, comma-ok, `len`/`cap`, `close`
+A comparison with `nil` takes golib's one nilness rule, `GoReflect.IsNilGoValue(c)`, as a pointer-term type parameter's
+does. A `select` over such a parameter and a conversion to the plain channel type do not convert ([Known issues](../KnownIssues.md#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
+vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
+and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
+
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
 ```go

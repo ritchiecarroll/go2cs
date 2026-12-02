@@ -3171,6 +3171,24 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `builtin.` qualification the general builtin path applies is needed here too.
 		if ident.Name == "close" && len(callExpr.Args) == 1 {
 			if _, isBuiltin := v.info.ObjectOf(ident).(*types.Builtin); isBuiltin {
+				// A TYPE PARAMETER with a channel core (`[C ~chan E]`) binds no `close<T>(in channel<T>)`; its constraint,
+				// IChannel<E>, declares Close.
+				if tp, ok := types.Unalias(v.getType(callExpr.Args[0], false)).(*types.TypeParam); ok && typeParamChanCore(tp) != nil {
+					channel := v.convExpr(callExpr.Args[0], nil)
+
+					// A DEFERRED or SPAWNED close (`defer close(c)`, `go close(c)`) takes its channel when the
+					// defer or go statement runs, as Go evaluates a deferred call's arguments: this arm bypasses
+					// convExprList, the place the thunk's parameter substitution and its eager-argument slot are
+					// filled, so it fills them itself, as panic's arm does. Without it the registration had an
+					// empty argument (`defer(ᴛ1 => c.Close(), , ref ᒐ)`).
+					if context.callArgs != nil && len(context.callArgs) == 1 && context.renderParams {
+						context.callArgs[0] = channel
+						return fmt.Sprintf("%s.Close()", goDeferEagerTemp(context.inlineConstArgs, 0))
+					}
+
+					return fmt.Sprintf("%s.Close()", channel)
+				}
+
 				if typeArgs := v.namedChanElemTypeArg(callExpr.Args[0]); typeArgs != "" {
 					return fmt.Sprintf("%s%s(%s)", ident.Name, typeArgs, v.convExpr(callExpr.Args[0], nil))
 				}
