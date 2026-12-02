@@ -3104,6 +3104,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");
 
     [TestMethod]
+    public void CheckUnionBoolConstraint() => CheckTarget("UnionBoolConstraint");
+
+    [TestMethod]
     public void CheckUnionElementArrayDoor() => CheckTarget("UnionElementArrayDoor");
 
     [TestMethod]

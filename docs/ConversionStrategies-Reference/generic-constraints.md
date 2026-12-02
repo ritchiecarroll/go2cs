@@ -84,6 +84,27 @@ internal static T firstOf<T>(slice<T> p)
 `Constraints` golden.)<!-- history: with the bare name the ratchet gated internal/trace/event.cs's two EventDetails
 clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
+## A type set holding `bool` lifts no equality constraint
+
+The same rule covers `bool`. `System.Boolean` implements no `IEqualityOperators<T, T, bool>`, and neither does the
+struct the converter emits for a defined bool type, so a type set holding `bool` lifted a clause that no `bool` argument
+satisfies: `error CS0315` at every call, as at otel's `attribute/internal` `sliceElem`
+(`bool | int64 | float64 | string`). `Bool` is therefore not in `comparableOperatorTypes` either. Such a set lifts no
+operator interface, and equality on the parameter routes through `AreEqual`, which it already did:
+
+<!-- source: src/tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.cs.target:33-35 -->
+```csharp
+public static bool Eq<T>(T a, T b)
+    where T : /* sliceElem = bool | int64 | float64 | string */ new()
+{ return AreEqual(a, b); }
+```
+
+A set without `bool` keeps every operator it had (`int64 | float64` still lifts the arithmetic, equality and ordering
+interfaces). `!`, `&&`, `||`, conditions, constants and conversions on a `~bool` parameter do not convert ([Known issues](../KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile)).
+(Guarded by `UnionBoolConstraint`: otel's `sliceElem` and `SliceValue`, `==` and `!=` over unions holding `bool`,
+`~bool` alone and a defined bool type, values vs Go.)<!-- 2026-12-01 (R, H's wall 8, COORD 235827Z): census in the
+seat's RED/CURE messages; std 0 sites on five targets, otel 1.44.0 four type parameters and one interface. -->
+
 ## A single-term pointer constraint `[P *T]` erases the parameter to `ж<T>`
 
 A type parameter constrained to a single, non-tilde pointer term — go/types' flat-copy helper

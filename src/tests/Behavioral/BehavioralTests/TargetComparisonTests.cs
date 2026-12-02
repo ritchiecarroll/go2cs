@@ -3175,6 +3175,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");
 
     [TestMethod]
+    public void CheckUnionBoolConstraint() => CheckTarget("UnionBoolConstraint");
+
+    [TestMethod]
     public void CheckUnionElementArrayDoor() => CheckTarget("UnionElementArrayDoor");
 
     [TestMethod]

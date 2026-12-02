@@ -177,8 +177,13 @@ var integerOperatorTypes = hashset.NewHashSet([]ConstraintType{
 // array types took no such branch. Go's own comparability is unaffected: the checker validated
 // every instantiation before conversion, and emitted equality on a type parameter routes through
 // AreEqual, exactly as the built-in `comparable` arm already documents.
+//
+// BOOL is out for the same reason. System.Boolean implements no IEqualityOperators, and neither does a
+// defined bool type's [GoType] struct, so a type set holding bool lifted a constraint that no bool argument
+// satisfies: CS0315 at every call (otel's attribute/internal `sliceElem`, `bool | int64 | float64 | string`;
+// H's wall 8). Equality on such a T already routes through AreEqual, so nothing in a generic body needed it.
 var comparableOperatorTypes = hashset.NewHashSet([]ConstraintType{
-	Bool, Int, Int8, Int16, Int32, Int64, Uint, Uint8, Uint16, Uint32, Uint64,
+	Int, Int8, Int16, Int32, Int64, Uint, Uint8, Uint16, Uint32, Uint64,
 	Float32, Float64, Complex64, Complex128, String,
 })
 
