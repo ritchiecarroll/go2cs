@@ -551,7 +551,7 @@ func show[T interface{ String() string }](v T) string {
 internal static @string show<T>(T v)
     where T : show_T
 {
-    fmt.Stringer s = ((any)(v).OrTypedNilOf())._<fmt.Stringer>();
+    fmt.Stringer s = ((any)(v).OrTypedNilOf())?._<fmt.Stringer>();
     return s.String();
 }
 ```
@@ -564,16 +564,16 @@ The explicit conversion takes the same route, so `fmt.Stringer(v)` and `var s fm
 ```
 <!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:79 -->
 ```csharp
-        Ꮡb.WriteString(((fmt.Stringer)((any)(v).OrTypedNilOf())._<fmt.Stringer>()).String());
+        Ꮡb.WriteString(((fmt.Stringer)((any)(v).OrTypedNilOf())?._<fmt.Stringer>()).String());
 ```
 
 A constraint that embeds the interface keeps the plain conversion:
 
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.go:115 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.go:126 -->
 ```go
 func control[T embeds](v T) namer { return v }
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:155-157 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:166-168 -->
 ```csharp
 internal static namer control<T>(T v)
     where T : embeds
@@ -583,17 +583,21 @@ internal static namer control<T>(T v)
 Why: no `[GoImplement]` record can serve, because the generic body never sees the dynamic type, and an
 inheritance edge on the constraint would invent a relation the Go tree lacks. The run-time assert answers the
 question Go answers, from the type argument the call actually supplied, including one declared in another
-assembly. `OrTypedNilOf()` keeps a nil pointer's dynamic type. A POINTER type argument arrives as the
+assembly. `OrTypedNilOf()` keeps a nil pointer's dynamic type, and `?.` keeps a null as Go's nil interface (an
+interface type argument holding nil converts to nil in Go too). A conversion whose target is itself a type parameter
+(`U(v)`) is not an interface conversion and keeps its own route. A POINTER type argument arrives as the
 constraint proxy, which holds a nil pointer as `ж<T>.NilBox` (as the ordinary pointer adapter does), so
-`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go.
+`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is not
+covered: see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
 
 Limit: the assert costs a type test and, the first time per dynamic type and interface, a binder lookup that
 golib caches. Only the sites the constraint does not reach pay it.
 
 Guarded by: `TypeParamInterfaceConversion` (every conversion site Go has: assignment, explicit conversion,
 return, argument, slice, map, channel and struct-field elements, a multi-value return, a generic type's method,
-`error` as the target, a pointer type argument and a typed nil one, with the embedding and structural-base
-constraints as controls), output-compared vs Go.
+`error` as the target, a pointer type argument and a typed nil one, an interface type argument nil and not, with the
+embedding and structural-base constraints as controls), output-compared vs Go; `TestTypeParamTargetConversionKeepsItsNumericRoute`
+(`U(v)` keeps `builtin.ConvertToType<U>`).
 <!-- 2026-12-02, H (COORD 080655Z): P3's FOUND 3 (073741Z). At master 4e3850f0b8 every implicit site failed to
 compile (CS0266, CS1503, CS0029; 12 in the row) and the explicit `namer(v)` was a C# cast that threw
 InvalidCastException at run time. The proxy's nil-box half: with the converter cure alone, `ret[*P](nil)`

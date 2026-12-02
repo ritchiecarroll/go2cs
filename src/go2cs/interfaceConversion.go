@@ -240,10 +240,15 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// with more methods than namer and no embed of it): C# checks the constraint nominally, so the bare value
 	// is CS0266 and an explicit cast an InvalidCastException, and no [GoImplement] record can name the
 	// dynamic type the body never sees. The value goes through `any` and golib's run-time interface assert,
-	// which binds the dynamic type's methods from its own assembly, as `any(v).(namer)` already does.
+	// which binds the dynamic type's methods from its own assembly, as `any(v).(namer)` already does. A NULL
+	// stays null (`?.`): an interface type argument holding nil is Go's nil interface after the conversion too,
+	// where the assert would panic on it. A TYPE-PARAMETER target (`U(v)`) is not an interface value at all and
+	// keeps its own route.
 	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
-		if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && !typeParamReachesInterface(tp, interfaceType) {
-			return fmt.Sprintf("((any)(%s).OrTypedNilOf())._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
+		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
+			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && !typeParamReachesInterface(tp, interfaceType) {
+				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
+			}
 		}
 	}
 

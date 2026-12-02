@@ -945,8 +945,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// recordableInterface class, whose adapter-wrapping emission is a different arc.
 				// A TYPE-PARAMETER source takes the same route, so `namer(v)` and `var n namer = v` agree: where the
 				// constraint does not reach the interface in C#, convertToInterfaceType goes through golib's run-time
-				// assert, and the plain cast below it was an InvalidCastException at run time.
-				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok {
+				// assert, and the plain cast below it was an InvalidCastException at run time. A TYPE-PARAMETER target
+				// (`U(v)`, U constrained by methods) is not an interface value and keeps its numeric route.
+				_, targetIsParam := callTargetType.(*types.TypeParam)
+
+				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
 					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, nil)))
 				}
 

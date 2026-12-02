@@ -111,6 +111,17 @@ func (b box[T]) get() namer { return b.v }
 
 func asErr[T interface{ Error() string }](v T) error { return v }
 
+// An INTERFACE type argument: holding nil it is Go's nil interface after the conversion too (P3's MUST-FIX of
+// 2026-12-02, the assert panicked on it), implicit and explicit.
+func toNamer[T namer2](v T) namer { return namer(v) }
+
+func ifaceArg() {
+	var b namer2
+	fmt.Println(ret(b) == nil, toNamer(b) == nil)
+	b = V{14}
+	fmt.Println(ret(b).Name(), toNamer(b).Name())
+}
+
 // Controls: the constraint embeds namer; the constraint inherits fmt.Stringer as a structural base.
 func control[T embeds](v T) namer { return v }
 
@@ -144,4 +155,5 @@ func main() {
 	fmt.Println(err, errors.Is(err, err))
 	fmt.Println(control(V{13}).Name(), control(np).Name())
 	fmt.Println(reset(&S{"y"}).String())
+	ifaceArg()
 }

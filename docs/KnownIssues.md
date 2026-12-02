@@ -843,6 +843,34 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
+
+**Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
+a pointer type:
+- The zero value of the type parameter, converted to an interface, compares equal to `nil` in the converted
+  program. With `func zero[T both]() namer { var z T; return z }` called with `T` = `*P`, Go returns a non-nil
+  interface holding `(*P)(nil)`, and `zero[*P]() == nil` is false; the converted program answers true, and calling
+  a method on the result panics with a nil dereference where Go calls the method on a nil `*P`.
+- An explicit pointer instantiation with no value argument of that type, `zero[*P]()`, does not build (CS0311).
+
+**Cause.** A pointer type argument is passed as a constraint proxy, a generated class that wraps the pointer and
+implements the constraint
+([generic constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
+The zero value of that class is a null reference rather than a proxy over a nil pointer, so it loses the type `*P`.
+The proxy is chosen only where the type parameter is itself a parameter or result of the function, so `zero[*P]()`
+passes the pointer type unwrapped, which does not satisfy the C# constraint.
+
+**Workaround.** Return or convert a value the caller supplies (`func pick[T both](v T) namer { return v }` keeps the
+type), and give an explicit pointer instantiation a parameter of the type parameter's type.
+<!-- 2026-12-02 (H, claude/h-typeparam-iface-conv; COORD 095035Z on P3's read 090426Z of 04b10665a6, its MUST-FIX 2(b)
+     and FOUND 4 and 5). The zero value: builtin.GoZero<T>() answers default for a proxy class (no zero factory, not an
+     IGoZeroConstructed type), at master through the plain conversion and on this branch through the type-parameter
+     route as well; a cure is a zero factory per proxy (the generic proxy cannot register one) or a golib arm, a
+     run-time change across the corpus, sized out of the seat. The explicit instantiation: nonSelfConstraintProxy.go
+     takes the non-self proxy only where the type parameter is a direct parameter or result
+     (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
+     Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go). -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
