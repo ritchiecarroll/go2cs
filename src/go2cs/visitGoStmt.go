@@ -66,6 +66,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			renderLambdaParams = true
 		}
 	} else {
+		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -171,6 +172,14 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A SPREAD final argument (`f(xs...)`) is passed as the slice itself and spread inside the thunk
+	// (`(ᴛ1, ᴛ2) => f(ᴛ1, ᴛ2.ꓸꓸꓸ)`; see convExprList): golib's variadic span is a ref struct, which no
+	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
+	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
+	if paramCount > 0 && goStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
 	// Go evaluates the receiver on the CURRENT goroutine at the `go` statement. The lambda form read it on the
 	// new one when it ran: `() => cʗ1[i].Close()` indexed the array copy then, and an array copy shares its
 	// elements, so `c[i] = other` after the statement leaked in. A VALUE receiver that is not a plain
@@ -193,6 +202,14 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 	if !recvSnapshot && (spreadRecv || spreadCallee) && paramCount < 16 {
 		recvSnapshot = true
+	}
+
+	// A callee that is a function VALUE (`go getw()("x", xs...)`, `go h.f(xs...)`) is read on the current goroutine in
+	// Go -- exact mirror of the callee snapshot in visitDeferStmt.
+	if !recvSnapshot && paramCount < 16 && v.calleeIsLateValue(goStmt.Call) {
+		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
+			recvSnapshot, spreadCallee = true, true
+		}
 	}
 
 	if recvSnapshot && paramCount > 0 {

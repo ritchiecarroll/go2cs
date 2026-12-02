@@ -160,6 +160,22 @@ func (v *Visitor) funcValueForTarget(targetExpr ast.Expr, target types.Type, exp
 	return fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, rendered)
 }
 
+// funcValueForResult is funcValueForSlot for a value with no expression of its own, a tuple element of Go type
+// source held in a temporary: rendered converts to target when the two func types render as different delegates.
+func (v *Visitor) funcValueForResult(target types.Type, source types.Type, rendered string) string {
+	if target == nil || source == nil {
+		return rendered
+	}
+
+	targetName, sourceName, ok := v.funcConversion(nil, target, nil, source)
+
+	if !ok {
+		return rendered
+	}
+
+	return fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, rendered)
+}
+
 // funcSlotDelegateName is the delegate a slot of Go type target renders as, when a func value of Go type source
 // reaching it needs a conversion at all: both func types, distinct, neither generic, and rendered differently.
 func (v *Visitor) funcSlotDelegateName(targetExpr ast.Expr, target types.Type, source types.Type) (string, bool) {

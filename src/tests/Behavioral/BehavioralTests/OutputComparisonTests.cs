@@ -887,6 +887,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
+    public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
+
+    [TestMethod]
     public void CheckFuncTypeNilConversion() => CheckTarget("FuncTypeNilConversion");
 
     [TestMethod]
@@ -1065,6 +1068,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
+
+    [TestMethod]
+    public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]
     public void CheckGoHostModuleShadow() => CheckTarget("GoHostModuleShadow");
@@ -2643,6 +2649,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
+
+    [TestMethod]
+    public void CheckSelectRecvMapElement() => CheckTarget("SelectRecvMapElement");
 
     [TestMethod]
     public void CheckSelectSendDefault() => CheckTarget("SelectSendDefault");

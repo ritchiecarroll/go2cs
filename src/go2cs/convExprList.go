@@ -348,6 +348,17 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 						tupleHoist.WriteString(v.newline)
 					}
 
+					// A result whose func type differs from its parameter's converts as a written argument does
+					// (`use(context.WithCancelCause(p))` with `cancel func(error)`): a C# delegate reaches another
+					// delegate type only through a new delegate.
+					if callContext != nil && callContext.tupleSpreadParams != nil {
+						for ti := range tuple.Len() {
+							if ti < len(callContext.tupleSpreadParams) {
+								tempNames[ti] = v.funcValueForResult(callContext.tupleSpreadParams[ti], tuple.At(ti).Type(), tempNames[ti])
+							}
+						}
+					}
+
 					resultExpr = strings.Join(tempNames, ", ")
 					tupleExpanded = true
 				}
@@ -555,6 +566,10 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 
 		arg := &strings.Builder{}
 
+		// A spread argument's `.ꓸꓸꓸ` goes on whatever this argument renders as: the operand itself, or the
+		// thunk parameter that receives the operand under defer and go (below).
+		spreadSuffix := ""
+
 		// A whole argument needs no parentheses of its own (parityOperatorEmission.go); a spread argument takes a
 		// member access below, which binds to its first token.
 		if !hasSpreadOperator || i != len(exprs)-1 {
@@ -624,14 +639,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				}
 			}
 
-			arg.WriteString("." + EllipsisOperator)
+			spreadSuffix = "." + EllipsisOperator
 		}
 
 		if callArgs == nil {
-			result.WriteString(arg.String())
+			result.WriteString(arg.String() + spreadSuffix)
 		} else if inlined {
 			// An inlined constant stays in the thunk's call and takes no eager slot.
-			result.WriteString(arg.String())
+			result.WriteString(arg.String() + spreadSuffix)
 		} else {
 			// A deferred-call argument that is an UNTYPED-constant REFERENCE (`io.SeekStart`,
 			// a `static readonly UntypedInt`) poisons defer's delegate inference — the type
@@ -689,16 +704,20 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				// thunk spreads its components at invoke time. Without this the single `ᴛ1` marker
 				// went to a multi-parameter callee whole (`ᴛ1 => show(ᴛ1)`, CS7036/CS1501).
 				components := make([]string, callContext.multiValueSpreadArity)
+				spreadTuple, _ := v.getExprType(expr).(*types.Tuple)
 
 				for ci := range components {
-					components[ci] = fmt.Sprintf("%s1.Item%d", TempVarMarker, ci+1)
+					components[ci] = v.spreadThunkComponent(ci, callContext.tupleSpreadParams, spreadTuple)
 				}
 
 				result.WriteString(strings.Join(components, ", "))
 			} else if callContext != nil && callContext.refLoweredTempArgs != nil && callContext.refLoweredTempArgs[i] {
 				result.WriteString(fmt.Sprintf("ref %s.DerefOrNull()", goDeferEagerTemp(callContext.inlineConstArgs, i)))
 			} else {
-				result.WriteString(goDeferEagerTemp(callContext.inlineConstArgs, i))
+				// A spread argument's eager slot holds the slice itself, and the thunk spreads it
+				// (`ᴛ2.ꓸꓸꓸ`): golib's variadic span is a ref struct, which no defer or goǃ type
+				// argument may be (CS9244), and Go evaluates the slice at the statement.
+				result.WriteString(goDeferEagerTemp(callContext.inlineConstArgs, i) + spreadSuffix)
 			}
 
 			// The eager argument is the value Go copies at the defer or go statement; the callee's own entry copy

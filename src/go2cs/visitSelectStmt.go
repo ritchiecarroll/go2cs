@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"go/types"
 	"strconv"
 	"strings"
 )
@@ -545,6 +546,33 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 				tempName := getGlobalTempVarName(csIDName)
 
 				return tempName, fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(csIDName), v.heapIntrinsicName(), tempName, AddressPrefix, csIDName)
+			}
+		}
+	}
+
+	// A MAP ELEMENT target (`case m[k] = <-ch:`) is a C# indexer, which cannot take an `out` slot (CS0206):
+	// receive into a temp and store it as the clause body's first statement. Go evaluates the target's
+	// operands only for the chosen case, after the receive, which is where the store runs.
+	if !isDefine {
+		if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
+			if xType := v.info.TypeOf(index.X); xType != nil {
+				_, isMap := xType.Underlying().(*types.Map)
+
+				// A type parameter constrained `~map[K]V` indexes the same way.
+				if tp, isTypeParam := types.Unalias(xType).(*types.TypeParam); isTypeParam && typeParamMapCore(tp) != nil {
+					isMap = true
+				}
+
+				if isMap {
+					tempName := v.getTempVarName(valueAssignTempRoot(lhs))
+
+					// The store renders as an assignment's target does: a READ of a map of arrays takes the
+					// zero-factory indexer, which has no setter.
+					indexContext := DefaultIndexExprContext()
+					indexContext.isAssignmentTarget = true
+
+					return "var " + tempName, fmt.Sprintf("%s = %s;", v.convExpr(lhs, []ExprContext{indexContext}), tempName)
+				}
 			}
 		}
 	}
