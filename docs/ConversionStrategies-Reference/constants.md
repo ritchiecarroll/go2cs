@@ -117,7 +117,8 @@ GolibTests, one case per operator with signed controls.)
     x |= (uint64)(((-1 + bias) << (int)(shift)));
 ```
 <!-- 2026-12-02, i9 (COORD 20261202T024924Z): this narrative called `shift` "a runtime int"; it is math's constant
-     `shift = 64 - 11 - 1` (src/core/math/bits.cs:13), which is why the variable-count rule below does not reach it. -->
+     src/core/math/bits.cs:13 `internal static UntypedInt shift => /* 64 - 11 - 1 */ 52;`, which is why the
+     variable-count rule below does not reach it. -->
 
 **A compound constant shifted by a non-constant count is cast to the type of its context and shifted through the guard.** Go shifts such an operand at the type its context gives the shift (`int` unless the context says otherwise) and wraps there, and the wrapper cannot see that type: its exact shift answers `(bias+1)<<s < 0` false where Go answers true when the result reaches bit 63, and an interface box held the wrapper rather than an `int`. So the operand is cast to the shift's type, as a bare constant operand always was, and takes the width guard a typed operand takes (a count of 64 or more is 0):
 <!-- source: src/tests/Behavioral/UntypedIntWideShift/main.cs.target:14 -->
