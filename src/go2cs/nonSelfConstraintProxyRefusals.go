@@ -92,6 +92,16 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
+			if refusesPointerCorePlusMethods(typeParam, typeArg) {
+				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) is neither erased as a pointer core nor carried by a constraint proxy, so its conversion P(&t) and method calls have no C# form (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
+				continue
+			}
+
+			if refusesPointerUnderComparableMethods(typeParam, typeArg) && v.constraintClauseKept(object, i) {
+				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it (a value type argument converts)", subject)
+				continue
+			}
+
 			if refusesUnionPlusMethods(typeParam, typeArg) {
 				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
 				continue
@@ -209,6 +219,106 @@ func refusesUnionPlusMethods(typeParam *types.TypeParam, typeArg types.Type) boo
 	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
 	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && !isMethodSetWithPointerNamedUnion(iface) && !isMethodSetBeyondComparable(iface)
+}
+
+// refusesPointerCorePlusMethods reports a pointer type argument against a constraint whose type set is a pointer to a
+// type parameter beside methods, the `PT interface{ *T; M() }` idiom, spelled through a GENERIC named constraint
+// (`PT Setter[T]`). refusesUnionPlusMethods leaves a generic named constraint alone, and the inline spelling reaches it
+// there; through the named spelling the pointer core is not erased (pointerCoreConstraint requires no methods) and no
+// proxy is minted, so the emission converted the box to the bare type parameter (CS0030) and called the method on it
+// (CS1929). Refused by name until the idiom has a C# form.
+func refusesPointerCorePlusMethods(typeParam *types.TypeParam, typeArg types.Type) bool {
+	if _, ok := types.Unalias(typeArg).(*types.Pointer); !ok {
+		return false
+	}
+
+	named, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() == 0 {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() > 0 && embedsPointerToTypeParam(iface, 0)
+}
+
+// embedsPointerToTypeParam reports whether iface's type set holds a pointer to a type parameter: an embedded `*T`, a
+// union term `*T`, or either reached through an embedded constraint (`interface{ core[T]; M() }` with
+// `core[T] = interface{ *T }`).
+func embedsPointerToTypeParam(iface *types.Interface, depth int) bool {
+	if depth > 8 {
+		return false
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		embedded := iface.EmbeddedType(i)
+
+		if isPointerToTypeParam(embedded) {
+			return true
+		}
+
+		if union, ok := embedded.(*types.Union); ok {
+			for j := range union.Len() {
+				if isPointerToTypeParam(union.Term(j).Type()) {
+					return true
+				}
+			}
+
+			continue
+		}
+
+		if nested, ok := embedded.Underlying().(*types.Interface); ok && embedsPointerToTypeParam(nested, depth+1) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// refusesPointerUnderComparableMethods reports a pointer type argument against a constraint that holds comparable
+// beside methods (`interface{ comparable; Key() string }`). A value type argument converts (the constraint is
+// written as its method set); a pointer one would have to satisfy that interface through a GoImplement record or a
+// constraint proxy, and neither is minted for this constraint, so the box fails the C# clause. Refused by name.
+func refusesPointerUnderComparableMethods(typeParam *types.TypeParam, typeArg types.Type) bool {
+	if _, ok := types.Unalias(typeArg).(*types.Pointer); !ok {
+		return false
+	}
+
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && isMethodSetBeyondComparable(iface)
+}
+
+// constraintClauseKept reports whether the C# declaration of object's index'th type parameter keeps its method-set
+// clause: always for a generic type, and for a generic function only where its body needs it, the predicate the
+// declaration arm asks (methodSetConstraintNeeded). A dropped clause asks nothing of a pointer type argument, so
+// `nameOf[E interface{ comparable; error }](e E)` that only formats e converts at *myErr.
+func (v *Visitor) constraintClauseKept(object types.Object, index int) bool {
+	fn, isFunc := object.(*types.Func)
+
+	if !isFunc {
+		return true
+	}
+
+	if signature, ok := fn.Origin().Type().(*types.Signature); !ok || signature.Recv() != nil {
+		return true
+	}
+
+	return v.methodSetConstraintNeeded(fn.Origin(), index)
+}
+
+// isPointerToTypeParam reports whether t is *T for a type parameter T.
+func isPointerToTypeParam(t types.Type) bool {
+	ptr, ok := types.Unalias(t).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	_, ok = types.Unalias(ptr.Elem()).(*types.TypeParam)
+
+	return ok
 }
 
 // aliasingTypeParamPosition names the first parameter or result of the signature that carries the type parameter

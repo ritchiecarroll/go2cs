@@ -45664,8 +45664,7 @@ fold). Reference: empty-interface.md, "A conversion of a pointer parameter or re
 
 — P6 (2026-12-01)
 
-||||||| 4e3850f0b8
-=======
+
 ## 2026-12-01 — P6 (P3's SHOULD-FIX and NIT on the sp seat, COORD 084141Z): a func literal called at once did not convert its spread results (CURED on claude/p6-spread-func-results)
 
 - **Shape.** `func(n int, s Stop) { … }(two())` with `two() (int, func(error))`: the called-literal path in convCallExpr
@@ -45677,6 +45676,29 @@ fold). Reference: empty-interface.md, "A conversion of a pointer parameter or re
 
 Guard: `FuncResultSpreadConversion` gains the called literal (red at the seat's tip with CS1503, prints `literal 4 false`
 at the cure). Reference: interfaces.md, the multi-value spread section.
+
+— P6 (2026-12-01)
+
+||||||| 4e3850f0b8
+=======
+## 2026-12-01 — P6 (P3's SHOULD-FIX and NITs on the c3 seat, COORD 084141Z): two pointer shapes beside methods that GO2CS2005 let through (CURED on claude/p6-ptr-method-constraint-refusal)
+
+- **A pointer core through an embedded constraint.** `type core[T any] interface{ *T }` embedded in
+  `interface{ core[T]; Parse(string) bool }` was not refused: the walk read only the constraint's direct embeds, and the
+  site emitted `((P)Ꮡt).Parse(s)` (CS0030, CS1929) with only the "is not erased" warning. The walk now follows embedded
+  interfaces and union terms (`embedsPointerToTypeParam`).
+- **A pointer under `comparable` beside methods.** `interface{ comparable; Parse(string) bool }` with `&impl{}` emitted the
+  bare call under `where K : keyedParser`, which `ж<impl>` cannot satisfy, with no GoImplement record and no proxy. It is
+  now refused; a value type argument still converts (the fixture's ALLOWED line).
+  The refusal fires only where the C# declaration keeps the clause (`methodSetConstraintNeeded`): a generic function whose
+  body calls none of the methods drops it, and `nameOf[*myErr](nil)` under `interface{ comparable; error }` converts as
+  before. The first cut refused that site, and CNR read TypeParamTypedNil NOT MEASURED.
+- **Limit, stated.** GO2CS2005 is a call-site refusal: a package that declares such a generic and never instantiates it
+  converts with the warning alone. The DiagnosticCodes row says so; GoFeatureSupport carries a "not supported yet" row for
+  the pointer-method idiom with a workaround.
+
+Guard: `TestNonSelfProxyRefusals` (the two new REFUSED lines red at the seat's base, the ALLOWED value line green at both;
+the ALLOWED `keyCount(&impl{})` line, whose clause is dropped, red at dd97ac854b) and CNR's TypeParamTypedNil.
 
 — P6 (2026-12-01)
 
