@@ -653,6 +653,17 @@ over the whole instantiation. No new folder. Every program is one `main.go`.
 | generics/p6um3-ph.go | 0, 2 | the same tip; also read at f76a372b99 | a generic that forwards its type parameter to another generic with the same inline constraint (one type term and a method naming the other parameter), and a closure that instantiates it inside a generic caller's argument | the forwarding call names the callee with the caller's type parameter, whose lifted constraint is a different interface (FOUND 2 of the post; not built) |
 | generics/p6um3-pi.go | 0, 1 | the same tip; also read at master 4e3850f0b8 | the methods-only twins: forwarding between two generics with the same inline constraint, once capturing nothing and once naming another type parameter | the capture-free lift is shared and forwards; the capturing lifts get one name each at both bases, so the forward cannot bind (FOUND 2 of the post; not built); the tip adds the record master lacks for the concrete instantiation |
 
+### Thirtieth batch, added 2026-12-02 (programs written at 10:55Z)
+
+Three programs behind the early read of the fold that adds a generic-type row arm and pins the forwarding shape.
+No new folder. Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/p6um3-pj.go | 0, 1 | master 4e3850f0b8; also read at P6 `claude/p6-union-method-constraint` 42343f04e4, post 20261202T105808Z | a named generic constraint over another type parameter of the same function, once with a type term beside the method and once methods-only | the form with a type term is written with the Go text of the instance as its C# constraint at both bases; the methods-only form gets no record for the defined type argument (item 3 of the post; not built) |
+| generics/p6um3-pk.go | 0, 1 | the same two bases | the methods-only half narrowed: a constraint that names its own type parameter, and one that names another type parameter of the function, called with inferred and with explicit type arguments | the self-naming constraint gets its record; the one over another parameter gets none at both bases (item 3 of the post; not built) |
+| generics/p6h-pl.go | 0, 1 | the union of P6 42343f04e4 and H `claude/h-typeparam-iface-conv` 4e244b389f, both added functions kept; also read at each tip alone | a type parameter under a constraint with a type term and a method, converted to an interface its method satisfies: by assignment, by return and by an explicit conversion, with the named and the inline spelling | the union writes the type-assertion route at all three sites, where P6's tip alone writes a plain assignment (item 2 of the post: a Known issue bullet the union cures; not built, not run) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
