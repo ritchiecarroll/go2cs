@@ -49,6 +49,11 @@ using static go.crypto.@internal.cryptotest_package;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
+// This is a Go internal or vendored package: Go lets only code at or below the root named
+// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn
+// (GO2CS0022) on hand-written C# that names its types from outside that root.
+[assembly: GoInternalRoot("crypto", Standard = true)]
+
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.os.exec_package.ExitError))]
@@ -64,7 +69,7 @@ using static go.crypto.@internal.cryptotest_package;
 [assembly: GoPositionMap("crypto/internal/cryptotest/aead.go", "aead.cs", "AA4cAB4UooKCpqaCgpKUgpSCgpSClILupoKCkpKUgpSCgpSClIKCuJKUgpSCgriCgpSCggAHEKaCgpSCkpKUgriSgpSCpoKCsLaCgrC2kpSCpoKCgoK4poKCgrC2gsqCgrD+poKClJKUgpSCgoKmgoKCgqaCpoKUgtySlIKUgoKCpoKCgoKUpoKmlIIACBKSgqaCgpKUgpSCgpSmgoKClILupoKCgqaSlIKUgoKUpoKCgpSC7qaChJKUgpSCgpSmgoKClIIABxSilJSUuIKmpriCgoKCgqyylIKCpg==", "30-54:1;35-51:1.1;56-105:2;61-102:2.1;62-79:2.1.1;81-101:2.1.2;107-179:3;115-176:3.1;116-140:3.1.1;134-134:3.1.1.1;139-139:3.1.1.2;142-175:3.1.2;163-163:3.1.2.1;174-174:3.1.2.2;181-256:4;186-253:4.1;188-219:4.1.1;221-252:4.1.2;258-289:5;265-286:5.1;291-324:6;300-321:6.1;326-356:7;332-353:7.1")]
 [assembly: GoPositionMap("crypto/internal/cryptotest/allocations.go", "allocations.cs", "ABcmtIK4griCyoK4")]
 [assembly: GoPositionMap("crypto/internal/cryptotest/block.go", "block.cs", "ABUitIKClIKCppSSppLckqaUlIKUgri0lIKUggAWDIKCuIKClJSCgriClKaCuIKCuIKUgqaCkoKCpoKCuIKClILKgoKC7oKUgoKCpoKkgoKUgoKCyoKCuIKmgoKUpoKmlIKCuIKUgqaCgoC2goKAtoKCgOy4ppCSkLaQkpCSkMiClIKUlIKmgg==", "30-32:1;34-36:2;41-67:3;72-87:1;89-104:2;106-141:3;146-174:4;176-197:5;199-219:6;208-208:6.1;213-213:6.2;218-218:6.3;224-238:7;228-228:7.1;231-231:7.2;232-232:7.3;235-235:7.4;236-236:7.5;237-237:7.6;244-252:1", "", "", "", "296:45,297:9")]
-[assembly: GoPositionMap("crypto/internal/cryptotest/blockmode.go", "blockmode.cs", "ABEmooKClKaCkqaSppKUgoKmgpSCgoIAFAqClIKCkLaSlIKClIKCuJKUlIKClIKCypKUlJSCuIKCypKUgqaCkoKCpoKCuIKClILKgoKCuIKUkqaClILckpSCgoKmgqSCgpSClIK4kpSCpoKCkLaCgpC2goKQyKSCgoKwyJKUgpSigpSUgg==", "28-30:1;32-34:2;36-52:3;58-61:1;60-60:1.1;63-74:2;76-90:3;92-109:4;111-161:5;151-153:5.1;165-187:6;189-209:7;198-198:7.1;203-203:7.2;208-208:7.3;212-219:8;217-217:8.1;221-236:9")]
+[assembly: GoPositionMap("crypto/internal/cryptotest/blockmode.go", "blockmode.cs", "ABEmooKClKaCkqaSppKUgoKmgpSCgoIAFAqClIKCkLaSlIKClIKCuJKUlIKClIKCypKUlJSCuIKCypKUgqaCkoKCpoKCuIKClILKgoKCuIKUsqaClILckpSCgoKmgqSCgpSClIK4kpSCpoKCkLaCgpC2goKQyKSCgoKwyJKUgpSigpSUgg==", "28-30:1;32-34:2;36-52:3;58-61:1;60-60:1.1;63-74:2;76-90:3;92-109:4;111-161:5;151-153:5.1;165-187:6;189-209:7;198-198:7.1;203-203:7.2;208-208:7.3;212-219:8;217-217:8.1;221-236:9")]
 [assembly: GoPositionMap("crypto/internal/cryptotest/fetchmodule.go", "fetchmodule.cs", "ACQmsriCgoKClJSCgoKmgpSmlIKClIaCpg==")]
 [assembly: GoPositionMap("crypto/internal/cryptotest/fips140.go", "fips140.cs", "AA0cgoKCvKKCgpSCuIKCgoKUgoKUgoKU")]
 [assembly: GoPositionMap("crypto/internal/cryptotest/hash.go", "hash.cs", "ABUsooKClKaCgoI=")]
@@ -75,6 +80,7 @@ using static go.crypto.@internal.cryptotest_package;
 
 namespace go.crypto.@internal;
 
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 [GoPackage("cryptotest")]
 public static partial class cryptotest_package
 {

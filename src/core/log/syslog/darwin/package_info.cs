@@ -66,7 +66,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("log/syslog/syslog.go", "syslog.cs", "AGDWAcIABhTygqaClKQABxCCpIKClOrClIKmgoKCpoKCgriCuKiyqLKClIKCgpSqooKqooKqooKqooKqooKqooKqooKqooKmopSClIKCpoCCpKq0goKmgoLKpoK4gqaUgqamgq7CgoKU", "", "", "306=Getpid/1/1/2;312=Getpid/1/1/2")]
-[assembly: GoPositionMap("log/syslog/syslog_unix.go", "syslog_unix.cs", "ABAiooKCgoKCgrg=")]
+[assembly: GoPositionMap("log/syslog/syslog_unix.go", "syslog_unix.cs", "AA8iooKCgoKCgrg=")]
 // </GoSourcePositionMaps>
 
 namespace go.log;

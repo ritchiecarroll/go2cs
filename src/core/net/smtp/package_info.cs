@@ -69,7 +69,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/smtp/auth.go", "auth.cs", "ACxqAAgCpoIACgb8gpSClILmgpSUAAYWwuaCpoKCgoKCpA==")]
-[assembly: GoPositionMap("net/smtp/smtp.go", "smtp.cs", "ADtqooKClIKqooKCgoKUgoKokqiygoKCgqYABhDygpSClIKowoKClIKCgurCgoIACArCgoKUgoKCgoKCpoKUgurCgpSCgpSCgoKs4oKClO7CgpSClIKs0oKUgoKCgpSCgqKCgpTGtKSClJSCgpSClIKClAAIEPKClIKUgoKClIKmguyygpSCAAsQgoKC7uKCgpQACDIAFAKClIKCpoKClJKClICCgoKUgraCgpSCpoKUgoKmgoKUgoKUgoKUruKClIKUgoLqooKUguqigpSC6LKCgoKU6JKClA==", "", "", "", "417:17")]
+[assembly: GoPositionMap("net/smtp/smtp.go", "smtp.cs", "ADpqooKClIKqooKCgoKUgoKokqiygoKCgqYABhDygpSClIKowoKClIKCgurCgoIACArCgoKUgoKCgoKCpoKUgurCgpSCgpSCgoKs4oKClO7CgpSClIKs0oKUgoKCgpSCgqKCgpTGtKSClJSCgpSClIKClAAIEPKClIKUgoKClIKmguyygpSCAAsQgoKC7uKCgpQACDIAFAKClIKCpoKClJKClICCgoKUgraCgpSCpoKUgoKmgoKUgoKUgoKUruKClIKUgoLqooKUguqigpSC6LKCgoKU6JKClA==", "", "", "", "416:17")]
 // </GoSourcePositionMaps>
 
 namespace go.net;

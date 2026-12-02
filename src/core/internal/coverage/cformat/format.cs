@@ -300,107 +300,102 @@ private static readonly object statementsˢ = (@string)"(statements)"u8;
 // to name them (this is also consistent with the legacy cmd/cover
 // implementation). We do want to include their counts in the overall
 // summary however.
-internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) {
-    GoFrame ᒐ = default;
-    try {
-        ref var fm = ref Ꮡfm.DerefOrNull();
-        var unitsᴷ = new stackAppend<extcu>();
+internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) { GoFrame ᒐ = default; try {
+    ref var fm = ref Ꮡfm.DerefOrNull();
+    var unitsᴷ = new stackAppend<extcu>();
 
-        if (fm.cm == coverage.CtrModeInvalid) {
-            throw panic("internal error, counter mode unset");
+    if (fm.cm == coverage.CtrModeInvalid) {
+        throw panic("internal error, counter mode unset");
+    }
+    [GoFunc("(*Formatter).EmitFuncs.func1")] float64 perc(uint64 covered, uint64 total) {
+        if (total == 0) {
+            total = 1;
         }
-        [GoFunc("(*Formatter).EmitFuncs.func1")] float64 perc(uint64 covered, uint64 total) {
-            if (total == 0) {
-                total = 1;
-            }
-            return 100.0D * (float64)covered / (float64)total;
+        return 100.0D * (float64)covered / (float64)total;
+    }
+    var tabber = tabwriter.NewWriter(w, 1, 8, 1, (byte)'\t', 0);
+    var tabberʗ1 = tabber;
+    defer(() => tabberʗ1.Flush(), ref ᒐ);
+    var allStmts = (uint64)0;
+    var covStmts = (uint64)0;
+
+    // Emit functions for each package, sorted by import path.
+    foreach (var (_, importpath) in range(slices.Sorted(maps.Keys<map<@string, ж<pstate>>, @string, ж<pstate>>(fm.pm)))) {
+        var p = fm.pm[importpath];
+        if (len(p.unitTable) == 0) {
+            continue;
         }
-        var tabber = tabwriter.NewWriter(w, 1, 8, 1, (byte)'\t', 0);
-        var tabberʗ1 = tabber;
-        defer(() => tabberʗ1.Flush(), ref ᒐ);
-        var allStmts = (uint64)0;
-        var covStmts = (uint64)0;
+        var units = new slice<extcu>(0, () => new(nil), len(p.unitTable));
+        foreach (var (u, _) in p.unitTable) {
+            units = append(unitsᴷ, units, u);
+        }
 
-        // Emit functions for each package, sorted by import path.
-        foreach (var (_, importpath) in range(slices.Sorted(maps.Keys<map<@string, ж<pstate>>, @string, ж<pstate>>(fm.pm)))) {
-            var p = fm.pm[importpath];
-            if (len(p.unitTable) == 0) {
-                continue;
-            }
-            var units = new slice<extcu>(0, () => new(nil), len(p.unitTable));
-            foreach (var (u, _) in p.unitTable) {
-                units = append(unitsᴷ, units, u);
-            }
-
-            // Within a package, sort the units, then walk through the
-            // sorted array. Each time we hit a new function, emit the
-            // summary entry for the previous function, then make one last
-            // emit call at the end of the loop.
-            p.sortUnits(units);
-            @string fname = ""u8;
-            @string ffile = ""u8;
-            var flit = false;
-            uint32 fline = default;
-            uint64 cstmts = default, tstmts = default;
-            var pʗ1 = p;
-            [GoFunc("(*Formatter).EmitFuncs.func2")] void captureFuncStart(extcu u) {
-                fname = pʗ1.funcs[u.fnfid].fname;
-                ffile = pʗ1.funcs[u.fnfid].@file;
-                flit = pʗ1.funcs[u.fnfid].lit;
-                fline = u.StLine;
-            }
-            var captureFuncStartʗ1 = captureFuncStart;
-            var percʗ1 = perc;
-            var tabberʗ2 = tabber;
-            [GoFunc("(*Formatter).EmitFuncs.func3")] error emitFunc(extcu u) {
-                // Don't emit entries for function literals (see discussion
-                // in function header comment above).
-                if (!flit) {
-                    var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabberʗ2), "%s:%d:\t%s\t%.1f%%\n"u8,
-                        ffile, fline, fname, percʗ1(cstmts, tstmts)); if (err != nil) {
-                        return err;
-                    }
-                }
-                captureFuncStartʗ1(u);
-                allStmts += tstmts;
-                covStmts += cstmts;
-                tstmts = 0;
-                cstmts = 0;
-                return default;
-            }
-            foreach (var (k, u) in range(units)) {
-                if (k == 0) {
-                    captureFuncStart(u);
-                } else {
-                    if (fname != p.funcs[u.fnfid].fname) {
-                        // New function; emit entry for previous one.
-                        var err = emitFunc(u); if (err != nil) {
-                            return err;
-                        }
-                    }
-                }
-                tstmts += (uint64)u.NxStmts;
-                var count = p.unitTable[u];
-                if (count != 0) {
-                    cstmts += (uint64)u.NxStmts;
-                }
-            }
-            {
-                var err = emitFunc(new extcu()); if (err != nil) {
+        // Within a package, sort the units, then walk through the
+        // sorted array. Each time we hit a new function, emit the
+        // summary entry for the previous function, then make one last
+        // emit call at the end of the loop.
+        p.sortUnits(units);
+        @string fname = ""u8;
+        @string ffile = ""u8;
+        var flit = false;
+        uint32 fline = default;
+        uint64 cstmts = default, tstmts = default;
+        var pʗ1 = p;
+        [GoFunc("(*Formatter).EmitFuncs.func2")] void captureFuncStart(extcu u) {
+            fname = pʗ1.funcs[u.fnfid].fname;
+            ffile = pʗ1.funcs[u.fnfid].@file;
+            flit = pʗ1.funcs[u.fnfid].lit;
+            fline = u.StLine;
+        }
+        var captureFuncStartʗ1 = captureFuncStart;
+        var percʗ1 = perc;
+        var tabberʗ2 = tabber;
+        [GoFunc("(*Formatter).EmitFuncs.func3")] error emitFunc(extcu u) {
+            // Don't emit entries for function literals (see discussion
+            // in function header comment above).
+            if (!flit) {
+                var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabberʗ2), "%s:%d:\t%s\t%.1f%%\n"u8,
+                    ffile, fline, fname, percʗ1(cstmts, tstmts)); if (err != nil) {
                     return err;
                 }
             }
+            captureFuncStartʗ1(u);
+            allStmts += tstmts;
+            covStmts += cstmts;
+            tstmts = 0;
+            cstmts = 0;
+            return default;
+        }
+        foreach (var (k, u) in range(units)) {
+            if (k == 0) {
+                captureFuncStart(u);
+            } else {
+                if (fname != p.funcs[u.fnfid].fname) {
+                    // New function; emit entry for previous one.
+                    var err = emitFunc(u); if (err != nil) {
+                        return err;
+                    }
+                }
+            }
+            tstmts += (uint64)u.NxStmts;
+            var count = p.unitTable[u];
+            if (count != 0) {
+                cstmts += (uint64)u.NxStmts;
+            }
         }
         {
-            var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabber), "%s\t%s\t%.1f%%\n"u8,
-                totalˢ, statementsˢ, perc(covStmts, allStmts)); if (err != nil) {
+            var err = emitFunc(new extcu()); if (err != nil) {
                 return err;
             }
         }
-        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    {
+        var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabber), "%s\t%s\t%.1f%%\n"u8,
+            totalˢ, statementsˢ, perc(covStmts, allStmts)); if (err != nil) {
+            return err;
+        }
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end cformat_package

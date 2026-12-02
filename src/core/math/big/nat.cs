@@ -254,37 +254,32 @@ internal static void addTo(nat z, nat x) {
 // mulRange computes the product of all the unsigned integers in the
 // range [a, b] inclusively. If a > b (empty range), the result is 1.
 // The caller may pass stk == nil to request that mulRange obtain and release one itself.
-internal static nat mulRange⁔(/*this*/ nat z, ж<stack> Ꮡstk, uint64 a, uint64 b) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static nat mulRange⁔(/*this*/ nat z, ж<stack> Ꮡstk, uint64 a, uint64 b) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        switch (ᐧ) {
-        case {} when a is 0: {
-            // cut long ranges short (optimization)
-            return z.setUint64(0);
-        }
-        case {} when a > b: {
-            return z.setUint64(1);
-        }
-        case {} when a == b: {
-            return z.setUint64(a);
-        }
-        case {} when a + 1 == b: {
-            return z.mul(Ꮡstk, ((nat)default).setUint64(a), ((nat)default).setUint64(b));
-        }}
-
-        if (Ꮡstk == nil) {
-            Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
-            defer(Ꮡstk.free, ref ᒐ);
-        }
-
-        var m = a + (b - a) / 2; // avoid overflow
-        return z.mul(Ꮡstk, ((nat)default).mulRange(Ꮡstk, a, m), ((nat)default).mulRange(Ꮡstk, m + 1, b));
+    switch (ᐧ) {
+    case {} when a is 0: {
+        // cut long ranges short (optimization)
+        return z.setUint64(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    case {} when a > b: {
+        return z.setUint64(1);
+    }
+    case {} when a == b: {
+        return z.setUint64(a);
+    }
+    case {} when a + 1 == b: {
+        return z.mul(Ꮡstk, ((nat)default).setUint64(a), ((nat)default).setUint64(b));
+    }}
+
+    if (Ꮡstk == nil) {
+        Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
+        defer(Ꮡstk.free, ref ᒐ);
+    }
+
+    var m = a + (b - a) / 2; // avoid overflow
+    return z.mul(Ꮡstk, ((nat)default).mulRange(Ꮡstk, a, m), ((nat)default).mulRange(Ꮡstk, m + 1, b));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // A stack provides temporary storage for complex calculations
 // such as multiplication and division.
@@ -654,91 +649,109 @@ internal static nat random⁔(/*this*/ nat z, ж<rand.Rand> Ꮡrand, nat limit, 
 // If m != 0 (i.e., len(m) != 0), expNN sets z to x**y mod m;
 // otherwise it sets z to x**y. The result is the value of z.
 // The caller may pass stk == nil to request that expNN obtain and release one itself.
-internal static nat expNN⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nat m, bool slow) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static nat expNN⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nat m, bool slow) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        if (alias(z, x) || alias(z, y)) {
-            // We cannot allow in-place modification of x or y.
-            z = default;
-        }
+    if (alias(z, x) || alias(z, y)) {
+        // We cannot allow in-place modification of x or y.
+        z = default;
+    }
 
-        // x**y mod 1 == 0
-        if (len(m) == 1 && m[0] == 1) {
-            return z.setWord(0);
-        }
-        // m == 0 || m > 1
+    // x**y mod 1 == 0
+    if (len(m) == 1 && m[0] == 1) {
+        return z.setWord(0);
+    }
+    // m == 0 || m > 1
 
-        // x**0 == 1
-        if (len(y) == 0) {
-            return z.setWord(1);
-        }
-        // y > 0
+    // x**0 == 1
+    if (len(y) == 0) {
+        return z.setWord(1);
+    }
+    // y > 0
 
-        // 0**y = 0
-        if (len(x) == 0) {
-            return z.setWord(0);
-        }
-        // x > 0
+    // 0**y = 0
+    if (len(x) == 0) {
+        return z.setWord(0);
+    }
+    // x > 0
 
-        // 1**y = 1
-        if (len(x) == 1 && x[0] == 1) {
-            return z.setWord(1);
-        }
-        // x > 1
+    // 1**y = 1
+    if (len(x) == 1 && x[0] == 1) {
+        return z.setWord(1);
+    }
+    // x > 1
 
-        // x**1 == x
-        if (len(y) == 1 && y[0] == 1 && len(m) == 0) {
-            return z.set(x);
-        }
-        if (Ꮡstk == nil) {
-            Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
-            defer(Ꮡstk.free, ref ᒐ);
-        }
-        if (len(y) == 1 && y[0] == 1) { // len(m) > 0
-            return z.rem(Ꮡstk, x, m);
-        }
+    // x**1 == x
+    if (len(y) == 1 && y[0] == 1 && len(m) == 0) {
+        return z.set(x);
+    }
+    if (Ꮡstk == nil) {
+        Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
+        defer(Ꮡstk.free, ref ᒐ);
+    }
+    if (len(y) == 1 && y[0] == 1) { // len(m) > 0
+        return z.rem(Ꮡstk, x, m);
+    }
 
-        // y > 1
+    // y > 1
+
+    if (len(m) != 0) {
+        // We likely end up being as long as the modulus.
+        z = z.make(len(m));
+
+        // If the exponent is large, we use the Montgomery method for odd values,
+        // and a 4-bit, windowed exponentiation for powers of two,
+        // and a CRT-decomposed Montgomery method for the remaining values
+        // (even values times non-trivial odd values, which decompose into one
+        // instance of each of the first two cases).
+        if (len(y) > 1 && !slow) {
+            if ((Word)(m[0] & 1) == 1) {
+                return z.expNNMontgomery(Ꮡstk, x, y, m);
+            }
+            var (logM, ok) = m.isPow2(); if (ok) {
+                return z.expNNWindowed(Ꮡstk, x, y, logM);
+            }
+            return z.expNNMontgomeryEven(Ꮡstk, x, y, m);
+        }
+    }
+
+    z = z.set(x);
+    Word v = y[len(y) - 1]; // v > 0 because y is normalized and y > 0
+    nuint shift = nlz(v) + 1;
+    v <<= shift;
+    nat q = default;
+
+    UntypedInt mask = /* 1 << (_W - 1) */ 9223372036854775808;
+
+    // We walk through the bits of the exponent one by one. Each time we
+    // see a bit, we square, thus doubling the power. If the bit is a one,
+    // we also multiply by x, thus adding one to the power.
+
+    nint w = (nint)_W - (nint)shift;
+    // zz and r are used to avoid allocating in mul and div as
+    // otherwise the arguments would alias.
+    nat zz = default, r = default;
+    for (nint j = 0; j < w; j++) {
+        zz = zz.sqr(Ꮡstk, z);
+        (zz, z) = (z, zz);
+
+        if ((Word)(v & (nuint)mask) != 0) {
+            zz = zz.mul(Ꮡstk, z, x);
+            (zz, z) = (z, zz);
+        }
 
         if (len(m) != 0) {
-            // We likely end up being as long as the modulus.
-            z = z.make(len(m));
-
-            // If the exponent is large, we use the Montgomery method for odd values,
-            // and a 4-bit, windowed exponentiation for powers of two,
-            // and a CRT-decomposed Montgomery method for the remaining values
-            // (even values times non-trivial odd values, which decompose into one
-            // instance of each of the first two cases).
-            if (len(y) > 1 && !slow) {
-                if ((Word)(m[0] & 1) == 1) {
-                    return z.expNNMontgomery(Ꮡstk, x, y, m);
-                }
-                var (logM, ok) = m.isPow2(); if (ok) {
-                    return z.expNNWindowed(Ꮡstk, x, y, logM);
-                }
-                return z.expNNMontgomeryEven(Ꮡstk, x, y, m);
-            }
+            (zz, r) = zz.div(Ꮡstk, r, z, m);
+            (zz, r, q, z) = (q, z, zz, r);
         }
 
-        z = z.set(x);
-        Word v = y[len(y) - 1]; // v > 0 because y is normalized and y > 0
-        nuint shift = nlz(v) + 1;
-        v <<= shift;
-        nat q = default;
+        v <<= 1;
+    }
 
-        UntypedInt mask = /* 1 << (_W - 1) */ 9223372036854775808;
+    for (nint i = len(y) - 2; i >= 0; i--) {
+        v = y[i];
 
-        // We walk through the bits of the exponent one by one. Each time we
-        // see a bit, we square, thus doubling the power. If the bit is a one,
-        // we also multiply by x, thus adding one to the power.
-
-        nint w = (nint)_W - (nint)shift;
-        // zz and r are used to avoid allocating in mul and div as
-        // otherwise the arguments would alias.
-        nat zz = default, r = default;
-        for (nint j = 0; j < w; j++) {
+        for (nint j = 0; j < _W; j++) {
             zz = zz.sqr(Ꮡstk, z);
             (zz, z) = (z, zz);
 
@@ -754,33 +767,10 @@ internal static nat expNN⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nat
 
             v <<= 1;
         }
-
-        for (nint i = len(y) - 2; i >= 0; i--) {
-            v = y[i];
-
-            for (nint j = 0; j < _W; j++) {
-                zz = zz.sqr(Ꮡstk, z);
-                (zz, z) = (z, zz);
-
-                if ((Word)(v & (nuint)mask) != 0) {
-                    zz = zz.mul(Ꮡstk, z, x);
-                    (zz, z) = (z, zz);
-                }
-
-                if (len(m) != 0) {
-                    (zz, r) = zz.div(Ꮡstk, r, z, m);
-                    (zz, r, q, z) = (q, z, zz, r);
-                }
-
-                v <<= 1;
-            }
-        }
-
-        return z.norm();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    return z.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // expNNMontgomeryEven calculates x**y mod m where m = m1 × m2 for m1 = 2ⁿ and m2 odd.
 // It uses two recursive calls to expNN for x**y mod m1 and x**y mod m2
@@ -833,103 +823,98 @@ internal static nat expNNMontgomeryEven⁔(/*this*/ nat z, ж<stack> stk, nat x,
 
 // expNNWindowed calculates x**y mod m using a fixed, 4-bit window,
 // where m = 2**logM.
-internal static nat expNNWindowed⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nuint logM) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static nat expNNWindowed⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y, nuint logM) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        if (len(y) <= 1) {
-            throw panic("big: misuse of expNNWindowed");
+    if (len(y) <= 1) {
+        throw panic("big: misuse of expNNWindowed");
+    }
+    if ((Word)(x[0] & 1) == 0) {
+        // len(y) > 1, so y  > logM.
+        // x is even, so x**y is a multiple of 2**y which is a multiple of 2**logM.
+        return z.setWord(0);
+    }
+    if (logM == 1) {
+        return z.setWord(1);
+    }
+
+    // zz is used to avoid allocating in mul as otherwise
+    // the arguments would alias.
+    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    nint w = (nint)((logM + (nuint)_W - 1) / (nuint)_W);
+    var zz = stk.nat(w);
+
+    UntypedInt n = 4;
+    // powers[i] contains x^i.
+    ref var powers = ref heap(new array<nat>(16), out var Ꮡpowers);
+    foreach (var iΔ1 in range(len(powers))) {
+        powers[iΔ1] = stk.nat(w);
+    }
+    powers[0] = powers[0].set(natOne);
+    powers[1] = powers[1].trunc(x, logM);
+    for (nint iΔ2 = 2; iΔ2 < (nint)(1 << (int)(n)); iΔ2 += 2) {
+        var (p2, p, p1) = (Ꮡpowers.at<nat>(iΔ2 / 2), Ꮡpowers.at<nat>(iΔ2), Ꮡpowers.at<nat>(iΔ2 + 1));
+        p.ValueSlot = p.sqr(Ꮡstk, p2.ValueSlot);
+        p.ValueSlot = p.trunc(p.ValueSlot, logM);
+        p1.ValueSlot = p1.mul(Ꮡstk, p.ValueSlot, x);
+        p1.ValueSlot = p1.trunc(p1.ValueSlot, logM);
+    }
+
+    // Because phi(2**logM) = 2**(logM-1), x**(2**(logM-1)) = 1,
+    // so we can compute x**(y mod 2**(logM-1)) instead of x**y.
+    // That is, we can throw away all but the bottom logM-1 bits of y.
+    // Instead of allocating a new y, we start reading y at the right word
+    // and truncate it appropriately at the start of the loop.
+    nint i = len(y) - 1;
+    nint mtop = (nint)((logM - 2) / (nuint)_W); // -2 because the top word of N bits is the (N-1)/W'th word.
+    Word mmask = ~((Word)((Word)0));
+    nuint mbits = (logM - 1) & (nuint)(_W - 1); if (mbits != 0) {
+        mmask = ((Word)((nuint)1 << (int)(mbits))) - 1;
+    }
+    if (i > mtop) {
+        i = mtop;
+    }
+    var advance = false;
+    z = z.setWord(1);
+    for (; i >= 0; i--) {
+        Word yi = y[i];
+        if (i == mtop) {
+            yi &= (Word)(mmask);
         }
-        if ((Word)(x[0] & 1) == 0) {
-            // len(y) > 1, so y  > logM.
-            // x is even, so x**y is a multiple of 2**y which is a multiple of 2**logM.
-            return z.setWord(0);
-        }
-        if (logM == 1) {
-            return z.setWord(1);
-        }
-
-        // zz is used to avoid allocating in mul as otherwise
-        // the arguments would alias.
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
-        nint w = (nint)((logM + (nuint)_W - 1) / (nuint)_W);
-        var zz = stk.nat(w);
-
-        UntypedInt n = 4;
-        // powers[i] contains x^i.
-        ref var powers = ref heap(new array<nat>(16), out var Ꮡpowers);
-        foreach (var iΔ1 in range(len(powers))) {
-            powers[iΔ1] = stk.nat(w);
-        }
-        powers[0] = powers[0].set(natOne);
-        powers[1] = powers[1].trunc(x, logM);
-        for (nint iΔ2 = 2; iΔ2 < (nint)(1 << (int)(n)); iΔ2 += 2) {
-            var (p2, p, p1) = (Ꮡpowers.at<nat>(iΔ2 / 2), Ꮡpowers.at<nat>(iΔ2), Ꮡpowers.at<nat>(iΔ2 + 1));
-            p.ValueSlot = p.sqr(Ꮡstk, p2.ValueSlot);
-            p.ValueSlot = p.trunc(p.ValueSlot, logM);
-            p1.ValueSlot = p1.mul(Ꮡstk, p.ValueSlot, x);
-            p1.ValueSlot = p1.trunc(p1.ValueSlot, logM);
-        }
-
-        // Because phi(2**logM) = 2**(logM-1), x**(2**(logM-1)) = 1,
-        // so we can compute x**(y mod 2**(logM-1)) instead of x**y.
-        // That is, we can throw away all but the bottom logM-1 bits of y.
-        // Instead of allocating a new y, we start reading y at the right word
-        // and truncate it appropriately at the start of the loop.
-        nint i = len(y) - 1;
-        nint mtop = (nint)((logM - 2) / (nuint)_W); // -2 because the top word of N bits is the (N-1)/W'th word.
-        Word mmask = ~((Word)((Word)0));
-        nuint mbits = (logM - 1) & (nuint)(_W - 1); if (mbits != 0) {
-            mmask = ((Word)((nuint)1 << (int)(mbits))) - 1;
-        }
-        if (i > mtop) {
-            i = mtop;
-        }
-        var advance = false;
-        z = z.setWord(1);
-        for (; i >= 0; i--) {
-            Word yi = y[i];
-            if (i == mtop) {
-                yi &= (Word)(mmask);
-            }
-            for (nint j = 0; j < _W; j += n) {
-                if (advance) {
-                    // Account for use of 4 bits in previous iteration.
-                    // Unrolled loop for significant performance
-                    // gain. Use go test -bench=".*" in crypto/rsa
-                    // to check performance before making changes.
-                    zz = zz.sqr(Ꮡstk, z);
-                    (zz, z) = (z, zz);
-                    z = z.trunc(z, logM);
-
-                    zz = zz.sqr(Ꮡstk, z);
-                    (zz, z) = (z, zz);
-                    z = z.trunc(z, logM);
-
-                    zz = zz.sqr(Ꮡstk, z);
-                    (zz, z) = (z, zz);
-                    z = z.trunc(z, logM);
-
-                    zz = zz.sqr(Ꮡstk, z);
-                    (zz, z) = (z, zz);
-                    z = z.trunc(z, logM);
-                }
-
-                zz = zz.mul(Ꮡstk, z, powers[(yi >> (int)(_W - n))]);
+        for (nint j = 0; j < _W; j += n) {
+            if (advance) {
+                // Account for use of 4 bits in previous iteration.
+                // Unrolled loop for significant performance
+                // gain. Use go test -bench=".*" in crypto/rsa
+                // to check performance before making changes.
+                zz = zz.sqr(Ꮡstk, z);
                 (zz, z) = (z, zz);
                 z = z.trunc(z, logM);
 
-                yi <<= (int)(n);
-                advance = true;
-            }
-        }
+                zz = zz.sqr(Ꮡstk, z);
+                (zz, z) = (z, zz);
+                z = z.trunc(z, logM);
 
-        return z.norm();
+                zz = zz.sqr(Ꮡstk, z);
+                (zz, z) = (z, zz);
+                z = z.trunc(z, logM);
+
+                zz = zz.sqr(Ꮡstk, z);
+                (zz, z) = (z, zz);
+                z = z.trunc(z, logM);
+            }
+
+            zz = zz.mul(Ꮡstk, z, powers[(yi >> (int)(_W - n))]);
+            (zz, z) = (z, zz);
+            z = z.trunc(z, logM);
+
+            yi <<= (int)(n);
+            advance = true;
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    return z.norm();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // expNNMontgomery calculates x**y mod m using a fixed, 4-bit window.
 // Uses Montgomery representation.
@@ -1091,50 +1076,45 @@ internal static nat setBytes⁔(/*this*/ nat z, slice<byte> buf) {
 
 // sqrt sets z = ⌊√x⌋
 // The caller may pass stk == nil to request that sqrt obtain and release one itself.
-internal static nat sqrt⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x) {
-    GoFrame ᒐ = default;
-    try {
-        ref var stk = ref Ꮡstk.DerefOrNull();
+internal static nat sqrt⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x) { GoFrame ᒐ = default; try {
+    ref var stk = ref Ꮡstk.DerefOrNull();
 
-        if (x.cmp(natOne) <= 0) {
-            return z.set(x);
-        }
-        if (alias(z, x)) {
-            z = default;
-        }
-
-        if (Ꮡstk == nil) {
-            Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
-            defer(Ꮡstk.free, ref ᒐ);
-        }
-
-        // Start with value known to be too large and repeat "z = ⌊(z + ⌊x/z⌋)/2⌋" until it stops getting smaller.
-        // See Brent and Zimmermann, Modern Computer Arithmetic, Algorithm 1.13 (SqrtInt).
-        // https://members.loria.fr/PZimmermann/mca/pub226.html
-        // If x is one less than a perfect square, the sequence oscillates between the correct z and z+1;
-        // otherwise it converges to the correct z and stays there.
-        nat z1 = default, z2 = default;
-        z1 = z;
-        z1 = z1.setUint64(1);
-        z1 = z1.lsh(z1, (nuint)(x.bitLen() + 1) / 2); // must be ≥ √x
-        for (nint n = 0; ; n++) {
-            (z2, _) = z2.div(Ꮡstk, default, x, z1);
-            z2 = z2.add(z2, z1);
-            z2 = z2.rsh(z2, 1);
-            if (z2.cmp(z1) >= 0) {
-                // z1 is answer.
-                // Figure out whether z1 or z2 is currently aliased to z by looking at loop count.
-                if ((n & 1) == 0) {
-                    return z1;
-                }
-                return z.set(z1);
-            }
-            (z1, z2) = (z2, z1);
-        }
+    if (x.cmp(natOne) <= 0) {
+        return z.set(x);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    if (alias(z, x)) {
+        z = default;
+    }
+
+    if (Ꮡstk == nil) {
+        Ꮡstk = getStack(); stk = ref Ꮡstk.DerefOrNull();
+        defer(Ꮡstk.free, ref ᒐ);
+    }
+
+    // Start with value known to be too large and repeat "z = ⌊(z + ⌊x/z⌋)/2⌋" until it stops getting smaller.
+    // See Brent and Zimmermann, Modern Computer Arithmetic, Algorithm 1.13 (SqrtInt).
+    // https://members.loria.fr/PZimmermann/mca/pub226.html
+    // If x is one less than a perfect square, the sequence oscillates between the correct z and z+1;
+    // otherwise it converges to the correct z and stays there.
+    nat z1 = default, z2 = default;
+    z1 = z;
+    z1 = z1.setUint64(1);
+    z1 = z1.lsh(z1, (nuint)(x.bitLen() + 1) / 2); // must be ≥ √x
+    for (nint n = 0; ; n++) {
+        (z2, _) = z2.div(Ꮡstk, default, x, z1);
+        z2 = z2.add(z2, z1);
+        z2 = z2.rsh(z2, 1);
+        if (z2.cmp(z1) >= 0) {
+            // z1 is answer.
+            // Figure out whether z1 or z2 is currently aliased to z by looking at loop count.
+            if ((n & 1) == 0) {
+                return z1;
+            }
+            return z.set(z1);
+        }
+        (z1, z2) = (z2, z1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // subMod2N returns z = (x - y) mod 2ⁿ.
 internal static nat subMod2N⁔(/*this*/ nat z, nat x, nat y, nuint n) {

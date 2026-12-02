@@ -6394,12 +6394,12 @@ internal static error processHeaders⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<h
     st.body = st.reqBody.pipe; // may be nil
     st.declBodyBytes = req.ContentLength;
 
-    HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;
+    var handler = Ꮡsc.Value.handler.ServeHTTP;
     if (f.Truncated) {
         // Their header list was too long. Send a 431 error.
         handler = http2handleHeaderListTooLong;
     } else if (http2checkValidHTTP2RequestHeaders(req.Header) is var errΔ2 && errΔ2 != nil) {
-        handler = http2new400Handler(errΔ2);
+        handler = builtin.NilSafeDelegateConversion<Action<ResponseWriter, ж<Request>>, HandlerFunc>(http2new400Handler(errΔ2));
     }
 
     // The net/http package sets the read deadline from the
@@ -6414,7 +6414,7 @@ internal static error processHeaders⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<h
         st.readDeadline = time.AfterFunc(sc.hs.ReadTimeout, st.onReadTimeout);
     }
 
-    return Ꮡsc.scheduleHandler(st, rw, req, builtin.NilSafeDelegateConversion<Action<ResponseWriter, ж<Request>>, HandlerFunc>(handler));
+    return Ꮡsc.scheduleHandler(st, rw, req, handler);
 }
 
 internal static partial void upgradeRequest⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<Request> Ꮡreq) {

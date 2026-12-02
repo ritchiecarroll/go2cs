@@ -54,6 +54,11 @@ using System.Runtime.CompilerServices;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
+// This is a Go internal or vendored package: Go lets only code at or below the root named
+// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn
+// (GO2CS0022) on hand-written C# that names its types from outside that root.
+[assembly: GoInternalRoot("", Standard = true)]
+
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Builder))]
@@ -67,7 +72,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("vendor/golang.org/x/crypto/cryptobyte/asn1.go", "asn1.cs", "ABAswqqiqJKmgoKCgqaCgsySgoKCpoKCzLKCpoLKgoKCgpSClIKClIKClMySku6ygoKUkrqStoKSlLyikoK4goKClIK4goKCgqa4goKmgqaCgrimgpKCgqaCgsqCgoKUyoKq2IKUgoKClK7igriCgpSCAAIQ8oKCppS0tKYAAhLi5IKClIL0goKUgqSktMiClJSClJSUppSCgoKUlIKClIKClJSmooKClIKUgpSCpoKCgpSmgoKClIKCpoKCpoKCgpSmgoKUlJSUgoKUrLKCqsKCgoKUgpSCpqKCgoK4gpSCyoKmgoKCpqrCgoLKnMKClIKClIKmgoKClJSCqsKCgpSCgoKUgpSC3sKCgpSUgoKCuIKUgqaCpriUgqrCgoSmgoKGpoKCrNKCgqaCgpSCrLIAAhDSgoKUAAIQ0oKClAACENIAAhDSqqKClKqigq7ygoKUgpSqwoKUgq7CgoKClIIACwa0gpTGpJSClK7ygoKClIKUgoKClJSUruKCgoKmgoKmprKClJTcpoKuwpSCuIKUgqaCgsqUlJSmgpSUpoKUgqY=", "38-48:1;53-63:1;72-97:1;102-104:1;115-117:1;122-130:1;136-139:1;182-192:1;196-202:1")]
-[assembly: GoPositionMap("vendor/golang.org/x/crypto/cryptobyte/builder.go", "builder.cs", "ACFKsgAEELIABRCiqqKClKqigpSokqiSqqKokqiSqJKokgAhRpKokqiSqJKmwoKUgpSCgqaSlMqipLSCpoKUgqYACBKCgoL4goKUgoKUgoKmlIKmuIKUgoKCgoKCgoKCgoKCgoKClIKCyoKCgoKClIKmgoKClIKCpoKmAAgGooKUgpSClIKClKyygpSClIKClIKUgpQAChzSgoI=", "168-181:1", "", "", "", "172:71,173:17")]
+[assembly: GoPositionMap("vendor/golang.org/x/crypto/cryptobyte/builder.go", "builder.cs", "ACFKsgAEELIABRCiqqKClKqigpSokqiSqqKokqiSqJKokgAhRpKokqiSqJKmooKUgpSCgqaSlMqClLSCpoKUgqYACBKCgoL4goKUgoKUgoKmlIKmuIKUgoKCgoKCgoKCgoKCgoKClIKCyoKCgoKClIKmgoKClIKCpoKmAAgGooKUgpSClIKClKyygpSClIKClIKUgpQAChzSgoI=", "168-181:1", "", "", "", "170:67,171:13")]
 [assembly: GoPositionMap("vendor/golang.org/x/crypto/cryptobyte/string.go", "string.cs", "ABk0ooKUgoKokqrCgoKUgqrCgoKUgqrCgoKUgqrCgoKUgqrCgoKUgqrCgoKUgqaigoKUgoKClIKmooKClIKCgpSCgpSCqqKssqyyqsKCgpSCqqKCgoKUqJI=")]
 // </GoSourcePositionMaps>
 
@@ -80,6 +85,7 @@ using encoding_asn1 = go.encoding.asn1_package;
 using time = go.time_package;
 using ꓸꓸꓸbyte = variadic<byte>;
 
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 [GoPackage("cryptobyte", ImportPath = "vendor/golang.org/x/crypto/cryptobyte")]
 public static partial class cryptobyte_package
 {

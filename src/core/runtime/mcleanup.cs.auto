@@ -604,8 +604,7 @@ internal static void wake⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
 
     // Figure out how many goroutines to wake, and how many extra goroutines to create.
     // Wake one goroutine for each work unit.
-    uint32 wake = default;
-    uint32 extra = default;
+    uint32 wake = default, extra = default;
     var work = Ꮡq.of(cleanupQueue.ᏑworkUnits).Load();
     var asleep = (uint64)Ꮡq.of(cleanupQueue.Ꮡasleep).Load();
     if (work > asleep) {

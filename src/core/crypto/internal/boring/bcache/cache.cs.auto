@@ -124,8 +124,7 @@ internal static void Put⁔<K, V>(/*this*/ ж<Cache<K, V>> Ꮡc, ж<K> Ꮡk, ж<
     //
     //  2. We only allocate the entry to be added once,
     //     saving it in add for the next attempt.
-    ж<cacheEntry<K, V>> add = default;
-    ж<cacheEntry<K, V>> noK = default;
+    ж<cacheEntry<K, V>> add = default, noK = default;
     nint n = 0;
     for (;;) {
         var e = head.Load();

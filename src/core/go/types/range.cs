@@ -31,198 +31,192 @@ private static readonly @string noNewVariablesOnLeftSideˢᵇ = "no new variable
 // variables are assigned to only (=) or whether there is a short variable
 // declaration (:=). If the latter and there are no variables, an error is
 // reported at noNewVarPos.
-internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inner, ж<ast.RangeStmt> ᏑrangeStmt, positioner noNewVarPos, ast.Expr sKey, ast.Expr sValue, ast.Expr sExtra, ast.Expr rangeVar, bool isDef) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var check = ref Ꮡcheck.DerefOrNull();
-        ref var rangeStmt = ref ᏑrangeStmt.DerefOrNull();
-        var varsᴷ = new stackAppend<ж<Var>>(moves: true);
+internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inner, ж<ast.RangeStmt> ᏑrangeStmt, positioner noNewVarPos, ast.Expr sKey, ast.Expr sValue, ast.Expr sExtra, ast.Expr rangeVar, bool isDef) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var check = ref Ꮡcheck.DerefOrNull();
+    ref var rangeStmt = ref ᏑrangeStmt.DerefOrNull();
+    var varsᴷ = new stackAppend<ж<Var>>(moves: true);
 
-        // check expression to iterate over
-        ref var x = ref heap(new operand(), out var Ꮡx);
+    // check expression to iterate over
+    ref var x = ref heap(new operand(), out var Ꮡx);
 
-        // From the spec:
-        //   The range expression x is evaluated before beginning the loop,
-        //   with one exception: if at most one iteration variable is present
-        //   and x or len(x) is constant, the range expression is not evaluated.
-        // So we have to be careful not to evaluate the arg in the
-        // described situation.
+    // From the spec:
+    //   The range expression x is evaluated before beginning the loop,
+    //   with one exception: if at most one iteration variable is present
+    //   and x or len(x) is constant, the range expression is not evaluated.
+    // So we have to be careful not to evaluate the arg in the
+    // described situation.
 
-        check.hasCallOrRecv = false;
-        Ꮡcheck.expr(nil, Ꮡx, rangeVar);
+    check.hasCallOrRecv = false;
+    Ꮡcheck.expr(nil, Ꮡx, rangeVar);
 
-        if (isTypes2 && x.mode != invalid && sValue == nil && !check.hasCallOrRecv) {
-            var (t, ok) = arrayPtrDeref(x.typ.Underlying())._<ж<Array>>(ᐧ); if (ok) {
-                for (;;) {
-                    // Put constant info on the thing inside parentheses.
-                    // That's where (*../noder/writer).expr expects it.
-                    // See issue 73476.
-                    var (p, okΔ1) = rangeVar._<ж<ast.ParenExpr>>(ᐧ);
-                    if (!okΔ1) {
-                        break;
-                    }
-                    rangeVar = p.X;
+    if (isTypes2 && x.mode != invalid && sValue == nil && !check.hasCallOrRecv) {
+        var (t, ok) = arrayPtrDeref(x.typ.Underlying())._<ж<Array>>(ᐧ); if (ok) {
+            for (;;) {
+                // Put constant info on the thing inside parentheses.
+                // That's where (*../noder/writer).expr expects it.
+                // See issue 73476.
+                var (p, okΔ1) = rangeVar._<ж<ast.ParenExpr>>(ᐧ);
+                if (!okΔ1) {
+                    break;
                 }
-                // Override type of rangeVar to be a constant
-                // (and thus side-effects will not be computed
-                // by the backend).
-                var evalᴛ1 = constant.MakeInt64(t.len);
-                check.record(Ꮡ(new operand(
-                    mode: constant_,
-                    expr: rangeVar,
-                    typ: new BasicжType(Typ[Int]),
-                    val: evalᴛ1,
-                    id: x.id
-                )));
+                rangeVar = p.X;
             }
+            // Override type of rangeVar to be a constant
+            // (and thus side-effects will not be computed
+            // by the backend).
+            var evalᴛ1 = constant.MakeInt64(t.len);
+            check.record(Ꮡ(new operand(
+                mode: constant_,
+                expr: rangeVar,
+                typ: new BasicжType(Typ[Int]),
+                val: evalᴛ1,
+                id: x.id
+            )));
         }
+    }
 
-        // determine key/value types
-        Type key = default, val = default;
-        if (x.mode != invalid) {
-            var (k, v, cause, ok) = rangeKeyVal(Ꮡcheck, x.typ, [GoFunc("(*Checker).rangeStmt.func1")] (goVersion vΔ1) => Ꮡcheck.Value.allowVersion(vΔ1));
-            switch (ᐧ) {
-            case {} when !ok && cause != ""u8: {
-                Ꮡcheck.softErrorf(new operandжpositioner(Ꮡx), InvalidRangeExpr, "cannot range over %s: %s", Ꮡx, cause);
-                break;
-            }
-            case {} when !ok: {
-                Ꮡcheck.softErrorf(new operandжpositioner(Ꮡx), InvalidRangeExpr, "cannot range over %s", Ꮡx);
-                break;
-            }
-            case {} when k == nil && sKey != nil: {
-                Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sKey), InvalidIterVar, "range over %s permits no iteration variables", Ꮡx);
-                break;
-            }
-            case {} when v == nil && sValue != nil: {
-                Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sValue), InvalidIterVar, "range over %s permits only one iteration variable", Ꮡx);
-                break;
-            }
-            case {} when sExtra != nil: {
-                Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sExtra), InvalidIterVar, "range clause permits at most two iteration variables");
-                break;
-            }}
-            (key, val) = (k, v);
+    // determine key/value types
+    Type key = default, val = default;
+    if (x.mode != invalid) {
+        var (k, v, cause, ok) = rangeKeyVal(Ꮡcheck, x.typ, [GoFunc("(*Checker).rangeStmt.func1")] (goVersion vΔ1) => Ꮡcheck.Value.allowVersion(vΔ1));
+        switch (ᐧ) {
+        case {} when !ok && cause != ""u8: {
+            Ꮡcheck.softErrorf(new operandжpositioner(Ꮡx), InvalidRangeExpr, "cannot range over %s: %s", Ꮡx, cause);
+            break;
         }
+        case {} when !ok: {
+            Ꮡcheck.softErrorf(new operandжpositioner(Ꮡx), InvalidRangeExpr, "cannot range over %s", Ꮡx);
+            break;
+        }
+        case {} when k == nil && sKey != nil: {
+            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sKey), InvalidIterVar, "range over %s permits no iteration variables", Ꮡx);
+            break;
+        }
+        case {} when v == nil && sValue != nil: {
+            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sValue), InvalidIterVar, "range over %s permits only one iteration variable", Ꮡx);
+            break;
+        }
+        case {} when sExtra != nil: {
+            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sExtra), InvalidIterVar, "range clause permits at most two iteration variables");
+            break;
+        }}
+        (key, val) = (k, v);
+    }
 
-        // Open the for-statement block scope now, after the range clause.
-        // Iteration variables declared with := need to go in this scope (was go.dev/issue/51437).
-        check.openScope(new ast.RangeStmtжNode(ᏑrangeStmt), rangeˢ);
-        ᒐd1 = true;
+    // Open the for-statement block scope now, after the range clause.
+    // Iteration variables declared with := need to go in this scope (was go.dev/issue/51437).
+    check.openScope(new ast.RangeStmtжNode(ᏑrangeStmt), rangeˢ);
+    /* defer check.closeScope() */ ᒐd1 = true;
 
-        // check assignment to/declaration of iteration variables
-        // (irregular assignment, cannot easily map to existing assignment checks)
+    // check assignment to/declaration of iteration variables
+    // (irregular assignment, cannot easily map to existing assignment checks)
 
-        // lhs expressions and initialization value (rhs) types
-        var lhs = array<ast.Expr>([sKey, sValue]); // sKey, sValue may be nil
-        var rhs = array<Type>([key, val]);         // key, val may be nil
+    // lhs expressions and initialization value (rhs) types
+    var lhs = array<ast.Expr>([sKey, sValue]); // sKey, sValue may be nil
+    var rhs = array<Type>([key, val]);         // key, val may be nil
 
-        var rangeOverInt = isInteger(x.typ);
+    var rangeOverInt = isInteger(x.typ);
 
-        if (isDef) {
-            // short variable declaration
-            slice<ж<Var>> vars = default;
-            foreach (var (i, lhsΔ1) in range(lhs.ΔRangeSnapshot())) {
-                if (lhsΔ1 == nil) {
-                    continue;
-                }
-
-                // determine lhs variable
-                ж<Var> obj = default;
-                var (ident, _) = lhsΔ1._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
-                    // declare new variable
-                    @string name = ident.Name;
-                    obj = newVar(LocalVar, ident.Pos(), check.pkg, name, default);
-                    check.recordDef(ident, new VarжObject(obj));
-                    // _ variables don't count as new variables
-                    if (name != "_"u8) {
-                        vars = append(varsᴷ, vars, obj);
-                    }
-                } else {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), InvalidSyntaxTree, "cannot declare %s", lhsΔ1);
-                    obj = newVar(LocalVar, lhsΔ1.Pos(), check.pkg, "_", default); // dummy variable
-                }
-                assert(obj.typ == nil);
-
-                // initialize lhs iteration variable, if any
-                var typ = rhs[i];
-                if (typ == nil || AreEqual(typ, Typ[Invalid])) {
-                    // typ == Typ[Invalid] can happen if allowVersion fails.
-                    obj.typ = new BasicжType(Typ[Invalid]);
-                    check.usedVars[obj] = true; // don't complain about unused variable
-                    continue;
-                }
-
-                if (rangeOverInt) {
-                    assert(i == 0); // at most one iteration variable (rhs[1] == nil or Typ[Invalid] for rangeOverInt)
-                    Ꮡcheck.initVar(obj, Ꮡx, rangeClauseˢ);
-                } else {
-                    ref var y = ref heap(new operand(), out var Ꮡy);
-                    y.mode = value;
-                    y.expr = lhsΔ1; // we don't have a better rhs expression to use here
-                    y.typ = typ;
-                    Ꮡcheck.initVar(obj, Ꮡy, assignmentˢ); // error is on variable, use "assignment" not "range clause"
-                }
-                assert(obj.typ != nil);
+    if (isDef) {
+        // short variable declaration
+        slice<ж<Var>> vars = default;
+        foreach (var (i, lhsΔ1) in range(lhs.ΔRangeSnapshot())) {
+            if (lhsΔ1 == nil) {
+                continue;
             }
 
-            // declare variables
-            if (len(vars) > 0) {
-                token.Pos scopePos = rangeStmt.Body.Pos();
-                vars = builtin.move2heap(varsᴷ, vars);
-                foreach (var (_, obj) in range(vars)) {
-                    Ꮡcheck.declare(check.scope, nil, /* recordDef already called */ new VarжObject(obj), scopePos);
+            // determine lhs variable
+            ж<Var> obj = default;
+            var (ident, _) = lhsΔ1._<ж<ast.Ident>>(ᐧ); if (ident != nil) {
+                // declare new variable
+                @string name = ident.Name;
+                obj = newVar(LocalVar, ident.Pos(), check.pkg, name, default);
+                check.recordDef(ident, new VarжObject(obj));
+                // _ variables don't count as new variables
+                if (name != "_"u8) {
+                    vars = append(varsᴷ, vars, obj);
                 }
             } else {
-                Ꮡcheck.error(noNewVarPos, NoNewVar, noNewVariablesOnLeftSideˢ);
+                Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), InvalidSyntaxTree, "cannot declare %s", lhsΔ1);
+                obj = newVar(LocalVar, lhsΔ1.Pos(), check.pkg, "_", default); // dummy variable
             }
-        } else if (sKey != nil) {
-            /* lhs[0] != nil */
-            // ordinary assignment
-            foreach (var (i, lhsΔ2) in range(lhs.ΔRangeSnapshot())) {
-                if (lhsΔ2 == nil) {
-                    continue;
-                }
+            assert(obj.typ == nil);
 
-                // assign to lhs iteration variable, if any
-                var typ = rhs[i];
-                if (typ == nil || AreEqual(typ, Typ[Invalid])) {
-                    continue;
-                }
-
-                if (rangeOverInt) {
-                    assert(i == 0); // at most one iteration variable (rhs[1] == nil or Typ[Invalid] for rangeOverInt)
-                    Ꮡcheck.assignVar(lhsΔ2, default, Ꮡx, rangeClauseˢ);
-                    // If the assignment succeeded, if x was untyped before, it now
-                    // has a type inferred via the assignment. It must be an integer.
-                    // (go.dev/issues/67027)
-                    if (x.mode != invalid && !isInteger(x.typ)) {
-                        Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(lhsΔ2), InvalidRangeExpr, "cannot use iteration variable of type %s", x.typ);
-                    }
-                } else {
-                    ref var y = ref heap(new operand(), out var Ꮡy);
-                    y.mode = value;
-                    y.expr = lhsΔ2; // we don't have a better rhs expression to use here
-                    y.typ = typ;
-                    Ꮡcheck.assignVar(lhsΔ2, default, Ꮡy, assignmentˢ); // error is on variable, use "assignment" not "range clause"
-                }
+            // initialize lhs iteration variable, if any
+            var typ = rhs[i];
+            if (typ == nil || AreEqual(typ, Typ[Invalid])) {
+                // typ == Typ[Invalid] can happen if allowVersion fails.
+                obj.typ = new BasicжType(Typ[Invalid]);
+                check.usedVars[obj] = true; // don't complain about unused variable
+                continue;
             }
-        } else if (rangeOverInt) {
-            // If we don't have any iteration variables, we still need to
-            // check that a (possibly untyped) integer range expression x
-            // is valid.
-            // We do this by checking the assignment _ = x. This ensures
-            // that an untyped x can be converted to a value of its default
-            // type (rune or int).
-            Ꮡcheck.assignment(Ꮡx, default, rangeClauseˢ);
+
+            if (rangeOverInt) {
+                assert(i == 0); // at most one iteration variable (rhs[1] == nil or Typ[Invalid] for rangeOverInt)
+                Ꮡcheck.initVar(obj, Ꮡx, rangeClauseˢ);
+            } else {
+                ref var y = ref heap(new operand(), out var Ꮡy);
+                y.mode = value;
+                y.expr = lhsΔ1; // we don't have a better rhs expression to use here
+                y.typ = typ;
+                Ꮡcheck.initVar(obj, Ꮡy, assignmentˢ); // error is on variable, use "assignment" not "range clause"
+            }
+            assert(obj.typ != nil);
         }
 
-        Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(rangeStmt.Body));
+        // declare variables
+        if (len(vars) > 0) {
+            token.Pos scopePos = rangeStmt.Body.Pos();
+            vars = builtin.move2heap(varsᴷ, vars);
+            foreach (var (_, obj) in range(vars)) {
+                Ꮡcheck.declare(check.scope, nil, /* recordDef already called */ new VarжObject(obj), scopePos);
+            }
+        } else {
+            Ꮡcheck.error(noNewVarPos, NoNewVar, noNewVariablesOnLeftSideˢ);
+        }
+    } else if (sKey != nil) {
+        /* lhs[0] != nil */
+        // ordinary assignment
+        foreach (var (i, lhsΔ2) in range(lhs.ΔRangeSnapshot())) {
+            if (lhsΔ2 == nil) {
+                continue;
+            }
+
+            // assign to lhs iteration variable, if any
+            var typ = rhs[i];
+            if (typ == nil || AreEqual(typ, Typ[Invalid])) {
+                continue;
+            }
+
+            if (rangeOverInt) {
+                assert(i == 0); // at most one iteration variable (rhs[1] == nil or Typ[Invalid] for rangeOverInt)
+                Ꮡcheck.assignVar(lhsΔ2, default, Ꮡx, rangeClauseˢ);
+                // If the assignment succeeded, if x was untyped before, it now
+                // has a type inferred via the assignment. It must be an integer.
+                // (go.dev/issues/67027)
+                if (x.mode != invalid && !isInteger(x.typ)) {
+                    Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(lhsΔ2), InvalidRangeExpr, "cannot use iteration variable of type %s", x.typ);
+                }
+            } else {
+                ref var y = ref heap(new operand(), out var Ꮡy);
+                y.mode = value;
+                y.expr = lhsΔ2; // we don't have a better rhs expression to use here
+                y.typ = typ;
+                Ꮡcheck.assignVar(lhsΔ2, default, Ꮡy, assignmentˢ); // error is on variable, use "assignment" not "range clause"
+            }
+        }
+    } else if (rangeOverInt) {
+        // If we don't have any iteration variables, we still need to
+        // check that a (possibly untyped) integer range expression x
+        // is valid.
+        // We do this by checking the assignment _ = x. This ensures
+        // that an untyped x can be converted to a value of its default
+        // type (rune or int).
+        Ꮡcheck.assignment(Ꮡx, default, rangeClauseˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcheck.DerefOrNull().closeScope(); ᒐ.Run(); }
-}
+
+    Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(rangeStmt.Body));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcheck.DerefOrNull().closeScope(); ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string requiresGo122OrLaterˢ => ref requiresGo122OrLaterˢᵇ;

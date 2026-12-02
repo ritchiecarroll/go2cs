@@ -64,7 +64,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("mime/encodedword.go", "encodedword.cs", "ABo6nLKClKaCgoKmqJK4lIKClJSUAAkYlpKmgoKCpoKmlIKUgoKCgqaCqrSCgqaCgoaigpSCpoKClIK6koKktLSCgtySgoKCgqiSqJKCguaCABAitoKUpoKClIKCpoKCpoKClKq0goKmlIKUgoKCgpSUgoKUgpSClIKUgpSUgoKUgpSCgoKCgsqCpoKmgqaCpqaClKSkAAsIgpS0gsaCgpTYgpSCgpSCtqqiguqmqJKCgoKktIKUgoKUgrS0lKaokoKCgpSClKaClKS2lA==")]
 [assembly: GoPositionMap("mime/grammar.go", "grammar.cs", "AAsSAAISABgg7AACEAAcKqyigpSCgqY=")]
 [assembly: GoPositionMap("mime/mediatype.go", "mediatype.cs", "ABMq0oKCgpSUgpSCgqaCgoKCgpSUgpSUlIKUgoKmiIKUgoKmgqaCgqaCgoKCgoKCpoKUpoKCgpSClIKClIKClIKUqIKCgswAARgADgKClIKCpprEgoKCgpSCgqampoKCgpSCgqaUlIKqooKCgoKUpoKCgoKCgoKUgoKClIKCgqaCpoK4ppSCgoLKgoKUgtiUrsKCgqYAAhAACAKClIK4goKCggALGIKCgpSClKamwoKCgqaCgoKCpoKClIKCgpSCppSCgoKClIKClJSCpoKCgpSCgrSCgramgpSkpJSmgpSkpJQ=", "", "", "65=isTSpecial/1/1/2")]
-[assembly: GoPositionMap("mime/type.go", "type.cs", "ABo0soKClIKUgqaCgoKCgpSCgpS0AA0aAEeOAYKClIIAAzAAFgKmgqyygoKCgpSCgpSClKaCggACKAARAoKCpoKCgpSCgqyygpSCAAgGooKClIKClJSClIKCgoKUgoKmgg==")]
+[assembly: GoPositionMap("mime/type.go", "type.cs", "ABo0koKClIKUgqaCgoKCgpSCgpSUAAwaAEeOAYKClIIAAzAAFgKmgqyygoKCgpSCgpSClKaCggACKAARAoKCpoKCgpSCgqyygpSCAAgGgoKClIKClJSClIKCgoKUgoKmgg==")]
 [assembly: GoPositionMap("mime/type_windows.go", "type_windows.cs", "AAoWguaCgoKUgoKUgoKUgoKCAAgSgqa4gg==")]
 // </GoSourcePositionMaps>
 

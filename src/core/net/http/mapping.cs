@@ -55,7 +55,7 @@ internal static (V v, bool found) find⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh,
         return (v.ΔCopy(), false);
     }
     if (h.m != nil) {
-        (v, found) = h.m[k, ꟷ];
+        (v, found) = h.m[k, builtin.GoZero<V>, ꟷ];
         return (v.ΔCopy(), found);
     }
     foreach (var (_, e) in range(h.s)) {

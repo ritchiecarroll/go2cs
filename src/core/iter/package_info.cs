@@ -55,7 +55,7 @@ using static go.iter_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("iter/iter.go", "iter.cs", "AOoB1AOmAAwwABkCAAASgoKCgpSCgpSClIKCgoKCpoKCgoKUgpSCgoKCgrKUgpSClIKCgqaClJSmlJKUgoKCgqaClJTKAA0yABkCAAAUgoKCgpSCgpSClIKCgoKCpoKCgoKUgpSCgoKCgoLClIKUgpSCgoKmgpSUppSSlIKCgoKmgpSUyso=", "271-305:1;277-290:1.1;292-300:1.2;306-330:2;331-350:3;387-422:1;393-406:1.1;408-416:1.2;423-447:2;448-467:3", "", "", "", "299:51,300:13,424:52,425:13")]
+[assembly: GoPositionMap("iter/iter.go", "iter.cs", "AOoB1AOmAAwwABkCAAASgoKCgpSSgpSClIKCgoKCpoKCgoKUgpSCgoKCgrKUgpSClIKCgqaClJSmlJKUgoKCgqaClJTKAA0yABkCAAAUgoKCgpSigpSClIKCgoKCpoKCgoKUgpSCgoKCgoLClIKUgpSCgoKmgpSUppSSlIKCgoKmgpSUyso=", "271-305:1;277-290:1.1;292-300:1.2;306-330:2;331-350:3;387-422:1;393-406:1.1;408-416:1.2;423-447:2;448-467:3", "", "", "", "300:51,301:13,427:52,428:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,8 +70,8 @@ public static partial class iter_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Pull2_pull<K, V> {}
-    internal partial struct Pull_pull<V> {}
+    [GoValueClone("k", "v")] internal partial struct Pull2_pull<K, V> {}
+    [GoValueClone("v")] internal partial struct Pull_pull<V> {}
     internal partial struct coro {}
     // </TypeAccessibility>
 

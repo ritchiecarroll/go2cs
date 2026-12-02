@@ -63,16 +63,16 @@ internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @st
     var resʗ1 = res;
     goǃ([GoFunc("doBlockingWithCtx[...].func1")] () => { GoFrame ᒐ = default; try {
         defer(releaseThread, ref ᒐ);
-        ref var r = ref heap(new doBlockingWithCtx_result<T>(), out var Ꮡr);
+        ref var r = ref heap(builtin.GoZero<doBlockingWithCtx_result<T>, T>(), out var Ꮡr);
         (r.res, r.err) = blocking();
-        resʗ1.ᐸꟷ(r);
+        resʗ1.ᐸꟷ(r.ΔClone());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     var resᴛ1 = res;
     var selᴛ2 = ctx.Done();
     switch (select(ᐸꟷ(resᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
     case 0 when resᴛ1.ꟷᐳ(out var r): {
-        return (r.res, r.err);
+        return (r.res.ΔCopy(), r.err);
     }
     case 1 when selᴛ2.ꟷᐳ(out _): {
         T zero = builtin.GoZero<T>();
