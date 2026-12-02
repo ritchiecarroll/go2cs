@@ -1311,7 +1311,7 @@ func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {
 		named, _ := types.Unalias(fieldType).(*types.Named)
 
 		if named == nil {
-			if ptr, isPtr := fieldType.(*types.Pointer); isPtr {
+			if ptr, isPtr := types.Unalias(fieldType).(*types.Pointer); isPtr {
 				named, _ = types.Unalias(ptr.Elem()).(*types.Named)
 			}
 		}
@@ -1323,7 +1323,7 @@ func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {
 
 		// Same-package `*X` embed: any named pointee promotes (struct underlying and named
 		// non-struct both take the partial-ref path); `*int` (builtin pointee) stays plain.
-		if ptr, isPtr := fieldType.(*types.Pointer); isPtr {
+		if ptr, isPtr := types.Unalias(fieldType).(*types.Pointer); isPtr {
 			if _, isNamed := types.Unalias(ptr.Elem()).(*types.Named); isNamed {
 				return true
 			}
@@ -1603,7 +1603,7 @@ func deepPromotedInterfaces(structType types.Type) []deepPromoted {
 
 			fieldType := field.Type()
 
-			if pointer, ok := fieldType.(*types.Pointer); ok {
+			if pointer, ok := types.Unalias(fieldType).(*types.Pointer); ok {
 				fieldType = pointer.Elem()
 			}
 
@@ -1660,7 +1660,7 @@ func selectsThrough(structType, ifaceType types.Type, selection *types.Selection
 	current := structType
 
 	for _, index := range path[:len(path)-1] {
-		if pointer, ok := current.(*types.Pointer); ok {
+		if pointer, ok := types.Unalias(current).(*types.Pointer); ok {
 			current = pointer.Elem()
 		}
 

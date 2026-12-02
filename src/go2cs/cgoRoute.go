@@ -1688,7 +1688,7 @@ func (v *Visitor) convCgoCheckClosure(closure *cgoCheckClosure, context LambdaCo
 			continue
 		}
 
-		pointer, ok := v.info.TypeOf(arg).(*types.Pointer)
+		pointer, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer)
 
 		if !ok || cgoStructOf(pointer.Elem()) == nil {
 			continue

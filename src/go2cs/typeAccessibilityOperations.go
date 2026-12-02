@@ -1137,7 +1137,7 @@ func collectPublicizedWrapperRHS(tn *types.TypeName, pkg *types.Package) {
 // name (getGoAccess), so a receiver type whose Go name starts with Δ is exported, as Go makes it. A
 // receiver type without a named type behind it is judged by its emitted spelling, recvTypeName.
 func receiverTypeAccess(t types.Type, recvTypeName string) string {
-	if ptr, ok := t.(*types.Pointer); ok {
+	if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = ptr.Elem()
 	}
 
@@ -1157,7 +1157,7 @@ func receiverTypeIsPublicized(t types.Type) bool {
 		return false
 	}
 
-	if ptr, ok := t.(*types.Pointer); ok {
+	if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = ptr.Elem()
 	}
 

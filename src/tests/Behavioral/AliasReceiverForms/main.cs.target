@@ -5,6 +5,8 @@ global using ListAlias = go.main_package.List;
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -59,7 +61,7 @@ public static void LinkFrom(this ж<AttrNode> Ꮡn, ж<Node> Ꮡother) {
     other.next = Ꮡn;
 }
 
-public static Func<@string> Namer(this ж<AttrNode> Ꮡn) { return [GoFunc("(*AttrNode).Namer.func1")] () => Ꮡn.Value.name; }
+public static Func<@string> Namer(this ж<AttrNode> Ꮡn) { return [GoFunc("(*Node).Namer.func1")] () => Ꮡn.Value.name; }
 
 public static Func<nint, (nint, bool)> ModeFunc(this ж<AttrNode> Ꮡn) { return Ꮡn.Mode; }
 
@@ -98,7 +100,7 @@ public static @string /*s*/ Deferred(this ж<AttrNode> Ꮡn) {
     try {
         ref var n = ref Ꮡn.DerefOrNull();
 
-        defer([GoFunc("(*AttrNode).Deferred.func1")] () => {
+        defer([GoFunc("(*Node).Deferred.func1")] () => {
             var r = recover(); if (r != nil) {
                 s = "recovered";
             }
@@ -212,6 +214,22 @@ internal static void main() {
     run("nil", Ꮡ(new holder()));
     run("non-nil", Ꮡ(new holder(attrs: Ꮡ(new Node(kind: 3, name: "attrs")), list: Ꮡ(new List(new nint[]{1, 2}.slice())))));
     run("zero value", Ꮡ(new holder(attrs: Ꮡ(new Node()), list: Ꮡ(new List(new nint[]{}.slice())))));
+
+    var frames = Ꮡ(new Node());
+    fmt.Println(frames.Frame()());
+    fmt.Println(frames.ValueFrame()());
+    fmt.Println(frames.ChainFrame()());
 }
+
+internal static partial @string here() {
+    var (pc, _, _, _) = runtime.Caller(1);
+    return runtime.FuncForPC(pc).Name();
+}
+
+public static partial Func<@string> Frame(this ref AttrNode n) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Node).Frame.func1")] () => here(); }
+
+public static partial Func<@string> ValueFrame(this AttrNode n) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Node.ValueFrame.func1")] () => here(); }
+
+public static partial Func<@string> ChainFrame(this ref Chain c) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Node).ChainFrame.func1")] () => here(); }
 
 } // end main_package

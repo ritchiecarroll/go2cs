@@ -1154,7 +1154,7 @@ func (set *cgoWrapperSet) helper(declaration cgoDeclaration) (string, error) {
 
 	// charPointer is a typed C pointer's C# type and its pointee's name.
 	charPointer := func(t types.Type) (string, string) {
-		pointer, ok := t.(*types.Pointer)
+		pointer, ok := types.Unalias(t).(*types.Pointer)
 
 		if !ok {
 			return "", ""
@@ -1299,7 +1299,7 @@ func indentCSharp(text string) string {
 // C struct; any other C type is refused by name.
 func (set *cgoWrapperSet) variable(declaration cgoDeclaration) (string, error) {
 	name := declaration.cName
-	pointer, ok := declaration.object.Type().(*types.Pointer)
+	pointer, ok := types.Unalias(declaration.object.Type()).(*types.Pointer)
 
 	if !ok {
 		return "", fmt.Errorf("cgo wrapper: C.%s is a C variable cmd/cgo did not declare as an address", name)

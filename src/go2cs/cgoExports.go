@@ -159,7 +159,7 @@ func cgoExportOf(funcDecl *ast.FuncDecl, info *types.Info) (cgoExport, error) {
 		return cgoExport{}, fmt.Errorf("cgo: //export %s: cmd/cgo's wrapper does not take one argument block, a shape go2cs does not read", cName)
 	}
 
-	pointer, ok := signature.Params().At(0).Type().(*types.Pointer)
+	pointer, ok := types.Unalias(signature.Params().At(0).Type()).(*types.Pointer)
 	var block *types.Struct
 
 	if ok {
@@ -231,7 +231,7 @@ func cgoExportParamOf(cName string, index int, t types.Type) (cgoExportParam, er
 		return cgoExportParam{void: true}, nil
 	}
 
-	if pointer, ok := t.(*types.Pointer); ok {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		if named := cgoStructOf(pointer.Elem()); named != nil {
 			return cgoExportParam{pointee: cgoGoSideName(named)}, nil
 		}
