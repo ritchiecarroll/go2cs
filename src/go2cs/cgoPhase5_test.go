@@ -423,6 +423,294 @@ func TestCgoPhase5KAnExportTakingAnArrayOfOpaqueCPointersRunsAsGoDoes(t *testing
 	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteArgvOpaque, sideUnits: 2})
 }
 
+// cgoWall3Preamble is go-sqlite3's sqlite3_go_col shape: a C struct with a void * field, which C fills in an array it
+// allocates (wall 3 of its test host, which P5's door B already serves; COORD's ruling of 2026-11-30 00:42Z keeps these
+// rows as door B's guards). go2cs_bits adds bitfields, which cmd/cgo writes as blank `_ [N]byte` fields.
+const cgoWall3Preamble = `/*
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { int typ; long long i64; double f64; const void *ptr; int n; } go2cs_col;
+
+static const char go2cs_text[] = "hello";
+
+static go2cs_col *go2cs_cols_new(int n) {
+	go2cs_col *c = calloc(n, sizeof *c);
+	for (int i = 0; i < n; i++) {
+		c[i].typ = i;
+		c[i].i64 = 10LL * i;
+		c[i].f64 = i + 0.5;
+		c[i].ptr = (i % 2) ? go2cs_text : NULL;
+		c[i].n = (i % 2) ? 5 : 0;
+	}
+	return c;
+}
+
+static void go2cs_cols_free(go2cs_col *c) { free(c); }
+
+static void go2cs_cols_fill(int n, go2cs_col *c) {
+	for (int i = 0; i < n; i++) {
+		c[i].typ = i;
+		c[i].i64 = 10LL * i;
+		c[i].f64 = i + 0.5;
+		c[i].ptr = (i % 2) ? go2cs_text : NULL;
+		c[i].n = (i % 2) ? 5 : 0;
+	}
+}
+
+static int go2cs_cols_sum(go2cs_col *c, int n) {
+	int s = 0;
+	for (int i = 0; i < n; i++)
+		s += c[i].ptr ? ((const char *)c[i].ptr)[0] + c[i].n : c[i].typ;
+	return s;
+}
+
+typedef struct { unsigned a : 3; unsigned b : 5; int c; const void *p; } go2cs_bits;
+
+static go2cs_bits *go2cs_bits_new(int n) {
+	go2cs_bits *v = calloc(n, sizeof *v);
+	for (int i = 0; i < n; i++) {
+		v[i].a = i & 7;
+		v[i].b = (i * 3) & 31;
+		v[i].c = 100 + i;
+		v[i].p = (i % 2) ? go2cs_text : NULL;
+	}
+	return v;
+}
+
+static int go2cs_bits_a(go2cs_bits *v, int i) { return v[i].a; }
+*/
+import "C"
+`
+
+// Wall 3 guard (1), P5's door B (train 20, C-memory struct arrays): go-sqlite3's colvals shape. An array C allocates and
+// fills, read through the array view `(*[N]T)(p)[:n:n]` and a pointer to each element, as readStepResult reads a row.
+// With door B switched off (CgoStructWindow<T>.Admitted false, control run 46331673280) the view is refused at run time, "native-shadowed array ... whose element type carries managed references".
+func TestCgoWall3ACArrayOfAVoidPointerStructReadsThroughTheView(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	p := C.go2cs_cols_new(4)
+	defer C.go2cs_cols_free(p)
+
+	cols := (*[1 << 20]C.go2cs_col)(unsafe.Pointer(p))[:4:4]
+
+	for i := range cols {
+		col := &cols[i]
+		text := ""
+
+		if col.ptr != nil {
+			text = C.GoStringN((*C.char)(col.ptr), col.n)
+		}
+
+		fmt.Println(i, col.typ, col.i64, col.f64, col.ptr == nil, text)
+	}
+}
+`}})
+}
+
+// Wall 3 guard (1b), door B: go-sqlite3's colvals shape as go-sqlite3 writes it (sqlite3.go:3063-3110). The row buffer
+// is C.malloc'd from Go into a field of a Go struct, C fills it, and a method reads it on a goroutine through the view
+// `(*[(math.MaxInt32-1)/unsafe.Sizeof(T{})]T)(unsafe.Pointer(r.colvals))[:n:n]`. With door B switched off (CgoStructWindow<T>.Admitted false, control run 46331673280) it is refused by name.
+func TestCgoWall3TheRowBufferAsGoSqlite3ReadsIt(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"math"
+	"unsafe"
+)
+
+type rows struct {
+	colvals *C.go2cs_col
+	n       int
+}
+
+func (r *rows) read() []string {
+	cols := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.go2cs_col{})]C.go2cs_col)(unsafe.Pointer(r.colvals))[:r.n:r.n]
+	var out []string
+
+	for i := range cols {
+		col := &cols[i]
+		text := ""
+
+		if p := col.ptr; p != nil {
+			text = C.GoStringN((*C.char)(p), col.n)
+		}
+
+		out = append(out, fmt.Sprint(i, col.typ, col.i64, col.f64, text))
+	}
+
+	return out
+}
+
+func main() {
+	r := &rows{n: 4}
+	r.colvals = (*C.go2cs_col)(C.malloc(C.size_t(r.n) * C.size_t(unsafe.Sizeof(C.go2cs_col{}))))
+	defer C.free(unsafe.Pointer(r.colvals))
+
+	filled := C.go2cs_cols_new(C.int(r.n))
+	defer C.go2cs_cols_free(filled)
+	C.memcpy(unsafe.Pointer(r.colvals), unsafe.Pointer(filled), C.size_t(r.n)*C.size_t(unsafe.Sizeof(C.go2cs_col{})))
+
+	done := make(chan []string)
+	go func() { done <- r.read() }()
+
+	for _, line := range <-done {
+		fmt.Println(line)
+	}
+}
+`}})
+}
+
+// Wall 3 guard (1c), door B: C memory of the void * struct handed to a C function that fills it through a pointer to
+// the struct (go-sqlite3's `C._sqlite3_column_values(rc.s.s, C.int(len(dest)), rc.colvals)`), then read through the view.
+// With door B switched off (CgoStructWindow<T>.Admitted false, control run 46331673280) it is refused by name.
+func TestCgoWall3CMemoryOfAVoidPointerStructCrossesToAFillingCall(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"math"
+	"unsafe"
+)
+
+func main() {
+	n := 4
+	colvals := (*C.go2cs_col)(C.malloc(C.size_t(n) * C.size_t(unsafe.Sizeof(C.go2cs_col{}))))
+	defer C.free(unsafe.Pointer(colvals))
+
+	C.go2cs_cols_fill(C.int(n), colvals)
+
+	cols := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.go2cs_col{})]C.go2cs_col)(unsafe.Pointer(colvals))[:n:n]
+
+	for i := range cols {
+		col := &cols[i]
+		text := ""
+
+		if p := col.ptr; p != nil {
+			text = C.GoStringN((*C.char)(p), col.n)
+		}
+
+		fmt.Println(i, col.typ, col.i64, col.f64, text)
+	}
+
+	fmt.Println("sum", C.go2cs_cols_sum(colvals, C.int(n)))
+}
+`}})
+}
+
+// Wall 3 near-miss (2): a Go-allocated slice of the struct whose void * field holds C memory, handed to C through its
+// first element, as go-sqlite3 hands C its cargs. Go memory, so not door B's: it passes with door B switched off too
+// (control run 46331673280), and pins door 1's crossing of the same struct beside the guards.
+func TestCgoWall3AGoSliceOfAVoidPointerStructHoldingCMemoryCrossesToC(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	text := C.CString("abc")
+	defer C.free(unsafe.Pointer(text))
+
+	cargs := make([]C.go2cs_col, 3)
+	cargs[0].typ = 7
+	cargs[1].ptr = unsafe.Pointer(text)
+	cargs[1].n = 3
+	cargs[2].ptr = unsafe.Add(unsafe.Pointer(text), 1)
+	cargs[2].n = 2
+
+	fmt.Println("sum", C.go2cs_cols_sum(&cargs[0], 3))
+}
+`}})
+}
+
+// Wall 3 guard (3), door B: the void * field compared to nil on the field itself, not through a typed local (go-sqlite3
+// compares a local), in a Go-allocated struct and through the view. With door B switched off (CgoStructWindow<T>.Admitted false, control run 46331673280) the view's read is refused by name.
+func TestCgoWall3AVoidPointerFieldComparesToNil(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	var c C.go2cs_col
+	fmt.Println(c.ptr == nil, c.ptr != nil)
+
+	text := C.CString("x")
+	defer C.free(unsafe.Pointer(text))
+	c.ptr = unsafe.Pointer(text)
+	fmt.Println(c.ptr == nil, c.ptr != nil)
+
+	p := C.go2cs_cols_new(2)
+	defer C.go2cs_cols_free(p)
+	cols := (*[1 << 20]C.go2cs_col)(unsafe.Pointer(p))[:2:2]
+	fmt.Println(cols[0].ptr == nil, cols[1].ptr == nil)
+}
+`}})
+}
+
+// Wall 3 guard (4), door B: a struct with C bitfields, which cmd/cgo writes as blank `_ [N]byte` fields, read through the
+// array view at Go's stride, so the field after them reads where C wrote it. With door B switched off (CgoStructWindow<T>.Admitted false, control run 46331673280) it is refused by name.
+func TestCgoWall3ABitfieldStructKeepsItsBlankBytes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	p := C.go2cs_bits_new(3)
+	defer C.free(unsafe.Pointer(p))
+
+	vals := (*[1 << 20]C.go2cs_bits)(unsafe.Pointer(p))[:3:3]
+
+	for i := range vals {
+		v := &vals[i]
+		fmt.Println(i, v.c, v.p == nil, C.go2cs_bits_a(p, C.int(i)))
+	}
+
+	fmt.Println("size", unsafe.Sizeof(C.go2cs_bits{}))
+}
+`}})
+}
+
+// Wall 3 near-miss (5): a Go pointer held ONLY in the void * field of a Go-allocated C struct, legal Go while the struct
+// never reaches C. The field is an unsafe.Pointer that carries its box, so the pointee outlives a collection and the read
+// prints go's 42. No view, so not door B's: it passes with door B switched off too (control run 46331673280). (The retired wall 3 remedy would have made the field a word and refused this read; COORD's ruling
+// of 2026-11-30 00:42Z retired it, since P5's door B already serves go-sqlite3's view.)
+func TestCgoWall3AGoPointerHeldOnlyInAVoidFieldOutlivesACollection(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"runtime"
+	"unsafe"
+)
+
+//go:noinline
+func store(c *C.go2cs_col) {
+	x := new(int)
+	*x = 42
+	c.ptr = unsafe.Pointer(x)
+}
+
+func main() {
+	var c C.go2cs_col
+	store(&c)
+
+	for i := 0; i < 3; i++ {
+		runtime.GC()
+	}
+
+	fmt.Println(*(*int)(c.ptr), C.go2cs_cols_sum(nil, 0))
+}
+`}})
+}
+
 func cgoPhase5Files(main string) map[string]string {
 	return map[string]string{"main.go": "package main\n\n" + cgoPhase5Preamble + main, "export.go": cgoPhase5Exports}
 }
