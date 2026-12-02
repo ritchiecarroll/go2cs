@@ -4,6 +4,7 @@ package main
 
 import "fmt"
 
+type I8 int8
 type U8 uint8
 type I16 int16
 type I32 int32
@@ -64,6 +65,11 @@ func main() {
 	var x I64 = -bias >> s65
 	var y U64 = +one << s63
 	fmt.Println("signed:", t, u, w, x, y)
+
+	// A narrow signed named type: the guard runs at int8 and re-narrows, -128 at the width less one and 0 past it.
+	var z8 I8 = 1 << s7
+	var z9 I8 = 1 << s9
+	fmt.Println("narrow signed:", z8, z9)
 
 	// The context's named type from the other operand.
 	var q U32 = 2
