@@ -1,0 +1,25 @@
+--- GO2CS_MN=1 MN_INV_V8_MAX=0 MN_INV_V8_N=4096 19:09:17
+reading: V8 n=4096 max=0 procs=16 elapsed_ms=8569 injections=3954
+V8 compute goroutines past the thread ceiling completed: true
+peak-carriers=76 peak-os-threads=87 steps-over-10ms=4114 
+exit=0
+--- GO2CS_MN=1 MN_INV_V8_MAX=64 MN_INV_V8_N=4096 19:09:27
+runtime: program exceeds 64-thread limit
+fatal error: thread exhaustion
+peak-carriers=65 peak-os-threads=75 steps-over-10ms=2761 
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=128 MN_INV_V8_N=4096 19:09:35
+reading: V8 n=4096 max=128 procs=16 elapsed_ms=8736 injections=3797
+V8 compute goroutines past the thread ceiling completed: true
+peak-carriers=76 peak-os-threads=86 steps-over-10ms=4114 
+exit=0
+--- GO2CS_MN=1 MN_INV_V8_MAX=0 MN_INV_V8_N=12000 19:09:45
+reading: V8 n=12000 max=0 procs=16 elapsed_ms=22584 injections=11645
+V8 compute goroutines past the thread ceiling completed: true
+peak-carriers=112 peak-os-threads=123 steps-over-10ms=12044 
+exit=0
+--- MN_INV_V8_MAX=0 MN_INV_V8_N=12000 19:10:09
+reading: V8 n=12000 max=0 procs=16 elapsed_ms=14759 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+
+exit=0

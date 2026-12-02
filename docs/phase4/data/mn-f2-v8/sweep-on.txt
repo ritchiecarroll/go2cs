@@ -1,0 +1,96 @@
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=256 19:07:11
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+reading: V8 n=256 max=32 procs=16 elapsed_ms=785 injections=141
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=300 ... injections=141 ... steps-over-10ms=257 max-step-ms=77
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=256 19:07:14
+
+goroutine 257 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=276 ... injections=136 ... steps-over-10ms=243 max-step-ms=91
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=256 19:07:16
+
+goroutine 258 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=37 steps=61 ... injections=6 ... steps-over-10ms=35 max-step-ms=81
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=256 19:07:17
+
+goroutine 258 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=37 steps=62 ... injections=6 ... steps-over-10ms=34 max-step-ms=68
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=1024 19:07:19
+
+goroutine 1026 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=358 ... injections=176 ... steps-over-10ms=329 max-step-ms=90
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=1024 19:07:21
+
+goroutine 1025 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=356 ... injections=191 ... steps-over-10ms=322 max-step-ms=79
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=1024 19:07:24
+
+goroutine 1026 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=36 steps=110 ... injections=6 ... steps-over-10ms=62 max-step-ms=80
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=1024 19:07:25
+
+goroutine 1025 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=37 steps=138 ... injections=15 ... steps-over-10ms=102 max-step-ms=85
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=4096 19:07:27
+
+goroutine 4098 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=711 ... injections=207 ... steps-over-10ms=434 max-step-ms=96
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=32 MN_INV_V8_N=4096 19:07:30
+
+goroutine 4098 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=33 carriers-started=32 peak-os-threads=49 steps=793 ... injections=230 ... steps-over-10ms=533 max-step-ms=95
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=4096 19:07:33
+
+goroutine 4098 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=37 steps=179 ... injections=11 ... steps-over-10ms=120 max-step-ms=88
+exit=2
+--- GO2CS_MN=1 MN_INV_V8_MAX=20 MN_INV_V8_N=4096 19:07:35
+
+goroutine 4098 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=20 peak-os-threads=37 steps=188 ... injections=5 ... steps-over-10ms=110 max-step-ms=79
+exit=2

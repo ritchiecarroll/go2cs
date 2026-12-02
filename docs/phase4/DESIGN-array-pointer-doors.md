@@ -1238,7 +1238,8 @@ Door B is cut on `claude/p5-array-door-b`, from the chain seat's tip `04660ffaa6
      20261115T062219Z-COORD.md (C6, the named whole door, into this seat; the byte-view line read). My posts:
      inbox/COORD/20261115T060046Z-P5.md (first scores and plan), 20261115T060725Z-P5.md (the findings on shapes the
      cut does not move), 20261115T061407Z-P5.md (F4 scored, F5 found), 20261115T063050Z-P5.md (C6, the byte view,
-     F5 built). R's design: claude/r-reassign-census fa457b5424, section 8. Box: one cloud linux/amd64 VM, Go
+     F5 built). R's design: claude/r-reassign-census fa457b5424, section 8 (its landed copy is
+     docs/phase4/DESIGN-array-reassign-in-place.md, section 8). Box: one cloud linux/amd64 VM, Go
      1.26.11, .NET SDK 10.0, Release, GoTargetOS=linux unless a line says otherwise. Converters: base = the
      converter built at 04660ffaa6, cut = the converter built at the code commit. -->
 
@@ -2425,7 +2426,7 @@ way, so the tests after it in the root host are unmeasured in both runs. It is n
 
 20.2 says a window kept past a whole assignment to its value addresses the old elements, because `a = b` is emitted
 `a = b.Clone()`. For a whole assignment in statement position that emission had already gone when door C landed: since
-the in-place reassign (DESIGN-array-reassign-in-place.md on claude/r-reassign-census, landed as 5953f454d0), a whole
+the in-place reassign (docs/phase4/DESIGN-array-reassign-in-place.md, landed as 5953f454d0), a whole
 assignment to an existing array location is emitted `a.Assign(b)`, and to a struct holding an array `h.AssignFrom(...)`,
 and both copy into the storage the location already has. The window is cut over that storage, so it sees the new
 elements and a write through it lands in them. 20.2 was read from the code and not measured, and it misread that

@@ -1,0 +1,12 @@
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=260 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=215 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=244 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
