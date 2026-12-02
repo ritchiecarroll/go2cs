@@ -232,13 +232,194 @@ func goCallees() {
 	ws[0] = func(c chan string, ss ...string) { c <- "go element after" }
 	fmt.Println(<-c)
 
+	// The goroutine waits for start, so its line follows the main goroutine's on every scheduler.
 	done := make(chan bool)
+	start := make(chan bool)
 	go func(label string) func(...string) {
 		fmt.Println("callee call evaluated:", label)
-		return func(ss ...string) { fmt.Println("go zero-argument callee call:", len(ss)); done <- true }
+		return func(ss ...string) { <-start; fmt.Println("go zero-argument callee call:", len(ss)); done <- true }
 	}("go")()
 	fmt.Println("after go zero-argument callee call")
+	close(start)
 	<-done
+}
+
+// A callee that is a local variable is evaluated at the statement too when something can change it before the call
+// runs: a parameter or named result, a local a func literal reads or writes, and an outer local deferred inside a literal.
+
+type cancel func()
+
+func paramCallee(f func(string, ...string), c cancel, r func() int, v func(...string)) (g func(string, ...string)) {
+	g = shown("result before")
+	defer g("x", "1")
+	defer f("x", "1")
+	defer c()
+	defer r()
+	defer v()
+	f = shown("param after")
+	c = func() { fmt.Println("named zero-argument param after") }
+	r = func() int { fmt.Println("result zero-argument param after"); return 0 }
+	v = func(...string) { fmt.Println("variadic zero-argument param after") }
+	return shown("result after")
+}
+
+func deferredLocalCallees() {
+	ss := []string{"p", "q"}
+	paramCallee(shown("param before"),
+		func() { fmt.Println("named zero-argument param before") },
+		func() int { fmt.Println("result zero-argument param before"); return 0 },
+		func(...string) { fmt.Println("variadic zero-argument param before") })
+
+	f := shown("literal reads before")
+	show := func() { f("r") }
+	show()
+	defer f("x", "1")
+	f = shown("literal reads after")
+
+	o := shown("outer before")
+	func() {
+		defer o("x", ss...)
+		o = shown("outer after")
+	}()
+
+	w := shown("literal writes before")
+	defer w("x", "1")
+	func() { w = shown("literal writes after") }()
+	fmt.Println("deferred local callees body done")
+}
+
+func goLocalCallees() {
+	c := make(chan string)
+	ss := []string{"p", "q"}
+	w := func(c chan string, ss ...string) { c <- fmt.Sprint("go literal-read local before ", len(ss)) }
+	peek := func() { _ = w }
+	peek()
+	go w(c, ss...)
+	w = func(c chan string, ss ...string) { c <- "go literal-read local after" }
+	fmt.Println(<-c)
+}
+
+// A go or defer call whose only argument is a call of several results passes a func result to a parameter of a
+// named func type: the result converts where it lands, as it does in a plain call.
+type stopper func(error)
+
+var stopc = make(chan string)
+
+func useStop(n int, s stopper) {
+	if s != nil {
+		s(nil)
+	}
+	fmt.Println("named", n, s == nil)
+}
+
+func sendStop(n int, s stopper) { stopc <- fmt.Sprint("go named ", n, " ", s == nil) }
+
+func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop called") } }
+
+func twoStopNil() (int, func(error)) { return 5, nil }
+
+type user struct{ tag string }
+
+func (u user) use(n int, s stopper) { fmt.Println(u.tag, n, s == nil) }
+
+func spreadConversions() {
+	defer useStop(twoStop())
+	u := user{"method"}
+	defer u.use(twoStopNil())
+	go sendStop(twoStop())
+	fmt.Println(<-stopc)
+	go sendStop(twoStopNil())
+	fmt.Println(<-stopc)
+	fmt.Println("spread conversions body done")
+}
+
+// Sixteen arguments is the widest group form, and a callee a later literal writes still reads its box at the
+// statement. A receiver Go reaches by its address (`v[0].shut3`) reads the box of v the same way, at any arity.
+type wide func(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int)
+
+type conn struct{ n int }
+
+func (c *conn) shut16(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("receiver sixteen", c.n, a1+a16)
+}
+
+func (c *conn) shut3(a1, a2, a3 int) { fmt.Println("receiver three", c.n, a1+a3) }
+
+func wide1(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("wide before", a1+a16)
+}
+
+func wide2(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+	fmt.Println("wide after", a1+a16)
+}
+
+func boxedCallees() {
+	w := wide(wide1)
+	defer w(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	func() { w = wide2 }()
+
+	p := wide1
+	defer p(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	func() { p = wide2 }()
+
+	v := []conn{{7}}
+	defer v[0].shut16(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	defer v[0].shut3(1, 2, 3)
+	func() { v = []conn{{9}} }()
+
+	done := make(chan bool)
+	g := func(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 int) {
+		fmt.Println("go wide before", a1+a16)
+		done <- true
+	}
+	go g(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+	<-done
+	func() { g = nil }()
+	fmt.Println("boxed callees body done")
+}
+
+// A deferred or spawned method whose receiver a later func literal replaces runs on the receiver the
+// statement evaluated: a pointer method and a value method on a pointer variable, a value method on a slice
+// element, a value method on a value field, a pointer method on a pointer field, a pointer method on a map
+// element, and a spawned pointer method.
+func (c *conn) shut0()          { fmt.Println("late shut0", c.n) }
+func (c conn) val0()            { fmt.Println("late val0", c.n) }
+func (c conn) val3(a, b, d int) { fmt.Println("late val3", c.n, a+b+d) }
+func (c *conn) shutGo(done chan bool) {
+	fmt.Println("late go", c.n)
+	done <- true
+}
+
+type hold struct {
+	c conn
+	p *conn
+}
+
+func lateReceivers() {
+	p := &conn{8}
+	defer p.shut0()
+	defer p.val0()
+	func() { p = &conn{80} }()
+
+	v := []conn{{6}}
+	defer v[0].val3(1, 2, 3)
+	func() { v = []conn{{60}} }()
+
+	h := hold{c: conn{5}, p: &conn{4}}
+	defer h.c.val0()
+	defer h.p.shut0()
+	func() { h = hold{c: conn{50}, p: &conn{40}} }()
+
+	m := map[string]*conn{"a": {3}}
+	defer m["a"].shut0()
+	func() { m = map[string]*conn{"a": {30}} }()
+
+	done := make(chan bool)
+	g := &conn{2}
+	go g.shutGo(done)
+	func() { g = &conn{20} }()
+	<-done
+	fmt.Println("late receivers body done", p.n, v[0].n, h.c.n, m["a"].n, g.n)
 }
 
 func main() {
@@ -248,4 +429,9 @@ func main() {
 	goOperands()
 	deferredCallees()
 	goCallees()
+	deferredLocalCallees()
+	goLocalCallees()
+	spreadConversions()
+	boxedCallees()
+	lateReceivers()
 }

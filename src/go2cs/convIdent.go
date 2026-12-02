@@ -299,6 +299,15 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		// than re-deriving it, so the emitter cannot disagree with the analysis that made it.
 		identHasNoBox := isRefReceiver || v.paramIsRefLoweredObj(v.info.ObjectOf(ident))
 
+		// A go or defer statement that took a capture copy of the variable reads the copy, which holds the value the
+		// statement evaluates: `var pʗ1 = p; defer(pʗ1.shut0, ref ᒐ);`. The copy has no box. The variable can be
+		// boxed by a func literal later in the function, after capture analysis took the copy, and the box render
+		// then named `Ꮡpʗ1`, which is declared nowhere (CS0103). A receiver Go reaches by its address takes no copy
+		// (addressedLateReceiverBox) and keeps the box render below.
+		if copyName, ok := v.stmtCaptureCopyName(ident); ok {
+			return copyName
+		}
+
 		if !identHasNoBox {
 			// For a box-of-POINTER (or other inherently-heap) local — `Ꮡm` is a `ж<ж<T>>` — reading the box
 			// is reading the HELD pointer value, not a dereference of it, so it must use `.ValueSlot` (no
@@ -491,4 +500,26 @@ func (v *Visitor) foreignRenamedValueMember(obj types.Object) (string, bool) {
 	packageLock.Unlock()
 
 	return alias, exists && isConst
+}
+
+// stmtCaptureCopyName returns the capture copy a go or defer statement being converted took of ident
+// (prepareStmtCaptures), or false when the statement took none or the conversion is not such a statement.
+func (v *Visitor) stmtCaptureCopyName(ident *ast.Ident) (string, bool) {
+	stmt, ok := v.lambdaCapture.currentConversion.(ast.Stmt)
+
+	if !ok {
+		return "", false
+	}
+
+	switch stmt.(type) {
+	case *ast.DeferStmt, *ast.GoStmt:
+	default:
+		return "", false
+	}
+
+	if !v.lambdaCapture.stmtCaptures[stmt][ident] {
+		return "", false
+	}
+
+	return getSanitizedFunctionName(v.getIdentName(ident)), true
 }

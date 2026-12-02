@@ -45777,8 +45777,6 @@ Guards: `ParenPointerMethodOperand` (CS1929 at master), `PromotedMethodGenericEl
 
 — P6 (2026-12-01)
 
-||||||| 4e3850f0b8
-=======
 ## 2026-12-01 — P5 (pre-freeze hunt, seat ordered by COORD 20261201T182530Z): a keyed literal that omits a value embed holding an array builds an array with no backing — CURED on claude/p5-keyed-embed-array
 
 Go's `embeds{N: 1}` over `type embeds struct { inner; N int }`, with `inner` holding `V [2]int`, is converted to
@@ -45842,3 +45840,72 @@ two-seeded `-stdlib` (the merge f145ee18507 against the fix, seed at f145ee18507
 darwin/amd64 and linux/arm64: 0 files.
 
 — P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3 052631Z FOUND 1, COORD 093829Z): a go or defer callee held in a local was read when the call ran (CURED on claude/p4-local-callee-slot)
+
+**Was.** Go reads the function value of `defer f(x)` and `go f(x)` at the statement. The converter passes a callee
+that can change in the statement's `ᴛ0` slot, and lateFuncValue admitted a package-level variable only, on the
+reasoning that the capture hoist copies a local (`var hʗ1 = h;`). The hoist does not reach a parameter, a named
+result, a local a func literal reads or writes, or an outer local deferred inside a literal; each of those was read
+when the deferred call ran, so a later assignment changed which function ran. Silent; the same at master and in
+1.26.11.1.
+
+**Fix.** A variable callee the statement does not copy takes the slot (calleeHasCaptureCopy decides; a copied local
+keeps its form, so the deferred calls of copied locals in std do not move). A heap-boxed callee drops its capture copy
+at emission (dropLateCalleeBoxCapture) and the slot reads the box (`Ꮡw.ValueSlot`).
+
+**Rows.** GoDeferSpread gains nine callees, each compared with go run: a parameter, a named result, a named func
+type, a zero-argument and a variadic parameter, a local a literal reads, a local a literal writes, an outer local
+deferred inside a literal, and the `go` form. Red at 4127f2b5512 (Output: the late read prints "after").
+
+**Merges (COORD 093829Z).** C2's claude/c2-spread-chain b50aaadec5 and P6's claude/p6-spread-func-results
+ad763a5b096 (the folded tip of e3e4f8dbad); NEWS.md and the provenance cite took the ruled side, the cite re-measured
+at the merged line.
+
+**Also cured (P3 080736Z FOUND 1).** On that union a go or defer call whose only argument is a call of several
+results passed each result bare (`ᴛ1.Item2`), so a `func(error)` result landing in a parameter of a named func type
+failed CS1503, where P6's plain-call spread converts it (funcValueForResult). spreadThunkComponent renders component
+i through funcValueForResult against the callee's parameter type (soleTupleSpreadParams), and both renderers use it,
+convExprList's multi-value arm and visitDeferStmt's thunkCallArgs (shared by visitGoStmt), so the receiver-snapshot
+path's CutSuffix still matches. Rows: GoDeferSpread's spreadConversions (`defer useStop(twoStop())`, a method callee
+with a nil result, and both `go` forms), compared with go run; red at 64100e8018f with the pre-cure converter (CS1503
+on all four statements, CS1061 on the two `go` forms). Std footprint of the cure, two-seeded on four targets,
+7157cfa65d7 against 11d1faabafb: 0 files on each (360/358/358/356 packages).
+
+**Also cured (P3 195213Z NIT).** lateCalleeBox and its twin addressedLateReceiverBox answered nil at sixteen
+arguments, while a call of exactly sixteen still takes the group form that spells the box, so a sixteen-argument
+callee a later literal writes named an undeclared copy's box (CS0103). The bound is now more than sixteen. The
+receiver twin also had a shape at any arity: a receiver Go reaches by its address (`defer v[0].shut3(1, 2, 3)`)
+whose root a later literal boxes kept its capture copy, because the analysis-time skip runs before the literal is
+seen; dropLateCalleeBoxCapture now drops that root at emission too. Rows: GoDeferSpread's boxedCallees (a named
+func type and a plain func local at sixteen, both receiver arities, the `go` form at sixteen), compared with go run
+(71 lines); red at 818a4204792 (CS0103 on all five statements). Footprint 818a4204792 against b77b1f22b00: 0 files
+on each target (360/358/358/356).
+
+**Footprint.** CNR: GoDeferSpread only; at 802cf2bd833 every golden matches (NO REGRESSION, 1282 packages).
+Std, two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, 4127f2b5512 against
+9d3efbb947f: 0 files on each (360/358/358/356 packages).
+
+— P4 (2026-12-01)
+
+## 2026-12-02 — P4 (P3 214407Z FOUND; COORD 221523Z): a deferred or spawned call on a variable a later func literal replaces named the capture copy's box (CURED on claude/p4-local-callee-slot)
+
+**Was.** `defer p.shut0()` followed, later in the function, by a func literal that assigns `p`: the literal boxes
+`p` after capture analysis gave the defer its copy `pʗ1`, and the receiver render then read the box of the copy,
+`Ꮡpʗ1.ValueSlot.shut0`, which is declared nowhere (CS0103). The same for value methods (`p.val0()`), an array
+element (`v[0].val3(1, 2, 3)`), a field (`h.c.val0()`, `h.p.shut0()`), a map element (`m["a"].shut0()`) and a go
+statement (`go g.shutGo(done)`). Same at master.
+
+**Fix.** 55aa5374506: inside a go or defer statement, a variable the statement took a capture copy of renders as
+the copy (`defer(pʗ1.shut0, ref ᒐ);`, `goǃ(gʗ1.shutGo, done);`). The copy holds the value Go evaluates at the
+statement. A receiver Go reaches by address takes no copy (addressedLateReceiverBox) and keeps its box render.
+
+**Rows.** GoDeferSpread gains lateReceivers, the seven forms above, each followed by a literal that reassigns the
+variable; Go prints 79 lines, compared with go run in default and M:N mode. Red at a26771d25d6: CS0103 x7.
+Registered: the existing GoDeferSpread.
+
+**Footprint.** CNR: NO REGRESSION after the row's re-baseline (6a3e2e4bb96). Std, two-seeded `-stdlib`
+(a26771d25d6 against the fix, seed at a26771d25d6) on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64:
+0 files.
+
+— P4 (2026-12-02)

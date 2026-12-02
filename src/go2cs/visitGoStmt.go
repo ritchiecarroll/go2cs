@@ -66,6 +66,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			renderLambdaParams = true
 		}
 	} else {
+		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,

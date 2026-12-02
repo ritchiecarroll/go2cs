@@ -593,8 +593,10 @@ With no arguments, the slot is taken only where the call keeps its lambda: a cal
 func type or a variadic signature (see the next section). `getv("defer")` returns a variadic func, so `defer
 getv("defer")()` becomes `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)` and `getv` runs at the `defer`. A zero-argument
 callee with none of those properties is passed as a method group, `defer(h.done, ref ᒐ)`, and C# reads the delegate
-when it converts the group, which is also at the statement. A local variable needs no slot: the capture copy made at
-the statement (`hʗ1`) already holds the value. `go` takes the same form:
+when it converts the group, which is also at the statement. A local variable that the statement copies (`hʗ1`) needs
+no slot; one it does not copy takes it: a parameter, a named result, a local that a func literal reads or writes, and
+an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
+arguments the widest form carries. `go` takes the same form:
 
 <!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:279-281 -->
 ```csharp
@@ -686,6 +688,34 @@ emit a named C# tuple) address identically — the element names are compiler al
 replacement. Hoisting the results into statement-time locals instead would also be correct, but it
 buys nothing and costs a name: the thunk's parameters are already `ᴛ1…ᴛN`, so the hoisted temps
 would collide with them in the enclosing scope (CS0136).
+
+Each component converts to its parameter as a plain call's spread does
+([A multi-value call spread into a call's parameters](interfaces.md#a-multi-value-call-spread-into-a-calls-parameters-in-an-assignment-hoists-into-temps)):
+the parameter types come from the callee's own signature, and a `func(error)` result that lands in a parameter of
+the named func type `stopper` takes the delegate conversion inside the thunk, on the component it reads, when the
+call runs:
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.go:304-326 -->
+```go
+type stopper func(error)
+…
+func useStop(n int, s stopper) {
+…
+func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop called") } }
+…
+	defer useStop(twoStop())
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:449 -->
+```csharp
+        defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+```
+
+A method callee and the `go` form render the same component, and a nil func result stays nil. Guarded by
+`GoDeferSpread` (`spreadConversions`).
+<!-- 2026-12-01 (P4, P3 080736Z FOUND 1): the thunk passed the bare `ᴛ1.Item2` (CS1503 on all four statements of
+     spreadConversions, CS1061 on the two go forms, at 64100e8018f). The converter: spreadThunkComponent, used by
+     convExprList's multi-value spread arm and visitDeferStmt's thunkCallArgs, which visitGoStmt shares. -->
 
 **Three pieces, each independently red-proven.** The component-wise substitution
 (`convExprList`) is the fix proper. The **temp-parameter force** in `visitDeferStmt`/`visitGoStmt`
@@ -1530,13 +1560,20 @@ A pointer method on an addressable VALUE (`v[0].Close()` with `v` a `[N]conn`) i
 deferred call does see a later write to `v[0]`; the snapshot is that address, `Ꮡv.at<conn>(0)`, not the element's
 value. Every form of such a call evaluates the address at the statement, so a heap-boxed variable at the root of
 the receiver takes no capture copy: with one, the box method group named the copy's box, which does not exist
-(`Ꮡvʗ2.at<conn>(0).Reset`, CS0103). Any other root keeps its copy, through which the address reaches the same
-storage.
+(`Ꮡvʗ2.at<conn>(0).Reset`, CS0103). That holds when a func literal later in the function is what boxes the
+variable, after the statement: `defer v[0].shut3(1, 2, 3)` becomes `defer(Ꮡ(Ꮡv.ValueSlot, 0).shut3, …)`. Any other
+root keeps its copy, through which the address reaches the same storage.
+A receiver that takes a copy, a pointer variable (`defer p.shut0()`) or a value Go evaluates (`defer h.c.val0()`,
+`go g.shutGo(done)`), is read through that copy even when a func literal later in the function boxes the variable:
+`defer(pʗ1.shut0, ref ᒐ)`, `goǃ(gʗ1.shutGo, done)`. The copy holds the value Go evaluates at the statement, and it
+has no box; before, the call named one (`Ꮡpʗ1.ValueSlot.shut0`, CS0103).
 A pointer method PROMOTED to a value through an embedded field, and another package's variable (whose address
 binds a copy, a documented limitation), keep their earlier emission.
 
 Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
+panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `GoDeferSpread` behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
+`lateReceivers`, seven receivers whose variable a later literal replaces, and by
+the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 

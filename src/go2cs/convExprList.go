@@ -712,9 +712,10 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				// thunk spreads its components at invoke time. Without this the single `ᴛ1` marker
 				// went to a multi-parameter callee whole (`ᴛ1 => show(ᴛ1)`, CS7036/CS1501).
 				components := make([]string, callContext.multiValueSpreadArity)
+				spreadTuple, _ := v.getExprType(expr).(*types.Tuple)
 
 				for ci := range components {
-					components[ci] = fmt.Sprintf("%s1.Item%d", TempVarMarker, ci+1)
+					components[ci] = v.spreadThunkComponent(ci, callContext.tupleSpreadParams, spreadTuple)
 				}
 
 				result.WriteString(strings.Join(components, ", "))

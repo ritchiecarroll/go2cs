@@ -297,18 +297,288 @@ internal static partial void goCallees() {
     fmt.Println(ᐸꟷ(c));
 
     var done = new channel<bool>(0);
+    var start = new channel<bool>(0);
     var doneʗ1 = done;
+    var startʗ1 = start;
     goǃ(ᴛ0 => ᴛ0(), func([GoFunc("goCallees.func5")] Actionꓸꓸꓸ<@string> (@string label) => {
         fmt.Println("callee call evaluated:", label);
         var doneʗ2 = doneʗ1;
+        var startʗ2 = startʗ1;
         return [GoFunc("goCallees.func5.1")] (params ꓸꓸꓸstring ssΔ5ʗp) => {
             var ssΔ5 = ssΔ5ʗp.sslice();
+            ᐸꟷ(startʗ2);
             fmt.Println("go zero-argument callee call:", len(ssΔ5));
             doneʗ2.ᐸꟷ(true);
         };
     })("go"));
     fmt.Println("after go zero-argument callee call");
+    close(start);
     ᐸꟷ(done);
+}
+
+internal delegate void cancel();
+
+internal static Actionꓸꓸꓸ<@string, @string> /*g*/ paramCallee(Actionꓸꓸꓸ<@string, @string> f, cancel c, Func<nint> r, Actionꓸꓸꓸ<@string> v) {
+    Actionꓸꓸꓸ<@string, @string> g = default;
+    GoFrame ᒐ = default;
+    try {
+        g = shown("result before");
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), g, (@string)"x", (@string)"1", ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, (@string)"x", (@string)"1", ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), c, ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), r, ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), v, ref ᒐ);
+        f = shown("param after");
+        c = [GoFunc("paramCallee.func1")] () => {
+            fmt.Println("named zero-argument param after");
+        };
+        r = [GoFunc("paramCallee.func2")] nint () => {
+            fmt.Println("result zero-argument param after");
+            return 0;
+        };
+        v = [GoFunc("paramCallee.func3")] (params ꓸꓸꓸstring _ʗp) => {
+            fmt.Println("variadic zero-argument param after");
+        };
+        g = shown("result after");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    return g;
+}
+
+internal static void deferredLocalCallees() {
+    GoFrame ᒐ = default;
+    try {
+        var ss = slice<@string>(["p", "q"]);
+        paramCallee(shown("param before"),
+            [GoFunc("deferredLocalCallees.func1")] () => {
+                fmt.Println("named zero-argument param before");
+            },
+            [GoFunc("deferredLocalCallees.func2")] () => {
+                fmt.Println("result zero-argument param before");
+                return 0;
+            },
+            [GoFunc("deferredLocalCallees.func3")] (params ꓸꓸꓸstring _ʗp) => {
+                fmt.Println("variadic zero-argument param before");
+            });
+
+        ref var f = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("literal reads before"), out var Ꮡf);
+        [GoFunc("deferredLocalCallees.func4")] void show() {
+            Ꮡf.ValueSlot("r");
+        }
+        show();
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), Ꮡf.ValueSlot, (@string)"x", (@string)"1", ref ᒐ);
+        f = shown("literal reads after");
+
+        ref var o = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("outer before"), out var Ꮡo);
+        var ssʗ1 = ss;
+        func([GoFunc("deferredLocalCallees.func5")] () => {
+            GoFrame ᒐ = default;
+            try {
+                defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), Ꮡo.ValueSlot, (@string)"x", ssʗ1, ref ᒐ);
+                Ꮡo.ValueSlot = shown("outer after");
+            }
+            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+            finally { ᒐ.Run(); }
+        })();
+
+        ref var w = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("literal writes before"), out var Ꮡw);
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), Ꮡw.ValueSlot, (@string)"x", (@string)"1", ref ᒐ);
+        func([GoFunc("deferredLocalCallees.func6")] () => {
+            Ꮡw.ValueSlot = shown("literal writes after");
+        })();
+        fmt.Println("deferred local callees body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goLocalCallees() {
+    var c = new channel<@string>(0);
+    var ss = slice<@string>(["p", "q"]);
+    ref var w = ref heap<Actionꓸꓸꓸ<channel<@string>, @string>>([GoFunc("goLocalCallees.func1")] (channel<@string> cΔ1, params ꓸꓸꓸstring ssΔ1ʗp) => {
+        var ssΔ1 = ssΔ1ʗp.sslice();
+        cΔ1.ᐸꟷ(fmt.Sprint("go literal-read local before ", len(ssΔ1)));
+    }, out var Ꮡw);
+    [GoFunc("goLocalCallees.func2")] void peek() {
+        _ = Ꮡw.ValueSlot;
+    }
+    peek();
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), Ꮡw.ValueSlot, c, ss);
+    w = [GoFunc("goLocalCallees.func3")] (channel<@string> cΔ2, params ꓸꓸꓸstring ssΔ2ʗp) => {
+        var ssΔ2 = ssΔ2ʗp.sslice();
+        cΔ2.ᐸꟷ("go literal-read local after");
+    };
+    fmt.Println(ᐸꟷ(c));
+}
+
+internal delegate void stopper(error _Δp0);
+
+internal static channel<@string> stopc = new channel<@string>(0);
+
+internal static void useStop(nint n, stopper s) {
+    if (s != nil) {
+        s(default);
+    }
+    fmt.Println("named", n, s == nil);
+}
+
+internal static void sendStop(nint n, stopper s) {
+    var evalᴛ1 = s == nil;
+    var evalᴛ2 = fmt.Sprint("go named ", n, " ", evalᴛ1);
+    stopc.ᐸꟷ(evalᴛ2);
+}
+
+internal static (nint, Action<error>) twoStop() {
+    return (4, [GoFunc("twoStop.func1")] (error _) => {
+        fmt.Println("stop called");
+    });
+}
+
+internal static (nint, Action<error>) twoStopNil() { return (5, default); }
+
+partial struct user {
+    internal @string tag;
+}
+
+internal static void use(this user u, nint n, stopper s) { fmt.Println(u.tag, n, s == nil); }
+
+internal static partial void spreadConversions() {
+    GoFrame ᒐ = default;
+    try {
+        defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+        ref var u = ref heap<user>(new user("method"), out var Ꮡu);
+        var uʗ1 = u;
+        defer(ᴛ1 => uʗ1.use(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil(), ref ᒐ);
+        goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop());
+        fmt.Println(ᐸꟷ(stopc));
+        goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil());
+        fmt.Println(ᐸꟷ(stopc));
+        fmt.Println("spread conversions body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal delegate void wide(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16);
+
+partial struct conn {
+    internal nint n;
+}
+
+internal static void shut16(this ref conn c, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("receiver sixteen", c.n, a1 + a16);
+}
+
+internal static void shut3(this ref conn c, nint a1, nint a2, nint a3) { fmt.Println("receiver three", c.n, a1 + a3); }
+
+internal static void wide1(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("wide before", a1 + a16);
+}
+
+internal static void wide2(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) {
+    fmt.Println("wide after", a1 + a16);
+}
+
+internal static partial void boxedCallees() {
+    GoFrame ᒐ = default;
+    try {
+        ref var w = ref heap<wide>(new wide(wide1), out var Ꮡw);
+        defer(builtin.NilSafeDelegateConversion<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>, wide>(Ꮡw.ValueSlot), (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        func([GoFunc("boxedCallees.func1")] () => {
+            Ꮡw.ValueSlot = wide2;
+        })();
+
+        ref var p = ref heap<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>>(wide1, out var Ꮡp);
+        defer(Ꮡp.ValueSlot, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        func([GoFunc("boxedCallees.func2")] () => {
+            Ꮡp.ValueSlot = wide2;
+        })();
+
+        ref var v = ref heap<slice<conn>>(slice<conn>([new(7)]), out var Ꮡv);
+        defer(Ꮡ(Ꮡv.ValueSlot, 0).shut16, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+        defer(Ꮡ(Ꮡv.ValueSlot, 0).shut3, (nint)1, (nint)2, (nint)3, ref ᒐ);
+        func([GoFunc("boxedCallees.func3")] () => {
+            Ꮡv.ValueSlot = [new(9)];
+        })();
+
+        var done = new channel<bool>(0);
+        var doneʗ1 = done;
+        ref var g = ref heap<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>>([GoFunc("boxedCallees.func4")] (nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) => {
+            fmt.Println("go wide before", a1 + a16);
+            doneʗ1.ᐸꟷ(true);
+        }, out var Ꮡg);
+        goǃ(Ꮡg.ValueSlot, (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16);
+        ᐸꟷ(done);
+        func([GoFunc("boxedCallees.func5")] () => {
+            Ꮡg.ValueSlot = default;
+        })();
+        fmt.Println("boxed callees body done");
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static void shut0(this ref conn c) { fmt.Println("late shut0", c.n); }
+internal static void val0(this conn c) { fmt.Println("late val0", c.n); }
+internal static void val3(this conn c, nint a, nint b, nint d) { fmt.Println("late val3", c.n, a + b + d); }
+internal static void shutGo(this ref conn c, channel<bool> done) {
+    fmt.Println("late go", c.n);
+    done.ᐸꟷ(true);
+}
+
+partial struct hold {
+    internal conn c;
+    internal ж<conn> p;
+}
+
+internal static partial void lateReceivers() {
+    GoFrame ᒐ = default;
+    try {
+        ref var p = ref heap<ж<conn>>(Ꮡ(new conn(8)), out var Ꮡp);
+        var pʗ1 = p;
+        defer(pʗ1.shut0, ref ᒐ);
+        var pʗ2 = p;
+        defer(ᴛ0 => ᴛ0.val0(), (~pʗ2), ref ᒐ);
+        func([GoFunc("lateReceivers.func1")] () => {
+            Ꮡp.ValueSlot = Ꮡ(new conn(80));
+        })();
+
+        ref var v = ref heap<slice<conn>>(slice<conn>([new(6)]), out var Ꮡv);
+        var vʗ1 = v;
+        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.val3(ᴛ1, ᴛ2, ᴛ3), vʗ1[0], 1, 2, 3, ref ᒐ);
+        func([GoFunc("lateReceivers.func2")] () => {
+            Ꮡv.ValueSlot = [new(60)];
+        })();
+
+        ref var h = ref heap<hold>(new hold(c: new conn(5), p: Ꮡ(new conn(4))), out var Ꮡh);
+        var hʗ1 = h;
+        defer(ᴛ0 => ᴛ0.val0(), hʗ1.c, ref ᒐ);
+        var hʗ2 = h;
+        defer(hʗ2.p.shut0, ref ᒐ);
+        func([GoFunc("lateReceivers.func3")] () => {
+            Ꮡh.Value = new hold(c: new conn(50), p: Ꮡ(new conn(40)));
+        })();
+
+        ref var m = ref heap<map<@string, ж<conn>>>(new map<@string, ж<conn>>{["a"] = Ꮡ(new conn(3))}, out var Ꮡm);
+        var mʗ1 = m;
+        defer(mʗ1["a"].shut0, ref ᒐ);
+        func([GoFunc("lateReceivers.func4")] () => {
+            Ꮡm.ValueSlot = new map<@string, ж<conn>>{["a"] = Ꮡ(new conn(30))};
+        })();
+
+        var done = new channel<bool>(0);
+        ref var g = ref heap<ж<conn>>(Ꮡ(new conn(2)), out var Ꮡg);
+        var gʗ1 = g;
+        goǃ(gʗ1.shutGo, done);
+        func([GoFunc("lateReceivers.func5")] () => {
+            Ꮡg.ValueSlot = Ꮡ(new conn(20));
+        })();
+        ᐸꟷ(done);
+        fmt.Println("late receivers body done", p.n, v[0].n, h.c.n, m["a"].n, g.n);
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
 }
 
 internal static void main() {
@@ -318,6 +588,11 @@ internal static void main() {
     goOperands();
     deferredCallees();
     goCallees();
+    deferredLocalCallees();
+    goLocalCallees();
+    spreadConversions();
+    boxedCallees();
+    lateReceivers();
 }
 
 } // end main_package

@@ -90,6 +90,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			renderLambdaParams = true
 		}
 	} else {
+		v.dropLateCalleeBoxCapture(deferStmt, deferStmt.Call)
 		v.prepareStmtCaptures(deferStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -815,8 +816,11 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	var args []string
 
 	if arity := v.multiValueSpreadArity(call); arity > 1 {
-		for i := 1; i <= arity; i++ {
-			args = append(args, fmt.Sprintf("%s1.Item%d", TempVarMarker, i))
+		spreadTuple, _ := v.getExprType(ast.Unparen(call.Args[0])).(*types.Tuple)
+		params := v.soleTupleSpreadParams(call)
+
+		for i := range arity {
+			args = append(args, v.spreadThunkComponent(i, params, spreadTuple))
 		}
 	} else {
 		for i := 1; i <= paramCount; i++ {
@@ -831,9 +835,23 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	return "(" + strings.Join(args, ", ") + ")"
 }
 
+// spreadThunkComponent is component index of a go or defer thunk's spread tuple, `ᴛ1.Item2`. A result whose func type
+// differs from the parameter it lands in converts there, as a plain call's spread does (convExprList, funcValueForResult):
+// `defer useNamed(two())` with `two` returning `func(error)` and the parameter a named `Stop` passes
+// `builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ1.Item2)`, where C# would refuse the bare delegate (CS1503).
+func (v *Visitor) spreadThunkComponent(index int, params []types.Type, tuple *types.Tuple) string {
+	component := fmt.Sprintf("%s1.Item%d", TempVarMarker, index+1)
+
+	if tuple == nil || index >= tuple.Len() || index >= len(params) {
+		return component
+	}
+
+	return v.funcValueForResult(params[index], tuple.At(index).Type(), component)
+}
+
 // calleeIsLateValue reports whether a go or defer statement's callee is a function value that a thunk calling it
 // would read when it runs, where Go reads it at the statement: a call (`getf()(…)`), or what lateFuncValue names. A
-// local variable is copied by the capture hoist, and a multi-value spread's callee is spreadLateOperand's.
+// multi-value spread's callee is spreadLateOperand's.
 func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
 	if v.multiValueSpreadArity(call) > 1 {
 		return false
@@ -846,13 +864,20 @@ func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
 	return v.lateFuncValue(call.Fun)
 }
 
-// lateFuncValue reports whether a callee is a func VALUE other than a local variable: a package-level variable, a
-// field, an element, a dereference or a type assertion. A declared function, a method and a generic instantiation
-// are names, not values.
+// lateFuncValue reports whether a callee is a func VALUE that a thunk would read when it runs: a variable (package-level
+// or local, a parameter or a named result included), a field, an element, a dereference or a type assertion. A declared
+// function, a method and a generic instantiation are names, not values. A local the statement's capture copies holds
+// is read at the statement already; one it does not copy (a parameter, a named result, a local a func literal reads
+// or writes, an outer local deferred inside a literal, a boxed callee) can be assigned before the deferred call runs.
 func (v *Visitor) lateFuncValue(fun ast.Expr) bool {
 	switch fun := ast.Unparen(fun).(type) {
 	case *ast.Ident:
-		return v.isPackageVar(fun)
+		if _, isVar := v.info.ObjectOf(fun).(*types.Var); !isVar {
+			return false
+		}
+
+		// A local the statement copies (`var cancelʗ1 = cancel;`) is already read at the statement.
+		return !v.calleeHasCaptureCopy(fun)
 	case *ast.SelectorExpr:
 		selection, isSelection := v.info.Selections[fun]
 
@@ -940,7 +965,7 @@ func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
 func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 	lateRecv := v.deferGoLateReceiver(call)
 
-	if lateRecv == nil || !lateRecv.addressed || len(call.Args) >= 16 {
+	if lateRecv == nil || !lateRecv.addressed || len(call.Args) > 16 {
 		return nil
 	}
 
@@ -964,6 +989,50 @@ func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 			return nil
 		}
 	}
+}
+
+// lateCalleeBox returns a deferred or spawned call's callee when it is a heap-boxed variable (`w` of `defer w("x")`
+// where a func literal assigns w), or nil. Every form of such a call reads the callee at the statement: the `ᴛ0` slot
+// (calleeIsLateValue) or a method group, through the variable's box.
+func (v *Visitor) lateCalleeBox(call *ast.CallExpr) *ast.Ident {
+	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
+
+	if !ok || len(call.Args) > 16 {
+		return nil
+	}
+
+	if _, isVar := v.info.ObjectOf(ident).(*types.Var); !isVar || !v.isHeapBoxedExpr(ident) {
+		return nil
+	}
+
+	return ident
+}
+
+// dropLateCalleeBoxCapture removes a heap-boxed callee (lateCalleeBox) and the heap-boxed root of an addressed late
+// receiver (addressedLateReceiverBox) from the statement's capture copies before they are named, so the statement
+// reads the box itself. A copy has no box, and `Ꮡwʗ1.ValueSlot` or `Ꮡ(Ꮡvʗ1.ValueSlot, 0)` named one that does not
+// exist (CS0103). It runs at emission, because a func literal later in the function can be what boxes the variable,
+// after capture analysis has passed the statement.
+func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
+	if box := v.lateCalleeBox(call); box != nil {
+		delete(v.lambdaCapture.stmtCaptures[stmt], box)
+	}
+
+	if box := v.addressedLateReceiverBox(call); box != nil {
+		delete(v.lambdaCapture.stmtCaptures[stmt], box)
+	}
+}
+
+// calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable
+// (prepareStmtCaptures), which reads it at the statement.
+func (v *Visitor) calleeHasCaptureCopy(callee *ast.Ident) bool {
+	if v.lambdaCapture == nil {
+		return false
+	}
+
+	info, ok := v.lambdaCapture.pendingCaptures[callee.Name]
+
+	return ok && info.origIdent == callee
 }
 
 // isPlainIdentifier reports whether s is a single C# identifier (no member access, call or cast).

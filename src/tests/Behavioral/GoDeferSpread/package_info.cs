@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(conn))]
 [assembly: GoFieldAccess(typeof(fns))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmooKCloKCgpSClIKSlIKkgqSClJKmoqqiAAgSgoKmgoKmgoKQtqKCgoKSgpKCkoKCgoKipIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaigoKSgpKCgpKCgpKCgoKSgoKCgoKipIKCgpCSkpCSlJCSkpCSlIKSgqCApIKmgoKCgoKC", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;236-239:5;238-238:5.1", "", "", "57:25,60:25,64:25,72:15,92:27,93:27,96:27,101:27,105:21,110:21,114:27,117:21,119:21,167:27,170:27,173:27,175:27,176:31,177:39,190:25,196:25,200:25,204:25,244:31,247:39,251:31,255:31,260:31,262:31,264:31,265:21,280:25,292:25,301:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmooKCloKCgpSClIKSlIKkgqSClJKmoqqiAAgSgoKmgoKmgoKQtqKCgoKSgpKCkoKCgoKipIKCgoKCkoKUgpKClIKClIKCAAcYgpDWlIKCpoKCkLaigoKSgpKCgpKCgpKCgoKSgoKCgoKipIKCgpCSkpCSlJCSkpCSloKCooKwgICkgoIABBCygoKCgoKCgoCSgICSgJLmooKSooCipIKAkoKClIKygqKkgoKAkqKkgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUooKCkoKCgoKiAAgQgqaUgqaCpqKCgoCkgoKApIKCgoCkgpKClIKCgJKirIKCgoKCAAcQooKSkoCkgpKApIKSkoCkgpKApIKCkoCSgqKkgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;238-241:5;240-240:5.1;260-260:1;261-261:2;262-262:3;269-269:1;270-270:2;271-271:3;274-274:4;280-283:5;287-287:6;294-294:1;295-295:2;298-298:3;317-317:1;359-359:1;363-363:2;368-368:3;371-374:4;377-377:5;402-402:1;406-406:2;411-411:3;415-415:4;420-420:5", "", "374=Invoke/1/1/3", "57:25,60:25,64:25,72:15,92:27,93:27,96:27,101:27,105:21,110:21,114:27,117:21,119:21,167:27,170:27,173:27,175:27,176:31,177:39,190:25,196:25,200:25,204:25,244:31,247:39,251:31,255:31,260:31,262:31,264:31,265:21,280:25,292:25,303:15,326:31,327:31,328:21,329:21,330:21,370:31,378:39,386:31,407:25,449:21,452:21,453:19,455:19,542:21,549:35,556:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,8 +77,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct acc {}
+    internal partial struct conn {}
     internal partial struct fns {}
+    internal partial struct hold {}
     internal partial struct holder {}
+    internal partial struct user {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
