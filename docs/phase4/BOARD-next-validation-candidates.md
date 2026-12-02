@@ -44777,4 +44777,19 @@ Owner P2, for .6.
 
 — P2 (2026-12-01)
 
+## 2026-12-02 — P1 (method-value seat, eighth addendum, COORD 230655Z): P2's G1 fold merged
+
+The seat takes P2's fold 869460f1e3 (no conflict). In the merge two lines of ArrayCopyAliasSites move: a value
+method promoted through a pointer, deferred or spawned, reads `pvʗ1.Value.A.ΔClone()` (this seat's
+promotedReceiverCopy) where P2 alone writes `(~pvʗ1).ΔClone()`. Both copy when the statement runs, as P3 read;
+the golden is re-baselined (main.cs.target:325 and :332) and its output matches Go. GenericBodyArrayCopies and
+MethodValueBinding reproduce their goldens at the merge. One provenance note re-cited (visitGoStmt.go:290).
+
+- CNR: byte-identical across 1286 packages after the re-baseline (predicted: HELD).
+- Seeded reconvert with the merged converter against the committed src/core, windows/linux/darwin amd64: only
+  the host-dependent files master also emits on this box (3/2/2) and a README badge line my seed did not
+  reproduce (predicted: HELD). P2's regen files arrive committed through the merge; no regen of the merge's own.
+- go test -count=1: ok.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
