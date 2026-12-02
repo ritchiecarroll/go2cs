@@ -591,7 +591,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			}
 
 			bodyIndent := v.indent(v.indentLevel + 1)
-			context.innerPrefix = fmt.Sprintf("%s%s%s%s%s = %s;%s", v.newline, bodyIndent, keyHeapDecl, v.newline+bodyIndent, keyExpr, iterExpr, v.newline)
+			context.innerPrefix = fmt.Sprintf("%s%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, iterExpr, v.newline+bodyIndent), v.newline)
 
 			return iterExpr
 		}
@@ -642,7 +642,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					keyType = v.getCSharpTypeName(v.getExprType(rangeStmt.Key)) + " "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, keyHeapDecl, v.newline+bodyIndent, keyExpr, tempKeyExpr)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, tempKeyExpr, v.newline+bodyIndent))
 			} else {
 				tempKeyExpr = v.getTempVarName("i")
 				decl := ""
@@ -665,7 +665,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					valType = v.getCSharpTypeName(v.getExprType(rangeStmt.Value)) + " "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, valHeapDecl, v.newline+bodyIndent, valExpr, tempValExpr)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, tempValExpr, v.newline+bodyIndent))
 			} else {
 				tempValExpr = v.getTempVarName("r")
 				decl := ""
@@ -804,7 +804,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				}
 
 				bodyIndent := v.indent(v.indentLevel + 1)
-				context.innerPrefix = fmt.Sprintf("%s%s%s%s%s = %s;%s", v.newline, bodyIndent, keyHeapDecl, v.newline+bodyIndent, keyExpr, iterExpr, v.newline)
+				context.innerPrefix = fmt.Sprintf("%s%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, iterExpr, v.newline+bodyIndent), v.newline)
 			} else if keyNeedsCopy {
 				// A yielded variable the body WRITES (go/build/constraint's `lit = lit[len("!"):]`)
 				// takes the iterate-a-temp escape the slice/array/map arm applies: a foreach
@@ -832,7 +832,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 			if keyHeapDecl != "" {
 				kExpr = v.getTempVarName("i")
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, keyHeapDecl, v.newline+bodyIndent, keyExpr, kExpr)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, kExpr, v.newline+bodyIndent))
 			} else if keyNeedsCopy {
 				// A written yielded variable iterates a temp, as in the single-value arm.
 				kExpr = v.getTempVarName("i")
@@ -848,7 +848,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 			if valHeapDecl != "" {
 				vExpr = v.getTempVarName("v")
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s;", v.newline, bodyIndent, valHeapDecl, v.newline+bodyIndent, valExpr, vExpr)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, vExpr, v.newline+bodyIndent))
 			} else if valNeedsCopy {
 				vExpr = v.getTempVarName("v")
 				decl := "var "
@@ -1002,7 +1002,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					name = "k"
 				}
 				kExpr = v.getTempVarName(name)
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s%s;", v.newline, bodyIndent, keyHeapDecl, v.newline+bodyIndent, keyExpr, kExpr, keyCloneSuffix)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, kExpr+keyCloneSuffix, v.newline+bodyIndent))
 			} else if keyNeedsCopy {
 				// The OTHER variable's heap decl routed the loop into this branch; a non-boxed
 				// key that still needs a mutable/cloned copy takes the same iterate-a-temp
@@ -1028,7 +1028,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				vExpr = "_"
 			} else if valHeapDecl != "" {
 				vExpr = v.getTempVarName("v")
-				innerPrefix += fmt.Sprintf("%s%s%s%s%s = %s%s;", v.newline, bodyIndent, valHeapDecl, v.newline+bodyIndent, valExpr, vExpr, valCloneSuffix)
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, vExpr+valCloneSuffix, v.newline+bodyIndent))
 			} else if valNeedsCopy {
 				// Same escape as the key arm above, for the value variable.
 				vExpr = v.getTempVarName("v")
@@ -1265,4 +1265,23 @@ func (v *Visitor) rangeAssignPointerTarget(expr ast.Expr, rendered string) (stri
 	}
 
 	return box, fmt.Sprintf("%s = ref %s.%s;", rendered, box, NilDeferringDerefAccessor)
+}
+
+// rangeBoxSeed renders a range variable's per-iteration heap box and the copy of the iteration value into it, the
+// box declaration first and lineIndent opening the copy's line. A box whose initializer is the zero of a type
+// parameter, builtin.GoZero<T>(), is seeded with the value instead and takes no copy line: that zero is never seen,
+// and builtin.GoZero<T>() refuses an array type argument by name, so `for _, v := range s { p := &v }` over a
+// []T with T = [2]int panicked in a generic function the Go program runs cleanly.
+func rangeBoxSeed(heapDecl, name, value, lineIndent string) string {
+	const open, mark = "heap(", ", out var "
+	if start := strings.Index(heapDecl, open+"builtin.GoZero<"); start >= 0 && strings.Count(heapDecl, open) == 1 {
+		argStart := start + len(open)
+		if end := strings.Index(heapDecl[argStart:], mark); end > 0 {
+			arg := heapDecl[argStart : argStart+end]
+			if strings.HasSuffix(arg, ">()") && strings.Count(arg, "(") == 1 {
+				return heapDecl[:argStart] + value + heapDecl[argStart+end:]
+			}
+		}
+	}
+	return heapDecl + lineIndent + name + " = " + value + ";"
 }
