@@ -3991,11 +3991,11 @@ A pointer value is the base itself, never a copy of it: a map of pointers whose 
 pointer is `mo["a"].of(Outer.Ꮡe).Ꮡf`, and an element of a slice behind a pointer is the element's
 own address:
 
-<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.go:156 -->
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.go:192 -->
 ```go
 	sp := &(*lp.p)[1].f.f
 ```
-<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:173 -->
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:231 -->
 ```csharp
     var sp = Ꮡ((lp.p.ValueSlot), 1).Ꮡf.Ꮡf;
 ```
