@@ -93,7 +93,44 @@ signed-only or in-`int64`-range comparison is bit-for-bit what it was. (Guarded 
 `1<<64-1` against a wrapper const across all six relations, the signed counter-cases, and the inlined
 `FormatUint` fast-path predicate, output-compared vs Go; the test FAILS `[Output]` without the fix.)
 
-**The wrapper carries 64-bit shift operators so a still-wrapped untyped shift keeps Go's width.** `UntypedInt` defines `<<` and `>>` (an `int` count) returning `UntypedInt`, shifting the `int64` payload. Without them, a wrapper-typed untyped constant shifted by a **non-constant** count bound through the implicit `UntypedInt → int` conversion — a 32-bit `int` shift, which both masks the count to its low 5 bits and truncates the payload to 32 bits — whereas Go shifts at the type the untyped operand assumes from context (typically the enclosing `uint64`). `math.Frexp` corrupted on exactly this: `x |= uint64((-1 + bias) << shift)` (`bias` a package-level `UntypedInt` const, so the compound `-1 + bias` stays `UntypedInt`; `shift` a runtime `int`, up to 52) emitted `((-1 + bias) << (int)(shift))` and computed `1022 << (52 & 31)` = `1022 << 20` instead of `1022 << 52`, scrambling the exponent field of the assembled `float64`. The operators keep the shift a 64-bit `long << int` returning `UntypedInt`, so it composes with the surrounding `(uint64)` conversion and reproduces Go's value. Note this fires only for a **compound** untyped operand (`bias - 1`): a bare-identifier operand (`bias << n`) is cast to the shift's context result type at the use site first, so it never reaches the wrapper operator. (Guarded by the `UntypedIntWideShift` behavioral test — package-level `UntypedInt` consts `bias`/`bits`, the compound `bias - 1` left-shifted and `bits - 1` right-shifted by runtime counts 52/40/33 (all > 31, so a 32-bit narrowing would mask them), values verified vs Go.)
+**ARITHMETIC is over the value too.** Every `UntypedInt` operator (`+`, `-`, unary `+` and `-`, `*`, `/`, `%`, `<<`,
+`>>`, `&`, `|`, `^` and the complement `~`) computes the mathematical integer the pair denotes, the bitwise ones on its
+two's complement, and stores the result signed where it fits `int64` and unsigned where it fits only `uint64`. With no
+bitwise operator of its own, C# bound `(UntypedInt)(m | 1)` to the `int` operator through the implicit 32-bit
+conversion, so `m|1 > half` read false and `x + (m&^0xff)>>56` added 0 where Go adds 198. Computing on the signed payload instead gave a silent wrong answer wherever the
+converter leaves such an expression to run, which is a type-parameter operand whose value fits `int32` and a
+constant comparison: with `const m = 0xc6a4a7935bd1e995`, `x * (m >> 62)` multiplied by -1 where Go multiplies by
+3, `m % 1000` read -123 where Go reads 493, `m-1 > 0` was false, and a sum, product or left shift past `MaxInt64`
+wrapped negative. A result that fits neither 64-bit range keeps its low 64 bits. (Guarded by the
+`UntypedIntUnsignedArithmetic` behavioral test, output-compared vs Go, and `UntypedIntUnsignedArithmeticTests` in
+GolibTests, one case per operator with signed controls.)
+<!-- 2026-12-01, i9 (claude/i9-untypedint-unsigned; P3's FOUND 20261201T1802Z, COORD 180254Z). With master's
+     UntypedInt.cs the behavioral row differs from Go on four of five lines (-1 -123 0; -2 -122.5 1; false false false;
+     false false false true) and the GolibTests class fails 6 of 7 (the signed control passes).
+     The bitwise half (P3's F1, COORD 20261201T221739Z): without &, |, ^ and ~ the row's last line reads
+     `false false false 477 0` where Go reads `true true true 493 198`, and the unsigned bitwise test fails. -->
+
+
+**The wrapper carries 64-bit shift operators so a still-wrapped untyped shift keeps Go's width.** `UntypedInt` defines `<<` and `>>` (an `int` count) returning `UntypedInt`, shifting the constant's value (see the arithmetic paragraph above). Without them, a wrapper-typed constant shift bound through the implicit `UntypedInt → int` conversion — a 32-bit `int` shift, which both masks the count to its low 5 bits and truncates the payload to 32 bits — where Go evaluates the constant exactly. `math.Frexp`'s `x |= uint64((-1 + bias) << shift)` is one: `bias` (1023) and `shift` (`64 - 11 - 1`, 52) are both package-level untyped constants, so the whole shift is a constant expression, which the converter emits as written. With a 32-bit shift it computed `1022 << (52 & 31)` = `1022 << 20` instead of `1022 << 52`, scrambling the exponent field of the assembled `float64`; through the wrapper's operator it is Go's value:
+<!-- source: src/core/math/frexp.cs:41 -->
+```csharp
+    x |= (uint64)(((-1 + bias) << (int)(shift)));
+```
+<!-- 2026-12-02, i9 (COORD 20261202T024924Z): this narrative called `shift` "a runtime int"; it is math's constant
+     src/core/math/bits.cs:13 `internal static UntypedInt shift => /* 64 - 11 - 1 */ 52;`, which is why the
+     variable-count rule below does not reach it. -->
+
+**A compound constant shifted by a non-constant count is cast to the type of its context and shifted through the guard.** Go shifts such an operand at the type its context gives the shift (`int` unless the context says otherwise) and wraps there, and the wrapper cannot see that type: its exact shift answers `(bias+1)<<s < 0` false where Go answers true when the result reaches bit 63, and an interface box held the wrapper rather than an `int`. So the operand is cast to the shift's type, as a bare constant operand always was, and takes the width guard a typed operand takes (a count of 64 or more is 0):
+<!-- source: src/tests/Behavioral/UntypedIntWideShift/main.cs.target:14 -->
+```csharp
+    fmt.Println((uint64)(((uint64)(bias - 1)).Lsh((int64)(s[0]))));
+```
+The wrapper's own `<<` and `>>` are left to constant expressions the converter emits as written (`half<<1 > half`), where the exact value is Go's. A bare-identifier operand (`bias << n`) is cast to the shift's type at the use site, as before. The same cast covers a computed operand of literals alone, which C# would otherwise compute as a 32-bit `int` and shift with its count masked to 5 bits (`(4 - 1) << s` is `((nint)(4 - 1)).Lsh((int64)(s))`), and an operand Go binds as tightly as the shift is parenthesized first (`(nint)(2 * bias)`). A conversion of a named constant (`uint64(bias) << wide`) renders as a typed cast and takes the count guard like any typed operand, `((uint64)bias).Lsh((int64)(wide))`. A named result type (`var c U32 = (bias + 1) << s`) is not this rule's: it shifts through the named type's own route. (Guarded by the `UntypedIntWideShift` behavioral test — package-level `UntypedInt` consts `bias`/`bits`, the compound `bias - 1` left-shifted and `bits - 1` right-shifted by runtime counts 52/40/33 (all > 31, so a 32-bit narrowing would mask them), values verified vs Go — and by `UntypedIntUnsignedArithmetic`'s shift lines: the same shift against an `int64` and a `uint64`, as a bare `int`, by a count of 64, and boxed in an interface; `2 * bias` with no parentheses of its own; literals alone, unbounded and bounded; and a conversion by a count past the width.)
+<!-- 2026-12-01, i9 (claude/i9-untypedint-unsigned, P3's SHOULD-FIX 1 on 8b69edf9a8, option (a)). With the converter
+     before this change UntypedIntUnsignedArithmetic's shift lines read `false true true {0 false} {2147483648 false}`
+     and `false` where Go reads `true false true 0 2147483648` and `true`: the exact wrapper shift, and Println of the
+     wrapper struct. untypedConstCompoundShiftOperand (convBinaryExpr.go) admits the shift to the retype and the guard. -->
+
 
 **Float constant values are emitted exactly.** The emitted value of a float-kind constant declaration is never `go/constant`'s `Value.String()` — that is a *shortened* human-readable form (~6 significant digits), and using it silently truncated the **compiled** value while the exact literal survived only in the `/* … */` comment (math `cbrt`'s `C = /* 5.42857142857142815906e-01 */ 0.542857`). The emission prefers the Go **source literal verbatim** when it is also valid C# syntax — decimal floats including exponents and `_` digit separators overlap C# exactly, and a unary-minus form (`-7.05306122448979611050e-01`) carries its sign — which also elides the now-redundant original-expression comment (the emitted value *is* the original). When no single valid literal exists — a folded constant expression (`19.0 / 35.0`), or a Go-only literal form (hex float `0x1p-2`, trailing-dot `5.`) — the value emits as the **shortest round-trip** form (`strconv.FormatFloat 'g'/-1`) of the constant converted at the declaration's width (bitSize 32 for a `float32`-typed const, so the `f`-suffixed single parses with the same one rounding Go applies; 64 otherwise):
 

@@ -3478,6 +3478,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUntypedIntInterfaceBox() => CheckTarget("UntypedIntInterfaceBox");
 
     [TestMethod]
+    public void CheckUntypedIntUnsignedArithmetic() => CheckTarget("UntypedIntUnsignedArithmetic");
+
+    [TestMethod]
     public void CheckUntypedIntWideShift() => CheckTarget("UntypedIntWideShift");
 
     [TestMethod]
