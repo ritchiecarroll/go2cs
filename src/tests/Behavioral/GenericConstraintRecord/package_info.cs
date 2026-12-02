@@ -39,6 +39,8 @@ using static go.main_package;
 [assembly: GoImplement<Age, lesser<Age>>]
 [assembly: GoImplement<Name, into<nint>>]
 [assembly: GoImplement<Pair, into<@string>>]
+[assembly: GoImplement<Rank, pairer<Rank, @string>>]
+[assembly: GoImplement<Rank, pairerI<Rank, @string>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwc2JSiAAkSkAAHEpSigpTmgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwc2JSiAAkSkAAHEpSigpQADh6UkJSQ1IKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,10 +72,13 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface into<K> {}
     internal partial interface lesser<T> {}
+    internal partial interface pairer<T, U> {}
+    internal partial interface pairerI<T, U> {}
     internal partial struct holder<K, T> {}
     public partial struct Age {}
     public partial struct Name {}
     public partial struct Pair {}
+    public partial struct Rank {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

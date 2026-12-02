@@ -1411,6 +1411,15 @@ workaround below.
   (`[K comparable, T interface{ Key() K }]`) and fails the same way. In either spelling, take the method as a function
   value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
   `T any` where there is no type term, called as `inner(v, Pair.Key)`.
+- A named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
+  `nested(Many{2}, []int{1})`) does not compile (CS0315), with or without a type term: the constraint is closed over
+  the instantiation only where its argument is the other type parameter itself (`into[K]`), so no record says `Many`
+  implements `into<slice<nint>>`. Take the method as a function value, as above, or give the constraint the bare
+  parameter (`into[K]` with `K` the slice type).
+- A pointer type argument under a constraint naming another type parameter (`func ptr[K any, T into[K]](v T, k K) K`,
+  called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`) does not compile (CS0311): the call passes `ж<Box>`
+  against `where T : into<K>`, and neither the record nor the pointer proxy a constraint naming only its own type
+  parameter gets is written for it. Pass the method as a function value, or instantiate with a value-receiver type.
 
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
@@ -1421,6 +1430,16 @@ workaround below.
      CS0314; the methods-only spelling reads the same lifts (P3 105808Z NIT, probe pi, at master too). A cure shares a capturing lift by text and captured parameters by
      position, which reaches lift publication across packages, so it is not folded. Pin:
      TestForwardedInlineLiftNamingAnotherParameterPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
+<!-- 2026-12-02 (C2, COORD train-22 follow-up for P6's claude/p6-generic-constraint-record 7161aeefe1). The nested
+     sibling is P3's NIT on that seat (the generic-constraints.md paragraph names it; P6's census found none in the
+     standard library); the pointer argument is P3's FOUND 2 (probe pn), at master and at 7161aeefe1. Measured by C2 on a
+     throwaway probe at 7161aeefe1: Go prints `[1 2]` and `8`; the emission is `where T : into<slice<K>>` with
+     `nested(new Many(...), slice<nint>([1]))`, and `ptr<nint, ж<Box>>(Ꮡ(new Box(7)), 1)` under `where T : into<K>`,
+     with no record for `Many` or `Box`; the base converter cd88f320ed writes the same. Workarounds measured on a second
+     throwaway probe at 7161aeefe1 (built for linux, run): `bare(Many{2}, []int{1})` with `[K any, T into[K]]`,
+     `viaFunc(Many{2}, []int{1}, Many.Into)`, `viaFunc(&Box{7}, 1, (*Box).Into)` and `bare(ValBox{7}, 1)` print
+     `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
+     TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
 
 ## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
 
