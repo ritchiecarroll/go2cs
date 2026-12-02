@@ -45,8 +45,27 @@ func minOf[T lesser[T]](a, b T) T {
 	return a
 }
 
+// A constraint naming itself AND a sibling declared after it: `T pairer[T, U]`, with and without a type term.
+type pairer[T, U any] interface {
+	With(U) int
+}
+
+type pairerI[T, U any] interface {
+	~int
+	With(U) int
+}
+
+type Rank int
+
+func (r Rank) With(u string) int { return int(r) + len(u) }
+
+func pair[T pairer[T, U], U any](t T, u U) int { return t.With(u) }
+
+func pairI[T pairerI[T, U], U any](t T, u U) int { return t.With(u) }
+
 func main() {
 	fmt.Println(apply(Name("abc"), 2), apply(Pair{"<", ">"}, "x"))
 	fmt.Println(holder[int, Name]{Name("hello"), 1}.run())
 	fmt.Println(minOf(Age(5), Age(3)))
+	fmt.Println(pair(Rank(1), "z"), pairI(Rank(1), "z"))
 }

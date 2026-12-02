@@ -410,3 +410,100 @@ func main() {
 		t.Logf("main.cs:\n%s", main)
 	}
 }
+
+// TestSiblingConstraintOpenShapesPinned pins two Known issues beside the closing of a named generic constraint over
+// another type parameter (`[K any, T into[K]]`, recorded per instantiation as `GoImplement<Name, into<nint>>`). A
+// sibling nested inside another type (`T into[[]K]`) is not closed, so `nested(Many{2}, []int{1})` writes no record
+// for `where T : into<slice<K>>` (CS0315 expected). A POINTER type argument under a sibling constraint
+// (`ptr(&Box{7}, 1)`, with `(*Box).Into`) gets neither a record nor the proxy a self-referential constraint gets, so
+// the call passes `ж<Box>` against `where T : into<K>` (CS0311 expected). A cure for either adds a record or changes
+// the call, and turns this pin. docs/KnownIssues.md, "A constraint with a method and a type term does not compile",
+// names both shapes; the behavioral guard for the closed shapes is GenericConstraintRecord.
+func TestSiblingConstraintOpenShapesPinned(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/siblingopen\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type into[K any] interface {
+	Into(K) K
+}
+
+type Many []int
+
+func (m Many) Into(k []int) []int { return append(k, m...) }
+
+func nested[K any, T into[[]K]](v T, k []K) []K { return v.Into(k) }
+
+type Box struct{ n int }
+
+func (b *Box) Into(k int) int { return b.n + k }
+
+func ptr[K any, T into[K]](v T, k K) K { return v.Into(k) }
+
+func main() {
+	fmt.Println(nested(Many{2}, []int{1}))
+	fmt.Println(ptr(&Box{7}, 1))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", "siblingopen")
+	main := readGenerated(t, filepath.Join(dir, "main.cs"))
+	info := readGenerated(t, filepath.Join(dir, "package_info.cs"))
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"the nested sibling constrains T over a slice of K", "where T : into<slice<K>>"},
+		{"the nested sibling call infers both arguments", "nested(new Many(new nint[]{2}.slice()), slice<nint>([1]))"},
+		{"the pointer argument is passed bare against the sibling constraint", "ptr<nint, ж<Box>>(Ꮡ(new Box(7)), 1)"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+
+	for _, arm := range []struct {
+		name, absent string
+	}{
+		{"the nested sibling is not closed", "GoImplement<Many"},
+		{"the pointer argument gets no record", "GoImplement<Box"},
+	} {
+		if strings.Contains(info, arm.absent) {
+			t.Errorf("%s: found %s", arm.name, arm.absent)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s\npackage_info.cs:\n%s", main, info)
+	}
+}
