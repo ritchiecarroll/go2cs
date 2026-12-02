@@ -58,6 +58,31 @@ public class TwinGoLaunchTests
 
             internal const nint kc = 2;
 
+            // A Go constant C# cannot spell `const` (a named type's, as time.Second is): a get-only static property.
+            internal static nint second => /* 1000 * kc */ 2000;
+
+            // A string constant: a static readonly field in a user package, and in the standard library a ref readonly
+            // accessor over its hoisted field (time.RFC3339). nint stands in for @string; the declaration forms are the test.
+            internal static readonly nint label = 7;
+
+            internal static ref readonly nint rfc => ref rfcᵇ;
+
+            private static readonly nint rfcᵇ = 9;
+
+            // Not constants: a package variable, a ref accessor over one (an addressed global), a property with a setter,
+            // a call.
+            internal static nint counter;
+
+            internal static ref nint counterRef => ref counter;
+
+            // An addressed global's box: a static readonly field (its reference never changes), so a constant symbol. `~`
+            // over it is Go's dereference, a read of the variable, which is not a constant.
+            internal static readonly ж<nint> Ꮡboxed = default!;
+
+            internal static nint settable { get; set; }
+
+            internal static nint quietValue(nint x) => x;
+
         """;
 
     // The converter's WRAPPER for a go call with a constant argument: an implicitly typed literal over the call.
@@ -65,6 +90,81 @@ public class TwinGoLaunchTests
             public static void launchWrapper(channel<nint> c, nint v)
             {
                 goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, 1), c, v);
+            }
+
+        """;
+
+    // The wrapper over a constant that is not a bare name or literal, as the converter writes `go f(c, v, time.Second)`
+    // and `go f(c, v, 2*time.Millisecond)`: a member, an operator, a sign, a cast and an unchecked cast, over constants.
+    private const string ConstantWrappers = """
+            public static void launchConstMember(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.second), c, v);
+            }
+
+            public static void launchConstScaled(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, 2 * launch_package.second), c, v);
+            }
+
+            public static void launchConstNegative(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, -1), c, v);
+            }
+
+            public static void launchConstCast(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, (nint)(kc * 3)), c, v);
+            }
+
+            public static void launchConstUnchecked(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, unchecked((nint)(-kc))), c, v);
+            }
+
+            public static void launchConstReadonlyField(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.label + 1), c, v);
+            }
+
+            public static void launchConstRefReadonly(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.rfc), c, v);
+            }
+
+        """;
+
+    // Near misses: the same shapes over what is NOT a constant (a variable, a package variable, a ref accessor over one,
+    // a dereference of an addressed global's box, a property with a setter, a call). The converter never writes them, and a twin is not taken on a guess: each stays plain and warns by name.
+    private const string NonConstantWrappers = """
+            public static void launchNearVariable(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, 2 * v), c, v);
+            }
+
+            public static void launchNearStatic(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.counter), c, v);
+            }
+
+            public static void launchNearRefAccessor(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.counterRef), c, v);
+            }
+
+            public static void launchNearDereference(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, ~launch_package.Ꮡboxed), c, v);
+            }
+
+            public static void launchNearProperty(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.settable + 1), c, v);
+            }
+
+            public static void launchNearCall(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, quietValue(1)), c, v);
             }
 
         """;
@@ -300,6 +400,47 @@ public class TwinGoLaunchTests
     [TestMethod]
     public void AnImplicitlyTypedWrapperLaunchesItsTwin() =>
         AssertLaunchesTwin(Wrapper, "launchWrapper", "async (ᴛ1, ᴛ2) => await parksWithꞏtwin(ᴛ1, ᴛ2, 1), c, v)");
+
+    [TestMethod]
+    public void AWrapperOverAConstantExpressionLaunchesItsTwin()
+    {
+        (string twins, Diagnostic[] errors, Diagnostic[] generator) = Run(ConstantWrappers);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Select(error => error.ToString())));
+        Assert.IsFalse(generator.Any(diagnostic => diagnostic.Id == "GO2CS0015"), "no fallback warning: " + string.Join("\n", generator.Select(d => d.ToString())));
+
+        foreach ((string method, string argument) in new[]
+        {
+            ("launchConstMember", "launch_package.second"),
+            ("launchConstScaled", "2 * launch_package.second"),
+            ("launchConstNegative", "-1"),
+            ("launchConstCast", "(nint)(kc * 3)"),
+            ("launchConstUnchecked", "unchecked((nint)(-kc))"),
+            ("launchConstReadonlyField", "launch_package.label + 1"),
+            ("launchConstRefReadonly", "launch_package.rfc")
+        })
+        {
+            StringAssert.Contains(twins, method + "ꞏtwin(", method + " is twinned: " + twins);
+            StringAssert.Contains(twins, $"async (ᴛ1, ᴛ2) => await parksWithꞏtwin(ᴛ1, ᴛ2, {argument}), c, v)", method + "'s go statement launches the twin: " + twins);
+        }
+    }
+
+    [TestMethod]
+    public void AWrapperOverANonConstantStaysPlainAndWarnsByName()
+    {
+        (string twins, Diagnostic[] errors, Diagnostic[] generator) = Run(NonConstantWrappers);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Select(error => error.ToString())));
+        Assert.IsFalse(twins.Contains("goǃtwin(", StringComparison.Ordinal), "no twin launch of a non-constant wrapper: " + twins);
+
+        string[] warnings = generator.Where(diagnostic => diagnostic.Id == "GO2CS0015").Select(diagnostic => diagnostic.GetMessage()).ToArray();
+        string all = string.Join("\n", generator.Select(diagnostic => diagnostic.ToString()));
+
+        Assert.AreEqual(6, warnings.Length, all);
+
+        foreach (string method in new[] { "launchNearVariable", "launchNearStatic", "launchNearRefAccessor", "launchNearDereference", "launchNearProperty", "launchNearCall" })
+            Assert.IsTrue(warnings.Any(text => text.Contains(method + "(", StringComparison.Ordinal) && text.Contains("(literal-shape)", StringComparison.Ordinal)), method + ": " + all);
+    }
 
     [TestMethod]
     public void ABoxedByRefThunkLaunchesItsTwin() =>

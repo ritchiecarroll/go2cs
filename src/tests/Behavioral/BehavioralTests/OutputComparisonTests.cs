@@ -1493,6 +1493,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMnBoxAlias() => CheckTarget("MnBoxAlias");
 
     [TestMethod]
+    public void CheckMnConstGoArgs() => CheckTarget("MnConstGoArgs");
+
+    [TestMethod]
     public void CheckMnContended() => CheckTarget("MnContended");
 
     [TestMethod]

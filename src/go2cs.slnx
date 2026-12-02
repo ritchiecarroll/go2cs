@@ -894,6 +894,7 @@
     <Project Path="tests/Behavioral/MnDeepUnwind/MnDeepUnwind.csproj" />
     <Project Path="tests/Behavioral/MnFuncPair/MnFuncPair.csproj" />
     <Project Path="tests/Behavioral/MnBoxAlias/MnBoxAlias.csproj" />
+    <Project Path="tests/Behavioral/MnConstGoArgs/MnConstGoArgs.csproj" />
     <Project Path="tests/Behavioral/MnContended/MnContended.csproj" />
     <Project Path="tests/Behavioral/MnForeignThread/MnForeignThread.csproj" />
     <Project Path="tests/Behavioral/MnGenericContended/MnGenericContended.csproj" />
