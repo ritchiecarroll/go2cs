@@ -88,6 +88,63 @@ type Texty interface {
 
 func size[T Texty](t T) string { return fmt.Sprint(t.Kind(), len(t), t[0]) }
 
+// A constraint generic itself, whose method names the type parameter, beside an array term: inline and named.
+type Pair [2]int
+
+func (p Pair) Equal(o Pair) bool { return p == o }
+
+func oneSelf[T interface {
+	~[2]int
+	Equal(T) bool
+}](a, b T) bool {
+	return a.Equal(b) && a[0] == b[0]
+}
+
+type equaler[T any] interface {
+	~[2]int
+	Equal(T) bool
+}
+
+func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
+
+// A constraint generic itself whose body uses its term's operators: named, inline and over a string term.
+type Rank int
+
+func (r Rank) Less(o Rank) bool { return r < o }
+
+type lesser[T any] interface {
+	~int
+	Less(T) bool
+}
+
+func top[T lesser[T]](a, b T) T {
+	if a.Less(b) || a < b {
+		return b + 1
+	}
+	return a * 2
+}
+
+func topInline[T interface {
+	~int
+	Less(T) bool
+}](a, b T) T {
+	if a < b {
+		return b - a
+	}
+	return a % 3
+}
+
+type Word string
+
+func (w Word) Join(o Word) Word { return w + "-" + o }
+
+type joiner[T any] interface {
+	~string
+	Join(T) T
+}
+
+func joinTwo[T joiner[T]](a, b T) (T, int, bool) { return a.Join(b) + a, len(a + b), a < b }
+
 func main() {
 	fmt.Println(show(Mode("on")), inline(Mode("in")))
 	fmt.Println(join(Mode("a"), Mode("b")), less(Mode("a"), Mode("b")), less(Mode("b"), Mode("a")))
@@ -96,4 +153,7 @@ func main() {
 	fmt.Println(describe(Level(2)), next(Level(4)), next(Level(4)).String())
 	fmt.Println(sum(Ints{1, 2, 3}))
 	fmt.Println(get(Table{"a": 4}, "a"), size(Text("xyz")))
+	fmt.Println(oneSelf(Pair{1, 2}, Pair{1, 2}), namedSelf(Pair{1, 2}, Pair{3, 4}))
+	fmt.Println(top(Rank(2), Rank(4)), top(Rank(5), Rank(3)), topInline(Rank(1), Rank(7)), topInline(Rank(8), Rank(2)))
+	fmt.Println(joinTwo(Word("a"), Word("b")))
 }

@@ -112,6 +112,85 @@ internal static @string size<T>(T t)
     where T : Texty<T>, IByteSeq<T, byte>, new()
 { return fmt.Sprint(t.Kind(), len(t), t[0]); }
 
+partial struct Pair /*[2]nint*/;
+
+public static bool Equal(this Pair p, Pair o) {
+    p = p.Clone();
+    o = o.Clone();
+
+    return p == o;
+}
+
+internal partial interface oneSelf_T<T> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Equal(T _);
+}
+
+internal static bool oneSelf<T>(T a, T b)
+    where T : oneSelf_T<T>, IArray<nint>, new()
+{
+    return a.Equal(b) && a[0] == b[0];
+}
+
+partial interface equaler<T> {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    bool Equal(T _);
+}
+
+internal static bool namedSelf<T>(T a, T b)
+    where T : equaler<T>, IArray<nint>, new()
+{ return a.Equal(b); }
+
+partial struct Rank /*num:nint*/;
+
+public static bool Less(this Rank r, Rank o) { return r < o; }
+
+partial interface lesser<T> {
+    //  Type constraints: ~int
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+    bool Less(T _);
+}
+
+internal static T top<T>(T a, T b)
+    where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    if (a.Less(b) || a < b) {
+        return b + builtin.ConvertToType<T>(1);
+    }
+    return a * builtin.ConvertToType<T>(2);
+}
+
+internal partial interface topInline_T<T> /*dyn*/ {
+    //  Type constraints: ~int
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+    bool Less(T _);
+}
+
+internal static T topInline<T>(T a, T b)
+    where T : topInline_T<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    if (a < b) {
+        return b - a;
+    }
+    return a % builtin.ConvertToType<T>(3);
+}
+
+partial struct Word /*@string*/;
+
+public static Word Join(this Word w, Word o) { return w + "-"u8 + o; }
+
+partial interface joiner<T> {
+    //  Type constraints: ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+    T Join(T _);
+}
+
+internal static (T, nint, bool) joinTwo<T>(T a, T b)
+    where T : joiner<T>, IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (a.Join(b) + a, len(a + b), a < b); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string xyzˢ = "xyz"u8;
 
@@ -124,6 +203,10 @@ internal static void main() {
     var (ᴛ1, ᴛ2) = sum(new Ints(new nint[]{1, 2, 3}.slice()));
     fmt.Println(ᴛ1, ᴛ2);
     fmt.Println(get(new Table(new map<@string, nint>{["a"] = 4}), "a"), size((Text)(@string)xyzˢ));
+    fmt.Println(oneSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), namedSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{3, 4}.array())));
+    fmt.Println(top((Rank)2, (Rank)4), top((Rank)5, (Rank)3), topInline((Rank)1, (Rank)7), topInline((Rank)8, (Rank)2));
+    var (ᴛ3, ᴛ4, ᴛ5) = joinTwo((Word)(@string)"a", (Word)(@string)"b");
+    fmt.Println(ᴛ3, ᴛ4, ᴛ5);
 }
 
 } // end main_package
