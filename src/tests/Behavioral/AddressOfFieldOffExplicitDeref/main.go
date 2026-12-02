@@ -94,6 +94,27 @@ func viaCallElem()            { p := &(*cur()).a[0]; p.Inc() }
 func viaAddr() int            { s := St{}; p := &(*&s).in.x; p.Inc(); return s.in.x.n }
 func viaAddrParen() int       { s := St{}; p := &(&s).in.x; p.Inc(); return s.in.x.n }
 
+// A base holding a function literal: a literal called (as an address and as an argument), one passed as an argument,
+// one in an index, one whose parameter shadows the enclosing one, and an element off a literal's call. The rewrite
+// declined such a base, so each boxed a copy and the write was lost (the review of 8894c5d336).
+func id(q *St, f func() int) *St { _ = f(); return q }
+
+func flCall(t *St) int {
+	p := &(*func() *St { return t }()).in.x
+	p.Inc()
+	bump(&(*func() *St { return t }()).in.x)
+	return t.in.x.n
+}
+
+func flArg(t *St) int      { p := &(*id(t, func() int { return 1 })).in.x; p.Inc(); return t.in.x.n }
+func flIndex(ts []*St) int { p := &(*ts[func() int { return 0 }()]).in.x; p.Inc(); return ts[0].in.x.n }
+func flElem(t *St) int     { p := &(*func() *St { return t }()).a[1]; p.Inc(); return t.a[1].n }
+
+// The literal's parameter shadows the package variable it is called with.
+var gsh = &St{}
+
+func flShadow() int { p := &(*func(gsh *St) *St { return gsh }(gsh)).in.x; p.Inc(); return gsh.in.x.n }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -157,4 +178,6 @@ func main() {
 	viaIndex(ps)
 	viaCallElem()
 	fmt.Println("other bases", ho.p.in.x.n, pps.in.x.n, cs.in.x.n, ps[0].in.x.n, cs.a[0].n, viaAddr(), viaAddrParen())
+
+	fmt.Println("function literal bases", flCall(&St{}), flArg(&St{}), flIndex([]*St{{}}), flShadow(), flElem(&St{}))
 }

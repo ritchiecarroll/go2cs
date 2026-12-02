@@ -201,6 +201,60 @@ internal static nint viaAddrParen() {
     return s.@in.x.n;
 }
 
+internal static ж<St> id(ж<St> q, Func<nint> f) {
+    _ = f();
+    return q;
+}
+
+internal static nint flCall(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = func([GoFunc("flCall.func1")] ж<St> () => {
+        return Ꮡt;
+    })().Ꮡin.Ꮡx;
+    p.Inc();
+    bump(func([GoFunc("flCall.func2")] ж<St> () => {
+        return Ꮡt;
+    })().Ꮡin.Ꮡx);
+    return t.@in.x.n;
+}
+
+internal static nint flArg(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = id(Ꮡt, [GoFunc("flArg.func1")] () => 1).Ꮡin.Ꮡx;
+    p.Inc();
+    return t.@in.x.n;
+}
+
+internal static nint flIndex(slice<ж<St>> ts) {
+    var p = ts[func([GoFunc("flIndex.func1")] nint () => {
+        return 0;
+    })()].Ꮡin.Ꮡx;
+    p.Inc();
+    return ts[0].@in.x.n;
+}
+
+internal static nint flElem(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = func([GoFunc("flElem.func1")] ж<St> () => {
+        return Ꮡt;
+    })().at(St.Ꮡa, 1);
+    p.Inc();
+    return t.a[1].n;
+}
+
+internal static ж<St> gsh = Ꮡ(new St());
+
+internal static nint flShadow() {
+    var p = func([GoFunc("flShadow.func1")] ж<St> (ж<St> gshΔ1) => {
+        return gshΔ1;
+    })(gsh).Ꮡin.Ꮡx;
+    p.Inc();
+    return gsh.@in.x.n;
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -266,6 +320,8 @@ internal static void main() {
     var evalᴛ1 = viaAddr();
     var evalᴛ2 = viaAddrParen();
     fmt.Println("other bases", ho.p.@in.x.n, pps.@in.x.n, cs.@in.x.n, ps[0].@in.x.n, cs.a[0].n, evalᴛ1, evalᴛ2);
+
+    fmt.Println("function literal bases", flCall(Ꮡ(new St())), flArg(Ꮡ(new St())), flIndex([Ꮡ(new St())]), flShadow(), flElem(Ꮡ(new St())));
 }
 
 } // end main_package
