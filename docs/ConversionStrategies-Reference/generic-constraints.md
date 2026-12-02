@@ -110,7 +110,7 @@ internal static ж<T> clone<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 ```
@@ -381,7 +381,7 @@ The companion **shift-*count*** case —
 (the same coercion the shift-width machinery uses) — routes through the same bridge, with the constant
 operand materialized as the type parameter:
 `(uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))` (a bare `(int)(EI)` is CS0030).
-<!-- src/core/internal/trace/base.cs:163 `(uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))`.
+<!-- src/core/internal/trace/base.cs:167 `(uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))`.
 at the fix: cleared ~11 of internal/trace's index CS1503/CS0030 (17 -> 6) and its last two shift-count CS0030
 (6 -> 4). --> Guarded by `NamedNumericSliceIndex` (a generic `lookup[K ~uint64]`
 indexing by the type parameter and an arithmetic result, a `pick` indexing by a named `int64`, a
@@ -403,12 +403,14 @@ A **pointer** instantiation (`walkList(v, n.Names)` with `N=*Ident`) cannot: the
 does not implement the interface — its generated pointer adapter does. The call site (the last line
 below) projects the slice element-wise through the adapter, instantiating `N` as the interface itself:
 
-<!-- source: src/core/go/ast/walk.cs:18-56 -->
+<!-- source: src/core/go/ast/walk.cs:18-58 -->
 ```csharp
 internal static void walkList<N>(Visitor v, slice<N> list)
     where N : Node
 {
-    foreach (var (_, node) in range(list)) {
+    foreach (var (_, vᴛ1) in range(list)) {
+        var node = vᴛ1.ΔCopy();
+
         Walk(v, node);
     }
 }
@@ -1180,7 +1182,7 @@ The cast above repairs the invariant positions; it leaves the callee itself inst
 
 When every argument that reaches a type parameter is an untyped constant at a position whose type IS that parameter (a variadic element included), and at least one of those constants would infer a different C# type, the call emits the instantiation go/types resolved (`calleeTypeParamFixedByUntypedConst`). The argument text does not change:
 
-<!-- source: src/tests/Behavioral/UntypedConstTypeArg/main.cs.target:22-31 -->
+<!-- source: src/tests/Behavioral/UntypedConstTypeArg/main.cs.target:35-44 -->
 ```csharp
 fmt.Println(show<nint>(3));
 fmt.Println(show(2.5D));
@@ -1321,12 +1323,13 @@ private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = 
 may not know about the companion, so an exported function that needs it emits two methods: the
 arity-1 method Go declares, now a one-line forwarder passing golib's `ᴀnone` (no dims), and the
 arity-2 method carrying the body, hidden from IntelliSense:
-<!-- source: src/core/unique/handle.cs:35-40 -->
+<!-- source: src/core/unique/handle.cs:35-38, 41-42 -->
 ```csharp
 public static Handle<T> Make<T>(T value) => Make<T, ᴀnone>(value);
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static Handle<T> Make<T, Tᴀ>(T value)
     where Tᴀ : IGoArrayDims
 {
+…
     // Find the map for type T.
     var typ = abi.TypeFor<T, Tᴀ>();
 ```

@@ -504,6 +504,16 @@
       "note": "U+0394 + \"Clone\" - generated struct value-copy method name; consumed by the converter (emission) and go2cs-gen (declaration)."
     },
     {
+      "name": "ValueCopyMethod",
+      "value": "\u0394Copy",
+      "goEscape": true,
+      "comment": [
+        "ValueCopyMethod is golib's copy of a type parameter's value inside a generic body (ArrayExtensions.\u0394Copy,",
+        "array.cs): Go copies a T where concrete code would, and only a T that holds an array needs a clone to do it."
+      ],
+      "note": "U+0394 + \"Copy\" - golib generic value-copy method name; consumed by the converter (emission) only."
+    },
+    {
       "name": "RangeSnapshotMethod",
       "value": "ΔRangeSnapshot",
       "csharp": true,

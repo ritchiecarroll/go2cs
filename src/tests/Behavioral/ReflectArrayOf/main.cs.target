@@ -55,7 +55,7 @@ internal static void main() {
         "| assignable:", made.AssignableTo(declared), "| comparable:", made.Comparable());
 
     var outer = reflect.ArrayOf(2, reflect.ArrayOf(3, byteT));
-    fmt.Println("nested:", outer, "| identical:", AreEqual(outer, reflect.TypeOf(nestedDecl)),
+    fmt.Println("nested:", outer, "| identical:", AreEqual(outer, reflect.TypeOf(nestedDecl.Clone())),
         "| len:", outer.Len(), "| elem:", outer.Elem(), "| elem len:", outer.Elem().Len(), "| size:", outer.Size());
 
     var celsius = reflect.ArrayOf(2, reflect.TypeOf((Celsius)0D));
@@ -83,7 +83,7 @@ internal static void main() {
 
     var deep = nest(5, byteT);
     fmt.Println("nest(5):", deep, "| size:", deep.Size(), "| len:", deep.Len(),
-        "| identical:", AreEqual(deep, reflect.TypeOf(deepDecl)));
+        "| identical:", AreEqual(deep, reflect.TypeOf(deepDecl.Clone())));
 
     var sl = reflect.SliceOf(byteT);
     describeSlice("SliceOf(uint8)", sl);

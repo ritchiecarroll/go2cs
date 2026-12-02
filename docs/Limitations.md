@@ -286,7 +286,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          conversion, both scheduler arms. -->
   * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
     into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
-  * Copying a struct by value shares any fixed-size array inside an embedded struct.
+<!--  * Copying a struct by value shares any fixed-size array inside an embedded struct.
+     RETIRED 2026-11-30 (P2, S1 seat): cured by bf4926798c (W-embed-array), guarded by
+     src/tests/Behavioral/EmbeddedArrayCopy; the bullet outlived its cure. -->
   * A slice of one number type laid over another's storage
     (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`.
   * A write through `unsafe.StringData`'s pointer into a string literal or a one-byte string faults in Go, because

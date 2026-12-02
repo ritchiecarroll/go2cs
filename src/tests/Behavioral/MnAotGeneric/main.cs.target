@@ -105,11 +105,16 @@ internal static (nint, @string, float64) retTriple(nint n) {
 }
 
 internal static T hold<T>(T v, nint n) {
+    v = v.ΔCopy();
+
     park(n);
     return v;
 }
 
 internal static (K, V) both<K, V>(K k, V v, nint n) {
+    k = k.ΔCopy();
+    v = v.ΔCopy();
+
     park(n);
     return (k, v);
 }
@@ -133,9 +138,11 @@ internal static T total<T>(slice<T> xs, nint n)
 }
 
 internal static array<T> twice<T>(T v, nint n) {
+    v = v.ΔCopy();
+
     var a = hold(v, n);
     var b = hold(v, n + 1);
-    return array<T>([a, b]);
+    return array<T>([a.ΔCopy(), b.ΔCopy()]);
 }
 
 partial struct box<T> {
@@ -144,15 +151,19 @@ partial struct box<T> {
 }
 
 internal static T val<T>(this box<T> b, nint n) {
+    b = b.ΔClone();
+
     park(n);
-    return b.v;
+    return b.v.ΔCopy();
 }
 
 internal static T swap<T>(this ref box<T> b, T v, nint n) {
-    var old = b.v;
+    v = v.ΔCopy();
+
+    var old = b.v.ΔCopy();
     nint w = park(n);
     b.n += w;
-    b.v = v;
+    b.v = v.ΔCopy();
     return old;
 }
 
@@ -281,7 +292,7 @@ internal static partial void main() {
     var g5 = hold(bg, 5);
     var g6 = hold(array<nint>([5, 6]), 6);
     var g7 = hold<error>(errOdd, 7);
-    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5, g6, g7);
+    fmt.Println("generic", g1, g2, g3, g4.Value, g4 == pp, g5.ΔClone(), g6.Clone(), g7);
 
     var (k1, v1) = both((@string)"k", 1.5D, 1);
     var (k2, v2) = both(new point(1, 1), bg, 2);
@@ -302,7 +313,7 @@ internal static partial void main() {
     var bold = bb.swap(new big(s: "new"), 4);
     fmt.Println("box", bv, old, bx.v, bx.n, bbv, bold.s, bb.v.s, bb.n);
 
-    holder<big> hl = bb.Value;
+    holder<big> hl = bb.Value.ΔClone();
     var hv = hl.val(6);
     holder<@string> hs = new box<@string>(v: "hs");
     @string hsv = hs.val(7);

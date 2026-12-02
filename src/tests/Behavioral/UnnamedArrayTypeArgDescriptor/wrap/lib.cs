@@ -15,6 +15,8 @@ public static bool Same<T>(T a, T b) => Same<T, ᴀnone>(a, b);
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static bool Same<T, Tᴀ>(T a, T b)
     where Tᴀ : IGoArrayDims
 {
+    b = b.ΔCopy();
+
     return Wrap<T, Tᴀ>(a) == Wrap<T, Tᴀ>(b);
 }
 

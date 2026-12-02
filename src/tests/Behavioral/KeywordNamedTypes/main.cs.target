@@ -90,7 +90,11 @@ partial struct Δextension {
     internal nint n;
 }
 
-internal static Δextension pass<Δextension>(Δextension v) { return v; }
+internal static Δextension pass<Δextension>(Δextension v) {
+    v = v.ΔCopy();
+
+    return v;
+}
 
 partial struct Δclosed /*num:nint*/;
 
@@ -98,7 +102,11 @@ partial struct Δunion {
     internal nint a, b;
 }
 
-internal static Δsafe keep<Δsafe>(Δsafe v) { return v; }
+internal static Δsafe keep<Δsafe>(Δsafe v) {
+    v = v.ΔCopy();
+
+    return v;
+}
 
 internal static sizer std = new @fixed(n: 3);
 

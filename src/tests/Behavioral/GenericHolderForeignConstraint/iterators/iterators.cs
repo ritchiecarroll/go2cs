@@ -45,7 +45,7 @@ partial struct Window<K, T>
 public static Window<K, T> NewWindow<K, T>(K key, T data)
     where T : /* text.Text */ IByteSeq<T, byte>, new()
 {
-    return new Window<K, T>(key: key, data: data);
+    return new Window<K, T>(key: key.ΔCopy(), data: data);
 }
 
 internal static nint Len⁔<K, T>(/*this*/ Window<K, T> w)
@@ -54,6 +54,6 @@ internal static nint Len⁔<K, T>(/*this*/ Window<K, T> w)
 
 internal static K Key⁔<K, T>(/*this*/ ref Window<K, T> w)
     where T : /* text.Text */ IByteSeq<T, byte>, new()
-{ return w.key; }
+{ return w.key.ΔCopy(); }
 
 } // end iterators_package

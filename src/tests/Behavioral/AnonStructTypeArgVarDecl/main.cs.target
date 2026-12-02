@@ -11,6 +11,8 @@ partial struct Set<T> {
 }
 
 public static bool AddIfAbsent<T>(this ref Set<T> s, T v) {
+    v = v.ΔCopy();
+
     var (_, ok) = s.m[v, ꟷ]; if (ok) {
         return false;
     }

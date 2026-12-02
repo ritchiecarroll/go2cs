@@ -44918,4 +44918,65 @@ parent alone they print wrong values or do not compile.
   parent already moved, so the union needs no regen of its own.
   — P1 (2026-12-01)
 
+Sixth addendum (COORD 084221Z and 182601Z): P2's S1 and G1 are merged into this seat (claude/p2-generic-body-copies
+45cdd8944b, 8ffc94751a), with the three W4 rows.
+
+- Resolution, per COORD's rehearsal notes: the wider receiver temp and the package-initializer spill pass the
+  selector to hoistReceiverTemp; hoistReceiverEvaluation keeps identReadLiveInLambda and S1's
+  `methodValueReceiverCopyType(selectorExpr) == nil`; the package-sink copy takes S1's clone
+  (`methodValueReceiverCopy`). A value method promoted through a POINTER embed copies by the METHOD's receiver type
+  (`promotedReceiverCopy`): Go's `w.First` with `W{*AC}` copies the `AC` the pointer reaches, so the embedded value's
+  own array decides, never the outer struct's.
+- Rows (MethodValueBinding/arrcopy.go, registered, output-compared): a pointer-embedded array receiver, an element
+  of a value-embedding struct, two package-level method values and a deferred array receiver. go run prints
+  `array copies 4 5 1 2` and `defer array 3`. At 1eefb5a4f0 (this seat alone) the converted program printed
+  `40 50 10 20` and `30`; at 45cdd8944b (P2 alone) `40 5 10 20` and `3`; at the merge it prints Go's lines.
+- Merge consistency, predicted before measurement (0 differing files): a seeded single-target reconvert with the
+  merged converter reproduces the git-merged corpus on windows, linux and darwin amd64 for every file either side
+  regenerated. Three files per target differ, and master's own converter seeded from master's corpus emits the
+  same three, byte for byte, on this Linux box: vendor x/crypto/cryptobyte/asn1.cs (`new asn1.Tag()` against the
+  committed qualified name), vendor x/sys/cpu's package_info.cs (the lift key spells `vendor/golang.org/x/sys/cpu`),
+  and on windows log/syslog's csproj (no InternalsVisibleTo block). Not this seat's; reported to COORD.
+- The comment census at the merge is exactly the sum of both sides' deltas over ca02500c74 (all 57 keys), and the
+  baseline now says so (b9f690d8b0). CNR: no regression across 1286 packages. go test -count=1 ./...: ok.
+  — P1 (2026-12-01, sixth addendum)
+
+Seventh addendum (P3 MUST-FIX 1 at 1a66a3aedc): a deferred or spawned value method promoted through an embed lost
+S1's clone. deferGoReceiverCopy appended the clone, then the pointer-promoted walk replaced the argument without
+one, so `defer w.show("x")` through `AW{*AC}` copied the AC struct and kept sharing its array. The walk now takes
+promotedReceiverCopy, as the method-value arms do (97fa196500). Rows (MethodValueBinding/arrcopy.go,
+deferPromotedArrays and goPromotedArrays): a pointer embed, a deep embed and a pointer to a value embed, deferred
+and spawned. go run prints 8, 7, 6 and 9, 11; at 1a66a3aedc the converted program printed 80, 70, 60 and 9, 110 (the
+go-through-a-pointer-embed arm already matched). Footprint, predicted 0 in std: 0 files on windows, linux and
+darwin. CNR: no regression across 1286 packages. P3's NIT (an indent-only line beside a receiver temp) is
+pre-existing on both sides of the merge (8 such lines at 06a06c2e06, 5 at P2's 45cdd8944b) and stays as it is.
+  — P1 (2026-12-01, seventh addendum)
+
+## 2026-12-01 — P2 (S1 seat, COORD 005913Z item 2, P3's NIT 3 at 010153Z): a value-receiver method value leaves a dead capture snapshot beside its receiver copy (OPEN, .6, owner P2)
+
+`d := t.Sum` with `func (t T) Sum()` saves its receiver in `recvʗ1` and binds the lambda to that copy, and the
+emission also declares a capture snapshot of `t` (`var tʗ1 = t;`) that nothing reads. With an array-holding `T` and a
+boxed `t` the snapshot is a deep clone (`var tʗ1 = Ꮡt.Value.ΔClone();` beside `var recvʗ2 = Ꮡt.Value.ΔClone();`),
+so the binding pays two allocations where Go pays one. Behavior is right (the lambda reads the receiver copy); the
+cost and the unread line are not. Pre-existing for pointer receivers; S1's receiver copy makes it visible on value
+receivers. Remedy shape: the snapshot is not emitted when the method value's receiver copy already holds the value.
+Owner P2, for .6.
+
+— P2 (2026-12-01)
+
+## 2026-12-02 — P1 (method-value seat, eighth addendum, COORD 230655Z): P2's G1 fold merged
+
+The seat takes P2's fold 869460f1e3 (no conflict). In the merge two lines of ArrayCopyAliasSites move: a value
+method promoted through a pointer, deferred or spawned, reads `pvʗ1.Value.A.ΔClone()` (this seat's
+promotedReceiverCopy) where P2 alone writes `(~pvʗ1).ΔClone()`. Both copy when the statement runs, as P3 read;
+the golden is re-baselined (main.cs.target:325 and :332) and its output matches Go. GenericBodyArrayCopies and
+MethodValueBinding reproduce their goldens at the merge. One provenance note re-cited (visitGoStmt.go:290).
+
+- CNR: byte-identical across 1286 packages after the re-baseline (predicted: HELD).
+- Seeded reconvert with the merged converter against the committed src/core, windows/linux/darwin amd64: only
+  the host-dependent files master also emits on this box (3/2/2) and a README badge line my seed did not
+  reproduce (predicted: HELD). P2's regen files arrive committed through the merge; no regen of the merge's own.
+- go test -count=1: ok.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

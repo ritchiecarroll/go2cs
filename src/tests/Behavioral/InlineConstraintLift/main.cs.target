@@ -38,6 +38,8 @@ public partial interface Label_T /*dyn*/ {
 public static @string Label<T>(T t)
     where T : Label_T
 {
+    t = t.ΔCopy();
+
     return fmt.Sprintf("%s#%d"u8, t.Name(), t.Tag());
 }
 
@@ -49,7 +51,7 @@ partial struct Box<T>
 
 public static void Add<T>(this ref Box<T> b, T t)
     where T : Show_T
-{ b.items = append(b.items, t); }
+{ b.items = append(b.items, t.ΔCopy()); }
 
 public static @string Names<T>(this ref Box<T> b)
     where T : Show_T
@@ -69,7 +71,11 @@ partial struct pair<T>
 
 internal static @string joined<T>(this pair<T> p)
     where T : Show_T
-{ return p.a.Name() + "+"u8 + p.b.Name(); }
+{
+    p = p.ΔClone();
+
+    return p.a.Name() + "+"u8 + p.b.Name();
+}
 
 partial interface nameI {
     @string Name();
@@ -94,6 +100,9 @@ public static @string Both<A, B, C>(A a, B b, C c)
     where B : Show_T
     where C : Both_C
 {
+    b = b.ΔCopy();
+    c = c.ΔCopy();
+
     return a.Name() + "/"u8 + b.Name() + "/"u8 + fmt.Sprint(c.Tag());
 }
 
@@ -104,6 +113,9 @@ public partial interface Min_T<T> /*dyn*/ {
 public static T Min<T>(T a, T b)
     where T : Min_T<T>
 {
+    a = a.ΔCopy();
+    b = b.ΔCopy();
+
     if (b.Less(a)) {
         return b;
     }

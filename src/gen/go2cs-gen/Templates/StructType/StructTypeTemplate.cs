@@ -42,6 +42,9 @@ internal class StructTypeTemplate : TemplateBase
     // nothing (A17, COORD ruling 2026-09-28).
     public HashSet<string> ReadOnlyZeroSizeMembers = [];
     public string[] ValueCloneFields = [];
+
+    // The ValueCloneFields whose type is a type parameter of a generic struct (TypeGenerator.GetTypeParameterFields).
+    public HashSet<string> TypeParameterValueCloneFields = [];
     // The Go methods declared on this struct (TypeGenerator.GoMethodNames): a Go method named AssignFrom would be shadowed
     // by the generated instance member, so the member is ΔAssignFrom then (the converter's structAssignMethod agrees).
     public ICollection<string> GoMethodNames = [];
@@ -386,7 +389,13 @@ internal class StructTypeTemplate : TemplateBase
             // array-view wrappers) alias it to their own public Clone(). The converter's stamp is
             // the authority on WHICH fields need it.
             foreach (string fieldName in ValueCloneFields)
-                result.Append($"\r\n{TypeElemIndent}    copy.{fieldName} = {fieldName}.{ValueCloneMethod}();");
+            {
+                // A type-parameter field has no Clone() to call: golib copies it, cloning the type arguments that need it.
+                if (TypeParameterValueCloneFields.Contains(fieldName))
+                    result.Append($"\r\n{TypeElemIndent}    copy.{fieldName} = global::go.golib.GoValueAssign.Copy({fieldName});");
+                else
+                    result.Append($"\r\n{TypeElemIndent}    copy.{fieldName} = {fieldName}.{ValueCloneMethod}();");
+            }
 
             result.Append($"\r\n{TypeElemIndent}    return copy;");
             result.Append($"\r\n{TypeElemIndent}}}");
@@ -423,7 +432,11 @@ internal class StructTypeTemplate : TemplateBase
         foreach (string fieldName in ValueCloneFields)
         {
             result.Append($"\r\n{TypeElemIndent}    this.{fieldName} = ownᴛ.{fieldName};");
-            result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref this.{fieldName}, fromᴛ.{fieldName});");
+
+            if (TypeParameterValueCloneFields.Contains(fieldName))
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.CopyInto(ref this.{fieldName}, fromᴛ.{fieldName});");
+            else
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref this.{fieldName}, fromᴛ.{fieldName});");
         }
 
         result.Append($"\r\n{TypeElemIndent}}}");

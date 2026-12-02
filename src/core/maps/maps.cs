@@ -73,8 +73,10 @@ public static void Copy<M1, M2, K, V>(M1 dst, M2 src)
     where M1 : /* ~map[K]V */ IMap<K, V>, ISupportMake<M1>, new()
     where M2 : /* ~map[K]V */ IMap<K, V>, ISupportMake<M2>, new()
 {
-    foreach (var (k, v) in src) {
-        dst[k] = v;
+    foreach (var (kᴛ1, v) in src) {
+        var k = kᴛ1.ΔCopy();
+
+        dst[k] = v.ΔCopy();
     }
 }
 
@@ -82,7 +84,9 @@ public static void Copy<M1, M2, K, V>(M1 dst, M2 src)
 public static void DeleteFunc<M, K, V>(M m, Func<K, V, bool> del)
     where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
 {
-    foreach (var (k, v) in m) {
+    foreach (var (kᴛ1, v) in m) {
+        var k = kᴛ1.ΔCopy();
+
         if (del(k, v)) {
             delete(m, k);
         }

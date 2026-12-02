@@ -78,7 +78,7 @@ public static partial class ledger_package
     internal partial struct tick {}
     internal partial struct well {}
     public partial interface Metric {}
-    public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Counter {}
     public partial struct Gauge {}
     public partial struct Tally {}

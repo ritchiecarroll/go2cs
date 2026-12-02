@@ -36,7 +36,11 @@ internal static @string variadic(params ꓸꓸꓸany xsʗp) {
     return fmt.Sprint(xs.ꓸꓸꓸ);
 }
 
-internal static @string gen<T>(T x) { return fmt.Sprintf("%v %T"u8, (x).OrTypedNilOf(), (x).OrTypedNilOf()); }
+internal static @string gen<T>(T x) {
+    x = x.ΔCopy();
+
+    return fmt.Sprintf("%v %T"u8, (x.ΔCopy()).OrTypedNilOf(), (x).OrTypedNilOf());
+}
 
 internal static void arm(@string @class, Func<@string> f) {
     GoFrame ᒐ = default;

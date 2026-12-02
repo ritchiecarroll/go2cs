@@ -285,7 +285,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				takesBuiltin := sliceLiteralTakesBuiltin(u)
 				v.collectionExpressionElements = takesBuiltin
 
-				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts)))
+				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts), compositeLit))
 
 				if takesBuiltin && !attributedLiteralOpensCollection(elements) {
 					if v.targetedSliceLiterals[compositeLit] {
@@ -338,7 +338,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 					(!short || v.arrayElemFactory(u.Elem()) == "")
 				v.collectionExpressionElements = takesBuiltin
 
-				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts)))
+				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts), compositeLit))
 
 				if takesBuiltin && !attributedLiteralOpensCollection(elements) {
 					lengthArg := ""
@@ -408,7 +408,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 						v.recordStructFieldInterfaceCasts(compositeLit, st, ptrElidedContext)
 					}
 
-					v.withValueCloneArgs(compositeLit.Elts, ptrElidedContext)
+					v.withValueCloneArgs(compositeLit.Elts, ptrElidedContext, compositeLit)
 
 					elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, ptrElidedContext)
 
@@ -475,7 +475,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 			}
 		}
 
-		v.withValueCloneArgs(compositeLit.Elts, elidedContext)
+		v.withValueCloneArgs(compositeLit.Elts, elidedContext, compositeLit)
 
 		// A defined type over a named struct takes the underlying's keyed ctor inside its own
 		// (`new(new inner(A: …))`), as its typed literal does.
@@ -547,7 +547,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	// Every POSITIONAL element that reads an ARRAY value out of existing storage clones into
 	// its slot — Go copies the array into array/slice elements and struct fields alike (keyed
 	// elements clone in convKeyValueExpr).
-	v.withValueCloneArgs(compositeLit.Elts, callContext)
+	v.withValueCloneArgs(compositeLit.Elts, callContext, compositeLit)
 
 	// Thread the composite's RESOLVED type to the keyed-field emission so a field named like
 	// its OWN struct type detects the declaration's type-colliding rename (runtime/metrics
@@ -1335,7 +1335,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				keyContext.compositeType = callContext.keyValueCompositeType
 
 				keyStr := v.sparseArrayKey(kv.Key, keyContext)
-				valStr := v.convExpr(kv.Value, nil)
+				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, nil))
 
 				if callContext.keyValueSource == MapSource {
 					expr = fmt.Sprintf("[%s] = %s", keyStr, v.convertToInterfaceType(elementType, v.getType(kv.Value, false), valStr))
@@ -1344,7 +1344,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				}
 			} else {
 				// Handle regular elements
-				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.convExpr(elt, nil))
+				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, nil)))
 			}
 
 			if takesBuiltin {

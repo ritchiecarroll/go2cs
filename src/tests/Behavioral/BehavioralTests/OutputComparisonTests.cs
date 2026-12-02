@@ -170,6 +170,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
+    public void CheckArrayCopyAliasSites() => CheckTarget("ArrayCopyAliasSites");
+
+    [TestMethod]
+    public void CheckArrayCopyGenericSites() => CheckTarget("ArrayCopyGenericSites");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]
@@ -906,6 +912,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericAtomicPointerField() => CheckTarget("GenericAtomicPointerField");
+
+    [TestMethod]
+    public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
 
     [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");

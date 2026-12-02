@@ -151,7 +151,7 @@ internal static void main() {
     fmt.Println("S bytes:", y, "aliases x:", x[0] == 42);
     ref var a = ref heap<main_A>(new main_A(new byte[]{1, 2, 3, 4}.array()), out var Ꮡa);
     expectPanic("Bytes [4]byte value", "unaddressable", [GoFunc("main.func12")] () => {
-        reflect.ValueOf(Ꮡa.Value).Bytes();
+        reflect.ValueOf(Ꮡa.Value.Clone()).Bytes();
     });
     expectPanic("Bytes *[4]byte", "on ptr Value", [GoFunc("main.func13")] () => {
         reflect.ValueOf(Ꮡa).Bytes();
@@ -165,7 +165,7 @@ internal static void main() {
     fmt.Println("*AB   bytes:", reflect.ValueOf(@new<main_AB>()).Elem().Bytes());
     ref var ab = ref heap<main_AB>(new main_AB(new main_B[]{5, 6, 7, 8}.array()), out var Ꮡab);
     expectPanic("Bytes AB value", "unaddressable", [GoFunc("main.func14")] () => {
-        reflect.ValueOf(Ꮡab.Value).Bytes();
+        reflect.ValueOf(Ꮡab.Value.Clone()).Bytes();
     });
     var c = reflect.ValueOf(Ꮡab).Elem().Bytes();
     c[2] = 44;

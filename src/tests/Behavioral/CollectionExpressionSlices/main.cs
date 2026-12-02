@@ -28,7 +28,7 @@ internal static slice<nint> pair() {
 }
 
 internal static T first<T>(slice<T> xs) {
-    return xs[0];
+    return xs[0].ΔCopy();
 }
 
 internal static nint count(params ꓸꓸꓸnint xsʗp) {

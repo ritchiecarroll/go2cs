@@ -31,6 +31,8 @@ public static Set<T> NewSet<T>(params variadic<T> itemsʗp) {
 }
 
 public static bool Add<T>(this Set<T> s, T item) {
+    item = item.ΔCopy();
+
     var (_, ok) = s[item, ꟷ]; if (ok) {
         return false;
     }
@@ -49,28 +51,37 @@ public static void Reset<T>(this ref Set<T> s) {
 }
 
 public static void Put<T>(this Bag<T> b, T item) {
+    item = item.ΔCopy();
+
     b[item] = new EmptyStruct();
 }
 
 public static void Drop<T>(this ref Bag<T> b, T item) {
+    item = item.ΔCopy();
+
     delete(b, item);
 }
 
 public static (V, bool) Get<K, V>(this Index<K, V> ix, K key) {
     var (value, ok) = ix[key, ꟷ];
-    return (value, ok);
+    return (value.ΔCopy(), ok);
 }
 
 public static void Put<K, V>(this ref Index<K, V> ix, K key, V value) {
+    key = key.ΔCopy();
+    value = value.ΔCopy();
+
     if (ix == nil) {
         ix = new Index<K, V>(0);
     }
 
-    (ix)[key] = value;
+    (ix)[key] = value.ΔCopy();
 }
 
 public static void Send<T>(this Pipe<T> p, T value) {
-    p.ᐸꟷ(value);
+    value = value.ΔCopy();
+
+    p.ᐸꟷ(value.ΔCopy());
 }
 
 public static slice<T> Drain<T>(this ref Pipe<T> p) {
@@ -79,25 +90,25 @@ public static slice<T> Drain<T>(this ref Pipe<T> p) {
     slice<T> @out = default;
 
     foreach (var value in p) {
-        @out = append(@out, value);
+        @out = append(@out, value.ΔCopy());
     }
 
     return @out;
 }
 
 public static void Push<T>(this ref Stack<T> s, T value) {
-    s = append(s, value);
+    s = append(s, value.ΔCopy());
 }
 
 public static T Peek<T>(this Stack<T> s) {
-    return s[len(s) - 1];
+    return s[len(s) - 1].ΔCopy();
 }
 
 public static slice<T> Keys<T>(this Set<T> s) {
     var keys = new slice<T>(0, len(s));
 
     foreach (var (key, _) in s) {
-        keys = append(keys, key);
+        keys = append(keys, key.ΔCopy());
     }
 
     return keys;
@@ -107,7 +118,7 @@ public static slice<T> Keys<T>(this Bag<T> b) {
     var keys = new slice<T>(0, len(b));
 
     foreach (var (key, _) in b) {
-        keys = append(keys, key);
+        keys = append(keys, key.ΔCopy());
     }
 
     return keys;
@@ -117,7 +128,7 @@ public static slice<K> Keys<K, V>(this Index<K, V> ix) {
     var keys = new slice<K>(0, len(ix));
 
     foreach (var (key, _) in ix) {
-        keys = append(keys, key);
+        keys = append(keys, key.ΔCopy());
     }
 
     return keys;

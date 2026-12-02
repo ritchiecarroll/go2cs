@@ -130,7 +130,9 @@ public static Func<T> OnceValue<T>(Func<T> f) {
             }
             throw panic(p!);
         }
-        return result;
+        // Each caller gets its own copy of result, as Go's return of d.result gives (an array type argument
+        // would otherwise hand every caller one shared backing).
+        return result.ΔCopy();
     };
 }
 
@@ -175,7 +177,8 @@ public static Func<(T1, T2)> OnceValues<T1, T2>(Func<(T1, T2)> f) {
             }
             throw panic(p!);
         }
-        return (r1, r2);
+        // Each caller gets its own copy of r1 and r2, as in OnceValue above.
+        return (r1.ΔCopy(), r2.ΔCopy());
     };
 }
 

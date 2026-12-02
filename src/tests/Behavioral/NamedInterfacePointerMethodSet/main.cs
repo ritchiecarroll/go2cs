@@ -35,7 +35,7 @@ partial struct gbox<T> {
     internal T v;
 }
 
-internal static T Get<T>(this gbox<T> b) { return b.v; }
+internal static T Get<T>(this gbox<T> b) { return b.v.ΔCopy(); }
 
 internal static void report(@string label, @string s, bool ok) {
     fmt.Println(label, ok, s);

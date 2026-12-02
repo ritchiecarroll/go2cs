@@ -182,7 +182,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	var recvAddressOf ast.Expr
 
 	if valueRecvMethodGroup {
-		recvSnapshot = !v.deferReceiverIsIdentifier(goStmt.Call) && paramCount < 16
+		// An identifier receiver keeps its capture copy unless it needs a clone, which the snapshot carries.
+		recvSnapshot = (!v.deferReceiverIsIdentifier(goStmt.Call) || v.deferGoReceiverNeedsCopy(goStmt.Call)) && paramCount < 16
 	} else {
 		recvSnapshot, recvAddressOf = v.lateReceiverSnapshot(goStmt.Call, renderLambdaParams)
 	}
@@ -243,6 +244,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
+		} else if recvArg != "" {
+			recvArg = v.deferGoReceiverCopy(goStmt.Call, recvArg)
 		}
 
 		if recvArg != "" {

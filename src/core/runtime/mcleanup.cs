@@ -237,8 +237,9 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
         }
     }
     // Go: `fn := func() { cleanup(arg) }`, closed over arg at registration. The closure is the whole
-    // reason a cleanup needs no argument binding at dispatch, unlike a finalizer.
-    S arg = argʗp;
+    // reason a cleanup needs no argument binding at dispatch, unlike a finalizer. arg is Go's own
+    // parameter copy, so a caller writing its array after registration does not reach the cleanup.
+    S arg = argʗp.ΔCopy();
     global::System.Action fn = () => cleanup(arg);
     // Ensure we have a finalizer processing goroutine running. createfing() is now the live door
     // (mfinal.cs, rewired under this same ruling); calling it rather than EnsureRunner keeps this

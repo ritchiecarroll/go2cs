@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwcgoLagoIABhCCkqCAAAoOkAAGEIKClAAKEKKCgqaypIKCgoKUlKaCgoKUpqKCgpSsgoKUkqSCotSigqTKgqLUooLIugAIEoKCgoKCgpSCgpSCgoKUlIKCgpSUgoKUgoKCgpSClIKCgpSC", "61-65:1;103-103:1;104-104:2;107-109:3;110-113:4;114-116:5;120-122:6;123-126:7;129-129:8;151-151:1;152-152:2;153-153:3;155-161:4;162-168:5;169-172:6;173-181:7;182-189:8", "", "", "", "75:43,76:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwcgoLakqCiAAYQkqCioIAACg6QAAYQooKUAAoQooKCprKkgoKCgpSUpoKCgpSmooKClKyCgpSSpIKi1KKCpMqCotSigsi6AAgSgoKCgoKClIKClIKCgpSUgoKClJSCgpSCgoKClIKUgoKClII=", "61-65:1;103-103:1;104-104:2;107-109:3;110-113:4;114-116:5;120-122:6;123-126:7;129-129:8;151-151:1;152-152:2;153-153:3;155-161:4;162-168:5;169-172:6;173-181:7;182-189:8", "", "", "", "88:43,89:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,10 +72,10 @@ public static partial class main_package
     internal partial interface swapper {}
     internal partial interface valuer {}
     internal partial struct age {}
-    public partial struct Box<T> {}
-    public partial struct Cell<T> {}
+    [GoValueClone("v")] public partial struct Box<T> {}
+    [GoValueClone("V")] public partial struct Cell<T> {}
     public partial struct Ord2<T> {}
-    public partial struct Pair<K, V> {}
+    [GoValueClone("k", "v")] public partial struct Pair<K, V> {}
     public partial struct Plain {}
     // </TypeAccessibility>
 

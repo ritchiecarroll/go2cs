@@ -34,6 +34,8 @@ public static nint Count<N>(N n)
 public static slice<@string> Labels<N>(N n)
     where N : Tree<N>
 {
+    n = n.ΔCopy();
+
     var @out = slice<@string>([n.Label()]);
 
     foreach (var (_, kid) in range(n.Children())) {
@@ -92,6 +94,8 @@ public static @string Label(this ref Node n) { return n.name; }
 public static slice<@string> Walk<N>(N n)
     where N : Stepper<N>
 {
+    n = n.ΔCopy();
+
     slice<@string> @out = default;
 
     for (;;) {

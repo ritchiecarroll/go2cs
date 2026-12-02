@@ -1323,7 +1323,10 @@ A pointer method PROMOTED to a value through an embedded field, and another pack
 binds a copy, a documented limitation), keep their earlier emission.
 
 Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
+panics when it runs. An IDENTIFIER receiver keeps the capture copy above, unless its value holds an array: that copy
+shares the backing, so `defer s.Report()` and `go s.Send(ch)` take the snapshot with its clone
+(`defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ)`), and a method promoted through a pointer clones the dereferenced
+struct (`(~pvʗ1).ΔClone()`; `ArrayCopyAliasSites`, its `deferGoReceivers` row). (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 

@@ -18,22 +18,33 @@ partial struct Box<T> {
     internal T v;
 }
 
-public static T Get<T>(this Box<T> b) { return b.v; }
-public static @string Describe<T>(this Box<T> b, @string prefix) { return fmt.Sprint(prefix, (b.v).OrTypedNilOf()); }
-public static void Set<T>(this ref Box<T> b, T v) { b.v = v; }
+public static T Get<T>(this Box<T> b) { return b.v.ΔCopy(); }
+
+public static @string Describe<T>(this Box<T> b, @string prefix) {
+    b = b.ΔClone();
+
+    return fmt.Sprint(prefix, (b.v.ΔCopy()).OrTypedNilOf());
+}
+
+public static void Set<T>(this ref Box<T> b, T v) { b.v = v.ΔCopy(); }
 
 partial struct Pair<K, V> {
     internal K k;
     internal V v;
 }
 
-public static K Key<K, V>(this Pair<K, V> p) { return p.k; }
-public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprintf("%v=%v"u8, (p.k).OrTypedNilOf(), (p.v).OrTypedNilOf()); }
+public static K Key<K, V>(this Pair<K, V> p) { return p.k.ΔCopy(); }
+
+public static @string String<K, V>(this Pair<K, V> p) {
+    p = p.ΔClone();
+
+    return fmt.Sprintf("%v=%v"u8, (p.k.ΔCopy()).OrTypedNilOf(), (p.v.ΔCopy()).OrTypedNilOf());
+}
 
 public static V /*old*/ Swap<K, V>(this ref Pair<K, V> p, V v) {
     V old = builtin.GoZero<V>();
 
-    (old, p.v) = (p.v, v);
+    (old, p.v) = (p.v.ΔCopy(), v.ΔCopy());
     return old;
 }
 
@@ -55,10 +66,12 @@ partial struct Cell<T> {
 }
 
 public static (any, error) Value<T>(this Cell<T> c) {
+    c = c.ΔClone();
+
     if (!c.Valid) {
         return (default, default);
     }
-    return ((c.V).OrTypedNilOf(), default);
+    return ((c.V.ΔCopy()).OrTypedNilOf(), default);
 }
 
 partial interface valuer {

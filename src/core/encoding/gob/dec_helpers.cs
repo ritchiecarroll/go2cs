@@ -590,7 +590,7 @@ internal static bool decUintptrSlice(ж<decoderState> Ꮡstate, reflect.Value v,
 internal static void growSlice<E>(reflect.Value v, ref slice<E> ps, nint length) {
     E zero = builtin.GoZero<E>();
     var s = ps;
-    s = append(s, zero);
+    s = append(s, zero.ΔCopy());
     nint cp = cap(s);
     if (cp > length) {
         cp = length;

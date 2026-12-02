@@ -41,7 +41,7 @@ internal static void relay<T>(/*<-*/channel<EmptyStruct> gate, /*<-*/channel<T> 
             close(@out);
             return;
         }
-        @out.ᐸꟷ(v);
+        @out.ᐸꟷ(v.ΔCopy());
     }
 }
 
@@ -61,7 +61,7 @@ internal static void sink<T>(/*<-*/channel<T> @in, channel/*<-*/<slice<T>> done)
             done.ᐸꟷ(got);
             return;
         }
-        got = append(got, v);
+        got = append(got, v.ΔCopy());
     }
 }
 
@@ -146,20 +146,23 @@ internal static (T, bool) pick<T>(channel<T> a, channel<T> b) {
     var bᴛ1 = b;
     switch (select(ᐸꟷ(aᴛ1, ꓸꓸꓸ), ᐸꟷ(bᴛ1, ꓸꓸꓸ))) {
     case 0 when aᴛ1.ꟷᐳ(out var v): {
-        a.ᐸꟷ(v);
+        a.ᐸꟷ(v.ΔCopy());
         return (v, true);
     }
     case 1 when bᴛ1.ꟷᐳ(out var v): {
-        b.ᐸꟷ(v);
+        b.ᐸꟷ(v.ΔCopy());
         return (v, false);
     }}
     return default;
 }
 
 internal static bool selectFair<T>(T va, T vb) {
+    va = va.ΔCopy();
+    vb = vb.ΔCopy();
+
     var (a, b) = (new channel<T>(1), new channel<T>(1));
-    a.ᐸꟷ(va);
-    b.ᐸꟷ(vb);
+    a.ᐸꟷ(va.ΔCopy());
+    b.ᐸꟷ(vb.ΔCopy());
     nint first = 0;
     for (nint i = 0; i < picks; i++) {
         var (_, fromA) = pick(a, b); if (fromA) {

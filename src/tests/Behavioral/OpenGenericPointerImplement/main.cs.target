@@ -14,7 +14,7 @@ internal static (any, bool) Next<T>(this ref sliceIter<T> it) {
     if (len(it) == 0) {
         return (default, false);
     }
-    var v = (it)[0];
+    var v = (it)[0].ΔCopy();
     it = (it)[1..];
     return ((v).OrTypedNilOf(), true);
 }
@@ -35,9 +35,13 @@ partial struct pair<K, V> {
     internal V v;
 }
 
-internal static @string Name<K, V>(this pair<K, V> p) { return fmt.Sprint((p.k).OrTypedNilOf(), "=", (p.v).OrTypedNilOf()); }
+internal static @string Name<K, V>(this pair<K, V> p) {
+    p = p.ΔClone();
 
-internal static Namer asNamer<K, V>(K k, V v) { return new pair<K, V>(k, v); }
+    return fmt.Sprint((p.k.ΔCopy()).OrTypedNilOf(), "=", (p.v.ΔCopy()).OrTypedNilOf());
+}
+
+internal static Namer asNamer<K, V>(K k, V v) { return new pair<K, V>(k.ΔCopy(), v.ΔCopy()); }
 
 partial struct counter<T> {
     internal nint n;
@@ -49,10 +53,10 @@ internal static (any, bool) Next<T>(this ref counter<T> c) {
         return (default, false);
     }
     c.n++;
-    return (fmt.Sprint((c.last).OrTypedNilOf(), "#", c.n), true);
+    return (fmt.Sprint((c.last.ΔCopy()).OrTypedNilOf(), "#", c.n), true);
 }
 
-internal static Iter innerIter<T>(T v) { return new counterжIter<T>(Ꮡ(new counter<T>(last: v))); }
+internal static Iter innerIter<T>(T v) { return new counterжIter<T>(Ꮡ(new counter<T>(last: v.ΔCopy()))); }
 
 internal static Iter outer<T>(T v) { return innerIter(v); }
 

@@ -429,8 +429,8 @@ var pkgIndex = gs[0].Val
 ```
 <!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:60-61 -->
 ```csharp
-internal static node recvᴛ1ʗ = gs[0];
-internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
+internal static node recvᴛ3ʗ = gs[0];
+internal static Func<nint> pkgIndex = () => recvᴛ3ʗ.Val();
 ```
 
 The receiver copy is declared ahead of the statement, so every call or receive written to its left in that

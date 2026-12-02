@@ -906,10 +906,10 @@ func analyze(p pair, r *results, verbose bool) {
 
 // preludeLineRe matches a line of the converter's prelude, the lines it writes after a function's opening brace
 // and ahead of the Go body: named-result locals and variadic slices (`T n = default!;`, `var xs = xsʗp.slice();`),
-// array clones (`a = a.Clone();`), pointer derefs, heap boxes and named-result aliases (`ref var t = ref Ꮡt.val;`,
+// value copies (`a = a.Clone();`, `x = x.ΔCopy();`, `s = s.ΔClone();`), pointer derefs, heap boxes and named-result aliases (`ref var t = ref Ꮡt.val;`,
 // `ref var x = ref heap(xʗp, out var Ꮡx);`, `heap<T>(out var Ꮡn);`), and a deferring function's frame head
 // (`GoFrame ᒐ = default;`, `try {`).
-var preludeLineRe = regexp.MustCompile(`^([^=(]+ [\pL\pN_@]+ = [^;]+;|[\pL\pN_@]+ = [\pL\pN_@]+\.\w+\(\);|ref (var|\S+) [\pL\pN_@]+ = ref .+;|heap<.*>\(out var \S+\);|try \{)$`)
+var preludeLineRe = regexp.MustCompile(`^([^=(]+ [\pL\pN_@]+ = [^;]+;|[\pL\pN_@]+ = [\pL\pN_@]+\.[\pL\pN_]+\(\);|ref (var|\S+) [\pL\pN_@]+ = ref .+;|heap<.*>\(out var \S+\);|try \{)$`)
 
 // preludeSeparator returns the C# line of the one blank line that sets the converter's prelude apart from the Go
 // body (the owner's decision 2, docs/PLAN-comment-and-spacing-parity.md class E2), or 0 when the body has none.

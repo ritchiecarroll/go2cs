@@ -120,6 +120,8 @@ internal static uint64 mix(uint64 a, uint64 b) {
 }
 
 internal static uint64 comparableHash<T>(T v, Seed seed) {
+    v = v.ΔCopy();
+
     ref var h = ref heap(new Hash(), out var Ꮡh);
     h.SetSeed(seed);
     writeComparable(Ꮡh, v);
@@ -127,6 +129,8 @@ internal static uint64 comparableHash<T>(T v, Seed seed) {
 }
 
 internal static void writeComparable<T>(ж<Hash> h, T v) {
+    v = v.ΔCopy();
+
     var vv = reflect.ValueOf((v).OrTypedNilOf());
     appendT(h, vv);
 }

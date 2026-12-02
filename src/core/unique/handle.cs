@@ -26,7 +26,7 @@ partial struct Handle<T> {
 // Value returns a shallow copy of the T value that produced the Handle.
 // Value is safe for concurrent use by multiple goroutines.
 internal static T Value⁔<T>(/*this*/ Handle<T> h) {
-    return h.value.ValueSlot;
+    return h.value.ValueSlot.ΔCopy();
 }
 
 // Make returns a globally unique handle for a value of type T. Handles
@@ -36,6 +36,8 @@ public static Handle<T> Make<T>(T value) => Make<T, ᴀnone>(value);
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static Handle<T> Make<T, Tᴀ>(T value)
     where Tᴀ : IGoArrayDims
 {
+    value = value.ΔCopy();
+
     // Find the map for type T.
     var typ = abi.TypeFor<T, Tᴀ>();
     if (typ.Size() == 0) {

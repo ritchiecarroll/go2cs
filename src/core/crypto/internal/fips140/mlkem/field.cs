@@ -134,6 +134,8 @@ internal static T /*s*/ polyAdd<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
     T s = builtin.GoZero<T>();
+    a = a.ΔCopy();
+    b = b.ΔCopy();
 
     foreach (var i in range(len(s))) {
         s[i] = fieldAdd(a[i], b[i]);
@@ -146,6 +148,8 @@ internal static T /*s*/ polySub<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
     T s = builtin.GoZero<T>();
+    a = a.ΔCopy();
+    b = b.ΔCopy();
 
     foreach (var i in range(len(s))) {
         s[i] = fieldSub(a[i], b[i]);
@@ -159,6 +163,8 @@ internal static T /*s*/ polySub<T>(T a, T b)
 internal static slice<byte> polyByteEncode<T>(slice<byte> b, T f)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
+    f = f.ΔCopy();
+
     var (@out, B) = sliceForAppend(b, encodingSize12);
     for (nint i = 0; i < n; i += 2) {
         var x = (uint32)f[i] | (uint32)f[i + 1] << 12;

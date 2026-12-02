@@ -93,7 +93,7 @@ public static partial class main_package
     internal partial struct inner {}
     internal partial struct node {}
     internal partial struct outer {}
-    internal partial struct pair<T> {}
+    [GoValueClone("First")] internal partial struct pair<T> {}
     internal partial struct point {}
     internal partial struct sized {}
     internal partial struct wire {}

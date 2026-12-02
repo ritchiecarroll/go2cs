@@ -42,6 +42,8 @@ internal static void Set⁔(/*this*/ ref PEnv p, @string k, @string v) {
 partial struct Uniq<T> /*map[T, EmptyStruct]*/;
 
 public static bool Remove<T>(this Uniq<T> u, T item) {
+    item = item.ΔCopy();
+
     var (_, ok) = u[item, ꟷ];
     delete(u, item);
     return !ok;

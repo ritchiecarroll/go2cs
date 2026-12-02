@@ -14,7 +14,7 @@ internal static ж<T> clone<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 
@@ -23,7 +23,7 @@ internal static T getThrough<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    return p;
+    return p.ΔCopy();
 }
 
 internal static void setThrough<T>(ж<T> Ꮡp, T v)
@@ -31,7 +31,7 @@ internal static void setThrough<T>(ж<T> Ꮡp, T v)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    p = v;
+    p = v.ΔCopy();
 }
 
 internal static ж<T> cloneRev<T>(ж<T> Ꮡp)
@@ -39,7 +39,7 @@ internal static ж<T> cloneRev<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 
@@ -60,7 +60,7 @@ internal static ж<T> cloneChain<T>(ж<T> Ꮡp, nint depth)
     if (depth > 0) {
         return cloneChain<T>(clone<T>(Ꮡp), depth - 1);
     }
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 
@@ -68,7 +68,7 @@ internal static void aliasWrite<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     var q = p;
-    q.ValueSlot = v;
+    q.ValueSlot = v.ΔCopy();
 }
 
 internal static T orZero<T>(ж<T> Ꮡp)
@@ -80,7 +80,7 @@ internal static T orZero<T>(ж<T> Ꮡp)
         T z = builtin.GoZero<T>();
         return z;
     }
-    return p;
+    return p.ΔCopy();
 }
 
 partial interface PtrOf<T> {
@@ -93,7 +93,7 @@ internal static ж<T> cloneNamed<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 
@@ -102,7 +102,7 @@ internal static ж<T> cloneEmbedded<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var c = ref heap<T>(p, out var Ꮡc);
+    ref var c = ref heap<T>(p.ΔCopy(), out var Ꮡc);
     return Ꮡc;
 }
 

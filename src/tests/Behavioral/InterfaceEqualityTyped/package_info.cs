@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial struct main_a {}
     internal partial struct main_b {}
     internal partial struct node {}
-    internal partial struct pair<K, V> {}
+    [GoValueClone("Key", "Val")] internal partial struct pair<K, V> {}
     internal partial struct pathError {}
     // </TypeAccessibility>
 

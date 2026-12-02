@@ -97,7 +97,7 @@ internal static void main() {
 
     array<ж<Tag>> a = new(2);
     a[1] = Ꮡ(new Tag(N: 7));
-    var ra = reflect.ValueOf(a);
+    var ra = reflect.ValueOf(a.Clone());
     for (nint i = 0; i < ra.Len(); i++) {
         report(fmt.Sprintf("array[%d]"u8, i), ra.Index(i));
     }

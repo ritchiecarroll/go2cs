@@ -319,7 +319,7 @@ internal interface IErrorTarget
         // Go dynamic value the way every other interface value does, so unwrapping it is the ONLY
         // error-specific part of a typed-error assert.
         if (target is error<T> carrier)
-            return carrier.Target;
+            return builtin.AssertedCopy(carrier.Target);
 
         // Everything else an `error` can hold IS a normal Go dynamic value — a generated pointer
         // adapter (IжAdapter over the ж<X> receiver box), a value type that implements error

@@ -16,6 +16,6 @@ partial struct Box<T> {
     public T V;
 }
 
-public static Box<T> Wrap<T>(T v) { return new Box<T>(V: v); }
+public static Box<T> Wrap<T>(T v) { return new Box<T>(V: v.ΔCopy()); }
 
 } // end keys_package

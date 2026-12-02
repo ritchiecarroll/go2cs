@@ -20,7 +20,7 @@ partial struct tag<T> {
     internal T label;
 }
 
-internal static T show<T>(this tag<T> t) { return t.label; }
+internal static T show<T>(this tag<T> t) { return t.label.ΔCopy(); }
 
 partial struct wrapped<T> {
     /*embed*/ internal tag<T> tag;
@@ -70,7 +70,7 @@ internal static (T, bool) take<T>(this ref pool<T> p) {
         T zero = builtin.GoZero<T>();
         return (zero, false);
     }
-    var v = p.items[len(p.items) - 1];
+    var v = p.items[len(p.items) - 1].ΔCopy();
     p.items = p.items.slice(0, len(p.items) - 1);
     return (v, true);
 }

@@ -78,7 +78,7 @@ public static partial class main_package
     internal partial struct gxa<T> {}
     internal partial struct gxb<T> {}
     internal partial struct nodeOnce {}
-    internal partial struct pair<K, V> {}
+    [GoValueClone("k")] internal partial struct pair<K, V> {}
     internal partial struct ringSource<T> {}
     internal partial struct sliceSource<T> {}
     public partial interface Source<T> {}

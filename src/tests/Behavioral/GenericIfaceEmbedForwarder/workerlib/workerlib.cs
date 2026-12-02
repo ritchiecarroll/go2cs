@@ -24,7 +24,7 @@ internal static void input⁔<T>(/*this*/ gw<T> recvᴛ, any x) => recvᴛ.worke
 // interface field in *gw's method set; see the pointer-only satisfaction record.
 internal static void inputs⁔<T>(/*this*/ gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
 
-internal static void run⁔<T>(/*this*/ ref gw<T> w) { fmt.Println("lib run", (w.v).OrTypedNilOf()); }
+internal static void run⁔<T>(/*this*/ ref gw<T> w) { fmt.Println("lib run", (w.v.ΔCopy()).OrTypedNilOf()); }
 
 partial struct impl {
     internal @string tag;

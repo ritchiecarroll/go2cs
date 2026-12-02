@@ -246,9 +246,11 @@ internal sealed class valueCell<V>
 {
     internal readonly V value;
 
+    // The cell holds its own copy of value, as Go's newEntryNode stores one (an array V would otherwise
+    // share the caller's backing). Every read the API returns copies again, as Go's return of e.value does.
     internal valueCell(V value)
     {
-        this.value = value;
+        this.value = value.ΔCopy();
     }
 }
 #pragma warning restore CS8714
@@ -284,10 +286,10 @@ public static (V value, bool ok) Load<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K 
     // The nil key lives beside the dictionary, never in it (see mapStore.nilKey).
     if (key is null) {
         valueCell<V>? cell = Volatile.Read(ref store.nilKey);
-        return cell is null ? (zeroValue<V>(), false) : (cell.value, true);
+        return cell is null ? (zeroValue<V>(), false) : (cell.value.ΔCopy(), true);
     }
     if (store.TryGetValue(key, out valueCell<V>? found)) {
-        return (found!.value, true);
+        return (found!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);
 }
@@ -308,15 +310,15 @@ public static (V result, bool loaded) LoadOrStore<K, V>(this ж<HashTrieMap<K, V
     if (key is null) {
         valueCell<V> candidate = new(value);
         valueCell<V>? existingCell = Interlocked.CompareExchange(ref store.nilKey, candidate, null);
-        return existingCell is null ? (value, false) : (existingCell.value, true);
+        return existingCell is null ? (value.ΔCopy(), false) : (existingCell.value.ΔCopy(), true);
     }
     valueCell<V> fresh = new(value);
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? existing)) {
-            return (existing!.value, true);
+            return (existing!.value.ΔCopy(), true);
         }
-        if (store.TryAdd(key, fresh)) {
-            return (value, false);
+        if (store.TryAdd(key.ΔCopy(), fresh)) {
+            return (value.ΔCopy(), false);
         }
     }
 }
@@ -345,7 +347,7 @@ public static (V previous, bool loaded) Swap<K, V>(this ж<HashTrieMap<K, V>> �
     // mapStore.nilKey): whatever cell was there is the previous value, and null means absent.
     if (key is null) {
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, replacement);
-        return prior is null ? (zeroValue<V>(), false) : (prior.value, true);
+        return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? prior)) {
@@ -353,11 +355,11 @@ public static (V previous, bool loaded) Swap<K, V>(this ж<HashTrieMap<K, V>> �
             // "is this still the node I read?" and nothing more. A lost race means the cell moved;
             // re-read and try again, exactly as Go re-takes the node lock and re-checks the slot.
             if (store.TryUpdate(key, replacement, prior!)) {
-                return (prior!.value, true);
+                return (prior!.value.ΔCopy(), true);
             }
             continue;
         }
-        if (store.TryAdd(key, replacement)) {
+        if (store.TryAdd(key.ΔCopy(), replacement)) {
             return (zeroValue<V>(), false);
         }
     }
@@ -414,13 +416,13 @@ public static (V value, bool loaded) LoadAndDelete<K, V>(this ж<HashTrieMap<K, 
     // returns is the value, and null means the key was absent (see mapStore.nilKey).
     if (key is null) {
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, null);
-        return prior is null ? (zeroValue<V>(), false) : (prior.value, true);
+        return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
     // TryRemove's atomic remove-and-report IS Go's "delete the entry and return what was there":
     // exactly one racing caller observes loaded == true, which is the guarantee unique's cleanup
     // pass and sync.Map's LoadAndDelete both rest on.
     if (store.TryRemove(key, out valueCell<V>? removed)) {
-        return (removed!.value, true);
+        return (removed!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);
 }

@@ -66,7 +66,7 @@ internal static @string Forms⁔(/*this*/ ж<Chest> Ꮡc, any v) {
     return fmt.Sprint(lit.id, (~ptr).Value, zero.id, count, (~fresh).Value, c.tag.id, isTag, isPtr, kind, evalᴛ1.Value);
 }
 
-internal static T pick<T>(slice<T> s, nint i) { return s[i]; }
+internal static T pick<T>(slice<T> s, nint i) { return s[i].ΔCopy(); }
 
 partial struct SliceBuilder {
     internal nint n;

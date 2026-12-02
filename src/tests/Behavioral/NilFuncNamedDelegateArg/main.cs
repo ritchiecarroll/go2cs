@@ -16,6 +16,9 @@ public delegate @string Handler(nint n);
 public static @string Serve(this Handler h, nint n) { return "served "u8 + h(n); }
 
 public static T IfElse<T>(bool b, T whenTrue, T whenFalse) {
+    whenTrue = whenTrue.ΔCopy();
+    whenFalse = whenFalse.ΔCopy();
+
     if (b) {
         return whenTrue;
     }

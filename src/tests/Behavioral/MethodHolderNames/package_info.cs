@@ -88,7 +88,7 @@ public static partial class main_package
     public partial struct Box {}
     public partial struct Chest {}
     public partial struct Kind {}
-    public partial struct Pair<T> {}
+    [GoValueClone("a", "b")] public partial struct Pair<T> {}
     public partial struct Seal {}
     public partial struct Shelf {}
     public partial struct SliceBuilder {}
