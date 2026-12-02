@@ -3284,8 +3284,10 @@ func isElementAliasBox(addr string) bool {
 // doubled, and a raw string (`"""…"""`) at the next run of three quotes. An unterminated literal runs to the end.
 func skipCSharpLiteral(runes []rune, start int) int {
 	quote := runes[start]
+	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
 
-	if quote == '"' && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
+	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
+	if quote == '"' && !verbatim && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
 		for i := start + 3; i+2 < len(runes); i++ {
 			if runes[i] == '"' && runes[i+1] == '"' && runes[i+2] == '"' {
 				return i + 2
@@ -3294,8 +3296,6 @@ func skipCSharpLiteral(runes []rune, start int) int {
 
 		return len(runes)
 	}
-
-	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
 
 	for i := start + 1; i < len(runes); i++ {
 		switch {

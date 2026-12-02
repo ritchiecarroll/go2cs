@@ -257,6 +257,13 @@ func stringKeyDefer() {
 		defer mss["q\"]"][1].mids[1].inc()
 		defer mr[')'][0].mids[0].inc()
 	}()
+	// Raw-string keys become verbatim strings; one opening with a quote begins with three (`@"""q"`).
+	msr := map[string][]pouter{`"q`: {{}, {}}, `a"]"b`: {{}, {}}}
+	func() {
+		defer msr[`"q`][1].mids[0].inc()
+		defer msr[`a"]"b`][0].mids[1].inc()
+	}()
+	fmt.Println("raw string key defer", msr[`"q`][1].mids[0].n, msr[`a"]"b`][0].mids[1].n)
 	fmt.Println("string key defer", mss["a)b"][1].mids[0].n, mss["e]"][0].mids[1].n, mss["q\"]"][1].mids[1].n, mr[')'][0].mids[0].n)
 }
 

@@ -320,6 +320,20 @@ internal static void stringKeyDefer() {
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     })();
+    var msr = new map<@string, slice<pouter>>{[@"""q"] = [new(), new()], [@"a""]""b"] = [new(), new()]};
+    var msrʗ1 = msr;
+    func([GoFunc("stringKeyDefer.func2")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var msrʗ2 = msrʗ1;
+            defer(Ꮡ(msrʗ2[@"""q"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+            var msrʗ3 = msrʗ1;
+            defer(Ꮡ(msrʗ3[@"a""]""b"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    fmt.Println("raw string key defer", msr[@"""q"][1].mids[0].n, msr[@"a""]""b"][0].mids[1].n);
     fmt.Println("string key defer", mss["a)b"][1].mids[0].n, mss["e]"][0].mids[1].n, mss["q\"]"][1].mids[1].n, mr[(rune)')'][0].mids[0].n);
 }
 
