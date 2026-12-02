@@ -1478,14 +1478,29 @@ invoke(h, 1, "a")
 invoke(NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h), 1, "a");
 ```
 
-Two argument shapes render named and take the wrap: a value whose **Go type** is a named func type
-(with or without methods), and a `:=` local **declared from a method group**, which the declaration
-emission types with the matching package named delegate (`HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;`
-— the bare-function-value `:=` rule above) even though go/types keeps it structural — the exact
-h2_bundle shape. Method groups and func literals themselves convert natively. A generic structural parameter (unsubstituted type
+A value whose **Go type** is a named func type (with or without methods) renders named and takes the
+wrap. A `:=` local **declared from a method group** takes it only when the declaration typed it with a
+named delegate, which happens only for a signature that leads back to the type itself (the
+self-referential `stateFn`; see the bare-function-value `:=` rule). The h2_bundle shape, `handler :=
+sc.handler.ServeHTTP` beside `HandlerFunc`, keeps the structural type Go gives it, so it reaches the
+structural parameter bare, and the reassignment from a `HandlerFunc`-returning call takes the wrap
+instead:
+
+<!-- source: src/tests/Behavioral/NamedDelegateStructuralParam/main.cs.target:40-42 -->
+```csharp
+    var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
+    fmt.Println(invoke(handler, 6, "f"));
+    handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
+```
+
+Method groups and func literals themselves convert natively. A generic structural parameter (unsubstituted type
 params) also stays native. (Guarded by the `NamedDelegateStructuralParam` behavioral test —
-named and method-group-declared locals wrapped, method-group and func-literal controls bare, values vs
-Go.)
+named locals wrapped, the method-group-declared local and the method-group and func-literal controls
+bare, values vs Go.)
+<!-- C2, 2026-12-01: this paragraph said the method-group-declared local was typed with the named delegate
+     (`HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;`) and wrapped at the call; that was the defect
+     P3's 144222Z FOUND 2 names, cured in typeNameResolution.go. Snippet from
+     src/tests/Behavioral/NamedDelegateStructuralParam/main.cs.target. -->
 
 The same mirror applies to a **composite-literal FIELD** (met in sort's test-suite
 conversion): the composite walk previously wrapped only the named-field ← different-delegate

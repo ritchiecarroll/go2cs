@@ -168,50 +168,73 @@ func (v *Visitor) collectTypePackages(t types.Type, seen map[types.Type]bool) {
 	}
 }
 
-// signatureReferencesNamedFuncType reports whether any param/result of sig is (or, through
-// pointer/slice/array/map/chan wrappers, contains) a NAMED type whose underlying is a func
-// signature — i.e. a named func type. namedFuncTypeNameForSignature uses it: a local declared from a
-// method group needs the package's named delegate only where its structural form would name one. Struct
-// fields are not descended into (a struct-typed param does not make the delegate recursive).
-func signatureReferencesNamedFuncType(sig *types.Signature) bool {
-	var referencesFunc func(t types.Type) bool
+// signatureReachesNamedFuncType reports whether any param/result of sig is (or, through
+// pointer/slice/array/map/chan wrappers, contains) the named func type target, either directly or
+// through the signature of another named func type it names: `type stateFn func(*lexer) stateFn`
+// reaches stateFn, and so do `type A func() B` with `type B func() A`. namedFuncTypeNameForSignature
+// uses it: a local declared from a method group needs target's named delegate only where target's
+// own signature leads back to target, so that the values reassigned into the local are target's.
+// A signature that names some OTHER func type (`type Middleware func(Handler) Handler`) is written
+// structurally, `Func<Handler, Handler>`. Struct fields are not descended into (a struct-typed param
+// does not make the delegate recursive).
+func signatureReachesNamedFuncType(sig *types.Signature, target *types.Named) bool {
+	visited := map[*types.Named]bool{}
 
-	referencesFunc = func(t types.Type) bool {
+	var reachesSig func(sig *types.Signature) bool
+	var reaches func(t types.Type) bool
+
+	reaches = func(t types.Type) bool {
 		switch typ := t.(type) {
 		case *types.Named:
-			if _, ok := typ.Underlying().(*types.Signature); ok {
+			nestedSig, ok := typ.Underlying().(*types.Signature)
+
+			if !ok {
+				return false
+			}
+
+			if typ.Origin() == target.Origin() {
 				return true
 			}
+
+			if visited[typ] {
+				return false
+			}
+
+			visited[typ] = true
+
+			return reachesSig(nestedSig)
 		case *types.Pointer:
-			return referencesFunc(typ.Elem())
+			return reaches(typ.Elem())
 		case *types.Slice:
-			return referencesFunc(typ.Elem())
+			return reaches(typ.Elem())
 		case *types.Array:
-			return referencesFunc(typ.Elem())
+			return reaches(typ.Elem())
 		case *types.Map:
-			return referencesFunc(typ.Key()) || referencesFunc(typ.Elem())
+			return reaches(typ.Key()) || reaches(typ.Elem())
 		case *types.Chan:
-			return referencesFunc(typ.Elem())
+			return reaches(typ.Elem())
 		}
 
 		return false
 	}
 
-	tuples := []*types.Tuple{sig.Params(), sig.Results()}
+	reachesSig = func(sig *types.Signature) bool {
+		for _, tuple := range []*types.Tuple{sig.Params(), sig.Results()} {
+			if tuple == nil {
+				continue
+			}
 
-	for _, tuple := range tuples {
-		if tuple == nil {
-			continue
-		}
-
-		for i := range tuple.Len() {
-			if referencesFunc(tuple.At(i).Type()) {
-				return true
+			for i := range tuple.Len() {
+				if reaches(tuple.At(i).Type()) {
+					return true
+				}
 			}
 		}
+
+		return false
 	}
 
-	return false
+	return reachesSig(sig)
 }
 
 // getAliasQualifiedTypeName renders t as the Go-shaped type name to write into a converted body,
@@ -1389,11 +1412,22 @@ func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
 			continue
 		}
 
-		// A METHODLESS named func type whose signature names no func type is not a candidate: the
-		// structural delegate expresses that signature exactly, and Go types the local with the
-		// UNNAMED signature, so naming it would give the local the wrong identity. The recovery is
-		// for a signature that cannot be written structurally (the self-referential stateFn).
-		if named.NumMethods() == 0 && !signatureReferencesNamedFuncType(underlyingSig) {
+		// A named func type whose signature does not lead back to itself is not a candidate, with
+		// methods or without, and whatever other func types it names: the structural delegate
+		// expresses that signature (`Func<Handler, Handler>` for `type Middleware func(Handler)
+		// Handler`), and Go types the local with the UNNAMED signature, so naming it would give the
+		// local the wrong identity. The recovery is for a signature that leads back to the type
+		// itself (the self-referential stateFn), whose reassignments yield the named type.
+		//
+		// The test used to read `named.NumMethods() == 0 && ...`, left from when only a func type
+		// with methods declared a delegate of its own (every defined func type does since
+		// 41d8ea67c9). With it, `tg := c.Get` beside `type NF func() int` and a method on NF was
+		// declared `NF tg`: %T and a type switch saw NF, and `var f func() int = tg`,
+		// `[]func() int{tg}` and `NF(tg).Peek()` did not compile (CS0029, CS1503). Guarded by
+		// DefinedFuncTypeIdentity/methodvalue.go and TestMethodValueLocalTakesTheUnnamedDelegate.
+		// The test after it read "names ANY func type" until the Middleware shape (P3 154944Z)
+		// showed the same defect for a signature that names another func type.
+		if !signatureReachesNamedFuncType(underlyingSig, named) {
 			continue
 		}
 

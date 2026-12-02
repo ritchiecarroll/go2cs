@@ -123,4 +123,6 @@ func main() {
 	fmt.Println("alias", al("") == nil)
 	var g G = func(x int) int { return x + 1 }
 	fmt.Println("method type", g.Twice(1))
+
+	methodValueLocals()
 }
