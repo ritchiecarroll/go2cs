@@ -363,7 +363,8 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 	}
 
 	// No companion: builtin.GoZero<T>() panics by name when the type argument is an array, whose length nothing here
-	// carries (arrayTypeArgZero.go).
+	// carries (arrayTypeArgZero.go). rangeBoxSeed (visitRangeStmt.go) matches this spelling in a range variable's heap
+	// box to seed the box with the iteration value instead: respell it there too, or that unseen zero refuses again.
 	return fmt.Sprintf("builtin.GoZero<%s>()", v.getCSharpTypeName(t))
 }
 

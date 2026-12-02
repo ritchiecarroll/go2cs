@@ -342,6 +342,36 @@ func clauseKeepAny[T ~[2]int](start T) []any {
 	return kept
 }
 
+// A range key, a range value and a received value of type-parameter type, address taken, are each the iteration's
+// own variable; so is a range value of a struct type holding the parameter. With an array type argument, each must
+// take the iteration's value and never refuse the zero it replaces.
+func mapPtrs[K comparable, V any](m map[K]V) (*K, *V) {
+	var pk *K
+	var pv *V
+	for k, v := range m {
+		pk, pv = &k, &v
+	}
+	return pk, pv
+}
+
+func chanPtrs[T any](c chan T) []*T {
+	var out []*T
+	for v := range c {
+		out = append(out, &v)
+	}
+	return out
+}
+
+type Cell[T any] struct{ v T }
+
+func cellPtrs[T any](s []Cell[T]) []*Cell[T] {
+	var out []*Cell[T]
+	for _, c := range s {
+		out = append(out, &c)
+	}
+	return out
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -615,4 +645,22 @@ func main() {
 	deferBoundRecv(ds, func() { ds[0][0] = 99 }, &bout)
 	fmt.Println("deferred receiver, bound deferred receiver:", dout, bout)
 	fmt.Println("for clause handed on, kept as any:", clausePrev([2]int{0, 1}), clauseKeepAny([2]int{0, 1}))
+
+	zm := map[[2]int][2]int{{1, 2}: {3, 4}}
+	zk, zv := mapPtrs(zm)
+	zk[0], zv[0] = 5, 7
+	fmt.Println("address of a range key and value:", *zk, *zv, zm)
+
+	zch := make(chan [2]int, 2)
+	zch <- [2]int{1, 2}
+	zch <- [2]int{3, 4}
+	close(zch)
+	zcps := chanPtrs(zch)
+	zcps[0][0] = 9
+	fmt.Println("address of a received range value:", *zcps[0], *zcps[1])
+
+	zcs := []Cell[[2]int]{{[2]int{1, 2}}}
+	zcp := cellPtrs(zcs)
+	zcp[0].v[0] = 4
+	fmt.Println("address of a range struct holding the parameter:", zcs[0], *zcp[0])
 }
