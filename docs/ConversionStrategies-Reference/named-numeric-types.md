@@ -107,18 +107,18 @@ underlying integer type, shifts it through golib's guard for that type, and conv
 count at or past the width gives 0 and a negative count panics, as in Go. A computed constant over untyped named
 constants takes the same route.
 
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:33-55 -->
 ```go
 var b U32 = 1 << s33
 …
 var o U32 = (bias + 1) << s33
 ```
-<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:33-55 -->
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:47-66 -->
 ```csharp
 U32 b = (U32)(((uint32)1).Lsh(s33));
 …
 U32 o = (U32)(((uint32)(bias + 1)).Lsh(s33));
 ```
-<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:47-66 -->
 
 A count the converter can prove is below the width keeps C#'s own shift. The constant written with the named type,
 `U32(1) << s`, is a typed operand, so it shifts through the wrapper's operator above instead. (Guarded by the

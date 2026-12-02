@@ -899,7 +899,7 @@ These issues are fixed on the master branch and affect only the releases each en
      merge b1ba1380b4, an ancestor of nuget-1.26.10.1). -->
 <!-- 2026-12-02 (R, claude/r-named-shift; COORD 20261202T061653Z): the first sentence read "affect only go2cs and go.*
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
-     at nuget-1.26.11.1, docs/Limitations.md:236) and cured on master, so the sentence now says what every entry here
+     at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
