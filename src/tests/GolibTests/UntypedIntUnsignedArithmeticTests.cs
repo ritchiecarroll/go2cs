@@ -87,6 +87,30 @@ public class UntypedIntUnsignedArithmeticTests
         Assert.AreEqual("-1", Text((UntypedInt)(-1024) >> 200));
     }
 
+    // &, |, ^ and the complement ~ over the value: without their own operators C# bound the int operator through the
+    // implicit UntypedInt -> int conversion, which keeps 32 bits.
+    [TestMethod]
+    public void BitwiseOperatorsOfAnUnsignedConstantKeepAll64Bits()
+    {
+        Assert.AreEqual("14313749767032793495", Text(M | 2));
+        Assert.IsTrue((M | 2) > Two63);
+        Assert.AreEqual("149", Text(M & 0xff));
+        Assert.AreEqual("14267403619509731328", Text(M & (UntypedInt)0xff00000000000000UL));
+        Assert.AreEqual("14313749767032793492", Text(M ^ 1));
+        Assert.AreEqual("0", Text(M ^ M));
+        Assert.AreEqual("14313749767032793344", Text(M & ~(UntypedInt)0xff));
+    }
+
+    [TestMethod]
+    public void SignedBitwiseOperatorsAreTwosComplement()
+    {
+        Assert.AreEqual("-1", Text(~(UntypedInt)0));
+        Assert.AreEqual("-6", Text(~(UntypedInt)5));
+        Assert.AreEqual("0", Text((UntypedInt)(-8) & 7));
+        Assert.AreEqual("-5", Text((UntypedInt)(-8) | 3));
+        Assert.AreEqual("5", Text((UntypedInt)6 ^ 3));
+    }
+
     // Controls: signed arithmetic inside int64 reads as it did.
     [TestMethod]
     public void SignedArithmeticIsUnchanged()

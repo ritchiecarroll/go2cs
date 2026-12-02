@@ -94,8 +94,10 @@ signed-only or in-`int64`-range comparison is bit-for-bit what it was. (Guarded 
 `FormatUint` fast-path predicate, output-compared vs Go; the test FAILS `[Output]` without the fix.)
 
 **ARITHMETIC is over the value too.** Every `UntypedInt` operator (`+`, `-`, unary `-`, `*`, `/`, `%`, `<<`,
-`>>`) computes the mathematical integer the pair denotes and stores the result signed where it fits `int64` and
-unsigned where it fits only `uint64`. Computing on the signed payload instead gave a silent wrong answer wherever the
+`>>`, `&`, `|`, `^` and the complement `~`) computes the mathematical integer the pair denotes, the bitwise ones on its
+two's complement, and stores the result signed where it fits `int64` and unsigned where it fits only `uint64`. With no
+bitwise operator of its own, C# bound `(UntypedInt)(m | 1)` to the `int` operator through the implicit 32-bit
+conversion, so `m|1 > half` read false and `x + (m&^0xff)>>56` added 0 where Go adds 198. Computing on the signed payload instead gave a silent wrong answer wherever the
 converter leaves such an expression to run, which is a type-parameter operand whose value fits `int32` and a
 constant comparison: with `const m = 0xc6a4a7935bd1e995`, `x * (m >> 62)` multiplied by -1 where Go multiplies by
 3, `m % 1000` read -123 where Go reads 493, `m-1 > 0` was false, and a sum, product or left shift past `MaxInt64`
@@ -104,7 +106,10 @@ wrapped negative. A result that fits neither 64-bit range keeps its low 64 bits.
 GolibTests, one case per operator with signed controls.)
 <!-- 2026-12-01, i9 (claude/i9-untypedint-unsigned; P3's FOUND 20261201T1802Z, COORD 180254Z). With master's
      UntypedInt.cs the behavioral row differs from Go on four of five lines (-1 -123 0; -2 -122.5 1; false false false;
-     false false false true) and the GolibTests class fails 6 of 7 (the signed control passes). -->
+     false false false true) and the GolibTests class fails 6 of 7 (the signed control passes).
+     The bitwise half (P3's F1, COORD 20261201T221739Z): without &, |, ^ and ~ the row's last line reads
+     `false false false 477 0` where Go reads `true true true 493 198`, and the unsigned bitwise test fails. -->
+
 
 **The wrapper carries 64-bit shift operators so a still-wrapped untyped shift keeps Go's width.** `UntypedInt` defines `<<` and `>>` (an `int` count) returning `UntypedInt`, shifting the constant's value (see the arithmetic paragraph above). Without them, a wrapper-typed constant shift bound through the implicit `UntypedInt → int` conversion — a 32-bit `int` shift, which both masks the count to its low 5 bits and truncates the payload to 32 bits — where Go evaluates the constant exactly. `math.Frexp`'s `x |= uint64((-1 + bias) << shift)` is one: `bias` (1023) and `shift` (`64 - 11 - 1`, 52) are both package-level untyped constants, so the whole shift is a constant expression, which the converter emits as written. With a 32-bit shift it computed `1022 << (52 & 31)` = `1022 << 20` instead of `1022 << 52`, scrambling the exponent field of the assembled `float64`; through the wrapper's operator it is Go's value:
 <!-- source: src/core/math/frexp.cs:41 -->

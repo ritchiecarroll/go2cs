@@ -21,6 +21,13 @@ func addMod[T ~int64 | ~float64](x T) T { return x + m%1000 }
 
 func addDiv[T ~int64 | ~float64](x T) T { return x + m/(1<<62) }
 
+// &, | and &^ over a constant past MaxInt64 keep all 64 bits.
+const top = 0xff00000000000000
+
+func addOrMod[T ~int64 | ~float64](x T) T { return x + (m|1)%1000 }
+
+func addAndNot[T ~int64 | ~float64](x T) T { return x + (m&^0xff)>>56 }
+
 func main() {
 	fmt.Println(mulShift[int64](1), addMod[int64](0), addDiv[int64](0))
 	fmt.Println(mulShift[float64](2), addMod[float64](0.5), addDiv[float64](1))
@@ -38,4 +45,6 @@ func main() {
 	var i interface{} = (bias + 1) << s
 	_, isInt := i.(int)
 	fmt.Println(isInt)
+
+	fmt.Println(m|1 > half, m&top > 0, (m|1)%1000 == 493, addOrMod[int64](0), addAndNot[int64](0))
 }

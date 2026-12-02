@@ -174,6 +174,17 @@ namespace go;
 
     public static UntypedInt operator %(UntypedInt left, UntypedInt right) => FromValue(left.Value % right.Value);
 
+    // The bitwise operators work on the value's two's complement, which Int128 holds exactly. Without them C# bound the
+    // int operator through the implicit UntypedInt -> int conversion, which keeps 32 bits: `m | 1 > half` was false
+    // where Go has true.
+    public static UntypedInt operator &(UntypedInt left, UntypedInt right) => FromValue(left.Value & right.Value);
+
+    public static UntypedInt operator |(UntypedInt left, UntypedInt right) => FromValue(left.Value | right.Value);
+
+    public static UntypedInt operator ^(UntypedInt left, UntypedInt right) => FromValue(left.Value ^ right.Value);
+
+    public static UntypedInt operator ~(UntypedInt value) => FromValue(~value.Value);
+
     // A count of 64 or more leaves no bit of a 64-bit home (Int128 would mask the count to 7 bits).
     public static UntypedInt operator <<(UntypedInt left, int right) => right >= 64 ? new UntypedInt(0L) : FromValue(left.Value << right);
 
