@@ -158,11 +158,11 @@ type Visitor struct {
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
 
-	// Set when convUnaryExprCore takes a field's address through a pointer hop its base crosses, rather than
-	// boxing a copy of the base (addressBaseCrossesPointerHop). The promoted-method arm of convSelectorExpr reads
-	// it around its one `&` render: where that render used to be a copy box, the call goes on the plain ref
-	// chain, which writes through the hop already.
-	addressTookPointerHop bool
+	// The selector whose address convUnaryExprCore last took through a pointer hop its base crosses, rather than
+	// boxing a copy of the base (addressBaseCrossesPointerHop); an outer address overwrites an inner one. The
+	// promoted-method arm of convSelectorExpr compares it with the embed selector of its one `&` render: where that
+	// render used to be a copy box, the call goes on the plain ref chain, which writes through the hop already.
+	addressPointerHopNode *ast.SelectorExpr
 
 	fset               *token.FileSet
 	pkg                *types.Package
