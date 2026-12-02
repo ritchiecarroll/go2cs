@@ -73,17 +73,17 @@ internal static void main() {
         (Ꮡ(rΔ1, nΔ1)).n = nΔ1;
         slice<ж<rec>>([Ꮡ(new rec(n: nΔ1))])[0].n = 1;
         g.s[iΔ1].n = 2;
-        (sΔ1)[iΔ1] = 1;
+        sΔ1[iΔ1] = 1;
         var paΔ1 = Ꮡ(new nint[]{}.array(4));
         (paΔ1.Value)[iΔ1] = 2;
         var rpΔ1 = Ꮡ(new rec());
         (rpΔ1.Value).n = 4;
         var rvΔ1 = new rec();
-        (rvΔ1).n = 5;
+        rvΔ1.n = 5;
         c.ᐸꟷ(30);
         var cᴛ3 = c;
         switch (select(ᐸꟷ(cᴛ3, ꓸꓸꓸ))) {
-        case 0 when cᴛ3.ꟷᐳ(out (sΔ1)[iΔ1 + 2]): {
+        case 0 when cᴛ3.ꟷᐳ(out sΔ1[iΔ1 + 2]): {
             break;
         }}
         foreach (var (_, vᴛ3) in range(slice<nint>([6]))) {

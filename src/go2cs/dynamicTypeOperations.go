@@ -790,7 +790,17 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 	}
 
 	// Concrete/named or otherwise resolvable type: use the normal path.
-	return v.getExpressionTypeName(expr, false)
+	name := v.getExpressionTypeName(expr, false)
+
+	// The normal path spells a generic instance in Go's syntax, `G[int]`, which reads in C# as an element access
+	// on a type (CS1525): a promoted pointer method on an instance reached through a pointer field, an array element
+	// or a package variable took its embed's view as `.of(G[int].ᏑBase)` (G's address-chain hunt root K6). The
+	// instance takes its C# spelling, `G<nint>`, as it does everywhere else a type is written.
+	if named, ok := types.Unalias(t).(*types.Named); ok && named.TypeArgs().Len() > 0 {
+		return convertToCSTypeName(name)
+	}
+
+	return name
 }
 
 // resolveDynamicTypeMarkers rewrites any deferred dynamic-type markers in the

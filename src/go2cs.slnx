@@ -1165,6 +1165,7 @@
     <Project Path="tests/Behavioral/ParallelDerefCastAssign/ParallelDerefCastAssign.csproj" />
     <Project Path="tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.csproj" />
     <Project Path="tests/Behavioral/ParenIifeNilFuncConv/ParenIifeNilFuncConv.csproj" />
+    <Project Path="tests/Behavioral/ParenPointerMethodOperand/ParenPointerMethodOperand.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedConcatContext/ParenthesizedConcatContext.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedTypeAssertion/ParenthesizedTypeAssertion.csproj" />
     <Project Path="tests/Behavioral/ParenTypeConversionCall/ParenTypeConversionCall.csproj" />
@@ -1234,6 +1235,7 @@
     <Project Path="tests/Behavioral/PromotedMethodExpr/PromotedMethodExpr.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodFrames/PromotedMethodFrames.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodArrayElement/PromotedPtrMethodArrayElement.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodGenericElement/PromotedMethodGenericElement.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/targetlib/PromotedTargetParam.targetlib.csproj" />

@@ -86,3 +86,77 @@ func f(p *mutex, pt point, pp *point, arr [3]int, s []point, n int) {
 		}
 	}
 }
+
+// A pointer method takes its operand's address with no `&` written, so the loader's ParseFile removes the
+// parentheses around every selector's and index's base as it does on an address-of path: `(r).get()` reaches the
+// receiver rules as `r.get()`. A base that is not a path keeps its parentheses, as it does under `&`. The
+// behavioral project ParenPointerMethodOperand proves the converted program behaves as Go does; this holds the
+// parse-time form.
+func TestSelectorAndIndexBaseParenthesesAreRemovedAtParse(t *testing.T) {
+	const source = `package p
+
+type S struct{ n int }
+
+func (s *S) get() *S { return s }
+
+type C struct{ x S }
+
+func f(r C, p *C, arr [2]C, s []C, m map[int]C, a any) {
+	_ = (r).x.get()
+	_ = ((r)).x
+	_ = (r.x).get
+	_ = (arr[1]).x
+	_ = (arr)[1].x
+	_ = ((s)[0]).x.n
+	_ = (m)[1]
+	_ = (*p).x
+	_ = ((*C)(p)).x
+	_ = (a.(C)).x
+}
+`
+	want := []string{
+		"r.x.get()",
+		"r.x",
+		"r.x.get",
+		"arr[1].x",
+		"arr[1].x",
+		"s[0].x.n",
+		"m[1]",
+		"(*p).x",
+		"((*C)(p)).x",
+		"(a.(C)).x",
+	}
+
+	fset := token.NewFileSet()
+	file, err := parseFileUnparenAddressOperands(fset, "p.go", []byte(source))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		if assign, ok := n.(*ast.AssignStmt); ok {
+			var text bytes.Buffer
+
+			if err := printer.Fprint(&text, fset, assign.Rhs[0]); err != nil {
+				t.Fatal(err)
+			}
+
+			got = append(got, text.String())
+		}
+
+		return true
+	})
+
+	if len(got) != len(want) {
+		t.Fatalf("got %d expressions, want %d: %q", len(got), len(want), got)
+	}
+
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("expression %d: got %q, want %q", i, got[i], want[i])
+		}
+	}
+}

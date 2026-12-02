@@ -4078,6 +4078,42 @@ address of a field reached through a conversion, a type whose only field address
 field of a value two ways, an element two ways, a local, and a field reached through a pointer; and by
 `TestAddressOfOperandParenthesesAreRemovedAtParse`, which pins the parsed form.)
 
+## Parentheses around a pointer method's operand change nothing
+A pointer method called on an addressable value takes the value's address, so Go's `(r).get()` is
+`(&r).get()`, exactly as `r.get()` is. Where the file is parsed, the converter removes the parentheses
+around the base of every selector and index whose bare form is the same expression (an identifier, a
+selector, an index), as it does for an [address-of operand](#parentheses-around-an-address-of-operand-change-nothing),
+so a parenthesized receiver converts as the plain one does:
+
+<!-- source: src/tests/Behavioral/ParenPointerMethodOperand/main.go:55-57 -->
+```go
+	(r).get().Inc()
+	((r)).get().Inc()
+	(r).bump()
+```
+<!-- source: src/tests/Behavioral/ParenPointerMethodOperand/main.cs.target:66-68 -->
+```csharp
+    Ꮡr.get().Inc();
+    Ꮡr.get().Inc();
+    r.bump();
+```
+The same holds for a package variable (`Ꮡg.get()`), an array element (`Ꮡarr.at<C>(1).get()`), a value
+parameter or receiver (heap-boxed, as it is for the plain call), a method value (`f := (r).bump` binds
+`Ꮡr.bump`) and a deferred call. Parentheses that are part of the expression stay: around a
+dereference, `(*q).get()`, and around a conversion, `((*T)(p)).f`.
+
+**Why.** The receiver rules match the operand's shape, and so does the analysis that heap-boxes a
+variable a pointer method is called on. A parenthesized operand matched none of them: the method was
+called on the value and did not compile, and a method value or deferred call through the parentheses
+bound a copy of the variable, so the method's writes were lost. The parser knows no types, so the
+parentheses go around every selector's and index's base, a field's or a value method's too; no package
+of the standard library writes one. <!-- 2026-12-01, G's address-chain hunt root K2 (300 cells, CS1929), COORD 203736Z. Census over go1.26.11 std on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64: zero parenthesized selector or index bases of any kind. In the behavioral corpus ShadowedAssignTargetShapes moved three lines. At base the method value emitted `Ꮡ((r)).bump` and the deferred call `Ꮡ((Ꮡr.Value)).bump`, both copies. -->
+(Guarded by the `ParenPointerMethodOperand` behavioral output test: G's witness, a local under one and
+two pairs of parentheses, a package variable, a pointer, the receiver of a pointer method and of a value
+method, a value parameter, array and slice elements, a parenthesized index base, a method value, a
+deferred call, and as near misses a parenthesized field, value methods and a pointer result; and by
+`TestSelectorAndIndexBaseParenthesesAreRemovedAtParse`, which pins the parsed form.)
+
 ## `&*p` is `p`, after Go's nil check
 The address of the variable a pointer indirection denotes is the pointer itself, so `&*p` yields `p`.
 Go still evaluates `*p`, so a nil `p` panics at the expression although nothing is read through it.

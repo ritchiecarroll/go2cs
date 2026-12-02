@@ -2155,6 +2155,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckParenIifeNilFuncConv() => CheckTarget("ParenIifeNilFuncConv");
 
     [TestMethod]
+    public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]
@@ -2342,6 +2345,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedMethodFrames() => CheckTarget("PromotedMethodFrames");
+
+    [TestMethod]
+    public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
