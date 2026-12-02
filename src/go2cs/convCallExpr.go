@@ -445,7 +445,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			iifeContext.iifeTyped = sig.Params().Len() <= iifeFuncMaxParams
 
 			lambda := v.convFuncLit(funcLit, iifeContext)
-			args := v.convExprList(callExpr.Args, callExpr.Lparen, DefaultCallExprContext())
+			args := v.convExprList(callExpr.Args, callExpr.Lparen, v.iifeArgsContext(callExpr, sig))
 
 			if iifeContext.iifeTyped {
 				return fmt.Sprintf("func(%s)(%s)", lambda, args)

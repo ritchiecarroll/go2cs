@@ -115,6 +115,13 @@ var gsh = &St{}
 
 func flShadow() int { p := &(*func(gsh *St) *St { return gsh }(gsh)).in.x; p.Inc(); return gsh.in.x.n }
 
+// An immediately invoked literal given the enclosing function's deref-aliased pointer parameter, or the method's
+// direct-ж receiver, receives the box: the argument rendered the value alias, which cannot bind the literal's
+// pointer parameter (CS1503).
+func flParam(s *St) int     { p := &(*func(s *St) *St { return s }(s)).in.x; p.Inc(); return s.in.x.n }
+func iifeArg(s *St) int     { func(q *St) { q.in.x.Inc() }(s); p := &s.in.x; p.Inc(); return s.in.x.n }
+func (r *St) iifeRecv() int { p := &r.c; func(q *St) { q.c.Inc() }(r); p.Inc(); return r.c.n }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -180,4 +187,5 @@ func main() {
 	fmt.Println("other bases", ho.p.in.x.n, pps.in.x.n, cs.in.x.n, ps[0].in.x.n, cs.a[0].n, viaAddr(), viaAddrParen())
 
 	fmt.Println("function literal bases", flCall(&St{}), flArg(&St{}), flIndex([]*St{{}}), flShadow(), flElem(&St{}))
+	fmt.Println("pointer parameter argument", flParam(&St{}), iifeArg(&St{}), (&St{}).iifeRecv())
 }

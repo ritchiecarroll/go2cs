@@ -255,6 +255,38 @@ internal static nint flShadow() {
     return gsh.@in.x.n;
 }
 
+internal static nint flParam(ж<St> Ꮡs) {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    var p = func([GoFunc("flParam.func1")] ж<St> (ж<St> sΔ1) => {
+        return sΔ1;
+    })(Ꮡs).Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
+internal static nint iifeArg(ж<St> Ꮡs) {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    func([GoFunc("iifeArg.func1")] (ж<St> q) => {
+        q.Ꮡin.Ꮡx.Inc();
+    })(Ꮡs);
+    var p = Ꮡs.Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
+internal static nint iifeRecv(this ж<St> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var p = Ꮡr.Ꮡc;
+    func([GoFunc("(*St).iifeRecv.func1")] (ж<St> q) => {
+        q.Ꮡc.Inc();
+    })(Ꮡr);
+    p.Inc();
+    return r.c.n;
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -322,6 +354,7 @@ internal static void main() {
     fmt.Println("other bases", ho.p.@in.x.n, pps.@in.x.n, cs.@in.x.n, ps[0].@in.x.n, cs.a[0].n, evalᴛ1, evalᴛ2);
 
     fmt.Println("function literal bases", flCall(Ꮡ(new St())), flArg(Ꮡ(new St())), flIndex([Ꮡ(new St())]), flShadow(), flElem(Ꮡ(new St())));
+    fmt.Println("pointer parameter argument", flParam(Ꮡ(new St())), iifeArg(Ꮡ(new St())), (Ꮡ(new St())).iifeRecv());
 }
 
 } // end main_package

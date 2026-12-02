@@ -225,6 +225,37 @@ func (v *Visitor) variadicFuncLitCallee(callExpr *ast.CallExpr) *types.Signature
 	return sig
 }
 
+// iifeArgsContext is the argument context of an immediately invoked function literal: each argument its pointer
+// parameter receives is marked as the ordinary call path marks it (argTypeIsPtr, convCallExpr), so a deref-aliased
+// pointer parameter or the current method's direct-ж receiver passed whole renders as its box `Ꮡs`, not the value
+// alias `s`, which cannot bind the literal's `ж<T>` parameter (CS1503). The default context left every argument
+// unmarked.
+func (v *Visitor) iifeArgsContext(callExpr *ast.CallExpr, sig *types.Signature) *CallExprContext {
+	context := DefaultCallExprContext()
+	params := sig.Params()
+
+	for i := 0; i < params.Len() && i < len(callExpr.Args); i++ {
+		paramType := params.At(i).Type()
+
+		if !isPointer(paramType) {
+			continue
+		}
+
+		arg := callExpr.Args[i]
+
+		// An unsafe.Pointer passed to an unsafe.Pointer parameter is the struct itself, as in the ordinary path.
+		if isUnsafePointer(paramType) && isUnsafePointer(v.getType(arg, false)) {
+			continue
+		}
+
+		if ident := getIdentifier(arg); !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(arg) {
+			context.argTypeIsPtr[i] = true
+		}
+	}
+
+	return context
+}
+
 func (v *Visitor) iifeDelegateType(sig *types.Signature) string {
 	params := sig.Params()
 	results := sig.Results()
