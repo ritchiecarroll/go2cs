@@ -137,6 +137,16 @@ internal static void namedStarDeep(PS q) {
 
 internal static void namedCall(PS q) { q.of(St.Ꮡin).Ꮡx.Inc(); }
 
+internal static void namedElem(PS q) {
+    var p = q.at(St.Ꮡa, 1);
+    p.Inc();
+}
+
+internal static void namedStarElem(PS q) {
+    var p = q.at(St.Ꮡa, 0);
+    p.Inc();
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -185,6 +195,11 @@ internal static void main() {
     var nlp = nl.of(St.Ꮡin).Ꮡx;
     nlp.Inc();
     fmt.Println("named pointer chain", nd.@in.x.n, nl.@in.x.n);
+
+    var ne = Ꮡ(new St());
+    namedElem(ne);
+    namedStarElem(ne);
+    fmt.Println("named pointer element", ne.a[0].n, ne.a[1].n);
 }
 
 } // end main_package

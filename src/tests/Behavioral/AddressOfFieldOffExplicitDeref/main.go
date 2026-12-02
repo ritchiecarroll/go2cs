@@ -72,6 +72,11 @@ func namedDeep(q PS)     { p := &q.in.x; p.Inc() }
 func namedStarDeep(q PS) { p := &(*q).in.x; p.Inc() }
 func namedCall(q PS)     { q.in.x.Inc() }
 
+// A named pointer's element address: the wrapper did not declare the box's field-element `at`, so
+// `&q.a[1]` was CS1501.
+func namedElem(q PS)     { p := &q.a[1]; p.Inc() }
+func namedStarElem(q PS) { p := &(*q).a[0]; p.Inc() }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -120,4 +125,9 @@ func main() {
 	nlp := &nl.in.x
 	nlp.Inc()
 	fmt.Println("named pointer chain", nd.in.x.n, nl.in.x.n)
+
+	ne := &St{}
+	namedElem(ne)
+	namedStarElem(ne)
+	fmt.Println("named pointer element", ne.a[0].n, ne.a[1].n)
 }

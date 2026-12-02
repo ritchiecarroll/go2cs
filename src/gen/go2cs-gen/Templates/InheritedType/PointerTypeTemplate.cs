@@ -80,6 +80,8 @@ internal static class PointerTypeTemplate
 
                 public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(ulong index) => m_value.at<TElem>(index);
 
+                {{FieldElementAt(targetTypeName, name("at"))}}
+
                 static {{targetTypeName}} IPointer<{{targetTypeName}}>.operator ~(IPointer<{{targetTypeName}}> value) => value.Value;
 
                 // Both INBOUND conversions defer to the box's own operator as well, for the mirror reason:
@@ -101,4 +103,27 @@ internal static class PointerTypeTemplate
                 
                 public static unsafe implicit operator void*({{className}} value) => (void*)value.m_value;
         """;
+
+    // The box's field-element address overloads (ж<T>.at(field, index)), forwarded: the converter spells `&q.a[1]` off
+    // a pointer to a struct with an array or slice field `q.at(St.Ꮡa, 1)`, and a NAMED pointer is this wrapper rather
+    // than the box, so without them that address was CS1501 (COORD 12-02; AddressOfFieldOffExplicitDeref).
+    private static string FieldElementAt(string targetTypeName, string at)
+    {
+        string[] fields =
+        [
+            $"FieldRefFunc<{targetTypeName}, global::go.array<TElem>>", "FieldRefFunc<global::go.array<TElem>>",
+            $"FieldRefFunc<{targetTypeName}, global::go.slice<TElem>>", "FieldRefFunc<global::go.slice<TElem>>",
+            $"FieldPtrFunc<{targetTypeName}, global::go.array<TElem>>", $"FieldPtrFunc<{targetTypeName}, global::go.slice<TElem>>"
+        ];
+
+        System.Collections.Generic.List<string> members = [];
+
+        foreach (string index in new[] { "int", "ulong", "nint" })
+        {
+            foreach (string field in fields)
+                members.Add($"public {PointerPrefix}<TElem> {at}<TElem>({field} field, {index} index) => m_value.at<TElem>(field, index);");
+        }
+
+        return string.Join("\r\n\r\n        ", members);
+    }
 }
