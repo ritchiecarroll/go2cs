@@ -601,6 +601,19 @@ across two, and the parenthesized receiver dereference in a struct that has a fi
 | address-of/gaph2-pj/ | 0, 3 | the same tip and post; also read at master | the same replacement with the embedded pointer's type declared in another package: a deferred call, a method value and an address | the call sites read as in the one-package program, but the accessor for a foreign embed is the plain reference form, a view that is read at each use, so all three would follow the replaced pointer (FOUND 1 of the post, at master for the method value and the address; not confirmed by a build) |
 | address-of/gaph2-pk.go | 0, 1 | the same tip and post; also read at c5e4410644 and master | `&(*(r)).c` in a pointer-receiver method of a struct that has a field named `Value` whose type also has a field `c`, beside the plain `&(*r).c` | the tip and master emit the dereference as `(r).Value`, which here names the field and would compile to a box over a copy (FOUND 2 of the post, not confirmed by a build); c5e4410644 emits the copy box for any struct, which the tip's fold removes |
 
+### Twenty-sixth batch, added 2026-12-02 (programs written from 08:17Z to 08:22Z)
+
+Four programs behind the early read of the i9 lane's untyped-integer tip: computed constants shifted by a
+variable count in every context and spelling, and the bitwise operators beside a typed operand. No new folder.
+Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| constants/i9u2-pd.go | 0, 8 | i9 `claude/i9-untypedint-unsigned` d7d5555fb8, post 20261202T082250Z; also read at master 4e3850f0b8 | a computed constant over named untyped constants shifted by an unbounded count: multiplicative and unary operands, uint8, int32, rune, uint32, int64 and uint64 contexts, a count past the width, a float-valued constant, an index, an argument and a named context | every predeclared context shifts at its own type at the tip, where master shifts the wrapper; the named context reads as at master (left to R's seat); a converted constant shifted past the width and a literal-only operand read wrong at both (FOUND 3 and FOUND 2 of the post, not confirmed by a build) |
+| constants/i9u2-pe.go | 0, 6 | the same tip and post; also read at master | the same operands with a count the converter can bound; conversions of a constant shifted past the width; operands of literals alone; a unary plus on a constant past 32 bits | the parenthesized operand takes the cast; the converted named constant is not guarded (FOUND 3); the literal-only operands shift as a 32-bit int (FOUND 2); the unary plus has no operator (FOUND 4) |
+| constants/i9u2-pf.go | 0, 5 | the same tip and post; also read at master | multiplicative operands with no parentheses of their own, bounded and unbounded; literal-only operands beside a uint64 and an int64 | bounded, the cast lands on the first factor only (the SHOULD-FIX of the post); unbounded, the whole operand is cast; the literal-only operands read as in the row above |
+| constants/i9u2-pg.go | 0, 5 | the same tip and post; also read at master | the SHOULD-FIX's smallest lines (a comparison with zero and an interface box); `&`, `\|`, `^` and `&^` with one typed operand of four types, a type switch on the results, and the compound assignments | the first two statements keep the wrapper's shift (the SHOULD-FIX); every bitwise site beside a typed operand casts the constant, so the typed operator binds as before |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
