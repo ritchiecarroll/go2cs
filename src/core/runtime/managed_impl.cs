@@ -2920,17 +2920,19 @@ partial class runtime_package
 
     // Package initialization, named as Go names it. A package-level var initializer runs in the
     // package class's static constructor, which Go names `init`. The package's init functions are
-    // emitted as [GoInit] (module-initializer) methods `init`, `initΔ1`, `initΔ2`, ..., numbered in the
-    // order Go's compiler sees them -- files in filename order, then declaration order -- and Go names
-    // them `init.0`, `init.1`, `init.2`, ... (measured, Go 1.24.13, a three-file probe: the
-    // InitFrameNames behavioral guard). Only a module-initializer method is renamed, so a Go METHOD
-    // named `init` keeps its name, and the converter's import hooks (`initᴛᴛimport…`) never match.
+    // methods `init`, `initΔ1`, `initΔ2`, ..., numbered in the order Go's compiler sees them -- files
+    // in filename order, then declaration order -- and Go names them `init.0`, `init.1`, `init.2`, ...
+    // (measured, Go 1.24.13, a three-file probe: the InitFrameNames behavioral guard). In the standard
+    // library they are [GoInit] (module-initializer) methods; outside it they are plain methods that
+    // the package's generated ᴛᴛinit calls (goIsPlainInitFunction). Only those two kinds are renamed,
+    // so a Go METHOD named `init` keeps its name, and the converter's import hooks (`initᴛᴛimport…`)
+    // never match.
     private static string goInitFrameName(System.Reflection.MethodBase? method, string name)
     {
         if (name == ".cctor")
             return "init";
 
-        if (method is null || !method.IsDefined(typeof(ModuleInitializerAttribute), inherit: false))
+        if (method is null || !(method.IsDefined(typeof(ModuleInitializerAttribute), inherit: false) || goIsPlainInitFunction(method)))
             return name;
 
         if (name == "init")
@@ -2942,6 +2944,22 @@ partial class runtime_package
             return "init." + name[renamedInit.Length..];
 
         return name;
+    }
+
+    // An init function of a package outside the standard library: a static, parameterless void method
+    // of a package class (`*_package`) that declares the generated `ᴛᴛinit`, which calls it. Go reserves
+    // `init` at package scope, so no other package-level function is spelled that way; a package class
+    // without `ᴛᴛinit` (the standard library, or a package converted before it) is never matched.
+    private static bool goIsPlainInitFunction(System.Reflection.MethodBase method)
+    {
+        if (!method.IsStatic || method is not System.Reflection.MethodInfo { ReturnType: Type returnType } || returnType != typeof(void) || method.GetParameters().Length != 0)
+            return false;
+
+        Type? declaringType = method.DeclaringType;
+
+        return declaringType is not null &&
+               declaringType.Name.EndsWith("_package", StringComparison.Ordinal) &&
+               declaringType.GetMethod("\u1D1B\u1D1Binit", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, Type.EmptyTypes) is not null;
     }
 
     // The method a compiler-generated literal is declared in: a lambda lives on a closure class

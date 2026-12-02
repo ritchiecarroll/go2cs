@@ -19,6 +19,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -280,6 +281,14 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 
 	movedVars := map[*types.Var]bool{}
 
+	// A package outside GOROOT also keeps the ORDER of its observable initializers (W2). Go runs every initializer in
+	// InitOrder, so an initializer whose computation can be seen (observableInitializer) must not run before one that
+	// precedes it. C# runs the field initializers of one file in text order, in an unspecified order across the files
+	// of a partial class, and all of them before the relocated ones, so an observable initializer stays a field
+	// initializer only while it shares the file of the first observable one and nothing before it was relocated.
+	// The standard library is not touched: it keeps first-read initialization by ruling (owner, 2026-10-22).
+	firstObservableFile := ""
+
 	for ordinal, initializer := range info.InitOrder {
 		// A var built on its first read (collectLazyPackageVars) has no place in the ordered ctor: its value cannot depend
 		// on when it is built, and a reader that runs earlier simply builds it then.
@@ -320,13 +329,27 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 			}
 		}
 
-		if len(deps) == 0 && len(constDeps) == 0 && !readsHoisted {
+		observable := currentPackageOutsideGoroot && observableInitializer(info, scope, initializer.Rhs)
+
+		if len(deps) == 0 && len(constDeps) == 0 && !readsHoisted && !observable {
 			continue
 		}
 
 		// A hoisted-field reader on its own forces the move — the initializer need not depend on
 		// any package var at all (`var greeting = greet()` where greet returns a hoisted literal).
 		mustMove := readsHoisted
+
+		if observable {
+			lhsFile := fileOf(initializer.Lhs[0].Pos())
+
+			if firstObservableFile == "" {
+				firstObservableFile = lhsFile
+			}
+
+			if len(movedVars) > 0 || lhsFile != firstObservableFile {
+				mustMove = true // an earlier initializer runs later in C#, or C# leaves the order across files open
+			}
+		}
 
 		for _, lhs := range initializer.Lhs {
 			lhsFile := fileOf(lhs.Pos())
@@ -365,12 +388,112 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 
 			// Blank (`_`) initializers exist only for their (discarded) side effect/witness;
 			// their value is never read, so their init order is immaterial. Leaving them inline
-			// keeps the emission simple and never mis-orders a real reader.
-			if lhs.Name() != "_" {
+			// keeps the emission simple and never mis-orders a real reader. An OBSERVABLE one is
+			// the exception: its effect is the point (`var _ = register(..)`), so it keeps its place.
+			if lhs.Name() != "_" || observable {
 				packageMovedInitVars[lhs] = ordinal
 			}
 		}
 	}
+}
+
+// observableInitializer reports whether running a package-var initializer can be seen: a call, a method value, a
+// receive, an index or a dereference, anything the lazy-var eligibility rules refuse (lazyInitializerRefusal). An
+// initializer they accept builds a value nothing can observe being built, so when it runs does not matter.
+//
+// A call to one of orderInvisibleCalls, or to the builtin make or new, whose arguments are all constants or types is not
+// observable either: it reads no package state and changes none, so `var ErrX = errors.New("x")` and
+// `var cache = make(map[string]int)` stay field initializers wherever they are declared.
+func observableInitializer(info *types.Info, scope *types.Scope, expr ast.Expr) bool {
+	if orderInvisibleCall(info, expr) {
+		return false
+	}
+
+	var deps []*types.Var
+	return lazyInitializerRefusal(info, scope, expr, &deps) != ""
+}
+
+// orderInvisibleCalls are the standard-library functions whose call, over constant arguments, no program can observe
+// running earlier or later than Go runs it: each builds and returns a new value from its arguments alone, reads no
+// state another package can change and writes none. errors.New allocates an *errorString. fmt.Errorf formats its
+// constant operands into a new error; with no error operand it wraps nothing, and its printer cache is internal to fmt.
+//
+// regexp.MustCompile and MustCompilePOSIX are order-invisible only over a pattern that compiles: the converter compiles
+// the constant pattern with the same regexp package (orderInvisibleRegexps), and a pattern that does not compile panics,
+// when that panic comes relative to the program's other initialization output being observable, so it stays ordered.
+var orderInvisibleCalls = map[string]bool{
+	"errors.New": true,
+	"fmt.Errorf": true,
+}
+
+// orderInvisibleRegexps are the regexp constructors that panic on a pattern that does not compile, each with the compile
+// function that decides it.
+var orderInvisibleRegexps = map[string]func(string) (*regexp.Regexp, error){
+	"regexp.MustCompile":      regexp.Compile,
+	"regexp.MustCompilePOSIX": regexp.CompilePOSIX,
+}
+
+// regexpPatternCompiles reports whether call, a regexp constructor taking one pattern, is given a constant string that
+// compile accepts.
+func regexpPatternCompiles(info *types.Info, call *ast.CallExpr, compile func(string) (*regexp.Regexp, error)) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+
+	tv, ok := info.Types[call.Args[0]]
+
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.String {
+		return false
+	}
+
+	_, err := compile(constant.StringVal(tv.Value))
+	return err == nil
+}
+
+// orderInvisibleCall reports whether expr is a call to one of orderInvisibleCalls, or to the builtin make or new, with
+// every argument a constant or (for the builtins) a type, or to a regexp constructor over a constant pattern that
+// compiles.
+func orderInvisibleCall(info *types.Info, expr ast.Expr) bool {
+	call, ok := ast.Unparen(expr).(*ast.CallExpr)
+
+	if !ok || call.Ellipsis.IsValid() {
+		return false
+	}
+
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		builtin, ok := info.Uses[fun].(*types.Builtin)
+
+		if !ok || (builtin.Name() != "make" && builtin.Name() != "new") {
+			return false
+		}
+	case *ast.SelectorExpr:
+		callee, ok := info.Uses[fun.Sel].(*types.Func)
+
+		if !ok || callee.Pkg() == nil {
+			return false
+		}
+
+		name := callee.Pkg().Path() + "." + callee.Name()
+
+		if compile, isRegexp := orderInvisibleRegexps[name]; isRegexp {
+			return regexpPatternCompiles(info, call, compile)
+		}
+
+		if !orderInvisibleCalls[name] {
+			return false
+		}
+	default:
+		return false
+	}
+
+	for _, argument := range call.Args {
+		if tv, ok := info.Types[argument]; !ok || (tv.Value == nil && !tv.IsType()) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // constEmittedAsInitializedField reports whether a package-scope Go CONSTANT is emitted as a C#
@@ -465,7 +588,7 @@ func recordMovedInitMethod(ordinal int, methodName string) {
 // directives. It takes no conversion mode: -stdlib and -tests both write it, so it is the same file
 // from either.
 func writePackageInitFile(outputDir, packageNamespace, packageName string) error {
-	if len(packageMovedInitMethods) == 0 {
+	if len(packageMovedInitMethods) == 0 && !packageEmitsInitChain {
 		return retireStalePackageInitFile(outputDir)
 	}
 
@@ -475,15 +598,34 @@ func writePackageInitFile(outputDir, packageNamespace, packageName string) error
 
 	sb.WriteString("// Code generated by go2cs. DO NOT EDIT.\r\n")
 	sb.WriteString("// Package-level variable initialization ordered to match Go's dependency order\r\n")
-	sb.WriteString("// (types.Info.InitOrder), where C#'s static field initializer order (undefined\r\n")
-	sb.WriteString(fmt.Sprintf("// across partial class files) would differ. Each init%s method lives beside its\r\n", TempVarMarker))
-	sb.WriteString("// variable's declaration; C# runs every static field initializer before this\r\n")
-	sb.WriteString("// constructor body, so all non-relocated dependencies are already initialized.\r\n")
+
+	if !packageEmitsInitChain {
+		sb.WriteString("// (types.Info.InitOrder), where C#'s static field initializer order (undefined\r\n")
+		sb.WriteString(fmt.Sprintf("// across partial class files) would differ. Each init%s method lives beside its\r\n", TempVarMarker))
+		sb.WriteString("// variable's declaration; C# runs every static field initializer before this\r\n")
+		sb.WriteString("// constructor body, so all non-relocated dependencies are already initialized.\r\n")
+	} else {
+		sb.WriteString(fmt.Sprintf("// (types.Info.InitOrder), with the imported packages first and the init functions last (%s).\r\n", PackageInitChainMethod))
+		sb.WriteString(fmt.Sprintf("// Each init%s method lives beside its variable's declaration; the field initializers run first.\r\n", TempVarMarker))
+	}
+
 	sb.WriteString(fmt.Sprintf("namespace %s;\r\n\r\n", packageNamespace))
 	sb.WriteString(fmt.Sprintf("partial class %s {\r\n", packageClassName))
-	sb.WriteString(fmt.Sprintf("    static %s() {\r\n", packageClassName))
-	writeOrderedInitCalls(&sb)
-	sb.WriteString("    }\r\n")
+
+	// Outside the standard library the relocated initializers run from ᴛᴛinit, and the class has
+	// no static constructor (packageInitChain.go), so they run outside the class's type initializer:
+	// a goroutine that one of them starts is not blocked behind it.
+	if !packageEmitsInitChain {
+		sb.WriteString(fmt.Sprintf("    static %s() {\r\n", packageClassName))
+		writeOrderedInitCalls(&sb)
+		sb.WriteString("    }\r\n")
+	} else {
+		for _, line := range packageInitChainLines(packageClassName) {
+			sb.WriteString(line)
+			sb.WriteString("\r\n")
+		}
+	}
+
 	sb.WriteString(fmt.Sprintf("} // end %s\r\n", packageClassName))
 
 	_, err := writeSourceIfChanged(filepath.Join(outputDir, PackageInitFileName), []byte(sb.String()))

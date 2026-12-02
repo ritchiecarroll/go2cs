@@ -1,0 +1,17 @@
+namespace go.PackageVarInitOrderSubtrees;
+
+using fmt = fmt_package;
+
+partial class a_package {
+
+public static readonly ж<@string> ᏑV = new StaticBox<@string>(trace("a"));
+public static ref @string V => ref ((StaticBox<@string>)ᏑV).ValueSlot;
+
+internal static @string trace(@string s) {
+    fmt.Println(s, "var");
+    return s;
+}
+
+internal static void init() { fmt.Println("init a"); }
+
+} // end a_package

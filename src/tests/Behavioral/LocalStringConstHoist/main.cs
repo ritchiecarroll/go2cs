@@ -119,7 +119,7 @@ internal static nint loop() {
 
 internal static @string initValue;
 
-[GoInit] internal static void init() {
+internal static void init() {
     @string fromInit = "init-const";
     initValue = fromInit;
 }

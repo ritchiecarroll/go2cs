@@ -21,9 +21,9 @@ internal static @string viaClosure2 = func([MethodImpl(MethodImplOptions.NoInlin
     return here();
 })();
 
-[GoInit] internal static void initΔ1() { fmt.Println("main.go init 1:", here()); }
+internal static void initΔ1() { fmt.Println("main.go init 1:", here()); }
 
-[GoInit] internal static void initΔ2() {
+internal static void initΔ2() {
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func1")] @string literal() => here();
     fmt.Println("main.go init 2:", here(), "literal:", literal());
 }

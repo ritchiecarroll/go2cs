@@ -10,7 +10,7 @@ partial class main_package {
 
 internal static nint countAtInit;
 
-[GoInit] internal static void init() {
+internal static void init() {
     countAtInit = registry.Count();
 }
 

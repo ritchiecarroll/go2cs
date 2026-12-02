@@ -50,7 +50,7 @@ internal static void main() {
 
 internal static nint @double(nint x) { return x * 2; }
 
-[GoInit] internal static void init() {
+internal static void init() {
     @string s = "variable";
     fmt.Println(((lib.Name)(@string)"constant").Len(), ((lib.Name)@null).Len(), ((lib.Name)s).Len());
 

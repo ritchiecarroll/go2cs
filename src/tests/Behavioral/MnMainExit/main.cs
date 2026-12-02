@@ -32,7 +32,7 @@ partial struct armsᴛ1 /*dyn*/ {
     new("i: init locked main to its thread, main parks and returns", false)
 ]; }
 
-[GoInit] internal static void init() {
+internal static void init() {
     if (Δos.Getenv("MN_MAIN_EXIT_ARM") == "i"u8) {
         runtime.LockOSThread();
     }

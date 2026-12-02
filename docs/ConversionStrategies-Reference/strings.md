@@ -64,7 +64,7 @@ A package-level `var` takes it too:
 ```go
 var names = []string{"stdin", "stdout"}
 ```
-<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22 -->
+<!-- source: src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23 -->
 ```csharp
 internal static slice<@string> names = ["stdin", "stdout"];
 ```

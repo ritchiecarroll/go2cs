@@ -215,7 +215,7 @@ internal static @string describeNode(ref Node n) { return "node "u8 + n.Name; }
 
 internal static ж<Node> lastOf(ж<Node> a) { return ((ж<Node>)(Last<NodeжChain>(a))); }
 
-[GoInit] internal static void init() {
+internal static void init() {
     var c = Ꮡ(new Node(Name: "c"));
     var a = Ꮡ(new Node(Name: "a", next: Ꮡ(new Node(Name: "b", next: c))));
 

@@ -38,6 +38,66 @@ This is correct by C#'s own initialization guarantees: **all** static field init
 
 Notes: a **blank** (`_`) initializer never relocates (its value is unreadable, so its order is immaterial — it still runs as a field initializer for its side effect); the `initᴛ` method name composes the TempVarMarker so it cannot collide with any Go identifier; an **addressed** global relocates as a default-valued heap box whose ctor assignment writes through the ref property into the same box; a **tuple-deconstructing** spec relocates as one unit (see the next subsection). A moved plain var whose initializer spreads a multi-value inner call (the `template.Must(template.New(…).Parse(…))` shape) relocates too: the spill that the inline form writes as a hidden static tuple field becomes a local statement of its `initᴛ` method (`var (ᴛ1, ᴛ2) = pair(); spread = must(ᴛ1, ᴛ2);`), so the call waits for the same dependencies the var does.<!-- The spill: src/go2cs/visitValueSpec.go:863 (`// A multi-value inner call spread in the initializer`) and :874 (`v.globalDeclHoistStatements = moved`); src/go2cs/convExprList.go:309 (`globalFieldHoist = !v.globalDeclHoistStatements`). Probe at 3e3f18925a: `var spread = must(pair())` above `var base = 41` emits `internal static void initᴛspread() {` with the deconstruction inside it, and no warning. --> Guarded by the `PackageVarInitOrder` behavioral test (all three hazard shapes plus IIFE and moved-dependency closure, output-compared vs Go).
 
+## Outside the standard library a package initializes from `ᴛᴛinit`, in Go's order, before `main`
+
+The static constructor above is the standard library's form, and it leaves two things to .NET: **when** a package initializes (at the first read of one of its statics, or when a module initializer forces it) and **in what order** packages do. Go fixes both. Every package of the program initializes before `main`, whether or not anything reads it (`var verbose = flag.Bool(..)` must register its flag before `flag.Parse`; `var _ = register(..)` exists only for its effect), imported packages first, and the packages of one program in a fixed order: sorted by import path, each taken as soon as all of its imports are done. A static constructor also runs inside the CLR's type-initialization lock, so an `init` that starts a goroutine which calls back into the package and waits for it deadlocks where Go's program runs.
+
+**The conversion:** for a package outside GOROOT the converter writes one method, `ᴛᴛinit`, into `package_init.cs`, and no static constructor (`packageInitChain.go`). It initializes the imported packages of the program in Go's order, then the package's variables (`initPackageVars` runs the field initializers; the relocated `initᴛ` methods follow in `types.Info.InitOrder`), then its `init` functions, which become plain methods. `initPackageOnce` runs it once per process, and a second thread that reaches it while the first is still running waits for it:
+
+<!-- source: src/tests/Behavioral/PackageVarDriverInit/package_init.cs:7-17 -->
+```csharp
+partial class main_package {
+    // Runs this package's initialization as Go does, once: the packages of the program it imports, in Go's
+    // order, then its package-level variables, then its init functions.
+    [GoInitImports(typeof(global::go.PackageVarDriverInit.registry_package), typeof(global::go.PackageVarDriverInit.driver_package))]
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
+        ᴛᴛinitImports();
+        global::go.builtin.initPackageVars(typeof(main_package));
+        initᴛlabel();
+    });
+} // end main_package
+```
+
+`[GoInitImports]` lists the program's packages this package imports, directly or not, that declare an `init` function or any package-level initializer, already in Go's order. A constant initializer counts: it relocates into its package's `ᴛᴛinit` when it reads a constant declared in a later file (`var UserAgent = "lib/" + Version`), and the importer cannot see from its own conversion whether it does. go2cs-gen writes `ᴛᴛinitImports` from it (`InitImportsGenerator`): a call to each package's `ᴛᴛinit`, or, for a package that declares none (one converted by an older go2cs, or one whose initializers are all plain values), `builtin.initPackage`, which forces that package's module as before. The converter cannot make that choice because it does not know how a referenced package was converted; the generator sees the referenced assembly.
+
+What runs `ᴛᴛinit` is a module initializer in `package_info.cs`'s `<PackageInitializers>` section. In package `main` it registers the program:
+
+<!-- source: src/tests/Behavioral/PackageVarDriverInit/package_info.cs:75-77 -->
+```csharp
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+```
+
+and the generated entry point (`MainThread.Run`) runs the registered `ᴛᴛinit` on the startup thread just before `main`, outside every module and class constructor. Only a process whose entry assembly is the program's own has that entry point; elsewhere (the converted-test host of a package `main`, which references the program and has its own `Main`, or a C# host that references a converted program) `initProgram` runs `ᴛᴛinit` at once, from the module initializer, as a library does. In a library it runs `ᴛᴛinit` itself unless a converted program has registered, so a library used from C#, or a converted-test host, still initializes:
+
+<!-- source: src/tests/Behavioral/PackageVarDriverInit/driver/package_info.cs:72-74 -->
+```csharp
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
+```
+
+**Which initializers keep their order.** An initializer whose running can be seen (a call, a receive, an index; the set the lazy-var rules refuse) stays a field initializer only while it shares the file of the first such initializer and nothing before it was relocated; otherwise it relocates into `ᴛᴛinit`, so it runs where Go runs it. A few calls cannot be seen running earlier or later, and stay fields wherever they are declared (`orderInvisibleCall`): `errors.New` and `fmt.Errorf` over constants, the builtin `make` and `new` over constants and types, and `regexp.MustCompile` and `MustCompilePOSIX` over a constant pattern that compiles, which the converter checks at conversion time with the same `regexp` package. A pattern that does not compile panics, and when that panic comes relative to the program's other initialization output can be seen, so it keeps its place:
+
+<!-- source: src/tests/Behavioral/PackageVarRegexpInit/word.cs.target:7 -->
+```csharp
+internal static ж<Δregexp.Regexp> word = Δregexp.MustCompile("a+");
+```
+
+<!-- source: src/tests/Behavioral/PackageVarRegexpInit/zbad.cs.target:7-8 -->
+```csharp
+internal static ж<Δregexp.Regexp> bad;
+internal static void initᴛbad() { bad = Δregexp.MustCompile("("); }
+```
+
+**Why no static constructor.** A class without one is `beforefieldinit`, so `initPackageVars` (`RuntimeHelpers.RunClassConstructor`) runs its field initializers and nothing else, and reading a field never runs initialization work as a side effect. With a constructor, the first call to `ᴛᴛinit` would itself run the constructor, so relocated initializers would run before the imports that `ᴛᴛinit` is about to initialize.
+
+The standard library is unchanged: it keeps the static constructor, first-read initialization of its variables and `[GoInit]` for its `init` functions (owner ruling, 2026-10-22). Known limits are in [Known issues](../KnownIssues.md#package-initialization-outside-the-standard-library).<!-- Ruled design B by COORD 2026-11-30 230247Z (P5 W1+W2 seat, claude/p5-package-var-init). Census at the seat, over 1121 behavioral modules and the 12 banked non-std modules: without the exemptions the observable rule relocates 59 initializers, 25 of them errors.New (all golang-jwt/jwt/v5); with them, 26. -->
+
+Guarded by the `PackageVar*` behavioral rows, each output-compared with Go: `PackageVarFlagInit` (a flag registered by a package var before `flag.Parse`), `PackageVarBlankImportInit` and `PackageVarDriverInit` (a blank-imported package's `init` runs before the importer's variables), `PackageVarInitOrderPackages` and `PackageVarInitOrderSubtrees` (Go's order across packages, including two independent subtrees), `PackageVarConstImportInit` (an imported package whose only initializer is a constant over a later file's constant), `PackageVarGoroutineInit`, `PackageVarGoroutineTypeInit` and `PackageVarInitFuncGoroutine` (goroutines started during initialization), `PackageVarPanicInit` and `PackageVarPanicImportInit` (a panicking initializer, in the main package and in an imported one), `PackageVarReadsLaterInit` (dependency order among initializers with side effects) and `PackageVarRegexpInit` (a compiling pattern stays a field, a bad one panics in Go's order); by the converter tests `TestOrderInvisibleCallsAreTheSentinelConstructorsOverConstants` and `TestPackageInitChainSectionIsRebuiltInPlace`; by GenTests `InitImportsGeneratorTests`; by GolibTests `InitPackageOnceTests` and `InitProgramTests`; and by the `-tests` fixture `src/tests/PackageTests/MainInitTestHost` (the test host of a package `main` initializes the program before the test files' `init` functions).
+
 ## A TUPLE-deconstructing package var relocates as ONE unit
 
 A package-level `var a, b = f()` — one multi-value call deconstructed across the names — is a single initialization step in Go: `types.Info.InitOrder` carries **one entry for the whole spec** with every name in its `Lhs`, so `collectMovedInitVars` flags all of a spec's non-blank names together under one shared ordinal, and the emission registers **one `initᴛ` method per spec** at that ordinal — `writeOrderedInitCalls` needs no new bookkeeping. `crypto/internal/edwards25519`'s `var identity, _ = new(Point).SetBytes(…)` and `var generator, _ = …` show why it must: they reach `feOne` and `d` — declared *later* in the same file — through the package's own `(*Point).SetBytes`, so inline field initializers would run first, `identity` would read a null `feOne`, `field.Subtract` would null-dereference, and the package's static constructor would throw before any test ran. The standard-library occurrences are edwards25519's (all targets) and `os`'s `executable_darwin.go` (darwin).<!-- full detail in [`docs/phase4/FINDING-init-order-tuple-specs.md`](../phase4/FINDING-init-order-tuple-specs.md) (internal record, unlinked 2026-10-26, OQ-1) --><!-- Relocation landed 2026-08-11. At the time: edwards25519 went from 0 of 55 verdicts to 52 of 55 (three residuals separate pre-existing roots); census two production occurrences on windows (both edwards25519) and two latent on darwin. -->
@@ -157,7 +217,7 @@ the package's static constructor never builds it.
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 (`"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`);
      a readonly box's by-value accessor src/gen/go2cs-gen/LazyHolderGenerator.cs:132 (`source.Append($"{memberIndent}{Accessibility(field)} static {type} {fieldName} => {holderName}.{fieldName};\r\n");`).
      The marker: src/core/golib/GoLazyAttribute.cs. Kept out of the ordered ctor:
-     src/go2cs/initOrderOperations.go:286 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
+     src/go2cs/initOrderOperations.go:295 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
 
 **Which initializers are eligible.** Building the value later must not change it, and building it must do nothing
 anyone could see. `lazyInitializerRefusal` accepts:
@@ -255,7 +315,7 @@ per allocation, func literal values, and an address taken before a var's first r
      the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:819
      (`cannot be built on its first read: %s`), :832 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
-     package_init.cs: src/go2cs/initOrderOperations.go:504 (`func retireStalePackageInitFile(outputDir string) error {`),
+     package_init.cs: src/go2cs/initOrderOperations.go:646 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1791 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
      Guards: src/go2cs/lazyPackageVar_test.go:158 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :502
      (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :412 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);

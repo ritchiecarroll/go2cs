@@ -47,7 +47,7 @@ public static ref array<nint> Grid => ref ((StaticBox<array<nint>>)ᏑGrid).Valu
 
 public static ж<array<nint>> GridAddr() { return ᏑGrid; }
 
-[GoInit] internal static void init() {
+internal static void init() {
     record("init");
 }
 

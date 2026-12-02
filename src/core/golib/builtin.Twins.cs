@@ -151,6 +151,8 @@ public static partial class builtin
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void RunMainꞏtwin(Action body, Func<GoTask> twin)
     {
+        // The program's packages initialize on the startup thread before main, as in MainThread.Run.
+        runProgramInit();
         Goroutine.RunMainTwin(body, twin);
     }
 }

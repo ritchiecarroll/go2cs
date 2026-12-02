@@ -24,7 +24,7 @@ internal static Func<@string> fromVar = [MethodImpl(MethodImplOptions.NoInlining
 
 internal static slice<@string> initNames;
 
-[GoInit] internal static void init() {
+internal static void init() {
     [GoFunc("init.0.func1")] void f() {
         nint a = 1;
         nint b = a + 1;
@@ -40,7 +40,7 @@ internal static slice<@string> initNames;
     f();
 }
 
-[GoInit] internal static void initΔ1() {
+internal static void initΔ1() {
     [GoFunc("init.1.func1")] void g() {
         var evalᴛ1 = here();
         initNames = append(initNames, evalᴛ1);

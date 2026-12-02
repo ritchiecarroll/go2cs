@@ -158,6 +158,10 @@ func resetPackageState(pkg *packages.Package) {
 	packageDirectBoxReceiverMethods = make(map[*types.Func]bool)
 	packageRefReturnPrimaryMethods = make(map[*types.Func]bool)
 	initFuncCounter = 0
+	packageInitChainTargets = nil
+	packageEmitsInitChain = false
+	packageInitFunctionNames = nil
+	packageInitChainMain = false
 	packageFuncLitGoNames = map[*ast.FuncLit]string{}
 	usesUnsafeCode = false
 	packageImportForces = hashset.HashSet[string]{}

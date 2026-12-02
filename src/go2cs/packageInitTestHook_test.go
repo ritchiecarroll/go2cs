@@ -165,7 +165,9 @@ func TestPackageInitIsIdenticalFromEitherMode(t *testing.T) {
 				t.Errorf("the implementer still implements a production partial:\n%s", implementer)
 			}
 
-			// Production relocations first: the class ctor is forced BEFORE the variant's own inits.
+			// Production relocations first: the class ctor is forced BEFORE the variant's own inits. This order is also
+			// the shape behind the KnownIssues.md limit "a test file's relocated initializers run after the package's init
+			// functions": the variant's initializers run from the test module, after production's initialization.
 			if strings.Index(implementer, "RunClassConstructor") > strings.Index(implementer, "initᴛprobe();") {
 				t.Errorf("the variant's inits run before the production static ctor:\n%s", implementer)
 			}

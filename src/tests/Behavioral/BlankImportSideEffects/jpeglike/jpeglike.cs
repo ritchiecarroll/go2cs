@@ -5,7 +5,7 @@ using go.BlankImportSideEffects;
 
 partial class jpeglike_package {
 
-[GoInit] internal static void init() {
+internal static void init() {
     registry.Register("jpeglike", "jpeglike decoder");
 }
 

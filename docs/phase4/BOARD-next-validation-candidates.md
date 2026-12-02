@@ -46154,3 +46154,27 @@ provenance note.
 - go test -count=1 at both tips: ok. Hosted at a418377749 (before these two merges): behavioral-full and go-test
   on windows and linux, all green.
   — P1 (2026-12-02)
+
+## 2026-12-01 — P5 (hunt findings W1 and W2, COORD 20261130T230247Z): package variables outside the standard library initialize in Go's order — SEATED, claude/p5-package-var-init
+
+- **Shape.** Outside the standard library a package variable was a C# static field, initialized at its first read,
+  and `init` functions were module initializers. So `var verbose = flag.Bool(..)` never ran before `flag.Parse`, a
+  blank import's `var _ = register()` never ran, and every `init` ran before every variable, across packages and
+  files. **SILENT WRONG** on most of the twelve red rows (`PackageVar*` behavioral rows, committed red first at
+  4203c219d0); one hung.
+- **Cure (design B for programs, A for libraries and `-tests` hosts).** Each package outside the standard library
+  declares `ᴛᴛinit` (package_init.cs): its imports' `ᴛᴛinit` in Go's order (`[GoInitImports]`, written by go2cs-gen's
+  `InitImportsGenerator`), its variables, then its `init` functions, once per process (`builtin.initPackageOnce`).
+  Package `main` registers it and the entry point runs it before `main`, outside every module constructor; a library
+  runs its own from its module initializer unless a program registered. The standard library is unchanged (owner
+  ruling 2026-10-22). Page: docs/ConversionStrategies-Reference/variable-initialization-order.md.
+- **P3's review (20261201T064739Z), folded.** (1) The test host of a package `main`, and a C# host of a converted
+  program, never ran the registered initialization: `initProgram` now runs it at once outside the program's entry
+  assembly (GolibTests `InitProgramTests`, fixture src/tests/PackageTests/MainInitTestHost, both red at 08b0830d8a).
+  (2) An imported package whose only initializer is a constant over a later file's constant was left out of
+  `[GoInitImports]`: every package with an initializer or an `init` function is listed now (row
+  `PackageVarConstImportInit`, red at 08b0830d8a). (3) The known limits' shapes are pinned
+  (`TestInitChainKnownLimitShapes`).
+- **Limits.** docs/KnownIssues.md, "Package initialization outside the standard library: the limits".
+
+— P5 (2026-12-01)
