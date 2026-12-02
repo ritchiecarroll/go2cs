@@ -12,6 +12,8 @@ func main() {
 	g7()
 	g8()
 	g9()
+	g10()
+	g11()
 }
 
 // G1: basic read-only capture (the repro)
@@ -122,4 +124,29 @@ func g9() {
 		sum += i
 	}
 	fmt.Println("g9:", sum)
+}
+
+func addTen(p *int) { *p += 10 }
+
+// G10: array loop var captured, written only through the address of its element
+func g10() {
+	var fs []func() [2]int
+	for a := [2]int{0, 5}; a[0] < 3; a[0]++ {
+		fs = append(fs, func() [2]int { return a })
+		addTen(&a[1])
+	}
+	fmt.Println("g10:", fs[0](), fs[1](), fs[2]())
+}
+
+type cell struct{ i, n int }
+
+// G11: struct loop var written only through the address of its field, then captured; the write reaches the next
+// iteration
+func g11() {
+	var fs []func() cell
+	for c := (cell{}); c.i < 3; c.i++ {
+		addTen(&c.n)
+		fs = append(fs, func() cell { return c })
+	}
+	fmt.Println("g11:", fs[0](), fs[1](), fs[2]())
 }
