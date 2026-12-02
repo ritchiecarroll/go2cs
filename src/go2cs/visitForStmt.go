@@ -547,7 +547,9 @@ func (v *Visitor) deferOrGoCalleeReferences(node ast.Node, obj types.Object) boo
 // obj on the left (including a `:=` that REUSES it, and a `for obj = range …`), or an increment/
 // decrement. Nested func literals are included — a closure invoked during the iteration writes
 // the per-iteration variable. Writes through a taken address are not syntactically detectable;
-// callers treat every heap-boxed variable as written.
+// callers treat every heap-boxed variable as written. A type-parameter variable also counts as
+// written where its element is addressed (`&a[1]`) or it is sliced (`a[1:]`), since either aliases
+// its storage without boxing it.
 func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 	if node == nil || obj == nil {
 		return false
@@ -593,6 +595,16 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 			}
 		case *ast.IncDecStmt:
 			markIfObj(stmt.X)
+		case *ast.UnaryExpr:
+			// `&a[1]` handed to a call, or `a[1:]` below, aliases a type-parameter variable's storage just as an element
+			// write does; a concrete array taking either is heap-boxed, and callers treat a boxed variable as written.
+			if stmt.Op == token.AND && typeIsTypeParam(obj.Type()) {
+				markIfObj(stmt.X)
+			}
+		case *ast.SliceExpr:
+			if typeIsTypeParam(obj.Type()) {
+				markIfObj(stmt.X)
+			}
 		case *ast.RangeStmt:
 			if stmt.Tok == token.ASSIGN {
 				if stmt.Key != nil {
