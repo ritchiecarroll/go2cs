@@ -246,12 +246,13 @@ func main() {
 	}
 }
 
-// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint that still do not compile,
-// recorded in docs/KnownIssues.md under "A constraint with a method and a type term does not compile" (Still
-// open on the master branch): an alias of the constraint used as a constraint, which emits the alias over the
-// generic interface without its type argument; and a value of the type parameter converted to an interface its
-// methods satisfy, which emits a plain assignment. When a fix changes either emission this test fails: retire
-// that line of the Known issue with it.
+// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint. One still does not compile,
+// recorded in docs/KnownIssues.md under "A constraint with a method and a type term does not compile" (Still open
+// on the master branch): an alias of the constraint used as a constraint, which emits the alias over the generic
+// interface without its type argument. When a fix changes that emission this test fails: retire the line of the
+// Known issue with it. The other, a value of the type parameter converted to an interface its methods satisfy,
+// is cured by the type-parameter route (interfaceConversion.go, typeParamReachesInterface; H's
+// typeparam-iface-conv seat), and its arm pins the cured form, the run-time interface assert.
 func TestApproxConstraintOpenShapesPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -315,7 +316,7 @@ func main() {
 	for _, arm := range []struct{ name, want string }{
 		{"the alias names the generic interface without its type argument", "global using S2 = go.example.com.main_package.Stringer;"},
 		{"the alias is the type parameter's whole constraint", "where T : S2"},
-		{"the interface conversion is a plain assignment", "fmt.Stringer s = t;"},
+		{"the interface conversion goes through the run-time interface assert", "fmt.Stringer s = ((any)(t).OrTypedNilOf())?._<fmt.Stringer>();"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s (if a fix changed it, retire the matching Known issue line)", arm.name, arm.want)
