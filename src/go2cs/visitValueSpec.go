@@ -872,7 +872,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						savedGlobalHoistStatements := v.globalDeclHoistStatements
 						v.globalDeclHoist = globalHoist
 						v.globalDeclHoistStatements = moved
+						// What Go runs before a spread in the initializer spills ahead of the spread, in order.
+						endSpreadOrder := v.beginPackageSpreadOrder(valueSpec.Values[i])
 						valExpr := v.convInterfaceDeclValue(valueSpec.Values[i], ifaceDeclType, emptyIfaceDeclType, context)
+						endSpreadOrder()
 						v.globalDeclHoist = savedGlobalHoist
 						v.globalDeclHoistStatements = savedGlobalHoistStatements
 

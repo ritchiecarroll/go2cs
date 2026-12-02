@@ -420,6 +420,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	if tag != nil {
 		endOperandOrder := v.beginOperandOrderPrelude(tag)
 		defer endOperandOrder()
+
+		// A multi-value spread in the tag (`switch f(g())`) needs a place ahead of the switch for its results, and
+		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there.
+		if endSpreadTag := v.hoistSpreadTag(tag); endSpreadTag != nil {
+			defer endSpreadTag()
+		}
 	}
 
 	v.outputBuilder.WriteString(v.newline)
@@ -569,6 +575,23 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			for li, expr := range cc.List {
 				needAreEqualClose := false
 
+				// Where this label's comparison starts, after the ` || ` that joins it to the one before.
+				labelStart := cond.Len()
+
+				if li > 0 && !usePattenMatch {
+					labelStart += len(" || ")
+				}
+
+				// A label runs only when the labels before it did not match, so a multi-value spread in it
+				// sequences inside its own comparison (convShortCircuitOperand), never ahead of the switch.
+				var labelPrefix *strings.Builder
+				savedShortCircuitPrefix := v.shortCircuitPrefix
+
+				if !usePattenMatch {
+					labelPrefix = &strings.Builder{}
+					v.shortCircuitPrefix = labelPrefix
+				}
+
 				// A named struct tag and an unnamed struct value, or the reverse, compare as `==` does
 				// (namedUnnamedStructComparison): the unnamed one is cast to the named type.
 				tagOperand, labelCast := exprVarName, ""
@@ -623,7 +646,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					cond.WriteRune('(')
 				}
 
+				endPrefixOrder := v.beginPrefixSpreadOrder(expr)
 				labelExpr := v.convExpr(expr, []ExprContext{context})
+				endPrefixOrder()
+				v.shortCircuitPrefix = savedShortCircuitPrefix
 
 				if labelCast != "" {
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
@@ -664,6 +690,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 				if !usePattenMatch && caseClauseCount > 1 && tag == nil {
 					cond.WriteRune(')')
+				}
+
+				if labelPrefix != nil && labelPrefix.Len() > 0 {
+					label := cond.String()[labelStart:]
+					rest := cond.String()[:labelStart]
+					cond.Reset()
+					cond.WriteString(rest + "(" + labelPrefix.String() + label + ")")
 				}
 			}
 
@@ -1077,8 +1110,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 					if caseIsFoldableTrue {
 						v.outputBuilder.WriteString(OpaqueTrueMarker)
-					} else {
+					} else if usePattenMatch {
 						v.outputBuilder.WriteString(v.convExpr(expr, []ExprContext{context}))
+					} else {
+						// A case condition runs only when the cases before it did not match, so a multi-value spread in
+						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand).
+						v.outputBuilder.WriteString(v.convShortCircuitOperand(expr, []ExprContext{context}))
 					}
 
 					if !usePattenMatch && caseClauseCount > 1 {
@@ -1452,6 +1489,13 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 
 	// Verify that all expressions are not untyped (do not pattern match with implicitly type conversions)
 	if slices.ContainsFunc(caseClause.List, v.containsUntypedExpr) {
+		return false
+	}
+
+	// A multi-value spread in a label (`case f(g()) == 4:`) is sequenced inside the condition, ahead of the call that
+	// takes it (convShortCircuitOperand), which only the `==` form renders: the constant pattern (`f(g()) is 4`) would
+	// pass g's results to f as one argument.
+	if len(v.spreadSources(caseClause.List)) > 0 {
 		return false
 	}
 

@@ -4053,6 +4053,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
+	// A callee or receiver that is itself a call runs before a spread argument (pick()(g()), mk().add(g())); the spread
+	// is hoisted ahead of the statement, so that callee or receiver is hoisted ahead of it (operandOrder.go).
+	if endSpreadCallee := v.hoistSpreadCallee(callExpr, callExprContext, context, constructType); endSpreadCallee != nil {
+		defer endSpreadCallee()
+	}
+
 	funcName := ""
 
 	// A call through a dereferenced function pointer, `(*fp)(args)`. Converting the ParenExpr

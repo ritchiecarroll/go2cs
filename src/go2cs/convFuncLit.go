@@ -486,6 +486,15 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.loweredDefers, v.loweredDeferIndex = savedLoweredDefers, savedLoweredDeferIndex
 	}()
 
+	// A short-circuit operand's sequencing prefix belongs to the expression that holds the literal, not to the
+	// statements of its body, which spill into preludes of their own.
+	savedShortCircuitPrefix := v.shortCircuitPrefix
+	v.shortCircuitPrefix = nil
+
+	defer func() {
+		v.shortCircuitPrefix = savedShortCircuitPrefix
+	}()
+
 	litSig, _ := v.info.TypeOf(funcLit).(*types.Signature)
 
 	// visitReturnStmt derives a bare `return`'s emitted RESULTS from the return signature. A nested
