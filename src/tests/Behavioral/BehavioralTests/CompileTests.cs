@@ -1306,6 +1306,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckKeyedLiteralNamedForeignStruct() => CheckTarget("KeyedLiteralNamedForeignStruct");
 
     [TestMethod]
+    public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
+
+    [TestMethod]
     public void CheckKeywordNamedTypeAlias() => CheckTarget("KeywordNamedTypeAlias");
 
     [TestMethod]

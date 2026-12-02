@@ -45751,8 +45751,7 @@ converter unit tests `TestArrayTypeArgZero` and `TestUnsizedNewStore`; GolibTest
 
 — P6 (2026-12-01)
 
-||||||| 4e3850f0b8
-=======
+
 ## 2026-12-01 — P6 (G's address-chain hunt roots K2 and K6, COORD 20261201T203736Z): a pointer method on a parenthesized operand, and a promoted pointer method on a generic instance (CURED on claude/p6-pointer-method-operands)
 
 - **K2, `(r).get()` (CS1929, 300 cells).** A pointer method takes its operand's address with no `&` written, and the
@@ -45777,5 +45776,34 @@ Guards: `ParenPointerMethodOperand` (CS1929 at master), `PromotedMethodGenericEl
 `TestSelectorAndIndexBaseParenthesesAreRemovedAtParse` (7 of 10 cases red at master).
 
 — P6 (2026-12-01)
+
+||||||| 4e3850f0b8
+=======
+## 2026-12-01 — P5 (pre-freeze hunt, seat ordered by COORD 20261201T182530Z): a keyed literal that omits a value embed holding an array builds an array with no backing — CURED on claude/p5-keyed-embed-array
+
+Go's `embeds{N: 1}` over `type embeds struct { inner; N int }`, with `inner` holding `V [2]int`, is converted to
+`new embeds(N: 1)`. The generated field-wise constructor takes the embed as an optional parameter of type `T`, so
+the omitted argument arrives as `default(inner)`, whose `array<nint>` has no backing.
+
+- **Reading at master 4e3850f0b8** (behavioral probe, linux/amd64 Debug, beside `go run`): `len(embeds{N: 1}.V)`
+  reads 0 where Go reads 2; the same for an embed two levels deep, another package's struct, a generic embed and a
+  generic outer type; `y := x; y.V[1] = 4` panics `index out of range [1] with length 0` where Go prints
+  `[0 0] [0 4]`. Silent until a write: ordinary Go code reads the zero array's length and gets the wrong answer.
+- **Cure.** go2cs-gen's field-wise constructor builds an all-zero promoted value-embed argument as `new T(nil)`,
+  the way its `NilType` constructor builds every promoted embed, through a new `[EditorBrowsable(Never)]` golib
+  member `builtin.IsDefaultValue<T>(in T)`. The parameter stays `T` (a `T?` would change the public signature). No
+  converter emission changes.
+- **Tests.** Behavioral `KeyedLiteralOmittedEmbed` (17 output lines, identical to `go run`) and
+  `GenTests.OmittedEmbedConstructionTests`, red at base (the same index-out-of-range panic) and green with the cure.
+- **Where it is written down.** `docs/ConversionStrategies-Reference/struct-embedding.md`, *A keyed literal that
+  omits a VALUE embed builds the embed's zero*.
+
+— P5 (2026-12-01)
+- **Amended 2026-12-01 (P3's correction, 192428Z).** The member moved off `builtin` to the hidden
+  `go.golib.GoOmittedEmbed.IsDefaultValue<T>(in T)`: as a `builtin` name it was outside golib's public-surface baseline
+  (GolibTests `GolibsPublicSurfaceMatchesItsBaseline`, `TheConvertersListIsGolibsNamespace` and
+  `EachKindOfDriftIsNamed` red at 04a706386e, Debug), and no converted file names it, since the generator writes the call
+  fully qualified. The row also gained P3's three arms (another package's outer type, an unexported embed read
+  through its methods, an unnamed struct): 20 output lines, identical to `go run`. — P5
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

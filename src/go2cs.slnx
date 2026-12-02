@@ -836,6 +836,8 @@
     <Project Path="tests/Behavioral/KeyedLiteralNamedForeignStruct/KeyedLiteralNamedForeignStruct.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralNamedForeignStruct/guid/KeyedLiteralNamedForeignStruct.guid.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralNamedForeignStruct/win/KeyedLiteralNamedForeignStruct.win.csproj" />
+    <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/KeyedLiteralOmittedEmbed.csproj" />
+    <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/lib/KeyedLiteralOmittedEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/KeywordNamedTypes/KeywordNamedTypes.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/KeywordPackageAliases.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/extension/go.kwlib.extension.csproj" />
