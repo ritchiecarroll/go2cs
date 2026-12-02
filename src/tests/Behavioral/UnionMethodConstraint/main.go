@@ -107,6 +107,14 @@ func keyOne[K comparable, T interface {
 	return v.Key(), len(v)
 }
 
+// The same lift on a generic type, recorded where the type is instantiated.
+type holder[K comparable, T interface {
+	~[2]int
+	Key() K
+}] struct{ v T }
+
+func (h holder[K, T]) key() K { return h.v.Key() }
+
 func main() {
 	fmt.Println(sumArray(Tri{1, 2, 3}))
 	fmt.Println(sumSlice(Ints{4, 5, 6, 7}))
@@ -116,4 +124,5 @@ func main() {
 	fmt.Println(keyOf[int](Pair{1, 2}), keyOf[string](Box{3}))
 	fmt.Println(with(Pair{2, 3}, 4), with(Box{1}, 1))
 	fmt.Println(keyOne[int](Pair{7, 8}))
+	fmt.Println(holder[int, Pair]{Pair{9, 1}}.key())
 }

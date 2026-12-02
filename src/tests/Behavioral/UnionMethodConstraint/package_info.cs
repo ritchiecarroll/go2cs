@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("holder", 1, "holder_T")]
 [assembly: GoInlineConstraintLift("keyOf", 1, "keyOf_T")]
 [assembly: GoInlineConstraintLift("keyOne", 1, "keyOne_T")]
 [assembly: GoInlineConstraintLift("same", 0, "same_T")]
@@ -48,6 +49,7 @@ using static go.main_package;
 [assembly: GoImplement<Box, keyOf_T<@string>>]
 [assembly: GoImplement<Box, same_T<Box>>]
 [assembly: GoImplement<Box, with_T<nint, Box>>]
+[assembly: GoImplement<Pair, holder_T<nint>>]
 [assembly: GoImplement<Pair, keyOf_T<nint>>]
 [assembly: GoImplement<Pair, keyOne_T<nint>>]
 [assembly: GoImplement<Pair, same_T<Pair>>]
@@ -66,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKiooKKSoKL0qAAIBqgACAaopoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKiooKKSoKL0qAAIBqgACAaoAA4SkJSCgoKCgoKCgpI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,6 +84,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface holder_T<K> {}
     internal partial interface keyOf_T<K> {}
     internal partial interface keyOne_T<K> {}
     internal partial interface list<ΔT> {}
@@ -90,6 +93,7 @@ public static partial class main_package
     internal partial interface triple<ΔT> {}
     internal partial interface twins_T<T> {}
     internal partial interface with_T<K, T> {}
+    internal partial struct holder<K, T> {}
     public partial struct Box {}
     public partial struct Ints {}
     public partial struct Pair {}

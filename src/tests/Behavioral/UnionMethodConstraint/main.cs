@@ -166,6 +166,22 @@ internal static (K, nint) keyOne<K, T>(T v)
     return (v.Key(), len(v));
 }
 
+partial interface holder_T<K> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    K Key();
+}
+
+partial struct holder<K, T>
+    where T : holder_T<K>, IArray<nint>, new()
+{
+    internal T v;
+}
+
+internal static K key<K, T>(this holder<K, T> h)
+    where T : holder_T<K>, IArray<nint>, new()
+{ return h.v.Key(); }
+
 internal static void main() {
     fmt.Println(sumArray(new Tri(new nint[]{1, 2, 3}.array())));
     fmt.Println(sumSlice(new Ints(new nint[]{4, 5, 6, 7}.slice())));
@@ -176,6 +192,7 @@ internal static void main() {
     fmt.Println(with<nint, Pair>(new Pair(new nint[]{2, 3}.array()), 4), with<nint, Box>(new Box(1), 1));
     var (ᴛ1, ᴛ2) = keyOne<nint, Pair>(new Pair(new nint[]{7, 8}.array()));
     fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println(new holder<nint, Pair>(new Pair(new nint[]{9, 1}.array())).key());
 }
 
 } // end main_package
