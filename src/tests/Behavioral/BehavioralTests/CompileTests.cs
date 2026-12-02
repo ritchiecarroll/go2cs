@@ -37,6 +37,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAddressOfParenthesizedOperand() => CheckTarget("AddressOfParenthesizedOperand");
 
     [TestMethod]
+    public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
@@ -2279,6 +2282,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerPrintIdentity() => CheckTarget("PointerPrintIdentity");
+
+    [TestMethod]
+    public void CheckPointerReceiverIndexedElement() => CheckTarget("PointerReceiverIndexedElement");
 
     [TestMethod]
     public void CheckPointerReceiverNilCompare() => CheckTarget("PointerReceiverNilCompare");

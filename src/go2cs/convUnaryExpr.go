@@ -534,6 +534,35 @@ func (v *Visitor) copyExprFacts(original, rebuilt ast.Expr) {
 	}
 }
 
+// addressSelectsOffParenRecvDeref reports whether an address operand's selector and index path selects a field off a
+// parenthesized dereference of the current method's pointer receiver: `(*(r)).c`, `(*(r)).a[1]`.
+func (v *Visitor) addressSelectsOffParenRecvDeref(operand ast.Expr) bool {
+	isPtrRecv, recvName := v.isPointerReceiver()
+
+	if !isPtrRecv {
+		return false
+	}
+
+	for expr := ast.Unparen(operand); ; {
+		switch x := expr.(type) {
+		case *ast.SelectorExpr:
+			if star, isStar := ast.Unparen(x.X).(*ast.StarExpr); isStar {
+				if _, isParen := star.X.(*ast.ParenExpr); isParen {
+					if ident, isIdent := ast.Unparen(star.X).(*ast.Ident); isIdent && v.identResolvesToReceiver(ident, recvName) {
+						return true
+					}
+				}
+			}
+
+			expr = ast.Unparen(x.X)
+		case *ast.IndexExpr:
+			expr = ast.Unparen(x.X)
+		default:
+			return false
+		}
+	}
+}
+
 // pointerToStruct reports whether t is a pointer -- plain or a named pointer type -- to a struct.
 func pointerToStruct(t types.Type) bool {
 	if t == nil {
@@ -561,6 +590,16 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			rebuilt := &ast.UnaryExpr{OpPos: unaryExpr.OpPos, Op: token.AND, X: operand}
 			v.copyExprFacts(unaryExpr, rebuilt)
 			unaryExpr = rebuilt
+		}
+
+		// A field selected off a PARENTHESIZED dereference of the pointer receiver, `&(*(r)).c`, has no address
+		// arm: it falls to the `Ꮡ(value)` box. There the receiver-deref shortcut would render `*(r)` as the
+		// `this ref` value, a box over a COPY of `*r` that compiles and drops the write; without it the base
+		// stays `(r).Value`, the loud CS1061 `&(*r).c` and `&(*(r)).c` both had before. A cure must not turn a
+		// loud form silent (P3, 2026-12-02 050322Z).
+		if !v.addressOperandSelectsOffParenRecvDeref && v.addressSelectsOffParenRecvDeref(unaryExpr.X) {
+			v.addressOperandSelectsOffParenRecvDeref = true
+			defer func() { v.addressOperandSelectsOffParenRecvDeref = false }()
 		}
 
 		// The address of an element of `(*A)(p)`, p an unsafe.Pointer, is the element door's pointer
@@ -914,6 +953,38 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						return AddressPrefix + boxExpr + step
 					}
 
+					// When the base lives behind a pointer its chain crosses -- a field promoted through an
+					// embedded pointer (`&r.e.f`), a map's pointer value (`&m[k].f.g`), a slice element
+					// under a pointer (`&(*p)[i].f.g`) -- take the base's own address through that hop and
+					// field-ref this level. The `Ꮡ(value)` fallback below boxes a COPY of the base, so the
+					// write lands in the copy (the address-chain hunt's A1).
+					if v.addressBaseCrossesPointerHop(selectorExpr.X) {
+						// When the base's OWN selection is the hop -- `r.e` promoted through an embedded `*E`
+						// -- a copy of the base's base shares that pointer, and everything past it lives in
+						// the pointee: `Ꮡ(r).of(Outer.Ꮡe)` is the real `e`. Stopping there keeps the address
+						// off whatever holds `r` (an array element of a local the source never addresses has
+						// no box to name). A base's base that is itself a POINTER (`m[k].e`, `mk().e`) is not
+						// copied: the recursion below reaches the pointer arm, `m[k].of(Outer.Ꮡe)`.
+						if inner, ok := ast.Unparen(selectorExpr.X).(*ast.SelectorExpr); ok {
+							_, innerBaseIsPointer := types.Unalias(v.getType(inner.X, false)).Underlying().(*types.Pointer)
+
+							if selection := v.info.Selections[inner]; !innerBaseIsPointer && selection != nil && selectionCrossesEmbeddedPointer(selection) {
+								innerTypeName := v.dynamicStructTypeName(inner.X)
+								innerFieldRef := fmt.Sprintf("%s.%s%s", v.boxAccessorType(innerTypeName, "", nil), AddressPrefix, v.structFieldBoxName(inner.Sel, inner.X))
+								innerStep := v.fieldAddressStep(v.getType(inner.X, false), inner, innerFieldRef)
+								addr := fmt.Sprintf("%s(%s)%s%s", AddressPrefix, v.convExpr(inner.X, nil), innerStep, step)
+								v.addressPointerHopNode = selectorExpr
+
+								return addr
+							}
+						}
+
+						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+						v.addressPointerHopNode = selectorExpr // after the base, which may record its own hop
+
+						return baseAddr + step
+					}
+
 					// The operand is an addressable value with no pointer companion (e.g.
 					// a package-global struct var): construct the pointer on the fly with
 					// the "Ꮡ(value).of(...)" call form (mirrors the whole-value case below).
@@ -960,8 +1031,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// actual base — a pointer-to-array FIELD — is a genuine `ж<[N]E>` rvalue that DOES
 					// have a box and must keep `.at<E>(i)`. Boxing those through the two-arg overload
 					// hands it a `ж<array<E>>` where it wants an `IArray<E>`, which does not bind.
+					//
+					// The receiver may be parenthesized: a call's `(r)[1].Inc()` reaches here as `&(r)[1]`
+					// (the parse removes the parentheses only from an `&` the source writes).
 					baseIsRecvIdent := false
-					if baseIdent, isIdent := indexExpr.X.(*ast.Ident); isIdent {
+					if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent {
 						baseIsRecvIdent = isRecvPointer && v.identResolvesToReceiver(baseIdent, recvName)
 					}
 
