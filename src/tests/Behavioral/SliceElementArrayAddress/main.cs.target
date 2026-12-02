@@ -300,6 +300,29 @@ internal static void shiftIndexDefer(nint i) {
     fmt.Println("shift index defer", pss[1][0].mids[1].n, pss[1][1].mids[0].n);
 }
 
+internal static void stringKeyDefer() {
+    var mss = new map<@string, slice<pouter>>{["a)b"] = [new(), new()], ["e]"] = [new(), new()], ["q\"]"] = [new(), new()]};
+    var mr = new map<rune, slice<pouter>>{[')'] = [new(), new()]};
+    var mrʗ1 = mr;
+    var mssʗ1 = mss;
+    func([GoFunc("stringKeyDefer.func1")] () => {
+        GoFrame ᒐ = default;
+        try {
+            var mssʗ2 = mssʗ1;
+            defer(Ꮡ(mssʗ2["a)b"], 1).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+            var mssʗ3 = mssʗ1;
+            defer(Ꮡ(mssʗ3["e]"], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+            var mssʗ4 = mssʗ1;
+            defer(Ꮡ(mssʗ4["q\"]"], 1).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
+            var mrʗ2 = mrʗ1;
+            defer(Ꮡ(mrʗ2[(rune)')'], 0).at(pouter.Ꮡmids, 0).of(pmid.Ꮡcounter).inc, ref ᒐ);
+        }
+        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+        finally { ᒐ.Run(); }
+    })();
+    fmt.Println("string key defer", mss["a)b"][1].mids[0].n, mss["e]"][0].mids[1].n, mss["q\"]"][1].mids[1].n, mr[(rune)')'][0].mids[0].n);
+}
+
 partial struct wrap {
     internal Elp @in;
 }
@@ -354,6 +377,7 @@ internal static void main() {
     pointerToArrayRoot();
     methodValueEmbedPtr();
     shiftIndexDefer(2);
+    stringKeyDefer();
     methodValueFieldHop();
     nearMisses();
 }

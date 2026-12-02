@@ -247,6 +247,19 @@ func shiftIndexDefer(i int) {
 	fmt.Println("shift index defer", pss[1][0].mids[1].n, pss[1][1].mids[0].n)
 }
 
+// P3's NIT of 2026-12-02: a bracket, a comma or a quote inside a string or rune key (the box scan skips the literal).
+func stringKeyDefer() {
+	mss := map[string][]pouter{"a)b": {{}, {}}, "e]": {{}, {}}, "q\"]": {{}, {}}}
+	mr := map[rune][]pouter{')': {{}, {}}}
+	func() {
+		defer mss["a)b"][1].mids[0].inc()
+		defer mss["e]"][0].mids[1].inc()
+		defer mss["q\"]"][1].mids[1].inc()
+		defer mr[')'][0].mids[0].inc()
+	}()
+	fmt.Println("string key defer", mss["a)b"][1].mids[0].n, mss["e]"][0].mids[1].n, mss["q\"]"][1].mids[1].n, mr[')'][0].mids[0].n)
+}
+
 // P3's FOUND of 2026-12-02: the method value through a value FIELD of the unboxed array element.
 type wrap struct{ in Elp }
 type wrap2 struct{ w wrap }
@@ -299,6 +312,7 @@ func main() {
 	pointerToArrayRoot()
 	methodValueEmbedPtr()
 	shiftIndexDefer(2)
+	stringKeyDefer()
 	methodValueFieldHop()
 	nearMisses()
 }

@@ -4059,16 +4059,17 @@ serves as its receiver when the array has no box:
 The same holds for a value field of the element, any number of fields down: the copy of the field holds the same
 pointer.
 
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:256 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:269 -->
 ```go
 	f := r[0].in.Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:312 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:335 -->
 ```csharp
     var f = Ꮡ(r[0].@in).Bump;
 ```
 
-A deferred promoted method keeps the element box whatever the index holds, a shift included:
+A deferred promoted method keeps the element box whatever the index holds, a shift or a string key with a bracket in
+it included:
 
 <!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:244 -->
 ```go
@@ -4089,7 +4090,8 @@ pointer-to-array root (was `Ꮡpr.Value[1].cells.at<nint>(2)`, CS0103), the meth
 `Ꮡr.at<Elp>(0).Bump`, CS0103) and a deferred promoted method, which keeps the element box as a method group
 (`defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ)`, was CS1113), RED4 8d1259dd47. P3's early read of b62a5bd050 (2026-12-02 002826Z): a shift in the outer index made the
 element box read as a copy box (`pssʗ2[(i >> 1)][0].mids[1].counter.inc`, CS1113), and a value field between the
-element and the embedded pointer named the array's missing box (`Ꮡr.at<wrap>(0).Ꮡin.Bump`, CS0103). -->
+element and the embedded pointer named the array's missing box (`Ꮡr.at<wrap>(0).Ꮡin.Bump`, CS0103). P3's early read of 78af5ec62a (013917Z): a bracket
+inside a string key (`mss["a)b"][1].mids[0].counter.inc`, CS1113); the box scan skips string and character literals. -->
 
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around

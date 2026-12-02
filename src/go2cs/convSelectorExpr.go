@@ -3228,7 +3228,8 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 // element box has a comma at the top level of that first group. A `<` opens a group only as a generic argument list
 // (`at<row>`: directly after a name, not followed by a space, `<` or `=`), and a `>` closes one only when the innermost
 // open group is such a list, so the shift and comparison operators the converter spaces (`i >> 1`, `a < b`) and a
-// lambda's `=>` are not read as brackets: `Ꮡ(pss[(i >> 1)], 0)` is an element box.
+// lambda's `=>` are not read as brackets: `Ꮡ(pss[(i >> 1)], 0)` is an element box. String and character literals
+// are skipped whole, so a key's text is never read as a bracket or a comma: `Ꮡ(mss["a)b"], 1)`.
 func isElementAliasBox(addr string) bool {
 	if !strings.HasPrefix(addr, AddressPrefix+"(") {
 		return false
@@ -3237,7 +3238,16 @@ func isElementAliasBox(addr string) bool {
 	runes := []rune(addr[len(AddressPrefix):])
 	var open []rune
 
-	for i, r := range runes {
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+
+		switch r {
+		case '"', '\'':
+			i = skipCSharpLiteral(runes, i)
+
+			continue
+		}
+
 		switch r {
 		case '(', '[', '{':
 			open = append(open, r)
@@ -3267,6 +3277,38 @@ func isElementAliasBox(addr string) bool {
 	}
 
 	return false
+}
+
+// skipCSharpLiteral returns the index of the closing quote of the string or character literal that opens at
+// runes[start]: a regular literal ends at its first unescaped quote, a verbatim string (`@"…"`) at a quote that is not
+// doubled, and a raw string (`"""…"""`) at the next run of three quotes. An unterminated literal runs to the end.
+func skipCSharpLiteral(runes []rune, start int) int {
+	quote := runes[start]
+
+	if quote == '"' && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
+		for i := start + 3; i+2 < len(runes); i++ {
+			if runes[i] == '"' && runes[i+1] == '"' && runes[i+2] == '"' {
+				return i + 2
+			}
+		}
+
+		return len(runes)
+	}
+
+	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
+
+	for i := start + 1; i < len(runes); i++ {
+		switch {
+		case verbatim && runes[i] == '"' && i+1 < len(runes) && runes[i+1] == '"':
+			i++
+		case !verbatim && runes[i] == '\\':
+			i++
+		case runes[i] == quote:
+			return i
+		}
+	}
+
+	return len(runes)
 }
 
 // isGenericNameRune reports whether r can end the name a generic argument list follows (`at<`, `array<`, `ж<`).
