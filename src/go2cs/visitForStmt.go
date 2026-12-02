@@ -547,9 +547,9 @@ func (v *Visitor) deferOrGoCalleeReferences(node ast.Node, obj types.Object) boo
 // obj on the left (including a `:=` that REUSES it, and a `for obj = range …`), or an increment/
 // decrement. Nested func literals are included — a closure invoked during the iteration writes
 // the per-iteration variable. Writes through a taken address are not syntactically detectable;
-// callers treat every heap-boxed variable as written. A type-parameter variable also counts as
-// written where its element is addressed (`&a[1]`) or it is sliced (`a[1:]`), since either aliases
-// its storage without boxing it.
+// callers treat every heap-boxed variable as written. A variable also counts as written where an
+// operand rooted at its own storage has its address taken (`&a[1]`, `&c.n`) or an array of it is
+// sliced (`a[1:]`), since the alias can write it without the variable being boxed.
 func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 	if node == nil || obj == nil {
 		return false
@@ -557,28 +557,41 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 
 	written := false
 
-	markIfObj := func(expr ast.Expr) {
-		// An element write through a type-parameter variable with an array core type (`a[1] += 10`, with a of type T ~[2]int)
-		// writes the variable itself: its value is a struct over shared storage, not a box, so the write must flow back.
+	// peelTypeParamIndex unwraps an element path through a type-parameter variable with an array core type (`a[1]`,
+	// with a of type T ~[2]int) to the variable: its value is a struct over shared storage, not a box.
+	peelTypeParamIndex := func(expr ast.Expr) ast.Expr {
 		for {
 			index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
 
 			if !isIndex {
-				break
+				return expr
 			}
 
 			if t := v.getExprType(index.X); t == nil || !typeIsTypeParam(t) && !typeIsArrayValue(t) {
-				break
+				return expr
 			}
 
 			if root, isIdent := ast.Unparen(index.X).(*ast.Ident); isIdent && !typeIsTypeParam(v.getExprType(root)) {
-				break
+				return expr
 			}
 
 			expr = index.X
 		}
+	}
+
+	markIfObj := func(expr ast.Expr) {
+		// An element write through a type-parameter variable writes the variable itself, so the write must flow back.
+		expr = peelTypeParamIndex(expr)
 
 		if ident, ok := ast.Unparen(expr).(*ast.Ident); ok && v.info.Uses[ident] == obj {
+			written = true
+		}
+	}
+
+	// markIfAliased marks an operand whose address is taken, or that is sliced, when it roots at the variable's own
+	// storage: the variable, its value fields and its array elements (writeTargetRootIdent), not a pointee.
+	markIfAliased := func(expr ast.Expr) {
+		if ident := v.writeTargetRootIdent(peelTypeParamIndex(expr)); ident != nil && v.info.Uses[ident] == obj {
 			written = true
 		}
 	}
@@ -596,14 +609,13 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 		case *ast.IncDecStmt:
 			markIfObj(stmt.X)
 		case *ast.UnaryExpr:
-			// `&a[1]` handed to a call, or `a[1:]` below, aliases a type-parameter variable's storage just as an element
-			// write does; a concrete array taking either is heap-boxed, and callers treat a boxed variable as written.
-			if stmt.Op == token.AND && typeIsTypeParam(obj.Type()) {
-				markIfObj(stmt.X)
+			// `&a[1]` or `&c.n` handed to a call, or `a[1:]` below, writes the variable's own storage through the alias.
+			if stmt.Op == token.AND {
+				markIfAliased(stmt.X)
 			}
 		case *ast.SliceExpr:
-			if typeIsTypeParam(obj.Type()) {
-				markIfObj(stmt.X)
+			if t := v.getExprType(stmt.X); typeIsArrayValue(t) || t != nil && typeIsTypeParam(t) {
+				markIfAliased(stmt.X)
 			}
 		case *ast.RangeStmt:
 			if stmt.Tok == token.ASSIGN {
