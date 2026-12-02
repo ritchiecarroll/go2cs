@@ -1802,8 +1802,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									// have (CS1061, the address-chain hunt's K5: `(*r[1].get()).Inc()`). Its
 									// element address is the `&recv[i]` arm's two-arg element alias, which
 									// binds the ж form and, through its generated ж overload, a [GoRecv] ref one.
-									// A parenthesized receiver, `(r)[1].Inc()`, is the receiver too.
-									if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent {
+									// A parenthesized receiver, `(r)[1].Inc()`, is the receiver too. A direct-ж
+									// receiver (`this ж<T> Ꮡr`) HAS the box and keeps the `at` form below.
+									if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent && !v.exprIsCurrentDirectBoxReceiver(baseIdent) {
 										if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(baseIdent, recvName) {
 											return fmt.Sprintf("%s.%s",
 												v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: indexExpr}, DefaultUnaryExprContext()),
