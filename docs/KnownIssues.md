@@ -863,7 +863,16 @@ On a machine without Go, a Go program fails the same way.
 
 Linux and macOS read the system's zone files, as Go does, and are not affected.
 
-<!-- MEASUREMENT-PENDING -->
+<!-- 2026-12-02 (R drafted, COORD measured; COORD 20261202T085930Z). MEASURED on windows/amd64 with go1.26.11, the
+     program `l, err := time.LoadLocation("Europe/Berlin"); fmt.Println(l, err)` converted at master 815d07ca4a and
+     built Release, GOROOT and ZONEINFO unset unless named:
+     - converted, bare: `UTC unknown time zone Europe/Berlin`;
+     - converted, ZONEINFO set to a Go installation's lib/time/zoneinfo.zip: `Europe/Berlin <nil>`;
+     - converted, GOROOT set to a Go installation: `Europe/Berlin <nil>`;
+     - converted, with `import _ "time/tzdata"`: `Europe/Berlin <nil>`.
+     Go controls, same machine and environment: `go build` finds the zone (the linker records the build-time GOROOT,
+     which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
+     error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
