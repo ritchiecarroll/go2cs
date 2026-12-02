@@ -45804,7 +45804,6 @@ the omitted argument arrives as `default(inner)`, whose `array<nint>` has no bac
   fully qualified. The row also gained P3's three arms (another package's outer type, an unexported embed read
   through its methods, an unnamed struct): 20 output lines, identical to `go run`. — P5
 
-<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
 
 ## 2026-12-01 — P4 (P3 204401Z MUST-FIX 1 and 2, U1; COORD 203751Z, 212512Z, 221523Z): a deferred call through a pointer embed, and a parenthesized receiver step, named a box that does not exist (CURED on claude/p4-deep-receiver-paren)
 
@@ -46331,3 +46330,5 @@ recorded comment must end in `;` to merge, so a comment the spec did not write a
   than censused: HELD,
   0 files on windows, linux, darwin, linux/arm64 and darwin/arm64. So no std spec reaches either case.
   — P1 (2026-12-01)
+
+<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

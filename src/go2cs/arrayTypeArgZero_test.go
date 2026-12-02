@@ -314,7 +314,7 @@ func main() {
 		"var paired = Ꮡ(v);",
 		"var readsP = @new<T>();",
 		"var apart = @new<T>();",
-		"apart.ValueSlot = v;",
+		"apart.ValueSlot = v", // v.ΔCopy() at the union with P2's G1 (an extra copy after the entry copy; post-.5)
 		"var concrete = @new<nint>();",
 		"concrete.Value = 1;",
 	} {

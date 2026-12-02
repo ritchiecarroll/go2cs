@@ -1034,59 +1034,19 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
 
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
-**Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
-concurrent map writes` and exit status 2. The converted program prints the same report and exits 2 most of the
-time, but a race can also go unnoticed: the program finishes, and the map can be left missing entries or with a
-damaged table. Now and then the damaged table fails first, and the program prints .NET's
-`System.IndexOutOfRangeException` report instead of Go's text (still exit 2). A goroutine reading a map while another writes it is reported the same way, as Go's `fatal error:
-concurrent map read and map write`, when the read notices it and its frame is still in the trace; with every
-frame inlined, it reads as two writers do.
-
-**Cause.** A Go map is a .NET `Dictionary` in the converted program, and golib reports Go's text when `Dictionary`
-notices the race, or when the table the race damaged fails on its next resize. Go checks a flag on every map write.
-That flag catches the race every time in our measurements, but it costs up to 5 percent on a map store under Native
-AOT, so go2cs does not carry it. Go's own check is best effort too: it notices a race when it sees one, and does not
-promise to see every one. Eight goroutines writing one map a million times each are reported in every run of a
-program built for the JIT, and in none of a Native AOT build of the same program, which finishes with the map
-damaged.
-<!-- Measured 2026-12-01 (G, claude/g-map-race-text), Windows x64, H3 `concmap` (8 goroutines x 1M writes): at
-     811b29ec79's classifier, Release JIT, 9 of 10 runs report Go's text, 1 completes; at the P3 033003Z fold, Release
-     JIT 20 of 20 report it, and Native AOT (dotnet publish -p:PublishAot=true) 0 of 20: Dictionary noticed nothing and
-     every run exited 0. GolibTests' shape (8 threads, distinct growing keys, 12 cores, Release JIT): 100 of 100 runs
-     caught in the first round; 97 report Go's text, 3 end in an IndexOutOfRangeException whose every map and
-     Dictionary frame was inlined away, which keeps .NET's text (FatalReport.ConcurrentMapFault). At 8dd2f46c34's
-     classifier, the writer in a `_package` class as the GolibTests row has it: 13 of 300 runs end that way; the row
-     keeps only Dictionary's own report (G, 2026-12-01, scratch racecatch2; P3 093048Z). The same shape under Native
-     AOT with StackTraceSupport=false: 20 of 20 caught, every frame printed as `module!<BaseAddress>+0x...` (racecatch3),
-     so AOT's 0 of 20 above is H3's shape, not every race. With a hashWriting
-     flag on the store (an uncommitted arm), H3 10 of 10. RaceBench, best of 3, step a -> flag: JIT map[int]int store 6.52 -> 6.51 ns,
-     lookup 4.81 -> 4.83; AOT store 8.06 -> 8.49 (+5.3%), lookup 9.39 -> 9.62 (+2.4%), map[string]int store
-     35.6 -> 36.0 (+1.1%), lookup 35.8 -> 35.9. COORD's bar was 1 percent on JIT and AOT; the flag was not seated. -->
-
-**Workaround.** Guard a map that more than one goroutine writes with a `sync.Mutex`, or use `sync.Map`, as Go
-requires. To look for such races, run the Go program under `go run -race`.
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
 returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
 with a later spread after it. The converted program runs the first spread before a call written to its left:
 `return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
 program.
 
-## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
-**Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
-returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
-with a later spread after it. The converted program runs the first spread before a call written to its left:
-`return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
-program. A select receive case whose channel operand holds a spread with a call to its left runs the spread first
-too: `case s := <-chs[idx()+f(g())]:` runs `g` before `idx`.
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
 Here, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later spread on
-its own, which must not run unless the left operand lets it, so the statement keeps C#'s order. A select receive case
-evaluates its channel operands in the select's own prelude, which the operand order does not reach.
-**Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
 its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
 
+**Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
@@ -1111,7 +1071,6 @@ its own, which must not run unless the left operand lets it, so the statement ke
      (`v, ok := m[idx()+f(g())]`, `<-chs[...]`, `ifs[...].(int)`, and with `=`) kept C#'s order, g, idx, f; CURED the
      same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
      Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
-     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case. -->
      and pinned as it is in the same test. What remains: the later-spread shape and the select receive case.
      CURED 2026-12-01 (P1, claude/p1-method-value-binding, on C2's chain b50aaadec5): the select receive case. Its
      channel operand now opens the operand order in the select's prelude (visitSelectStmt.go, the cure for a copied
@@ -1341,43 +1300,11 @@ that is never shown, as in the stack and the cache above, ran there and panics n
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
-**Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
-
-- a generic type declared inside a function and instantiated there:
-  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
-- a local alias of an anonymous struct over the function's type parameters:
-  `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
-- a local type whose field is named like a type parameter it reaches only through another local type:
-  `type inner struct{ x K }; type outer struct{ K int; in inner }` inside `func f[K comparable]`;
-- two generic functions that return the same anonymous struct with their type parameters in a different
-  order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
-- a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
-  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`.
-
-**Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
-type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
-type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first and fourth shapes name the lift by the wrong spelling or parameter order.
-
-**Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
-struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
-
-Each shape fails at build time; none builds and then runs differently.
-<!-- 2026-12-01 (H, generic-impl seat claude/h-generic-impl, COORD 042038Z ruled the first four Known issues; P3's verdict
-     062649Z named the fifth and asked for this entry and a pin per shape). Shapes, as P3 and H read them at 52ee693b1d:
-     (1) FOUND B, the instantiation written `new L<nint>` against the lift `main_L<K>`; (2) the local alias emitted as a
-     `global using` that names the function's parameters; (3) P3's NIT 2, the declaration's walk descends into a named
-     type's underlying type and the field-rename rule's walk (liftedTypeParams.go) does not; (4) P3's NIT 3, a lift reused
-     through the signature registry takes the reading function's parameter order (`new ga_R0<V, K>(k, v)`, CS1503);
-     (5) P3's FOUND, the lift `pairs_R0<@string, nint>` against the closed `plain_e`. Each is pinned on its emission by
-     TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
-     retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
-
-## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
 or type is constrained by an interface that lists both a method and a non-pointer type term, such as
 `interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
 type that has the method (`type Mode string` with `func (m Mode) String() string`).
+
 **Cause.** go2cs turns such a constraint into a generic C# interface that takes the type argument as a parameter. The
 record that says `Mode` implements it, and the implementation go2cs-gen generates from that record, are written
 without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
@@ -1400,10 +1327,6 @@ workaround below.
   `where T : S2` over `global using S2 = …Stringer;`, which names the generic interface without its type argument,
   and the converter warns that `S2` is not an interface. The package does not compile. Use the constraint's own name
   in the type parameter list.
-- A value of the type parameter converted to an interface its methods satisfy (`var s fmt.Stringer = t`, with
-  `[T Stringer]`) converts to a plain assignment, which does not compile, because the type parameter is constrained
-  only by the lifted interface. Call the method on the type parameter (`t.String()`), or convert a value of the
-  concrete type at a call site that names it.
 - A type parameter passed from one generic function to another, when both spell the same inline constraint and its
   method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
   `inner[K](v)`), does not compile (CS0314): each function's constraint becomes its own interface, and the outer

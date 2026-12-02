@@ -1000,7 +1000,7 @@ func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
 		return false, false
 	}
 
-	_, pointerMethod := signature.Recv().Type().(*types.Pointer)
+	_, pointerMethod := types.Unalias(signature.Recv().Type()).(*types.Pointer)
 	_, pointerOperand := v.info.TypeOf(selector.X).Underlying().(*types.Pointer)
 
 	return !pointerMethod || pointerOperand, false

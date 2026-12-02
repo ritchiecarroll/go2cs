@@ -89,10 +89,10 @@ func main() {
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"the select's send operand is the operator member IChannel<E> does not declare", "@out.ᐸꟷ(v, ꓸꓸꓸ)"},
+		{"the select's send operand is the operator member IChannel<E> does not declare", "@out.ᐸꟷ(v.ΔCopy(), ꓸꓸꓸ)"},
 		{"the select's receive operand binds only channel<T>", "ᐸꟷ(inᴛ1, ꓸꓸꓸ)"},
 		{"the conversion to the plain channel type is a cast", "{ return (channel<E>)(c); }"},
-		{"the send beside them converts", "{ c.Send(v); }"},
+		{"the send beside them converts", "c.Send(v.ΔCopy());"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

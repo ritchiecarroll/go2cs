@@ -172,7 +172,7 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[typ
 				}
 
 				if obj := info.Defs[name]; obj != nil {
-					if _, isPtr := obj.Type().(*types.Pointer); isPtr {
+					if _, isPtr := types.Unalias(obj.Type()).(*types.Pointer); isPtr {
 						candidates[obj] = true
 					}
 				}

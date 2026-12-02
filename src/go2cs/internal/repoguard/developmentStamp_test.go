@@ -107,7 +107,7 @@ func TestReleaseBuildersLinkTheReleaseFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !regexp.MustCompile(`(?m)^var releaseBuild string$`).Match(stampSource) ||
+	if !regexp.MustCompile(`(?m)^var releaseBuild string\r?$`).Match(stampSource) ||
 		!strings.Contains(string(stampSource), `releaseBuild == "true"`) {
 		t.Fatalf("src/go2cs/converterStamp.go no longer declares `var releaseBuild string` read as \"true\": the "+
 			"release builders' %s would set nothing", flag)
