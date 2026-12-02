@@ -354,6 +354,28 @@ internal static slice<T> clauseCapture<T>(T start)
     return @out;
 }
 
+internal static void addTen(ref nint p) { p += 10; }
+
+internal static slice<T> clauseAddressWrite<T>(T start)
+    where T : /* ~[2]int */ IArray<nint>, new()
+{
+    start = start.ΔCopy();
+
+    slice<Func<T>> fs = default;
+    for (var aᴛ1 = start.ΔCopy(); aᴛ1[0] < 3; aᴛ1[0]++) {
+        var a = aᴛ1.ΔCopy();
+        var aʗ1 = a;
+        fs = append(fs, [GoFunc("clauseAddressWrite[...].func1")] T () => aʗ1.ΔCopy());
+        addTen(ref a[1]);
+        aᴛ1 = a.ΔCopy();
+    }
+    slice<T> @out = default;
+    foreach (var (_, f) in range(fs)) {
+        @out = append(@out, f());
+    }
+    return @out;
+}
+
 internal static void main() {
     var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
     var r = lookup(m, (@string)"k");
@@ -627,6 +649,7 @@ internal static void main() {
     var sp = switchAddress<array<nint>>(swa);
     fmt.Println("type switch write, address:", sw.Clone(), sp.Value.Clone(), swa);
     fmt.Println("for clause captured, element write:", clauseCapture(array<nint>([0, 5])));
+    fmt.Println("for clause captured, address write:", clauseAddressWrite(array<nint>([0, 5])));
 }
 
 } // end main_package
