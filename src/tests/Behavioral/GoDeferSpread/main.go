@@ -232,12 +232,15 @@ func goCallees() {
 	ws[0] = func(c chan string, ss ...string) { c <- "go element after" }
 	fmt.Println(<-c)
 
+	// The goroutine waits for start, so its line follows the main goroutine's on every scheduler.
 	done := make(chan bool)
+	start := make(chan bool)
 	go func(label string) func(...string) {
 		fmt.Println("callee call evaluated:", label)
-		return func(ss ...string) { fmt.Println("go zero-argument callee call:", len(ss)); done <- true }
+		return func(ss ...string) { <-start; fmt.Println("go zero-argument callee call:", len(ss)); done <- true }
 	}("go")()
 	fmt.Println("after go zero-argument callee call")
+	close(start)
 	<-done
 }
 
