@@ -44954,4 +44954,30 @@ Found in the 2026-11-30 hunt and P3's reads of the seat; each cure red at its ba
 
 — C1 (2026-11-30)
 
+## OPEN 2026-12-01 (C1, nested-constraint seat, COORD 005900Z FOUND B): a constant meeting a complex type parameter
+
+- **Row.** With `T ~complex64 | ~complex128`, `v == 1` emits `AreEqual(v, 1)` (SILENT: false where Go is true) and
+  `v*2 + 1` keeps bare literals (no operator, a compile error). The numeric arms materialize a constant through
+  golib's `ConvertToType<T>` (long, ulong, double); there is no complex overload, and a defined complex type has no
+  generated numeric wrapper (go2cs-gen's `ImplementsNumericWrapper` excludes complex), so the type-set walk of the
+  nested-constraint seat does not close it.
+- **Made loud (COORD 012952Z, P3's SHOULD-FIX 1 on fd58324372).** The comparison forms are refused by name, GO2CS2018
+  (`complexConstantComparisonRefusal.go`, wired into both the `-stdlib`/single-package driver and the `-tests` driver),
+  pinned by `TestComplexConstantComparisonRefused` (4 refused shapes, 5 near misses; neutering the site append fails
+  exactly the 4). Census of the predicate (go/types): std 0 on windows, linux and darwin amd64, the behavioral tree 0,
+  positive control 1. Arithmetic stays a compile error, already loud.
+- **Widened (COORD 025005Z, P3's SHOULD-FIX 1 on f374fb686f).** A variable declared as such a parameter with a constant
+  value (`var o T = 1`, emitted `any o = 1`, false where Go is true) joins GO2CS2018. Census of the widened predicate:
+  std 0 on windows, linux and darwin amd64, the behavioral tree 0, positive control 1. The shapes the refusal lets
+  through are behavioral rows in NestedConstraint (two values compared, a value switch label, a constant over a set
+  with no complex term, a constant on a concrete complex128), output-compared against `go run`.
+- **Published.** `docs/KnownIssues.md`, "A constant meeting a complex type parameter is not converted", and the
+  DiagnosticCodes row, with the workaround.
+- **Fix shape.** A golib `ComplexToType<T>(Complex)` (complex64 and complex128 by type) plus a wrapper member for a
+  defined complex type, and the converter's constant arm asking a complex-set predicate. Beside i9's generic complex
+  division (c909114742).
+- **Reach.** Not censused beyond the probe.
+
+— C1 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

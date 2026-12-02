@@ -712,89 +712,100 @@ func isPointerExpr(expr string) (bool, string) {
 	return false, ""
 }
 
-// typeParamSliceCore returns the slice CORE type of a type parameter constrained `~[]E` (all of
-// the constraint's type-set terms share the []E underlying), or nil. A type parameter's
-// Underlying() is its constraint INTERFACE — the core type lives in the embedded terms.
-func typeParamSliceCore(tp *types.TypeParam) *types.Slice {
+// constraintTermTypes lists an interface's type terms the way go/types forms its type set, so every type-set
+// predicate below reads one population. A term that is itself an INTERFACE, written in a union (`interface{
+// Integer | Float }`, golang.org/x/exp/constraints' spelling) or embedded alone (`interface{ Ints }`), gives its
+// own terms, recursively; an embedded interface with none (a method set, `comparable`) gives nothing. The type
+// set of several embedded elements is their intersection, and a predicate that holds for every term listed here
+// holds for that intersection too.
+func constraintTermTypes(iface *types.Interface) []types.Type {
+	return appendConstraintTermTypes(nil, iface, 0)
+}
+
+func appendConstraintTermTypes(terms []types.Type, iface *types.Interface, depth int) []types.Type {
+	if depth > 16 {
+		return terms
+	}
+
+	add := func(t types.Type) {
+		if inner, ok := t.Underlying().(*types.Interface); ok {
+			terms = appendConstraintTermTypes(terms, inner, depth+1)
+		} else {
+			terms = append(terms, t)
+		}
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		switch et := iface.EmbeddedType(i).(type) {
+		case *types.Union:
+			for j := range et.Len() {
+				add(et.Term(j).Type())
+			}
+		default:
+			add(et)
+		}
+	}
+
+	return terms
+}
+
+// typeParamTermTypes is constraintTermTypes over a type parameter's constraint; nil when it has none.
+func typeParamTermTypes(tp *types.TypeParam) []types.Type {
 	iface, ok := tp.Constraint().Underlying().(*types.Interface)
 
 	if !ok {
 		return nil
 	}
 
+	return constraintTermTypes(iface)
+}
+
+// typeParamSliceCore returns the slice CORE type of a type parameter constrained `~[]E` (all of
+// the constraint's type-set terms share the []E underlying), or nil. A type parameter's
+// Underlying() is its constraint INTERFACE — the core type lives in its type terms.
+func typeParamSliceCore(tp *types.TypeParam) *types.Slice {
 	var core *types.Slice
 
-	for i := range iface.NumEmbeddeds() {
-		switch et := iface.EmbeddedType(i).(type) {
-		case *types.Union:
-			for j := range et.Len() {
-				if s, ok := et.Term(j).Type().Underlying().(*types.Slice); ok {
-					core = s
-				} else {
-					return nil
-				}
-			}
-		default:
-			if s, ok := et.Underlying().(*types.Slice); ok {
-				core = s
-			}
+	for _, term := range typeParamTermTypes(tp) {
+		s, ok := term.Underlying().(*types.Slice)
+
+		if !ok {
+			return nil
 		}
+
+		core = s
 	}
 
 	return core
 }
 
 // typeParamIsInteger reports whether every term of the type parameter's constraint type-set has
-// an INTEGER underlying (`~int32 | ~int64` — rand.N's intType, reflect rangeNum's sets). Such a
-// parameter routes Go conversions through golib's runtime-typed ConvertToType/ConvertToUInt64
-// (no C# cast exists to/from a type parameter). Mirrors typeParamSliceCore's walk.
+// an INTEGER underlying (`~int32 | ~int64` — rand.N's intType, reflect rangeNum's sets, and
+// golang.org/x/exp/constraints' Integer, reached through Signed | Unsigned). Such a parameter
+// routes Go conversions through golib's runtime-typed ConvertToType/ConvertToUInt64 (no C# cast
+// exists to/from a type parameter).
 func typeParamIsInteger(tp *types.TypeParam) bool {
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+	terms := typeParamTermTypes(tp)
 
-	if !ok {
-		return false
-	}
-
-	found := false
-
-	for i := range iface.NumEmbeddeds() {
-		switch et := iface.EmbeddedType(i).(type) {
-		case *types.Union:
-			for j := range et.Len() {
-				if basic, ok := et.Term(j).Type().Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
-					found = true
-				} else {
-					return false
-				}
-			}
-		default:
-			if basic, ok := et.Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
-				found = true
-			} else {
-				return false
-			}
+	for _, term := range terms {
+		if basic, ok := term.Underlying().(*types.Basic); !ok || basic.Info()&types.IsInteger == 0 {
+			return false
 		}
 	}
 
-	return found
+	return len(terms) > 0
 }
 
 // typeParamIsNumericWithFloat reports whether every term of the type parameter's constraint type-set has a
 // NUMERIC basic underlying (integer or float) and at least one is a FLOAT (`int | float64`, math/big's
-// calibrate_test csv[T]). A conversion of such a value to a float basic routes through golib's
-// ConvertToFloat64/ConvertToFloat32, the float siblings of ConvertToUInt64; an integer-only set keeps its own
-// route (typeParamIsInteger). Mirrors typeParamIsInteger's walk.
+// calibrate_test csv[T], a Number built from Integer | Float). A conversion of such a value to a float basic
+// routes through golib's ConvertToFloat64/ConvertToFloat32, the float siblings of ConvertToUInt64; an
+// integer-only set keeps its own route (typeParamIsInteger).
 func typeParamIsNumericWithFloat(tp *types.TypeParam) bool {
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
-
-	if !ok {
-		return false
-	}
-
 	hasFloat := false
 
-	numeric := func(t types.Type) bool {
-		basic, ok := t.Underlying().(*types.Basic)
+	for _, term := range typeParamTermTypes(tp) {
+		basic, ok := term.Underlying().(*types.Basic)
 
 		if !ok || basic.Info()&(types.IsInteger|types.IsFloat) == 0 {
 			return false
@@ -802,23 +813,6 @@ func typeParamIsNumericWithFloat(tp *types.TypeParam) bool {
 
 		if basic.Info()&types.IsFloat != 0 {
 			hasFloat = true
-		}
-
-		return true
-	}
-
-	for i := range iface.NumEmbeddeds() {
-		switch et := iface.EmbeddedType(i).(type) {
-		case *types.Union:
-			for j := range et.Len() {
-				if !numeric(et.Term(j).Type()) {
-					return false
-				}
-			}
-		default:
-			if !numeric(et) {
-				return false
-			}
 		}
 	}
 
@@ -835,58 +829,21 @@ func typeParamIsRealNumeric(tp *types.TypeParam) bool {
 }
 
 // typeParamIsString reports whether every term of the type parameter's constraint type-set has a string
-// underlying (`~string`, `string`, a named `interface{ ~string }`, or one that also lists methods). Go types an
-// untyped string constant that meets such a parameter AS the parameter, and `T(s)` is a conversion to it; C# has
-// no conversion from @string to a type parameter (CS0029, CS0030), so both go through golib's StringToType<T>,
-// which a defined string type reaches through go2cs-gen's IGoStringWrapper. Mirrors typeParamIsInteger's walk.
+// underlying (`~string`, `string`, a named `interface{ ~string }`, one reached through another named
+// interface or beside `comparable`, or one that also lists methods). Go types an untyped string constant that
+// meets such a parameter AS the parameter, and `T(s)` is a conversion to it; C# has no conversion from @string
+// to a type parameter (CS0029, CS0030), so both go through golib's StringToType<T>, which a defined string
+// type reaches through go2cs-gen's IGoStringWrapper.
 func typeParamIsString(tp *types.TypeParam) bool {
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+	terms := typeParamTermTypes(tp)
 
-	if !ok {
-		return false
-	}
-
-	allString, found := interfaceTermsAreString(iface)
-	return allString && found
-}
-
-// interfaceTermsAreString walks an interface's type terms the way go/types forms its type set: an embedded
-// INTERFACE contributes its own terms (`type Str2 interface{ Str }`), and one with none, a method set or
-// `comparable`, contributes nothing (`interface{ ~string; comparable }` is a string set). It reports whether
-// every term found has a string underlying, and whether any term was found at all.
-func interfaceTermsAreString(iface *types.Interface) (allString bool, found bool) {
-	isString := func(t types.Type) bool {
-		basic, ok := t.Underlying().(*types.Basic)
-		return ok && basic.Kind() == types.String
-	}
-
-	term := func(t types.Type) bool {
-		if inner, ok := t.Underlying().(*types.Interface); ok {
-			innerString, innerFound := interfaceTermsAreString(inner)
-			found = found || innerFound
-			return innerString
-		}
-
-		found = true
-		return isString(t)
-	}
-
-	for i := range iface.NumEmbeddeds() {
-		switch et := iface.EmbeddedType(i).(type) {
-		case *types.Union:
-			for j := range et.Len() {
-				if !term(et.Term(j).Type()) {
-					return false, found
-				}
-			}
-		default:
-			if !term(et) {
-				return false, found
-			}
+	for _, term := range terms {
+		if basic, ok := term.Underlying().(*types.Basic); !ok || basic.Kind() != types.String {
+			return false
 		}
 	}
 
-	return true, found
+	return len(terms) > 0
 }
 
 // typeParamIsByteSeqString reports whether the type parameter is a string-only set with NO methods, the
@@ -900,10 +857,11 @@ func typeParamIsByteSeqString(tp *types.TypeParam) bool {
 
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes
 // union: exactly two terms, one the unnamed `string` and one the unnamed `[]byte`, each with or
-// without `~`, in either order, written inline or through a named constraint (`type Stringish
-// interface{ ~[]byte | ~string }`). That is the shape golib's IByteSeq<TSelf, byte> models, and it is
-// decided here from the TYPE SET so the definition site (getGenericDefinition's constraint) and the
-// slice, conversion and construction sites always agree.
+// without `~`, in either order, written inline, through a named constraint (`type Stringish
+// interface{ ~[]byte | ~string }`) or through named terms (`interface{ Str | Bytes }`). That is the
+// shape golib's IByteSeq<TSelf, byte> models, and it is decided here from the TYPE SET so the
+// definition site (getGenericDefinition's constraint) and the slice, conversion and construction
+// sites always agree.
 //
 // A `~` term is satisfied by a NAMED string or []byte type argument, as Go allows: go2cs-gen's named
 // []byte and named string wrappers implement IByteSeq<TSelf, byte> (TS readiness C16, jsontext's
@@ -917,66 +875,44 @@ func typeParamIsStringByteUnion(tp *types.TypeParam) bool {
 		return false
 	}
 
-	sawString, sawByteSlice, terms := false, false, 0
+	sawString, sawByteSlice := false, false
+	terms := constraintTermTypes(iface)
 
-	for i := range iface.NumEmbeddeds() {
-		union, ok := iface.EmbeddedType(i).(*types.Union)
-
-		if !ok {
-			return false
-		}
-
-		for j := range union.Len() {
-			terms++
-
-			switch u := types.Unalias(union.Term(j).Type()).(type) {
-			case *types.Basic:
-				if u.Kind() == types.String {
-					sawString = true
-				} else {
-					return false
-				}
-			case *types.Slice:
-				if basic, ok := types.Unalias(u.Elem()).(*types.Basic); ok && basic.Kind() == types.Byte {
-					sawByteSlice = true
-				} else {
-					return false
-				}
-			default:
+	for _, term := range terms {
+		switch u := types.Unalias(term).(type) {
+		case *types.Basic:
+			if u.Kind() == types.String {
+				sawString = true
+			} else {
 				return false
 			}
+		case *types.Slice:
+			if basic, ok := types.Unalias(u.Elem()).(*types.Basic); ok && basic.Kind() == types.Byte {
+				sawByteSlice = true
+			} else {
+				return false
+			}
+		default:
+			return false
 		}
 	}
 
-	return sawString && sawByteSlice && terms == 2
+	return sawString && sawByteSlice && len(terms) == 2
 }
 
 // typeParamMapCore returns the map CORE type of a type parameter constrained `~map[K]V` (all of
 // the constraint's type-set terms share the map underlying), or nil. Mirrors typeParamSliceCore.
 func typeParamMapCore(tp *types.TypeParam) *types.Map {
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
-
-	if !ok {
-		return nil
-	}
-
 	var core *types.Map
 
-	for i := range iface.NumEmbeddeds() {
-		switch et := iface.EmbeddedType(i).(type) {
-		case *types.Union:
-			for j := range et.Len() {
-				if m, ok := et.Term(j).Type().Underlying().(*types.Map); ok {
-					core = m
-				} else {
-					return nil
-				}
-			}
-		default:
-			if m, ok := et.Underlying().(*types.Map); ok {
-				core = m
-			}
+	for _, term := range typeParamTermTypes(tp) {
+		m, ok := term.Underlying().(*types.Map)
+
+		if !ok {
+			return nil
 		}
+
+		core = m
 	}
 
 	return core

@@ -440,6 +440,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticForeignUnexportedPromotionRefused, refusal)
 		}
 
+		// ...and an untyped constant compared with a type parameter whose set admits a complex type, which would
+		// answer false where Go answers true (complexConstantComparisonRefusal.go).
+		if refusal := refuseComplexConstantComparisons(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticComplexConstantComparisonRefused, refusal)
+		}
+
 		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
 		// that body answers (asmForwardBodies.go).
 		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {

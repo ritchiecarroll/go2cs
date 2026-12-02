@@ -1390,6 +1390,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else if strings.HasPrefix(constraintExpr, "<-chan ") {
 					// Handle receive-only channel via IChannel interface
 					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(constraintName[7:]), typeParamNames[i])
+				} else if core := typeParamSliceCore(typeParam); core != nil {
+					// A slice set reached through a named constraint (`interface{ Ints }`, `Ints2`) has no `[]` in
+					// its text; its type set names the element, and it takes the same ISlice surface.
+					elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
+					typeConstraint = fmt.Sprintf("ISlice<%s>, ISupportMake<%s>, ISliceWrap<%s, %s>", elemType, typeParamNames[i], typeParamNames[i], elemType)
+				} else if core := typeParamMapCore(typeParam); core != nil {
+					// The map twin: a map set reached through a named constraint takes the same IMap surface.
+					typeConstraint = fmt.Sprintf("IMap<%s, %s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Key(), false)), convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
