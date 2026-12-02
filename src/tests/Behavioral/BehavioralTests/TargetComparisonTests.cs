@@ -3388,6 +3388,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckVariadicSpreadHeapAlias() => CheckTarget("VariadicSpreadHeapAlias");
 
     [TestMethod]
+    public void CheckVariadicSpreadShares() => CheckTarget("VariadicSpreadShares");
+
+    [TestMethod]
     public void CheckVendoredPathModuleImport() => CheckTarget("VendoredPathModuleImport");
 
     [TestMethod]

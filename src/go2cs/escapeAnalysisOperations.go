@@ -438,9 +438,9 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) (safe
 		switch e := n.(type) {
 		case *ast.CallExpr:
 			if !inNestedFunc {
-				if fn, ok := e.Fun.(*ast.Ident); ok && (fn.Name == "len" || fn.Name == "cap") {
-					if builtin, ok := v.info.ObjectOf(fn).(*types.Builtin); ok &&
-						(builtin.Name() == "len" || builtin.Name() == "cap") {
+				// LEN only: a spread's view spans its length window, so cap would read len (cap keeps .slice()).
+				if fn, ok := e.Fun.(*ast.Ident); ok && fn.Name == "len" {
+					if builtin, ok := v.info.ObjectOf(fn).(*types.Builtin); ok && builtin.Name() == "len" {
 						for _, arg := range e.Args {
 							if id, ok := arg.(*ast.Ident); ok && v.info.ObjectOf(id) == obj {
 								safeIdents[id] = true

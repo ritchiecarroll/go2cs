@@ -44,7 +44,7 @@ internal static void replaceFirst(params ꓸꓸꓸжbox bsʗp) {
 }
 
 internal static nint countCap(params ꓸꓸꓸжbox bsʗp) {
-    var bs = bsʗp.sslice();
+    var bs = bsʗp.slice();
 
     return cap(bs);
 }
