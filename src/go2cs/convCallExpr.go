@@ -3418,6 +3418,28 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			if sliceType := v.info.TypeOf(callExpr.Args[0]); sliceType != nil {
+				// A destination typed by a type parameter constrained `~[]E` (`func clip[S ~[]int]`)
+				// has its constraint interface as Underlying(); its element type lives in the core
+				// type. Only the untyped-numeric cast below reads it: without the cast `append(t, 70)`
+				// binds the ISlice overload with T=int and the result does not convert to S (CS0029).
+				if tp, ok := types.Unalias(sliceType).(*types.TypeParam); ok {
+					if core := typeParamSliceCore(tp); core != nil {
+						if elemBasic, ok := core.Elem().Underlying().(*types.Basic); ok && elemBasic.Info()&types.IsNumeric != 0 {
+							elemCSType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
+
+							for i := 1; i < len(callExpr.Args); i++ {
+								if v.isUntypedNumericConstArg(callExpr.Args[i]) {
+									if callExprContext.castArgToType == nil {
+										callExprContext.castArgToType = make(map[int]string)
+									}
+
+									callExprContext.castArgToType[i] = elemCSType
+								}
+							}
+						}
+					}
+				}
+
 				if sliceUnder, ok := sliceType.Underlying().(*types.Slice); ok {
 					// A bare `nil` element (untyped nil → `default`) binds to append's `params`
 					// parameter as the WHOLE null array — appending ZERO elements — instead of as a

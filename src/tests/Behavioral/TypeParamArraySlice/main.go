@@ -51,10 +51,10 @@ func span[T ~[3]int](a T, lo, hi int) []int {
 }
 
 // The three-index form on a type-parameter SLICE: append within the capacity writes the shared element.
+// The appended value is an untyped constant, which takes the element type from S's core type.
 func clip[S ~[]int](s S) S {
-	v := 70
 	t := s[0:1:2]
-	t = append(t, v)
+	t = append(t, 70)
 	return s
 }
 

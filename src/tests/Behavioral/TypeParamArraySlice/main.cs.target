@@ -68,9 +68,8 @@ internal static slice<nint> span<T>(T a, nint lo, nint hi)
 internal static S clip<S>(S s)
     where S : /* ~[]int */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
 {
-    nint v = 70;
     var t = builtin.subslice3<S, nint>(s, 0, 1, 2);
-    t = append(t, v);
+    t = append(t, (nint)70);
     return s;
 }
 
