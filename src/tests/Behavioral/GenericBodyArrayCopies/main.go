@@ -323,6 +323,25 @@ func deferBoundRecv[T putter](s []T, w func(), out *string) {
 	w()
 }
 
+// A for-clause variable handed on in the body is not read for the last time: the post statement writes it after.
+func clausePrev[T ~[2]int](start T) T {
+	var prev T
+	for b := start; b[0] < 3; b[0]++ {
+		prev = b
+	}
+	return prev
+}
+
+func keep(kept []any, x any) []any { return append(kept, x) }
+
+func clauseKeepAny[T ~[2]int](start T) []any {
+	var kept []any
+	for b := start; b[0] < 3; b[0]++ {
+		kept = keep(kept, b)
+	}
+	return kept
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -595,4 +614,5 @@ func main() {
 	var bout string
 	deferBoundRecv(ds, func() { ds[0][0] = 99 }, &bout)
 	fmt.Println("deferred receiver, bound deferred receiver:", dout, bout)
+	fmt.Println("for clause handed on, kept as any:", clausePrev([2]int{0, 1}), clauseKeepAny([2]int{0, 1}))
 }

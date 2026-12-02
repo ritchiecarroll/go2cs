@@ -957,8 +957,16 @@ func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
 			if node.Tok == token.GOTO {
 				last = false
 			}
-		case *ast.ForStmt, *ast.RangeStmt:
-			// A loop around the read that does not also hold the declaration runs the read again.
+		case *ast.ForStmt:
+			// A loop around the read that does not declare the local in its body runs the read again. A for-clause
+			// variable lives across iterations, and the post statement writes it after the read (`prev = b` under
+			// `for b := start; b[0] < 3; b[0]++`).
+			if node.Pos() <= ident.Pos() && ident.End() <= node.End() && !(node.Body.Pos() <= obj.Pos() && obj.Pos() < node.Body.End()) {
+				last = false
+			}
+		case *ast.RangeStmt:
+			// A loop around the read that does not also hold the declaration runs the read again; a range variable is
+			// bound anew each iteration.
 			if node.Pos() <= ident.Pos() && ident.End() <= node.End() && !(node.Pos() <= obj.Pos() && obj.Pos() < node.End()) {
 				last = false
 			}
