@@ -771,6 +771,29 @@ Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, me
 name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
 under the JIT with one of them.
 
+## Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function {#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function}
+<!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
+     20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
+     RangeFuncFrameNames (behavioral, output compared with Go) prints the name runtime.FuncForPC reads in each converted
+     body, and its keptFirst and keptOuter functions hold a kept loop whose body is not printed, since it reports the
+     enclosing function. BOARD row 2026-11-30, P4. -->
+**Symptom.** Inside the body of a `for … range` loop over an iterator function that converts to a `foreach`, such as
+a loop with a `defer` in its body, `runtime.Caller` and `runtime.FuncForPC` report the function that holds the loop,
+for example `main.f`. Go reports the loop body's own name, `main.f-range1`.
+
+**Cause.** go2cs converts most of these loops to a call of the iterator, with the loop body as a function that takes
+Go's name, so `runtime.Caller` inside it reports what Go reports. A loop with a `defer` in its body, a body that can
+block, or one of the other forms the
+[Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)
+lists, keeps the `foreach` form, and its body runs in the enclosing function's own frame. The loop bodies that do take
+a name are numbered as Go numbers them, kept loops included, so only the kept body's own frame differs.
+
+**Workaround.** None that keeps the program's behavior: moving the body into a function of its own changes when its
+`defer` runs. Code that reads frame names sees the enclosing function's name for such a body.
+
+On the master branch, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
+form, so every loop body reports the enclosing function.
+
 ## In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
 **Symptom.** A statement reads a variable and also calls a function that changes that variable, and the converted

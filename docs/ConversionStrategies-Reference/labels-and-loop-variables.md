@@ -638,7 +638,7 @@ order of side effects, the goroutine that runs the body, and the panics for a mi
   ([the rule below](#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form));
 - a loop whose body calls `recover()`, which answers for the function it is written in;
 - a loop whose range expression is a function literal, or has a type parameter's type;
-- a loop whose body returns results from a function that names some results and not others (or names one `_`).
+- a loop whose body returns results from a function with a result named `_`.
 
 A kept loop's body runs in the enclosing function's frame, so `runtime.Caller` inside it reports the enclosing
 function, where Go reports `<outer>-range<N>`.
@@ -752,7 +752,7 @@ internal static @string g() {
 `gReturnˢ` is the hoisted string literal `"g return"`. Here `terrify` panics after the body returned, the
 deferred function recovers the panic, and `g` returns `"g return"`, as it does in Go.
 
-**Limits.** A function that names some results and not others, or names one `_`, has no single place for the
+**Limits.** A function with a result named `_`, such as `(n int, _ error)`, has no single place for the
 stored results. A loop in such a function whose body returns results keeps the `foreach` form.
 
 Guarded by: `RangeFuncLoweredShapes` (`find`, `find2`), `RangeFuncLoweredCaptures` (`inLiteral`, a return from
