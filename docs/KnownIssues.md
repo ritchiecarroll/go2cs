@@ -1543,6 +1543,38 @@ type), and give an explicit pointer instantiation a parameter of the type parame
      takes the non-self proxy only where the type parameter is a direct parameter or result
      (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
      Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go). -->
+
+## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
+
+**Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
+`unknown time zone Europe/Berlin`, where the same Go program, built on a machine with Go installed, finds the zone.
+
+**Cause.** Windows has no system time-zone database. Go looks for the zone in the file `ZONEINFO` names, then in
+`lib/time/zoneinfo.zip` under `runtime.GOROOT()`, then in the data `time/tzdata` embeds. In a Go binary,
+`runtime.GOROOT()` falls back to the Go installation the binary was built with, which Go's linker records. In a
+converted program it falls back to nothing, so the zone file is found only when `GOROOT` is set in the environment.
+On a machine without Go, a Go program fails the same way.
+
+**Workaround.** Do one of these:
+
+- Import `time/tzdata` (`import _ "time/tzdata"`), which embeds the zone data in the program. This is Go's own
+  answer for a machine without Go.
+- Set `ZONEINFO` to a `zoneinfo.zip`, such as the one in `lib/time` of a Go installation.
+- Set `GOROOT` to a Go installation.
+
+Linux and macOS read the system's zone files, as Go does, and are not affected.
+
+<!-- 2026-12-02 (R drafted, COORD measured; COORD 20261202T085930Z). MEASURED on windows/amd64 with go1.26.11, the
+     program `l, err := time.LoadLocation("Europe/Berlin"); fmt.Println(l, err)` converted at master 815d07ca4a and
+     built Release, GOROOT and ZONEINFO unset unless named:
+     - converted, bare: `UTC unknown time zone Europe/Berlin`;
+     - converted, ZONEINFO set to a Go installation's lib/time/zoneinfo.zip: `Europe/Berlin <nil>`;
+     - converted, GOROOT set to a Go installation: `Europe/Berlin <nil>`;
+     - converted, with `import _ "time/tzdata"`: `Europe/Berlin <nil>`.
+     Go controls, same machine and environment: `go build` finds the zone (the linker records the build-time GOROOT,
+     which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
+     error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed on the master branch and affect only the releases each entry names.
