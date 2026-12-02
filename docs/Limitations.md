@@ -255,7 +255,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   .NET's tools). `debug.ReadBuildInfo()` reports the module, its dependencies, `GOOS`, `GOARCH`, `CGO_ENABLED` and
   `DefaultGODEBUG`, but no `-compiler`, `-buildmode`, `GOAMD64` or `vcs.*` settings and no replacements, and nothing
   for a program converted outside a module ([how](ConversionStrategies.md#package-conversion)). On Windows,
-  `time.LoadLocation("Europe/Berlin")` fails until you import `time/tzdata` (or set `ZONEINFO`).
+  `time.LoadLocation("Europe/Berlin")` fails until you import `time/tzdata`, or set `ZONEINFO` or `GOROOT`
+  ([why](KnownIssues.md#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data)).
   <!-- Goroutine dump: docs/ConversionStrategies-Reference/manual-conversions.md, "runtime.Stack(all: true) enumerates
        every goroutine" (another goroutine prints `[stack unavailable: ...]`). CPU samples need the opt-in companion
        src/core/go2cs.CpuProfiler, which only generated test projects set and which is not packaged

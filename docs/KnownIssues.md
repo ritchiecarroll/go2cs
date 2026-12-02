@@ -843,6 +843,28 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
+
+**Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
+`unknown time zone Europe/Berlin`, where the same Go program, built on a machine with Go installed, finds the zone.
+
+**Cause.** Windows has no system time-zone database. Go looks for the zone in the file `ZONEINFO` names, then in
+`lib/time/zoneinfo.zip` under `runtime.GOROOT()`, then in the data `time/tzdata` embeds. In a Go binary,
+`runtime.GOROOT()` falls back to the Go installation the binary was built with, which Go's linker records. In a
+converted program it falls back to nothing, so the zone file is found only when `GOROOT` is set in the environment.
+On a machine without Go, a Go program fails the same way.
+
+**Workaround.** Do one of these:
+
+- Import `time/tzdata` (`import _ "time/tzdata"`), which embeds the zone data in the program. This is Go's own
+  answer for a machine without Go.
+- Set `ZONEINFO` to a `zoneinfo.zip`, such as the one in `lib/time` of a Go installation.
+- Set `GOROOT` to a Go installation.
+
+Linux and macOS read the system's zone files, as Go does, and are not affected.
+
+<!-- MEASUREMENT-PENDING -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
