@@ -451,8 +451,7 @@ internal static void forClauseArrays() {
     for (var aᴛ1 = array<nint>([0, 0]); aᴛ1[0] < 3; aᴛ1[0]++) {
         ref var a = ref heap<array<nint>>(out var Ꮡa);
         a = aᴛ1.Clone();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("forClauseArrays.func1")] () => aʗ1.Clone());
+        fs = append(fs, [GoFunc("forClauseArrays.func1")] () => Ꮡa.Value.Clone());
         a[1] = a[0] * 10;
         aᴛ1 = a.Clone();
     }

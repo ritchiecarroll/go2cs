@@ -78,8 +78,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct app {}
     internal partial struct counter {}
-    internal partial struct gmid<T> {}
-    internal partial struct gouter<T> {}
+    [GoValueClone("t")] internal partial struct gmid<T> {}
+    [GoValueClone("b")] internal partial struct gouter<T> {}
     internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct lockedMap {}

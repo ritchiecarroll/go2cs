@@ -133,12 +133,14 @@ internal static void chanFuncIfaceArms(any x) {
 }
 
 internal static void typeParamArm<T>(any x, T next) {
+    next = next.ΔCopy();
+
     switch (x.type()) {
     case T vᴛ7: {
         ref var v = ref heap(vᴛ7, out var Ꮡv);
         var p = Ꮡv;
-        p.ValueSlot = next;
-        fmt.Println("type param", (v).OrTypedNilOf());
+        p.ValueSlot = next.ΔCopy();
+        fmt.Println("type param", (v.ΔCopy()).OrTypedNilOf());
         break;
     }}
 }
