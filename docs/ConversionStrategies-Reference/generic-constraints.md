@@ -1354,11 +1354,39 @@ internal static bool twins<T>(T v)
      lift that already carried it, `where T : twins_T<T><T>` (CS1003), and an inline lift that kept a type term beside its methods
      wrote no closed record; the union spelling (`same_T`) read `/* same_T<T> */ new()`, leaving `a.Same(b)` unbound. -->
 
+A method that names ANOTHER type parameter lifts the same way, over that parameter (`keyOne_T<K>`), and the record is closed over the whole instantiation, `GoImplement<Pair, keyOne_T<nint>>` for `keyOne[int](Pair{7, 8})`:
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:103-108 -->
+```go
+func keyOne[K comparable, T interface {
+	~[2]int
+	Key() K
+}](v T) (K, int) {
+	return v.Key(), len(v)
+}
+```
+<!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:157-167 -->
+```csharp
+internal partial interface keyOne_T<K> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    K Key();
+}
+
+internal static (K, nint) keyOne<K, T>(T v)
+    where T : keyOne_T<K>, IArray<nint>, new()
+{
+    return (v.Key(), len(v));
+}
+```
+<!-- 2026-12-02 (P6, P3 EARLY READ 083348Z SHOULD-FIX, COORD 085903Z). Before this the union spelling read `/* keyOf_T<K> */ new()` and
+     the single-term one `keyOne_T<K><T>` (CS1003) at master and class C; with the doubled list removed and no record it was CS0315
+     (`Pair` to `keyOf_T<nint>`). The record is written where both arguments are known (recordInstantiatedInlineConstraint). -->
+
 A package that converts another package's type at that package's constraint (`lib.Show(lib.Kind("k"))`) writes no record of its own when the declaring package already records the pair: the record is read back in its `typeof` form and keyed on the interface without its type argument, which is the record's own target, so the importer's qualified spelling (`Stringer<go.lib_package.Kind>`) and the library's bare one (`Stringer<Kind>`) name one pair. A second record would make go2cs-gen compose a value adapter class in the importer, and an adapter class cannot implement the term's static operators.
 
 No pointer can satisfy a type term, so go2cs-gen writes no generic constraint proxy (`жStringer<E>`) for such an interface: a proxy class could not implement the term's static operators, and no pointer argument needs one. A constraint generic in Go (`Lesser[T]`) keeps the generic attribute form, `GoImplement<age, Lesser<age>>`.
 
-Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), by `UnionMethodConstraint` (the `~[3]int`, `~[]int` and `~struct{ n int } | ~[2]int` sets beside a method, and the inline union and single-term spellings whose method names the type parameter, output-compared against `go run`), and by `approxStringMethodConstraintPin_test.go` in the converter.
+Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len`, an index, a sub-slice, `string(t)` and `[]byte(t)`; the inline spelling; the `~int` twin with `int(t)` and `t + 1`; and `~[]int`, `~map[string]int` and `~string | ~[]byte` sets through range, `len`, an index and a map read; instantiated at defined types with the method and output-compared against `go run`), by `ApproxStringMethodConstraintImport` (a library that records its own pair and an importer that must not record it again), by `UnionMethodConstraint` (the `~[3]int`, `~[]int` and `~struct{ n int } | ~[2]int` sets beside a method, and the inline union and single-term spellings whose method names the type parameter or another one, output-compared against `go run`), and by `approxStringMethodConstraintPin_test.go` in the converter.
 <!-- 2026-12-01 (C1, class C, COORD 093855Z). Before this, the record was written bare (GoImplement<Mode, Stringer>, CS0305 and
      go2cs-gen's implementation with ΔT unbound, CS0246/CS0535), and the constraint had no IByteSeq, so len, the index and the byte
      conversions did not bind. The cure arrived in three compiles: the record's type argument (CS8920 next), the typeof form, then the

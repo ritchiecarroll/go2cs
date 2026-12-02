@@ -80,10 +80,40 @@ func twins[T interface {
 	return v.Same(v) && len(v) == 2 && v[0] == v[1]
 }
 
+// A method naming ANOTHER type parameter: the lift is declared over that one (`keyOf_T<K>`).
+func (p Pair) Key() int        { return p[0] }
+func (b Box) Key() string      { return fmt.Sprint(b.n) }
+func (p Pair) With(k int) Pair { return Pair{p[1], k} }
+func (b Box) With(k int) Box   { return Box{b.n + k} }
+
+func keyOf[K comparable, T interface {
+	~struct{ n int } | ~[2]int
+	Key() K
+}](v T) K {
+	return v.Key()
+}
+
+func with[K any, T interface {
+	~struct{ n int } | ~[2]int
+	With(K) T
+}](v T, k K) T {
+	return v.With(k)
+}
+
+func keyOne[K comparable, T interface {
+	~[2]int
+	Key() K
+}](v T) (K, int) {
+	return v.Key(), len(v)
+}
+
 func main() {
 	fmt.Println(sumArray(Tri{1, 2, 3}))
 	fmt.Println(sumSlice(Ints{4, 5, 6, 7}))
 	fmt.Println(describe(Pair{8, 9}))
 	fmt.Println(describe(Box{10}))
 	fmt.Println(same(Pair{1, 2}, Pair{1, 2}), same(Box{3}, Box{4}), twins(Pair{5, 5}), twins(Pair{5, 6}))
+	fmt.Println(keyOf[int](Pair{1, 2}), keyOf[string](Box{3}))
+	fmt.Println(with(Pair{2, 3}, 4), with(Box{1}, 1))
+	fmt.Println(keyOne[int](Pair{7, 8}))
 }

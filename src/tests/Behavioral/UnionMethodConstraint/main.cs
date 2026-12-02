@@ -114,12 +114,68 @@ internal static bool twins<T>(T v)
     return v.Same(v) && len(v) == 2 && v[0] == v[1];
 }
 
+public static nint Key(this Pair p) {
+    p = p.Clone();
+
+    return p[0];
+}
+
+public static @string Key(this Box b) { return fmt.Sprint(b.n); }
+
+public static Pair With(this Pair p, nint k) {
+    p = p.Clone();
+
+    return new Pair(new nint[]{p[1], k}.array());
+}
+
+public static Box With(this Box b, nint k) { return new Box(b.n + k); }
+
+internal partial interface keyOf_T<K> /*dyn*/ {
+    //  Type constraints: ~struct{ n int } | ~[2]int
+    // Derived operators: none
+    K Key();
+}
+
+internal static K keyOf<K, T>(T v)
+    where T : keyOf_T<K>, new()
+{
+    return v.Key();
+}
+
+internal partial interface with_T<K, T> /*dyn*/ {
+    //  Type constraints: ~struct{ n int } | ~[2]int
+    // Derived operators: none
+    T With(K _);
+}
+
+internal static T with<K, T>(T v, K k)
+    where T : with_T<K, T>, new()
+{
+    return v.With(k);
+}
+
+internal partial interface keyOne_T<K> /*dyn*/ {
+    //  Type constraints: ~[2]int
+    // Derived operators: none
+    K Key();
+}
+
+internal static (K, nint) keyOne<K, T>(T v)
+    where T : keyOne_T<K>, IArray<nint>, new()
+{
+    return (v.Key(), len(v));
+}
+
 internal static void main() {
     fmt.Println(sumArray(new Tri(new nint[]{1, 2, 3}.array())));
     fmt.Println(sumSlice(new Ints(new nint[]{4, 5, 6, 7}.slice())));
     fmt.Println(describe(new Pair(new nint[]{8, 9}.array())));
     fmt.Println(describe(new Box(10)));
     fmt.Println(same(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), same(new Box(3), new Box(4)), twins(new Pair(new nint[]{5, 5}.array())), twins(new Pair(new nint[]{5, 6}.array())));
+    fmt.Println(keyOf<nint, Pair>(new Pair(new nint[]{1, 2}.array())), keyOf<@string, Box>(new Box(3)));
+    fmt.Println(with<nint, Pair>(new Pair(new nint[]{2, 3}.array()), 4), with<nint, Box>(new Box(1), 1));
+    var (ᴛ1, ᴛ2) = keyOne<nint, Pair>(new Pair(new nint[]{7, 8}.array()));
+    fmt.Println(ᴛ1, ᴛ2);
 }
 
 } // end main_package

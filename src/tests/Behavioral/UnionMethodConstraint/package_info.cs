@@ -27,8 +27,11 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("keyOf", 1, "keyOf_T")]
+[assembly: GoInlineConstraintLift("keyOne", 1, "keyOne_T")]
 [assembly: GoInlineConstraintLift("same", 0, "same_T")]
 [assembly: GoInlineConstraintLift("twins", 0, "twins_T")]
+[assembly: GoInlineConstraintLift("with", 1, "with_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -42,9 +45,14 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Ints), typeof(list<Ints>))]
 [assembly: GoImplement(typeof(Pair), typeof(named<Pair>))]
 [assembly: GoImplement(typeof(Tri), typeof(triple<Tri>))]
+[assembly: GoImplement<Box, keyOf_T<@string>>]
 [assembly: GoImplement<Box, same_T<Box>>]
+[assembly: GoImplement<Box, with_T<nint, Box>>]
+[assembly: GoImplement<Pair, keyOf_T<nint>>]
+[assembly: GoImplement<Pair, keyOne_T<nint>>]
 [assembly: GoImplement<Pair, same_T<Pair>>]
 [assembly: GoImplement<Pair, twins_T<Pair>>]
+[assembly: GoImplement<Pair, with_T<nint, Pair>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKimgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4esKSigoKCgpQAChSgpKKCgoKClAAKFqDolJCYsKT0qAAICKiooKKSoKL0qAAIBqgACAaopoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,11 +82,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface keyOf_T<K> {}
+    internal partial interface keyOne_T<K> {}
     internal partial interface list<ΔT> {}
     internal partial interface named<ΔT> {}
     internal partial interface same_T<T> {}
     internal partial interface triple<ΔT> {}
     internal partial interface twins_T<T> {}
+    internal partial interface with_T<K, T> {}
     public partial struct Box {}
     public partial struct Ints {}
     public partial struct Pair {}

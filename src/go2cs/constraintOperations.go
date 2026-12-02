@@ -1859,6 +1859,7 @@ func (v *Visitor) constraintProxyArg(named *types.Named, i int) (string, bool) {
 	}
 
 	v.recordValueConstraintImplementation(typeParams.At(i), named.TypeArgs().At(i), nil, i)
+	v.recordInstantiatedInlineConstraint(typeParams, named.TypeArgs(), i)
 
 	return v.constraintProxyFor(typeParams.At(i), named.TypeArgs().At(i))
 }
@@ -1937,8 +1938,53 @@ func (v *Visitor) recordNominalProductionConstraint(typeParam *types.TypeParam, 
 //
 // The constraint is closed over the argument where it names this type parameter. A constraint naming
 // any OTHER type parameter (`Linker[T, N]` at N) is left alone, since only the instantiation knows
-// what that one is.
+// what that one is; recordInstantiatedInlineConstraint closes an inline lift over such a parameter.
 func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypeParam, typeArg types.Type) {
+	v.recordClosedConstraint(typeParam, typeArg, nil)
+}
+
+// recordInstantiatedInlineConstraint closes an inline constraint whose lift names ANOTHER type parameter
+// (`[K comparable, T interface{ ~[2]int; Key() K }]` lifts to `keyOne_T<K>`) over the whole
+// instantiation: the method arm declares `where T : keyOne_T<K>`, which C# checks as
+// `Pair : keyOne_T<nint>`, and that record is written only here, where every argument is known.
+func (v *Visitor) recordInstantiatedInlineConstraint(typeParams *types.TypeParamList, typeArgs *types.TypeList, index int) {
+	if typeParams == nil || typeArgs == nil || index >= typeParams.Len() || index >= typeArgs.Len() || typeParams.Len() != typeArgs.Len() {
+		return
+	}
+
+	typeParam := typeParams.At(index)
+	iface, inline := typeParam.Constraint().(*types.Interface)
+
+	if !inline {
+		return
+	}
+
+	namesAnother := false
+
+	for _, captured := range liftCapturedTypeParams(iface) {
+		if captured != typeParam {
+			namesAnother = true
+		}
+	}
+
+	if !namesAnother {
+		return
+	}
+
+	v.recordClosedConstraint(typeParam, typeArgs.At(index), func(tp *types.TypeParam) (types.Type, bool) {
+		for j := range typeParams.Len() {
+			if typeParams.At(j) == tp {
+				return typeArgs.At(j), true
+			}
+		}
+
+		return nil, false
+	})
+}
+
+// recordClosedConstraint is the closing both records share: siblings, when given, supplies the argument
+// of a type parameter other than typeParam, and only an inline lift consults it.
+func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
 	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) {
 		return
 	}
@@ -1948,7 +1994,7 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 	constraint, resolved := v.effectiveConstraint(typeParam)
 
 	if !resolved {
-		v.deferConstraintRecord(typeParam, func() { v.recordClosedConstraintImplementation(typeParam, typeArg) })
+		v.deferConstraintRecord(typeParam, func() { v.recordClosedConstraint(typeParam, typeArg, siblings) })
 		return
 	}
 
@@ -1974,6 +2020,8 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 
 		if tp, ok := arg.(*types.TypeParam); ok && tp == typeParam {
 			closedArgs[i] = typeArg
+		} else if sibling, found := closeSibling(arg, siblings, inline); found {
+			closedArgs[i] = sibling
 		} else if typeContainsTypeParams(arg) {
 			return
 		} else {
@@ -2005,6 +2053,24 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 
 	v.closedConstraintsRecorded[key] = true
 	v.convertToInterfaceType(closed, typeArg, "")
+}
+
+// closeSibling answers the argument an inline lift's OTHER type parameter takes in this instantiation,
+// when it is known and concrete.
+func closeSibling(arg types.Type, siblings func(*types.TypeParam) (types.Type, bool), inline bool) (types.Type, bool) {
+	tp, ok := arg.(*types.TypeParam)
+
+	if !ok || siblings == nil || !inline {
+		return nil, false
+	}
+
+	sibling, found := siblings(tp)
+
+	if !found || sibling == nil || typeContainsTypeParams(sibling) {
+		return nil, false
+	}
+
+	return sibling, true
 }
 
 // constraintProxyFor is the (type parameter, type argument) core shared by every instantiation
@@ -2264,6 +2330,8 @@ func (v *Visitor) constraintProxySigArg(funIdent *ast.Ident, typeArgs *types.Typ
 	if fn, ok := v.info.ObjectOf(funIdent).(*types.Func); ok {
 		v.recordValueConstraintImplementation(typeParams.At(i), typeArgs.At(i), fn, i)
 	}
+
+	v.recordInstantiatedInlineConstraint(typeParams, typeArgs, i)
 
 	if proxyName, ok := v.constraintProxyFor(typeParams.At(i), typeArgs.At(i)); ok {
 		return proxyName, true
