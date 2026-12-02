@@ -48,6 +48,9 @@ internal static void main() {
     any i = ((nint)(bias + 1)).Lsh((int64)(s));
     var (_, isInt) = i._<nint>(ᐧ);
     fmt.Println(isInt);
+    any j = ((nint)(2 * bias) << (int)(s & 63));
+    (_, isInt) = j._<nint>(ᐧ);
+    fmt.Println((nint)(2 * bias) << (int)(s & 63) < 0, (nint)(2 * bias) << (int)(s & 63), isInt);
 
     fmt.Println((UntypedInt)(m | 1) > half, (UntypedInt)(m & top) > 0, ((UntypedInt)(m | 1)) % 1000 == 493, addOrMod<int64>(0), addAndNot<int64>(0));
 }

@@ -45,6 +45,10 @@ func main() {
 	var i interface{} = (bias + 1) << s
 	_, isInt := i.(int)
 	fmt.Println(isInt)
+	// an operand Go binds as tightly as the shift, with no parentheses of its own, and a bounded count
+	var j interface{} = 2 * bias << (s & 63)
+	_, isInt = j.(int)
+	fmt.Println(2*bias<<(s&63) < 0, 2*bias<<(s&63), isInt)
 
 	fmt.Println(m|1 > half, m&top > 0, (m|1)%1000 == 493, addOrMod[int64](0), addAndNot[int64](0))
 }

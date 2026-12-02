@@ -2331,7 +2331,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							// using-ALIAS (int64=long, …) not a C# keyword. `(int64)(-1)` is unambiguous.
 							castLeftOperand := leftOperand
 
-							if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") {
+							// A compound operand Go binds as tightly as the shift (`2*bias << n`) renders without its own
+							// parentheses, and the cast would take only its first factor (`(nint)2 * bias`).
+							if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") || compoundOperand && v.needsParentheses(binaryExpr.X) {
 								castLeftOperand = "(" + leftOperand + ")"
 							}
 
@@ -2355,7 +2357,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							// context's width, `((nint)(bias + 1) << (int)(s))`, as the wide arm does.
 							castLeftOperand := leftOperand
 
-							if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") {
+							// A compound operand Go binds as tightly as the shift (`2*bias << n`) renders without its own
+							// parentheses, and the cast would take only its first factor (`(nint)2 * bias`).
+							if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") || compoundOperand && v.needsParentheses(binaryExpr.X) {
 								castLeftOperand = "(" + leftOperand + ")"
 							}
 
