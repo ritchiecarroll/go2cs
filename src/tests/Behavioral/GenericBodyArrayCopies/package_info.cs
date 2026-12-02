@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<A3, putter>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpKggKSUlIKCppSUoKSUgoKylKaCgoKmlKKCpsKCguqC2KCkoKTCgoIACAyQlMCmkLyUwoKq0oKClKbCgpTOgICkoOiUoKSigoKmooKmwoKCgpSCgoKUqpSAgKSCgqaigoKmooKCpqKCgpSoooKCgpTGgoKmgoKmoqSUgqqypIKUgqaipIKClKjCgpKSpIKClKaWwoKSkqSCgpSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpSCgoKCgpaCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgg==", "252-252:1;268-268:1;414-414:1;429-431:2;448-448:3;472-472:4;479-479:5")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpKggKSUlIKCppSUoKSUgoKylKaCgoKmlKKCpsKCguqC2KCkoKTCgoIACAyQlMCmkLyUwoKq0oKClKbCgpTOgICkoOiUoKSigoKmooKmwoKCgpSCgoKUqpSAgKSCgqaigoKmooKCpqKCgpSoooKCgpTGgoKmgoKmoqSUgqqypIKUgqaipIKClKjCgpKSpIKClKaWwoKSkqSCgpTswoKSkqSCgpSmwoKSkqSCgpTKsOzigqKkwoKSoqSCgoKClIKCgpSCgoKUgoKUgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUloKCgoKCloKCgoKCgpSCgoKCgoKUgoKCgoKCloKCgpaCgoKCgoKCgoKWgoKClIKClIKCgoKUgoKClIKSgpSCgoKClIKClIKAgICQgoKQgpSCgoKCgoKUgoKClIKgkoKUgoKClIKCgpSCgpSCgoKUgpKCgpSCgoCAgJKClIKCgoKCloKCgoKCgoKUgoKClIKCgoKCgoKUgoKCgoKCgpSCgoKCgoKCgoKClIKCgoKCgpSCgoCSgoKQkg==", "252-252:1;268-268:1;284-284:1;297-297:1;462-462:1;477-479:2;496-496:3;520-520:4;527-527:5;593-593:6;596-596:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,8 +71,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface putter {}
+    internal partial struct cell {}
     [GoValueClone("v")] internal partial struct setter<T> {}
     [GoValueClone("Arr")] public partial struct A {}
+    public partial struct A3 {}
     [GoValueClone("v")] public partial struct Box<T> {}
     public partial struct Stack<E> {}
     [GoValueClone("v")] public partial struct Tally<T> {}

@@ -1645,10 +1645,11 @@ func (v *Visitor) genericValueUses(obj *types.Var, body *ast.BlockStmt, bindIden
 // its own copy: an operand of a comparison or other binary operator, a switch tag or case value, an argument to a
 // parameter that is not an interface (the callee copies what it keeps), an appended value, the value stored into an
 // element, a field, a pointer or a boxed local, a send, a composite element that is not an interface, len or cap, an
-// index read of an array core type, a map key read, the receiver of a method whose receiver is not a pointer, or a
-// field selected out of the value and used in one of these ways or returned. Anything else (a return of the value
-// itself, a bind to a local the body owns, a conversion, a boxing into an interface, an address, a write, a pointer
-// method) may keep, expose or write the value as it is, and refuses.
+// index read of an array core type, a map key read, the receiver of a method whose receiver is not a pointer and whose
+// call is not deferred, or a field selected out of the value and used in one of these ways or returned. Anything else
+// (a return of the value itself, a bind to a local the body owns, a conversion, a boxing into an interface, an address,
+// a write, a pointer method, a deferred method, which reads its receiver at return) may keep, expose or write the value
+// as it is, and refuses.
 func (v *Visitor) genericUseReads(use *ast.Ident, stack []ast.Node) bool {
 	return v.genericUseReadsAt(use, stack, false)
 }
@@ -1765,6 +1766,13 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 		// A pointer method can write the value in place.
 		if signature, isSignature := selection.Obj().Type().(*types.Signature); isSignature && signature.Recv() != nil {
 			if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); isPointer {
+				return false
+			}
+		}
+
+		// A deferred call reads its receiver when the function returns, after the read window: `defer a.Put(out)`.
+		if i > 1 {
+			if deferStmt, isDefer := stack[i-2].(*ast.DeferStmt); isDefer && deferStmt.Call == call {
 				return false
 			}
 		}

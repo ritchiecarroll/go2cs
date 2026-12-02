@@ -275,6 +275,54 @@ func clauseAddressWrite[T ~[2]int](start T) []T {
 	return out
 }
 
+type cell struct{ i, n int }
+
+// A field of an element of a type-parameter clause variable, written or addressed, also flows back.
+func clauseElemField[T ~[2]cell](start T) []T {
+	var fs []func() T
+	for a := start; a[0].i < 3; a[0].i++ {
+		fs = append(fs, func() T { return a })
+		a[1].n += 10
+	}
+	var out []T
+	for _, f := range fs {
+		out = append(out, f())
+	}
+	return out
+}
+
+func clauseElemFieldAddr[T ~[2]cell](start T) []T {
+	var fs []func() T
+	for a := start; a[0].i < 3; a[0].i++ {
+		fs = append(fs, func() T { return a })
+		addTen(&a[1].n)
+	}
+	var out []T
+	for _, f := range fs {
+		out = append(out, f())
+	}
+	return out
+}
+
+type A3 [3]int
+
+func (a A3) Put(out *string) { *out = fmt.Sprint([3]int(a)) }
+
+type putter interface{ Put(out *string) }
+
+// A deferred method reads its receiver when the function returns, so the receiver keeps its copy: w writes the
+// caller's array before then.
+func deferRecv[T putter](a T, w func(), out *string) {
+	defer a.Put(out)
+	w()
+}
+
+func deferBoundRecv[T putter](s []T, w func(), out *string) {
+	x := s[0]
+	defer x.Put(out)
+	w()
+}
+
 func main() {
 	m := map[string][2]int{"k": {1, 2}}
 	r := lookup(m, "k")
@@ -538,4 +586,13 @@ func main() {
 	fmt.Println("type switch write, address:", sw, *sp, swa)
 	fmt.Println("for clause captured, element write:", clauseCapture([2]int{0, 5}))
 	fmt.Println("for clause captured, address write:", clauseAddressWrite([2]int{0, 5}))
+	fmt.Println("for clause captured, element field write and address:", clauseElemField([2]cell{}), clauseElemFieldAddr([2]cell{}))
+
+	da := A3{1, 2, 3}
+	var dout string
+	deferRecv(da, func() { da[0] = 99 }, &dout)
+	ds := []A3{{1, 2, 3}}
+	var bout string
+	deferBoundRecv(ds, func() { ds[0][0] = 99 }, &bout)
+	fmt.Println("deferred receiver, bound deferred receiver:", dout, bout)
 }
