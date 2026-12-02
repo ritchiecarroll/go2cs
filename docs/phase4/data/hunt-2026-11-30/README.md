@@ -664,6 +664,16 @@ No new folder. Every program is one `main.go`.
 | generics/p6um3-pk.go | 0, 1 | the same two bases | the methods-only half narrowed: a constraint that names its own type parameter, and one that names another type parameter of the function, called with inferred and with explicit type arguments | the self-naming constraint gets its record; the one over another parameter gets none at both bases (item 3 of the post; not built) |
 | generics/p6h-pl.go | 0, 1 | the union of P6 42343f04e4 and H `claude/h-typeparam-iface-conv` 4e244b389f, both added functions kept; also read at each tip alone | a type parameter under a constraint with a type term and a method, converted to an interface its method satisfies: by assignment, by return and by an explicit conversion, with the named and the inline spelling | the union writes the type-assertion route at all three sites, where P6's tip alone writes a plain assignment (item 2 of the post: a Known issue bullet the union cures; not built, not run) |
 
+### Thirty-first batch, added 2026-12-02 (programs written at 11:09Z)
+
+Two programs behind the verdict on the cure that spells a constraint generic itself without a second type argument.
+No new folder. Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/c1cc4-pa.go | 0, 3 | C1 `claude/c1-approx-string-method-constraint` 9965bfc6ca, post 20261202T111318Z; also read at 751d2ae0e4 and master 4e3850f0b8 | a constraint generic itself with a numeric or string term beside a method naming the type parameter, whose body uses the term's operators: named, inline, and on a generic type | the tip spells the constraint as C# and records each type argument, but the constraint carries no operators for the body (SHOULD-FIX 1 of the post; not built); the two older bases write a second type argument |
+| generics/c1cc4-pb.go | 0, 1 | the same tip | the controls: a methodless numeric term, and a non-generic constraint with the same term beside a method | both carry the term's operators, the first as an operator list and the second on the lifted interface |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
