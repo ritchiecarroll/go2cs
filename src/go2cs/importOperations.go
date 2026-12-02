@@ -1786,5 +1786,28 @@ func parseExportedValueImplementLines(lines []string) [][2]string {
 		pairs = append(pairs, [2]string{simpleCSTypeName(matches[1]), matches[2]})
 	}
 
+	// The TYPEOF form records a constraint that takes its implementer as a type argument
+	// (`GoImplement(typeof(Mode), typeof(Stringer<Mode>))`, constraintInterfaceTakesImplementer): C# refuses
+	// such an interface as an attribute's generic argument. The pair is keyed on the interface WITHOUT that
+	// argument, as the cast site keys it (recordKeyInterfaceName), since the argument is the record's own target.
+	typeofPattern := regexp.MustCompile(`\[assembly: GoImplement\(typeof\((.+?)\), typeof\((.+)\)\)\]`)
+
+	for _, line := range lines {
+		matches := typeofPattern.FindStringSubmatch(line)
+
+		if matches == nil {
+			continue
+		}
+
+		iface := matches[2]
+
+		if open := strings.Index(iface, "<"); open >= 0 && strings.HasSuffix(iface, ">") &&
+			simpleCSTypeName(iface[open+1:len(iface)-1]) == simpleCSTypeName(matches[1]) {
+			iface = iface[:open]
+		}
+
+		pairs = append(pairs, [2]string{simpleCSTypeName(matches[1]), iface})
+	}
+
 	return pairs
 }

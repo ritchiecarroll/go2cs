@@ -846,13 +846,12 @@ func typeParamIsString(tp *types.TypeParam) bool {
 	return len(terms) > 0
 }
 
-// typeParamIsByteSeqString reports whether the type parameter is a string-only set with NO methods, the
-// shape whose emitted constraint is IByteSeq<T, byte> (getGenericDefinition): its index, sub-slice,
-// `string(t)` and range read through that interface. A string set that also lists methods is lifted to its
-// own interface instead, and only the constant and `T(s)` conversions (StringToType, typeParamIsString) apply.
+// typeParamIsByteSeqString reports whether the type parameter is a string-only set, the shape whose emitted
+// constraint carries IByteSeq<T, byte> (getGenericDefinition): its index, sub-slice, `string(t)` and range
+// read through that interface. A set that also lists methods (`interface{ ~string; String() string }`) is
+// lifted to its own interface AND keeps IByteSeq beside it, so the same sites apply to it.
 func typeParamIsByteSeqString(tp *types.TypeParam) bool {
-	iface, ok := tp.Constraint().Underlying().(*types.Interface)
-	return ok && iface.NumMethods() == 0 && typeParamIsString(tp)
+	return typeParamIsString(tp)
 }
 
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes

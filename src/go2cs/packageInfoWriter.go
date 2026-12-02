@@ -677,6 +677,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 					continue
 				}
 
+				// A constraint that takes its implementer (`Stringer<Mode>`) inherits static abstract operators, which
+				// C# refuses as an attribute's generic type argument (CS8920); the typeof form carries the same pair.
+				if implementerConstraintRecords.Contains(recordedInterfaceName) {
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(typeof(%s), typeof(%s))]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
+					continue
+				}
+
 				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
 		}

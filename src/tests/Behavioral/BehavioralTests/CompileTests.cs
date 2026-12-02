@@ -175,6 +175,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckApproxStringDefinedType() => CheckTarget("ApproxStringDefinedType");
 
     [TestMethod]
+    public void CheckApproxStringMethodConstraint() => CheckTarget("ApproxStringMethodConstraint");
+
+    [TestMethod]
+    public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]

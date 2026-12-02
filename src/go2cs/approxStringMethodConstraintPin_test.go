@@ -16,11 +16,12 @@ import (
 	"testing"
 )
 
-// TestApproxStringMethodConstraintEmissionPinned pins what the converter writes today for a constraint with a method
-// and a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. That
-// emission does not compile, and docs/KnownIssues.md discloses it: the constraint lifts to a generic interface that
-// takes the type argument, while the GoImplement record names it without one. The pin exists so a change to this
-// emission, the fix included, fails here and points at the entry, which must then be updated or retired.
+// TestApproxStringMethodConstraintEmissionPinned pins what the converter writes for a constraint with a method and
+// a type term (`interface{ ~string; String() string }`) instantiated at a defined type that has the method. The
+// constraint lifts to a generic interface over its implementer, so the record names it with the type argument
+// (`GoImplement(typeof(Mode), typeof(Stringer<Mode>))`, the typeof form because the interface inherits static operators), and the term keeps the surface it has without methods beside it (IByteSeq for a
+// string term, ISlice for a slice term). The inline spelling records its lift (`inline_T<Mode>`) the same way. Before the cure the record was written bare and the emission did not compile;
+// the behavioral guard is ApproxStringMethodConstraint.
 func TestApproxStringMethodConstraintEmissionPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -43,8 +44,68 @@ func (m Mode) String() string { return "mode " + string(m) }
 
 func show[T Stringer](t T) string { return t.String() }
 
+func inline[T interface {
+	~string
+	String() string
+}](t T) string {
+	return t.String()
+}
+
+type Ints []int
+
+func (s Ints) Len() int { return len(s) }
+
+type Lener interface {
+	~[]int
+	Len() int
+}
+
+func first[T Lener](t T) int { return t[0] + t.Len() }
+
+type Pair [2]int
+
+func (p Pair) Equal(o Pair) bool { return p == o }
+
+func oneSelf[T interface {
+	~[2]int
+	Equal(T) bool
+}](a, b T) bool {
+	return a.Equal(b)
+}
+
+type equaler[T any] interface {
+	~[2]int
+	Equal(T) bool
+}
+
+func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
+
+type Rank int
+
+func (r Rank) Less(o Rank) bool { return r < o }
+
+type lesser[T any] interface {
+	~int
+	Less(T) bool
+}
+
+func top[T lesser[T]](a, b T) T {
+	if a.Less(b) || a < b {
+		return b + 1
+	}
+	return a
+}
+
+func topInline[T interface {
+	~int
+	Less(T) bool
+}](a, b T) T {
+	return a * b
+}
+
 func main() {
-	fmt.Println(show(Mode("a")))
+	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}), oneSelf(Pair{}, Pair{}), namedSelf(Pair{}, Pair{}))
+	fmt.Println(top(Rank(1), Rank(2)), topInline(Rank(2), Rank(3)))
 }
 `)
 
@@ -76,14 +137,21 @@ func main() {
 	info := readGenerated(t, filepath.Join(dir, "package_info.cs"))
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-constraint-with-a-method-and-a-type-term-does-not-compile"
-
 	for _, arm := range []struct {
 		name, text, want string
 	}{
 		{"the constraint lifts to a generic interface", info, "partial interface Stringer<ΔT>"},
-		{"the type parameter is constrained by it", main, "where T : Stringer<T>, new()"},
-		{"the record names it without its type argument", info, "[assembly: GoImplement<Mode, Stringer>]"},
+		{"the type parameter is constrained by it and by the byte sequence", main, "where T : Stringer<T>, IByteSeq<T, byte>, new()"},
+		{"the record names it with its type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]"},
+		{"the inline spelling's record names its lift with the type argument", info, "[assembly: GoImplement(typeof(Mode), typeof(inline_T<Mode>))]"},
+		{"a slice term beside a method keeps its slice surface", main, "where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()"},
+		{"an inline constraint whose method names T takes no second <T>", main, "where T : oneSelf_T<T>, IArray<nint>, new()"},
+		{"a generic named constraint is spelled as C# and takes no second <T>", main, "where T : equaler<T>, IArray<nint>, new()"},
+		{"the inline self-naming constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, oneSelf_T<Pair>>]"},
+		{"the named generic constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, equaler<Pair>>]"},
+		{"a generic named constraint over a numeric term carries the term's operators in the clause", main, "where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>"},
+		{"its comparison operators come with it", main, "IComparisonOperators<T, T, bool>, new()"},
+		{"the inline self-naming constraint over a numeric term carries them too", main, "where T : topInline_T<T>, IAdditionOperators<T, T, T>"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -91,7 +159,170 @@ func main() {
 	}
 
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\npackage_info.cs:\n%s\nmain.cs:\n%s",
-			entry, info, main)
+		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, main)
+	}
+}
+
+// TestApproxStringMethodConstraintImporterDoesNotReRecord pins that a package converting a value of another
+// package's type at that package's method-and-term constraint does not record the pair when the declaring
+// package already records it (the typeof form, read back by parseExportedValueImplementLines and keyed on
+// the interface without its implementer argument). A second record made go2cs-gen compose a value adapter
+// class in the importer, which cannot implement the term's static operators. The behavioral guard is
+// ApproxStringMethodConstraintImport.
+func TestApproxStringMethodConstraintImporterDoesNotReRecord(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/approximport\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Kind string
+
+func (k Kind) String() string { return "kind " + string(k) }
+
+type Stringer interface {
+	~string
+	String() string
+}
+
+func Show[T Stringer](t T) string { return t.String() }
+
+var Default = Show(Kind("d"))
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"example.com/approximport/lib"
+	"fmt"
+)
+
+func main() {
+	fmt.Println(lib.Show(lib.Kind("k")))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", "approximport")
+	libInfo := readGenerated(t, filepath.Join(dir, "lib", "package_info.cs"))
+	mainInfo := readGenerated(t, filepath.Join(dir, "package_info.cs"))
+
+	if want := "[assembly: GoImplement(typeof(Kind), typeof(Stringer<Kind>))]"; !strings.Contains(libInfo, want) {
+		t.Errorf("the library does not record its own pair: missing %s", want)
+	}
+
+	for _, line := range strings.Split(mainInfo, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[assembly: GoImplement") && strings.Contains(line, "Kind") {
+			t.Errorf("the importer records the library's pair again: %s", strings.TrimSpace(line))
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("lib/package_info.cs:\n%s\npackage_info.cs:\n%s", libInfo, mainInfo)
+	}
+}
+
+// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint that still do not compile,
+// recorded in docs/KnownIssues.md under "A constraint with a method and a type term does not compile" (Still
+// open on the master branch): an alias of the constraint used as a constraint, which emits the alias over the
+// generic interface without its type argument; and a value of the type parameter converted to an interface its
+// methods satisfy, which emits a plain assignment. When a fix changes either emission this test fails: retire
+// that line of the Known issue with it.
+func TestApproxConstraintOpenShapesPinned(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/approxopen\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Mode string
+
+func (m Mode) String() string { return "mode " + string(m) }
+
+type Stringer interface {
+	~string
+	String() string
+}
+
+type S2 = Stringer
+
+func viaAlias[T S2](t T) string { return t.String() }
+
+func toIface[T Stringer](t T) string {
+	var s fmt.Stringer = t
+	return s.String()
+}
+
+func main() {
+	fmt.Println(viaAlias(Mode("a")), toIface(Mode("b")))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "approxopen", "main.cs"))
+
+	for _, arm := range []struct{ name, want string }{
+		{"the alias names the generic interface without its type argument", "global using S2 = go.example.com.main_package.Stringer;"},
+		{"the alias is the type parameter's whole constraint", "where T : S2"},
+		{"the interface conversion is a plain assignment", "fmt.Stringer s = t;"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s (if a fix changed it, retire the matching Known issue line)", arm.name, arm.want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
 	}
 }
