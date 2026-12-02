@@ -642,6 +642,17 @@ constraint does not reach. No new folder. Every program is one `main.go`.
 | generics/hic1-pf.go | 0, 3 | the same tip | the same zero value where a value argument carries the type argument | the zero value of the pointer type argument is a null proxy, so the assert receives null (MUST-FIX 2 (b) of the post; not run) |
 | generics/hic1-pg.go | 0, 3 | the same tip; also read at master | the program above with the constraint embedding the interface | the plain conversion at both bases returns the null proxy as a nil interface where Go holds a typed nil pointer (FOUND 4 of the post; not run) |
 
+### Twenty-ninth batch, added 2026-12-02 (programs written at 09:54Z)
+
+Three programs behind the early read of the fold that records an inline constraint naming another type parameter
+over the whole instantiation. No new folder. Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/p6um3-pg.go | 0, 4 | P6 `claude/p6-union-method-constraint` 0459641bc1, post 20261202T095549Z; also read at f76a372b99 | the constraint on a generic type with a method and a map keyed by the other parameter, a function value of the generic function, and an instantiation passed as an argument | each instantiation gets its record at the tip, where f76a372b99 wrote none (the NIT of the post asks a row arm for the generic-type form; not confirmed by a build) |
+| generics/p6um3-ph.go | 0, 2 | the same tip; also read at f76a372b99 | a generic that forwards its type parameter to another generic with the same inline constraint (one type term and a method naming the other parameter), and a closure that instantiates it inside a generic caller's argument | the forwarding call names the callee with the caller's type parameter, whose lifted constraint is a different interface (FOUND 2 of the post; not built) |
+| generics/p6um3-pi.go | 0, 1 | the same tip; also read at master 4e3850f0b8 | the methods-only twins: forwarding between two generics with the same inline constraint, once capturing nothing and once naming another type parameter | the capture-free lift is shared and forwards; the capturing lifts get one name each at both bases, so the forward cannot bind (FOUND 2 of the post; not built); the tip adds the record master lacks for the concrete instantiation |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
