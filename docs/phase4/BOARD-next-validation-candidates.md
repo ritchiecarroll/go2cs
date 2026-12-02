@@ -45299,4 +45299,24 @@ Registered: the existing GoDeferSpread.
 
 — P4 (2026-12-02)
 
+## 2026-12-02 — P1 (combined tip, third addendum, COORD 024910Z/061638Z/063345Z): P2's G1 and P4's local callee merged
+
+The combined tip merges P2's G1 folds (602e2d76f1, 8562b17f96, e5695eb8b0, c5d8b7d226), P4's local-callee seat
+(6c9781a397b, 9305ed056d, cfbfde6054) and P4's paren row 61141b5c74. Converter conflicts: visitForStmt.go
+(markIfObj is the rootsAtObj test, with P2's hasArrayCore inside writeTargetRootIdent; the switch keeps the
+CallExpr, UnaryExpr and SliceExpr cases), convIdent.go (stmtCaptureCopyName beside lambdaTakesValueCopy) and
+convCallExpr.go (the tuple-spread line beside the fmt line), each keeping both sides.
+
+- CNR at 35b8fe0a61 (predicted exactly 4 projects; held): GenericBodyArrayCopies and TypeSwitchBindingAddress
+  (`heap(vᴛ1.ΔCopy(), ...)`), SelectRecvMapElement (recvInto copies its type-parameter key at entry: G1 meeting
+  P4's row) and ForLoopPerIterationVars (the closures hold `a` and `c`). All four match Go.
+- CNR at 1618e04704 (predicted 0 to 2, naming ClosureDeepReceiver; the band held, the name missed): only
+  GenericBodyArrayCopies moves. Four generic clause loops box the clause variable where each parent snapshots it,
+  and `start` takes no entry copy: P2's hasArrayCore makes `a[1] += 10` a write of `a`, and 6509ff1b74 (P4) routes
+  a loop variable written in its iteration after capture to shared storage. The row matches Go.
+- Seeded reconvert, windows/linux/darwin amd64, at both tips: host files (3/2/2) and the README seed artifact
+  only; 0 std files.
+- go test -count=1 at 72843bdf3d and at 1618e04704: ok.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
