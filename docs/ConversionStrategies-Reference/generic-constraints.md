@@ -598,11 +598,11 @@ The explicit conversion takes the same route, so `fmt.Stringer(v)` and `var s fm
 
 A constraint that embeds the interface keeps the plain conversion:
 
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.go:126 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.go:146 -->
 ```go
 func control[T embeds](v T) namer { return v }
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:166-168 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:191-193 -->
 ```csharp
 internal static namer control<T>(T v)
     where T : embeds
