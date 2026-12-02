@@ -107,13 +107,13 @@ underlying integer type, shifts it through golib's guard for that type, and conv
 count at or past the width gives 0 and a negative count panics, as in Go. A computed constant over untyped named
 constants takes the same route.
 
-<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:33-55 -->
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:34-56 -->
 ```go
 var b U32 = 1 << s33
 …
 var o U32 = (bias + 1) << s33
 ```
-<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:47-66 -->
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:40-59 -->
 ```csharp
 U32 b = (U32)(((uint32)1).Lsh(s33));
 …
