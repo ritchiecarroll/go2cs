@@ -1672,6 +1672,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedConstFloatFold() => CheckTarget("NamedConstFloatFold");
 
     [TestMethod]
+    public void CheckNamedContextUntypedShift() => CheckTarget("NamedContextUntypedShift");
+
+    [TestMethod]
     public void CheckNamedDelegateStructuralParam() => CheckTarget("NamedDelegateStructuralParam");
 
     [TestMethod]
