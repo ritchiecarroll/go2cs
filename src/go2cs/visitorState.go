@@ -169,6 +169,16 @@ type Visitor struct {
 	// receiver temp here, which the statement writes ahead of itself (convSelectorExpr). A literal's body detaches it.
 	deferGoArgSink *strings.Builder
 
+	// The selector whose address convUnaryExprCore last took through a pointer hop its base crosses, rather than
+	// boxing a copy of the base (addressBaseCrossesPointerHop); an outer address overwrites an inner one. The
+	// promoted-method arm of convSelectorExpr compares it with the embed selector of its one `&` render: where that
+	// render used to be a copy box, the call goes on the plain ref chain, which writes through the hop already.
+	addressPointerHopNode *ast.SelectorExpr
+
+	// Set while convUnaryExprCore renders an address operand that selects a field off a parenthesized dereference of
+	// the pointer receiver (`&(*(r)).c`): convStarExpr then keeps that dereference general, never the `this ref` value.
+	addressOperandSelectsOffParenRecvDeref bool
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info

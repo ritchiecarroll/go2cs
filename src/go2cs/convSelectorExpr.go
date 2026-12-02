@@ -15,6 +15,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // convExprInLambdaContext renders expr with conversionInLambda forced on, so a deref-aliased
@@ -1020,6 +1021,88 @@ func (v *Visitor) exprIsValueFieldOfPointer(expr ast.Expr) bool {
 	}
 }
 
+// addressBaseCrossesPointerHop reports whether expr -- the base of a field address `&expr.f` -- lives
+// behind a pointer that its chain crosses on the way down from its root: a field promoted through an
+// EMBEDDED pointer (`r.e`, where `r` embeds `*E`), a pointer RVALUE mid-chain (a map of pointers
+// `m[k].f`, a pointer field or call result `x.p.f`, `get().f`), or a SLICE element (`(*p)[i].f`, whose
+// backing the slice header shares). Value-field selectors and array elements are peeled toward the
+// root; reaching a root identifier, or anything else, reports false.
+//
+// Such a base's address is the base's own `&` (which the &-machinery takes through the hop) plus
+// this level's field step. The `Ꮡ(value)` fallback boxes a COPY of the base instead, and the write
+// lands in the copy -- `p := &r.e.f; p.n += 5` left `r.e.f.n` unchanged, silently (the address-chain
+// hunt's A1, 259 cells). It is the copy that is wrong; the root identifier keeps its own arms.
+func (v *Visitor) addressBaseCrossesPointerHop(expr ast.Expr) bool {
+	b := ast.Unparen(expr)
+
+	for {
+		switch x := b.(type) {
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[x]
+
+			if selection == nil || selection.Kind() != types.FieldVal {
+				return false
+			}
+
+			if selectionCrossesEmbeddedPointer(selection) {
+				return true
+			}
+
+			b = ast.Unparen(x.X)
+		case *ast.IndexExpr:
+			switch t := types.Unalias(v.getType(x.X, false)).Underlying().(type) {
+			case *types.Slice:
+				return true
+			case *types.Pointer:
+				_, isArray := t.Elem().Underlying().(*types.Array)
+				return isArray
+			case *types.Array:
+				b = ast.Unparen(x.X)
+			default:
+				return false
+			}
+		default:
+			return false
+		}
+
+		// A pointer reached mid-chain -- a pointer field, a map's pointer value, a pointer element, a
+		// pointer-returning call -- is the hop itself. A pointer IDENTIFIER is a root, not a hop.
+		if _, isIdent := b.(*ast.Ident); !isIdent {
+			if _, isPtr := types.Unalias(v.getType(b, false)).Underlying().(*types.Pointer); isPtr {
+				return true
+			}
+		}
+	}
+}
+
+// selectionCrossesEmbeddedPointer reports whether a field selection's implicit path -- the embedded
+// fields Go walks to promote it -- passes through an embedded POINTER (`r.e` with `r` embedding `*E`).
+func selectionCrossesEmbeddedPointer(selection *types.Selection) bool {
+	t := selection.Recv()
+
+	if ptr, ok := types.Unalias(t).Underlying().(*types.Pointer); ok {
+		t = ptr.Elem()
+	}
+
+	index := selection.Index()
+
+	for _, i := range index[:len(index)-1] {
+		st, ok := types.Unalias(t).Underlying().(*types.Struct)
+
+		if !ok {
+			return false
+		}
+
+		t = st.Field(i).Type()
+
+		if _, isPtr := types.Unalias(t).Underlying().(*types.Pointer); isPtr {
+			return true
+		}
+	}
+
+	return false
+}
+
 // exprIsIndexableElement reports whether indexExpr indexes storage whose ELEMENT the &-machinery can
 // alias — a slice, an array, or a pointer-to-array (Go's auto-deref). For those three the index
 // branch of convUnaryExpr renders an element-ALIASING address (`Ꮡ(s, i)` / `Ꮡ(a, i)` / `p.at<E>(i)`)
@@ -1751,6 +1834,21 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								if arrayType, ok := named.Underlying().(*types.Array); ok {
 									elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
 
+									// The pointer RECEIVER itself has no box to call `at` on: it renders as
+									// `this ref T recv`, so `recv.at<E>(i)` named a member the value does not
+									// have (CS1061, the address-chain hunt's K5: `(*r[1].get()).Inc()`). Its
+									// element address is the `&recv[i]` arm's two-arg element alias, which
+									// binds the ж form and, through its generated ж overload, a [GoRecv] ref one.
+									// A parenthesized receiver, `(r)[1].Inc()`, is the receiver too. A direct-ж
+									// receiver (`this ж<T> Ꮡr`) HAS the box and keeps the `at` form below.
+									if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent && !v.exprIsCurrentDirectBoxReceiver(baseIdent) {
+										if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(baseIdent, recvName) {
+											return fmt.Sprintf("%s.%s",
+												v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: indexExpr}, DefaultUnaryExprContext()),
+												v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+										}
+									}
+
 									// The base renders in POINTER context so it yields the BOX, exactly as the
 									// `&x[i]` arm in convUnaryExpr does: a deref-aliased pointer receiver or
 									// parameter (`ref var table = ref Ꮡtable.DerefOrNull();`) otherwise renders
@@ -1854,7 +1952,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// declares (CS0103). The lambda, in turn, called the [GoRecv] ж<T>
 							// extension with a struct VALUE receiver (CS1929 / CS1501 — net's
 							// `poll.CloseFunc = sw.Closesocket`, six hook installs).
-							boundRecv := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 					}
@@ -2010,7 +2108,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, isPtrRecv := sig.Recv().Type().(*types.Pointer); isPtrRecv {
 					if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 						if _, alreadyPtr := recvType.(*types.Pointer); !alreadyPtr {
-							boundRecv := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
@@ -2741,7 +2839,22 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// `.of(<Owner>.Ꮡ<field>)` view per additional hop — the ж<T> field view
 							// composes, landing on the ж<> box of the method's receiver type.
 							embedSel := &ast.SelectorExpr{X: selectorExpr.X, Sel: &ast.Ident{Name: embedField.Name()}}
+							outerHopNode := v.addressPointerHopNode
+							v.addressPointerHopNode = nil
 							fieldAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: embedSel}, DefaultUnaryExprContext())
+							embedTookHop := v.addressPointerHopNode == embedSel
+							v.addressPointerHopNode = outerHopNode
+
+							// The plain member chain is right for a copy box (receiverAddressIsCopyBox), and in a CALL for
+							// the embed's own address taken through a pointer its base crosses: before that arm it was a copy
+							// box like any other, and the chain writes through the pointer just as well, keeping the emission
+							// it always had (the address-chain hunt's A1). Only the embed's own address counts, not a hop
+							// rendered inside it (an index or argument, `arr[pick(&m["a"].f.S)].Inc()`). A method VALUE, a
+							// defer or go callee keeps the hop box: the chain there is a method group over a value.
+							callContext := context.isCallExpr && selectorExpr != v.deferGoCallSelector
+							copyOrHop := func(addr string) bool {
+								return receiverAddressIsCopyBox(addr, callContext) || (embedTookHop && callContext)
+							}
 
 							// A promoted box-receiver method reached through an UNEXPORTED embed of a
 							// FOREIGN package cannot descend via `<box>.of(T.Ꮡ<embed>)`: the `Ꮡ<embed>` box
@@ -2784,7 +2897,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									// direct-ж target has no `ref` forwarder and keeps the box. The copy box is
 									// recognized by its SPELLING, `Ꮡ(<expr>)`, which convUnaryExprCore's last-resort
 									// address arms produce; a change there must keep this test in step.
-									if strings.HasPrefix(box, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+									if copyOrHop(box) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 										box = v.convExpr(selectorExpr.X, nil)
 									}
 
@@ -2810,7 +2923,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// unexported hop's accessor (CS0122). The value itself is the receiver: the
 								// generated `ref` forwarder on its type binds it in place, as the box shim does
 								// for a pointer. A direct-ж target has no `ref` forwarder and keeps the path below.
-								if strings.HasPrefix(fieldAddr, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+								if copyOrHop(fieldAddr) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
@@ -2833,7 +2946,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// correctly and keeps its path byte for byte) and to a target that HAS the
 							// ref overload — a direct-ж method takes `ж<T>` and would not bind (CS1929),
 							// and for it the copy box remains the only available spelling.
-							if strings.HasPrefix(fieldAddr, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+							if copyOrHop(fieldAddr) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 								hopPath := make([]string, 0, len(hopFields))
 
 								for _, hop := range hopFields {
@@ -3745,4 +3858,152 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 	}
 
 	return fmt.Sprintf("[GoWrapper(%q)] ", goName)
+}
+
+// isElementAliasBox reports whether an address the &-machinery rendered is the two-argument ELEMENT box `Ꮡ(x, i)` (a
+// real alias of a slice or array element), as opposed to the one-argument COPY box `Ꮡ(value)`. Both begin `Ꮡ(`; the
+// element box has a comma at the top level of that first group. A `<` opens a group only as a generic argument list
+// (`at<row>`: directly after a name, not followed by a space, `<` or `=`), and a `>` closes one only when the innermost
+// open group is such a list, so the shift and comparison operators the converter spaces (`i >> 1`, `a < b`) and a
+// lambda's `=>` are not read as brackets: `Ꮡ(pss[(i >> 1)], 0)` is an element box. String and character literals
+// are skipped whole, so a key's text is never read as a bracket or a comma: `Ꮡ(mss["a)b"], 1)`.
+func isElementAliasBox(addr string) bool {
+	if !strings.HasPrefix(addr, AddressPrefix+"(") {
+		return false
+	}
+
+	runes := []rune(addr[len(AddressPrefix):])
+	var open []rune
+
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+
+		switch r {
+		case '"', '\'':
+			i = skipCSharpLiteral(runes, i)
+
+			continue
+		}
+
+		switch r {
+		case '(', '[', '{':
+			open = append(open, r)
+		case '<':
+			if i > 0 && i+1 < len(runes) && isGenericNameRune(runes[i-1]) && !strings.ContainsRune(" <=", runes[i+1]) {
+				open = append(open, r)
+			}
+		case '>':
+			if len(open) == 0 || open[len(open)-1] != '<' {
+				continue
+			}
+
+			open = open[:len(open)-1]
+		case ')', ']', '}':
+			if len(open) > 0 {
+				open = open[:len(open)-1]
+			}
+
+			if len(open) == 0 {
+				return false
+			}
+		case ',':
+			if len(open) == 1 {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// skipCSharpLiteral returns the index of the closing quote of the string or character literal that opens at
+// runes[start]: a regular literal ends at its first unescaped quote, a verbatim string (`@"…"`) at a quote that is not
+// doubled, and a raw string (`"""…"""`) at the next run of three quotes. An unterminated literal runs to the end.
+func skipCSharpLiteral(runes []rune, start int) int {
+	quote := runes[start]
+	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
+
+	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
+	if quote == '"' && !verbatim && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
+		for i := start + 3; i+2 < len(runes); i++ {
+			if runes[i] == '"' && runes[i+1] == '"' && runes[i+2] == '"' {
+				return i + 2
+			}
+		}
+
+		return len(runes)
+	}
+
+	for i := start + 1; i < len(runes); i++ {
+		switch {
+		case verbatim && runes[i] == '"' && i+1 < len(runes) && runes[i+1] == '"':
+			i++
+		case !verbatim && runes[i] == '\\':
+			i++
+		case runes[i] == quote:
+			return i
+		}
+	}
+
+	return len(runes)
+}
+
+// isGenericNameRune reports whether r can end the name a generic argument list follows (`at<`, `array<`, `ж<`).
+func isGenericNameRune(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+// receiverAddressIsCopyBox reports whether a promoted-method receiver address should take the plain member chain
+// (`<base>.<hop>.<method>`) in place of its box, which is right for a COPY box. In a CALL the chain is right for an
+// element box too (the `ref` overload binds the element in place); in a method VALUE (a bound method, or a defer or go
+// callee, which the statement passes as a method group: deferGoCallSelector) the chain is a method group over a
+// value, which C# refuses (CS1113): there an element box is kept,
+// `Ꮡ(ps, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc`.
+func receiverAddressIsCopyBox(addr string, isCallExpr bool) bool {
+	if !strings.HasPrefix(addr, AddressPrefix+"(") {
+		return false
+	}
+
+	return isCallExpr || !isElementAliasBox(addr)
+}
+
+// methodValueReceiverAddress is the receiver a pointer-method VALUE binds (`f := x.M` is `(&x).M`). A method reached
+// through an EMBEDDED POINTER (the selection is indirect) binds the pointer the receiver holds, so when the receiver is
+// an element of an array that has no box of its own (`r[0].Bump`, `r` a local `[2]Elp`, Elp embedding `*Ep`) a box
+// of the element's copy carries the same pointer: `Ꮡ(r[0]).Bump`. The element's own address named a box the array
+// does not have (`Ꮡr.at<Elp>(0).Bump`, CS0103). The receiver may be a value field of that element, any number of
+// fields down (`r[0].in.Bump`, `in` an Elp): the copy of the field holds the same pointer, `Ꮡ(r[0].@in).Bump`.
+func (v *Visitor) methodValueReceiverAddress(selectorExpr *ast.SelectorExpr) string {
+	if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() {
+		if indexExpr, ok := v.valueFieldsDownToIndex(selectorExpr.X); ok && !v.arrayOperandRoutesThroughBox(indexExpr) {
+			if baseType := v.info.TypeOf(indexExpr.X); baseType != nil {
+				if _, isArray := baseType.Underlying().(*types.Array); isArray {
+					return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(selectorExpr.X, nil))
+				}
+			}
+		}
+	}
+
+	return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+}
+
+// valueFieldsDownToIndex walks expr through direct value-field selections (no pointer on the way) to the index
+// expression it is a field of, if it is one: `r[0].in.w` reaches `r[0]`.
+func (v *Visitor) valueFieldsDownToIndex(expr ast.Expr) (*ast.IndexExpr, bool) {
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.IndexExpr:
+			return x, true
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[x]
+
+			if selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+				return nil, false
+			}
+
+			expr = x.X
+		default:
+			return nil, false
+		}
+	}
 }
