@@ -2125,6 +2125,18 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		}
 	}
 
+	// A NAMED untyped STRING constant compared with an operand of a defined string type (`type M string`;
+	// `m == p.X`, docker's `n == network.NetworkNone`) emits as an `@string` static, and C# then sees two
+	// equally good operators: the defined type's generated `operator ==(M, ReadOnlySpan<byte>)` (the
+	// constant through @string's implicit span conversion) and @string's own `operator ==(@string, @string)`
+	// (the operand through M's implicit @string conversion) — CS9342. Go types the constant AS the defined
+	// type, so the emission says so: `m == ((M)p.X)` binds M's own operator. A string LITERAL is not
+	// affected (it emits as a `u8` span, which binds the span operator directly).
+	if isComparisonOperator(binaryExpr.Op) && !context.usePattenMatch {
+		leftOperand = v.castNamedUntypedStringConst(binaryExpr.X, leftOperand)
+		rightOperand = v.castNamedUntypedStringConst(binaryExpr.Y, rightOperand)
+	}
+
 	if !context.usePattenMatch {
 		// Check for comparisons between interface and pointer types. Go compares an interface
 		// against a pointer by POINTER IDENTITY (the interface holds the *T); the interface value
@@ -2937,6 +2949,67 @@ func (v *Visitor) nilComparandRendersNil(t types.Type) bool {
 	switch t.Underlying().(type) {
 	case *types.Interface, *types.Signature, *types.Slice, *types.Map, *types.Chan:
 		return true
+	}
+
+	return false
+}
+
+// castNamedUntypedStringConst wraps operand, the emission of expr, in a cast to the defined string type Go
+// typed it as, when expr is an untyped string constant other than a bare literal (a named constant, or an
+// expression over them, isUntypedStringConstExpr) and that type is a defined (named) type whose underlying type
+// is string. Anything else is returned unchanged. A comparison operand takes it (convBinaryExpr) and so does
+// an expression switch's case label (visitSwitchStmt), which builds its own `tag == label`.
+func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) string {
+	// A bare string LITERAL emits as a u8 span, which binds the defined type's span operator directly.
+	if _, isLiteral := ast.Unparen(expr).(*ast.BasicLit); isLiteral || !v.isUntypedStringConstExpr(expr) {
+		return operand
+	}
+
+	named, ok := types.Unalias(v.info.TypeOf(expr)).(*types.Named)
+
+	if !ok {
+		return operand
+	}
+
+	if basic, ok := named.Underlying().(*types.Basic); !ok || basic.Info()&types.IsString == 0 {
+		return operand
+	}
+
+	switch ast.Unparen(expr).(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		return fmt.Sprintf("((%s)%s)", v.getCSharpTypeName(named), operand)
+	}
+
+	// A constant EXPRESSION (`strconst.Bridge + "x"`) renders as an @string operator expression, so the
+	// cast takes the whole of it: `((M)(strconst.Bridge + "x"u8))`.
+	return fmt.Sprintf("((%s)(%s))", v.getCSharpTypeName(named), operand)
+}
+
+// isUntypedStringConstExpr reports whether expr is an untyped STRING constant built only from string
+// literals, named constants whose declared type is untyped string, and `+` between them. A typed constant
+// (`const None string`, or a constant of a defined type) already renders at its own type, so it is not one.
+func (v *Visitor) isUntypedStringConstExpr(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.STRING
+	case *ast.Ident, *ast.SelectorExpr:
+		ident, _ := e.(*ast.Ident)
+
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector {
+			ident = selector.Sel
+		}
+
+		obj, ok := v.info.Uses[ident].(*types.Const)
+
+		if !ok {
+			return false
+		}
+
+		basic, ok := obj.Type().(*types.Basic)
+
+		return ok && basic.Kind() == types.UntypedString
+	case *ast.BinaryExpr:
+		return e.Op == token.ADD && v.isUntypedStringConstExpr(e.X) && v.isUntypedStringConstExpr(e.Y)
 	}
 
 	return false
