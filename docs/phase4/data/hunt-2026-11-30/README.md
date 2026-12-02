@@ -627,6 +627,21 @@ program is one `main.go`.
 | generics/c1pt5-pe.go | 0, 1 | the same tip; also read at master | a methodless `[P ~*T]` read, written and compared, with a named pointer type as the argument | not erased at either base, with the converter's own warning that the emission may not compile (a documented limit; not a finding) |
 | generics/p6um2-pf.go | 0, 4 | P6 `claude/p6-union-method-constraint` f76a372b99, post 20261202T083348Z; also read at f384b51d12 and master | an inline constraint whose method names another type parameter, both parameters, or none, beside a union of composite terms, one term, and no term | the three forms with terms bind the lifted interface with one type-argument list at the tip, where f384b51d12 doubled the list and master left a comment (the SHOULD-FIX of the post: no row arm, not confirmed by a build); the methods-only form and the form that names none read as before |
 
+### Twenty-eighth batch, added 2026-12-02 (programs written from 08:57Z to 09:00Z)
+
+Seven programs behind the early read of the cure for a type-parameter value converted to an interface its
+constraint does not reach. No new folder. Every program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/hic1-pa.go | 0, 4 | H `claude/h-typeparam-iface-conv` 04b10665a6, post 20261202T090426Z; also read at master 4e3850f0b8 | the conversion by return, by explicit conversion and by assignment, with a nil interface value, a non-nil one, a nil pointer and a struct value as the type argument | the three forms take the run-time assert at the tip; with an interface type argument holding nil the assert receives null and panics where Go returns a nil interface (MUST-FIX 2 (a) of the post; read from the emission and the runtime, not run) |
+| generics/hic1-pb.go | 0, 1 | the same tip; also read at master | a type-parameter value kept as its own type: a local, a call to another generic, an append, a field, and a conversion to the constraint itself | byte-identical emission at both bases (a control) |
+| generics/hic1-pc.go | 0, 1 | the same tip; also read at master and at P6 f76a372b99 | an explicit conversion from one type parameter to another, both under an inline constraint with a type term and a method | the tip emits a plain cast between the two type parameters where master and f76a372b99 emit the numeric conversion helper (SHOULD-FIX 3 of the post; not built) |
+| generics/hic1-pd.go | 0, 4 | the same tip; also read at master | the conversion at an assignment, a slice, a map, a channel send, a struct field, an argument, a two-value return, an anonymous interface target and a generic interface target | every site takes the run-time assert at the tip (no finding) |
+| generics/hic1-pe.go | 0, 3 | the same tip; also read at master | the zero value of the type parameter converted to the interface, instantiated explicitly with a pointer, a struct and an interface type and no value argument | the explicit pointer instantiation is emitted with the bare pointer type and no proxy record at both bases (FOUND 5 of the post; not built) |
+| generics/hic1-pf.go | 0, 3 | the same tip | the same zero value where a value argument carries the type argument | the zero value of the pointer type argument is a null proxy, so the assert receives null (MUST-FIX 2 (b) of the post; not run) |
+| generics/hic1-pg.go | 0, 3 | the same tip; also read at master | the program above with the constraint embedding the interface | the plain conversion at both bases returns the null proxy as a nil interface where Go holds a typed nil pointer (FOUND 4 of the post; not run) |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
