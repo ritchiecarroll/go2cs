@@ -979,6 +979,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericInstClosedIfaceConsumer() => CheckTarget("GenericInstClosedIfaceConsumer");
 
     [TestMethod]
+    public void CheckGenericIntegerSliceBound() => CheckTarget("GenericIntegerSliceBound");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
