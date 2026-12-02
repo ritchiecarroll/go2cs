@@ -61,10 +61,18 @@ namespace go.golib;
         // (docs/phase4/DESIGN-cgo-pin-extents.md, D4). Every other process never creates it.
         PinExtents.Activate();
 
+        // And golib's deadlock monitor stands down: a C thread is a waker it cannot see (Goroutine.Deadlock.cs).
+        System.Threading.Volatile.Write(ref s_anyRegistered, true);
+
         List<GoCgoLibrary> owned = [.. libraries];
         s_registered.AddOrUpdate(assembly, new Registration(owned, target));
         NativeLibrary.SetDllImportResolver(assembly, (name, importing, _) => Resolve(name, importing, owned, target) is var handle and not 0 ? handle : ResolveUnowned(name, importing));
     }
+
+    private static bool s_anyRegistered;
+
+    /// <summary>Whether any cgo package has registered its bindings in this process.</summary>
+    internal static bool AnyRegistered => System.Threading.Volatile.Read(ref s_anyRegistered);
 
     // What each cgo assembly registered, for a C variable's lookup (Variable), which loads its library by the same rules.
     private sealed record Registration(List<GoCgoLibrary> Libraries, string Target);

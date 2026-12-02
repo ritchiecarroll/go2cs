@@ -396,7 +396,9 @@ partial class runtime_package
             if (trace.Length > 0)
                 trace.Append('\n');
 
-            appendGoroutineHeader(trace, goroutine, WaitReasons.Text(goroutine.ForeverWaitReason));
+            // A forever wait prints the reason it captured; an ordinary wait (the deadlock monitor's report) its live one,
+            // which cannot change: every goroutine in the report is asleep.
+            appendGoroutineHeader(trace, goroutine, WaitReasons.Text(goroutine.ForeverWaitStack is null ? goroutine.Reason : goroutine.ForeverWaitReason));
 
             if (goroutine.ForeverWaitStack is StackTrace stack)
                 printGoFrames(trace, collectGoFrames(stack.GetFrames(), site: null, atCalls: true));

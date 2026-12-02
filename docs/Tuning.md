@@ -646,6 +646,30 @@ Turn it on to debug, not in production.
      StringData literal 18.5 [16.0-21.4] / 18.6 [15.4-20.1] / 38.3 [33.7-41.5] ns; heap 20.0 [18.2-22.6] / 19.9
      [16.2-20.7] / 26.3 [23.5-31.5] ns. The switch: src/core/golib/ReadOnlyStringBacking.cs, Enabled. -->
 
+### Deadlock detection
+
+A converted program reports Go's `all goroutines are asleep - deadlock!` when every goroutine is blocked on a
+channel, a `select`, a `sync.WaitGroup`, a `sync.Cond` or a `sync.RWMutex` and nothing else can wake one
+([Limitations](Limitations.md)). It is on by default. `GO2CS_DEADLOCK=0` turns it off, and a deadlock then hangs.
+
+`GO2CS_DEADLOCK_GRACE_MS` sets how long every goroutine must stay blocked, with nothing waking, before the report:
+1000 milliseconds by default. A smaller value reports sooner. A larger one gives more room to a thread your own C#
+code starts, which golib cannot see until its first send ([Limitations](Limitations.md)).
+
+Detection costs nothing measurable. A background thread wakes every 100 ms and reads one counter, and looks at the
+goroutines only after nothing has woken one for the whole grace period. Every wake of a blocked goroutine and every
+`go` statement add one to that counter. On `win-x64`, a channel round trip between two goroutines took 0.89-0.98 µs
+without the detector, 0.88-1.04 µs with it, and 0.87-0.99 µs with `GO2CS_DEADLOCK=0`.
+
+<!-- Source: G's deadlock seat, 2026-12-01 (owner D4: on by default, GO2CS_DEADLOCK=0 the switch). Bench: two
+     goroutines ping-pong 200,000 values over unbuffered channels, then 20,000 `go wg.Done()`; Release JIT, the last
+     three of five repetitions in each of three interleaved runs per arm, on GRETCHEN (Windows 11, otherwise idle).
+     Round trip / go+exit, per run min-max: master golib (g-cga tree, golib = 4e3850f0b8) 887-983 / 633-704 ns;
+     detection on 881-1039 / 565-745 ns; GO2CS_DEADLOCK=0 870-990 / 617-747 ns. The variables:
+     src/core/golib/runtime/Goroutine.Deadlock.cs:161
+     `if (!DeadlockDetectionEnabled(Environment.GetEnvironmentVariable("GO2CS_DEADLOCK"), GoScheduler.Enabled, goProgram))`
+     and :134 `private const int MonitorTickMilliseconds = 100;`. -->
+
 ### Options that do not change run-time cost
 
 | Option | Why it is not a tuning option |

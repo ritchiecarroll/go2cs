@@ -216,6 +216,9 @@ namespace go.golib;
 
     private static void service()
     {
+        // This thread's wakes are counted by AnyPending, so the deadlock monitor does not take them for unknown ones.
+        Goroutine.MarkCountedWakerThread();
+
         GoHighResolutionTimer? highResolution = GoHighResolutionTimer.TryCreate();
         Volatile.Write(ref s_criticalWait, GoCriticalTimer.Waiter.TryCreate());
         GoTimer[] due = new GoTimer[16];

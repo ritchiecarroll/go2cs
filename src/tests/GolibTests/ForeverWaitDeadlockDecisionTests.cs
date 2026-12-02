@@ -13,11 +13,11 @@ namespace GolibTests;
 // MainSelectForeverWorkerExits and MainSelectForeverAfterFunc must NOT report; ChannelReceiveFromNil and
 // ChannelSendToNil (main alone) must.
 //
-// THE NAMED RESIDUAL, pinned here on purpose: a deadlock through an ORDINARY channel or sync wait blocks
-// instead of reporting. Go would report `main nil-blocked while another goroutine waits on a real
-// channel nobody will send to`; golib cannot tell that wait from one a timer or an I/O completion will
-// end, so it does not. A later full checkdead (one that can account for every non-goroutine waker) flips
-// the residual rows below DELIBERATELY.
+// THE NAMED RESIDUAL, pinned here on purpose: under THIS rule a deadlock through an ORDINARY channel or
+// sync wait does not report. The rule runs in every process, a test host and a C# host among them, where
+// golib cannot tell such a wait from one a host thread will end. In a Go program the deadlock monitor's
+// counting proof reports those shapes (AsleepDeadlockDecisionTests, TheForeverRulesResidualIsReportedHere);
+// the rows below stay as they are.
 [TestClass]
 public class ForeverWaitDeadlockDecisionTests
 {

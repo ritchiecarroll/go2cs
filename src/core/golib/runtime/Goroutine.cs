@@ -798,6 +798,10 @@ namespace go.golib;
 
         Volatile.Write(ref goroutine.m_waitReason, (int)reason);
 
+        // The first park on a wait the deadlock monitor checks decides, once, whether this process is checked.
+        if (Volatile.Read(ref s_monitorDecided) == 0 && IsAsleepWait(reason))
+            DecideDeadlockMonitor();
+
         // Its bubble counts it out of the running set on a durable reason (Go's changegstatus). After
         // the reason is published and with the idle mark set FIRST, so that a wake the bubble issues
         // from this very call -- this goroutine can be the bubble's root or waiter -- finds it parked
@@ -864,6 +868,9 @@ namespace go.golib;
 
             if (Interlocked.CompareExchange(ref target.m_waitReason, current | ReadiedFlag, current) == current)
             {
+                // The deadlock monitor's epoch, and its census of wakes nothing counts (Goroutine.Deadlock.cs).
+                NoteReady(current);
+
                 // Go's goready traces the unblock on the waker's side (ExecutionTracer, Q28).
                 if (ExecutionTracer.Enabled)
                     ExecutionTracer.OnUnblock(target);
@@ -1509,6 +1516,9 @@ namespace go.golib;
         {
             s_profileGate.ExitReadLock();
         }
+
+        // A new goroutine moves the deadlock epoch, inside the `go` statement that creates it (Goroutine.Deadlock.cs).
+        Interlocked.Increment(ref s_epoch);
 
         Interlocked.Increment(ref s_count);
 

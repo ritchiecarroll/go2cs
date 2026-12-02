@@ -870,6 +870,10 @@ private static class GoFinalizerQueue
         // LIVE runner and the bridge answered false forever.
         ᏑfingStatus.CompareAndSwap(fingUninitialized, fingCreated);
 
+        // Queued or running finalizers are work golib's deadlock monitor must wait out, as Go's checkdead waits out
+        // a running fing (golib Goroutine.Deadlock.cs).
+        global::go.golib.Goroutine.SystemWorkPending = static () => !s_idle.IsSet;
+
         global::System.Threading.Thread runner = new(Run)
         {
             // Go's fing does not keep a program alive either.
@@ -895,6 +899,9 @@ private static class GoFinalizerQueue
             s_outstanding++;
             s_idle.Reset();
         }
+
+        // The queue is a waker golib's deadlock monitor counts: the epoch moves once the queue reads busy.
+        global::go.golib.Goroutine.NoteSystemWork();
 
         // This is our wakefing: Go sets fingWake before waking the parked finalizer goroutine.
         ᏑfingStatus.Or(fingWake);
