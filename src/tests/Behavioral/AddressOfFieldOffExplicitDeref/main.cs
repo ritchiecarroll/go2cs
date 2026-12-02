@@ -125,6 +125,18 @@ internal static void tvValue(this ж<TV> Ꮡr) {
     p.Inc();
 }
 
+internal static void namedDeep(PS q) {
+    var p = q.of(St.Ꮡin).Ꮡx;
+    p.Inc();
+}
+
+internal static void namedStarDeep(PS q) {
+    var p = q.of(St.Ꮡin).Ꮡx;
+    p.Inc();
+}
+
+internal static void namedCall(PS q) { q.of(St.Ꮡin).Ꮡx.Inc(); }
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -164,6 +176,15 @@ internal static void main() {
     tv.tvStar();
     tv.tvValue();
     fmt.Println("field named Value", tv.c.n, (~tv).Value.c.n);
+
+    var nd = Ꮡ(new St());
+    namedDeep(nd);
+    namedStarDeep(nd);
+    namedCall(nd);
+    PS nl = Ꮡ(new St());
+    var nlp = nl.of(St.Ꮡin).Ꮡx;
+    nlp.Inc();
+    fmt.Println("named pointer chain", nd.@in.x.n, nl.@in.x.n);
 }
 
 } // end main_package

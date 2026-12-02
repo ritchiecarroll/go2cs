@@ -66,6 +66,12 @@ type TV struct {
 func (r *TV) tvStar()  { p := &(*(r)).c; p.Inc() }
 func (r *TV) tvValue() { p := &(*r).Value.c; p.Inc() }
 
+// A named pointer type two fields deep, implicit and explicit: its chain was not routed through the wrapper,
+// so the address boxed a copy of `q.in` and the call ran on one.
+func namedDeep(q PS)     { p := &q.in.x; p.Inc() }
+func namedStarDeep(q PS) { p := &(*q).in.x; p.Inc() }
+func namedCall(q PS)     { q.in.x.Inc() }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -105,4 +111,13 @@ func main() {
 	tv.tvStar()
 	tv.tvValue()
 	fmt.Println("field named Value", tv.c.n, tv.Value.c.n)
+
+	nd := &St{}
+	namedDeep(nd)
+	namedStarDeep(nd)
+	namedCall(nd)
+	var nl PS = &St{}
+	nlp := &nl.in.x
+	nlp.Inc()
+	fmt.Println("named pointer chain", nd.in.x.n, nl.in.x.n)
 }

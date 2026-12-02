@@ -46,6 +46,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(C))]
 [assembly: GoFieldAccess(typeof(G<>))]
 [assembly: GoFieldAccess(typeof(In))]
+[assembly: GoFieldAccess(typeof(PS))]
 [assembly: GoFieldAccess(typeof(St))]
 [assembly: GoFieldAccess(typeof(TV))]
 [assembly: GoFieldAccess(typeof(V))]
@@ -58,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCAAAsWgICigICkgoKCgoKCgpSCgoKCgpSCgoKCgpSCgoKCgoKClIKUgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCAAAsWgICigICogICigICilIKCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgoKCgpSClIKCgpSCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

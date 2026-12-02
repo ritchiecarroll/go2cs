@@ -961,7 +961,10 @@ func (v *Visitor) exprIsValueFieldOfPointer(expr ast.Expr) bool {
 			ptrType, ok := v.getType(b, false).(*types.Pointer)
 
 			if !ok {
-				return false
+				// A NAMED pointer type (`type PS *St`), a parameter or a local, is a generated wrapper over the box,
+				// never a deref-aliased ref, so its value-field chain routes through it as a pointer local's does.
+				// Unrouted, `&q.in.x` fell to `Ꮡ(q.@in).Ꮡx`, a box over a COPY of `q.in`, and the write was lost.
+				return pointerToStruct(v.getType(b, false))
 			}
 
 			if _, ok := ptrType.Elem().Underlying().(*types.Struct); !ok {
