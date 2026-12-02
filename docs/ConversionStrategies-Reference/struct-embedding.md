@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:69 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2517 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1290 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:69 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2533 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1290 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -779,12 +779,35 @@ Call sites are untouched (`Ꮡf.of(File.Ꮡpfd)` still): golib gains a `FieldPtr
 plus matching `of`/`at` overloads, and C# picks the overload by the accessor's return type. The form
 composes for a multi-level embed (`fileWithoutReadFrom` → `*File` → `*file`) because the inner
 accessor may itself be this shape. **Value embeds keep the plain `ref` form** — their promoted fields
-live in the enclosing allocation, so the existing rooting is already right — and so does a
-**cross-package** embed, whose declaration syntax is unavailable to the generator: there the member
-list comes from metadata and can surface public fields the inner declaration never had (the reflect
-bridge's hand-added `abi.Type.sysType`/`arrayDims`, promoted into `runtime.rtype`), for which no inner
-accessor exists to name. That fallback is fail-loud, not silent — naming a missing accessor is CS0117
-at the corpus build.
+live in the enclosing allocation, so the existing rooting is already right.
+
+A **cross-package** pointer embed takes the same form wherever the inner type DECLARES the accessor
+in its metadata. Its declaration syntax is unavailable to the generator, and the member list comes
+from metadata, which can surface public fields the inner declaration never had (the reflect bridge's
+hand-added `abi.Type.sysType`/`arrayDims`, promoted into `runtime.rtype`); so the generator names the
+inner `Ꮡ<member>` only where the inner type has a public static one, and a field without one keeps the
+plain `ref` form (naming a missing accessor would be CS0117):
+
+<!-- illustration: not converter output -->
+```csharp
+// type Outer struct{ *hoplib.EI }: the hop is taken once
+public static ж<global::go.CrossPackagePointerEmbedHop.hoplib_package.Emb> ᏑIn(ref Outer instance) =>
+    instance.EI.of(global::go.CrossPackagePointerEmbedHop.hoplib_package.EI.ᏑIn);
+```
+
+The plain form is not only a different identity. `of()` runs a `ref` accessor at each use of the
+field reference, so `ref instance.EI.Value.In` follows a later replacement of the embedded pointer:
+`p := &o.In.S; o.EI = &lib.EI{}; p.Inc()` incremented the NEW pointee's field, where Go increments the
+one the address was taken through, and so did a method value `f := o.In.S.Inc` and a deferred
+`defer mo["a"].In.S.Inc()`. <!-- 2026-12-02, P3 081238Z FOUND 1 (probe pj), COORD 085837Z: Go `1 0`,
+the plain form `0 1`, in all three; the deferred form was a compile error at master and the A1/K5 fold
+tip b7847f0bea routed it through the accessor. Std census over go1.26.11: three types embed a pointer
+to another package's struct with exported fields, runtime.rtype and internal/reflectlite.rtype
+(*abi.Type, 11 each) and text/template.Template (*parse.Tree, 4). -->
+(Guarded by the `CrossPackagePointerEmbedHop` behavioral output test, an address, a method value and a
+deferred call each taken before the embedded pointer is replaced; and by `PromotedMetadataEmbedTests`'
+`CrossPackagePointerEmbedTakesItsHopOnceWhereTheInnerTypeDeclaresTheAccessor`, which pins the
+re-rooted accessor and the plain form for a metadata field with no accessor.)
 
 Two identity fixes in `golib` sit underneath it, both in `ж<T>`. A field reference's SOURCE is
 compared by **pointer identity**, not object reference, because an `of()` chain mints a fresh

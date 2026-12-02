@@ -47,6 +47,8 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(G<>))]
 [assembly: GoFieldAccess(typeof(In))]
 [assembly: GoFieldAccess(typeof(St))]
+[assembly: GoFieldAccess(typeof(TV))]
+[assembly: GoFieldAccess(typeof(V))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCApIKCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgoKCgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCAAAsWgICigICkgoKCgoKCgpSCgoKCgpSCgoKCgpSCgoKCgoKClIKUgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +80,8 @@ public static partial class main_package
     public partial struct Holder {}
     public partial struct In {}
     [GoValueClone("a")] public partial struct St {}
+    public partial struct TV {}
+    public partial struct V {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

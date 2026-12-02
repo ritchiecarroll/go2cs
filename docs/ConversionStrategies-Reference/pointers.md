@@ -4251,7 +4251,8 @@ implicit one. A base that is not a variable named by identifiers, `(*f()).g` or 
 its own arm. <!-- 2026-12-02, COORD: the FINDING from the A1/K5 fold (an address of a field of a dereferenced receiver or parameter), sized and fixed in its own seat. Std census over go1.26.11: 0 two-field or parenthesized sites, 2 one-field sites, both over a `**T` this leaves alone. A named pointer type's two-field chain, `&q.in.x` with `type PS *St`, boxes a copy in the implicit spelling too, at master; that is a separate defect, and the row takes the named type one field deep. -->
 (Guarded by the `AddressOfFieldOffExplicitDeref` behavioral output test: a pointer receiver one field,
 parenthesized, two fields, an element and an element's field; a parameter the same ways; a local; a
-pointer field; a package variable; a named pointer type; a generic receiver; and a double pointer; and
+pointer field; a package variable; a named pointer type; a generic receiver; a double pointer; and a
+struct with a field named `Value`, which the explicit form's `(r).Value` named (P3's probe pk); and
 by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`, which pins the emitted forms.)
 
 ## `&*p` is `p`, after Go's nil check

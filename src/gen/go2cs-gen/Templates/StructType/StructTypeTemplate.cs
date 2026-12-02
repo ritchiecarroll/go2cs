@@ -626,7 +626,7 @@ internal class StructTypeTemplate : TemplateBase
                     // (fileWithoutReadFrom → *File → *file) because that accessor may itself be
                     // this shape. Value embeds keep the plain `ref` form: their promoted fields
                     // live in the enclosing allocation, so the existing rooting is already right.
-                    string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName);
+                    string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName, accessorRef);
 
                     // A depth-1 readonly zero-size member answers the shared slot, as the ref property above.
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
@@ -691,7 +691,7 @@ internal class StructTypeTemplate : TemplateBase
         if (!PromotesField(simpleName, memberDepth))
             return false;
 
-        if (PointerEmbedInnerType(promotedStructType, promotedMemberName) is not null)
+        if (PointerEmbedInnerType(promotedStructType, promotedMemberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null)
             return false;
 
         return !(memberDepth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName));
@@ -2207,30 +2207,46 @@ internal class StructTypeTemplate : TemplateBase
     // IS the statement "this hop crosses a pointer" — so the two can never disagree about which
     // embeds are pointers.
     //
-    // Two cases decline, and both keep the plain `ref` form: it still reaches the right storage, and
-    // only its pointer IDENTITY keeps the pre-existing outer rooting.
+    // The plain `ref` form is not only a different pointer IDENTITY: `of()` runs a `ref` accessor at each use
+    // (golib ж.cs), so `instance.EI.Value.In` follows a later replacement of the embedded pointer, where Go took the
+    // field of the pointee the hop named when the address, method value or deferred call was taken (P3's probe pj,
+    // `p := &o.In.S; o.EI = &lib.EI{}; p.Inc()`: Go `1 0`, the plain form `0 1`). The pointer-returning shape
+    // takes the hop once.
+    //
+    // Two cases decline, and both keep the plain `ref` form, which still reaches the right storage while the
+    // embedded pointer is not replaced:
     //
     //   - A named pointer TYPE (a generated wrapper rather than `ж<T>`) parses to no type argument,
     //     so there is nothing to name as the inner type.
-    //   - A CROSS-PACKAGE embed, whose declaration syntax is unavailable in this compilation. The
-    //     re-rooted form names the INNER type's own `Ꮡ<member>` accessor, which exists only for the
-    //     members that type's own generator saw; a cross-package embed is enumerated from METADATA
-    //     instead (see GetPromotedStructMembers), and metadata surfaces public fields the inner DECLARATION
-    //     never had — the reflect bridge's hand-added `abi.Type.sysType`/`arrayDims`, promoted into
-    //     `runtime.rtype`, have no generated accessor to name (CS0117).
-    private string? PointerEmbedInnerType(string promotedStructType, string memberName)
+    //   - A CROSS-PACKAGE embed whose inner type does not declare the accessor in METADATA. The re-rooted form
+    //     names the INNER type's own `Ꮡ<member>` accessor, which exists only for the members that type's own
+    //     generator saw; a cross-package embed is enumerated from metadata instead (see GetPromotedStructMembers),
+    //     and metadata surfaces public fields the inner DECLARATION never had — the reflect bridge's hand-added
+    //     `abi.Type.sysType`/`arrayDims`, promoted into `runtime.rtype`, have no generated accessor to name
+    //     (CS0117). So a cross-package embed re-roots exactly where the inner type declares a public static
+    //     `Ꮡ<member>`; a white-box `-tests` embed's internal accessor, reached through the friend grant, keeps the
+    //     plain form.
+    private string? PointerEmbedInnerType(string promotedStructType, string memberName, string accessorName)
     {
         if (EmbedHop(promotedStructType, memberName) == memberName)
             return null;
 
-        (StructDeclarationSyntax? innerDeclaration, _) = Context.GetStructDeclaration(promotedStructType);
-
-        if (innerDeclaration is null)
-            return null;
-
         List<string> typeArguments = ParseTopLevelTypeArguments(promotedStructType);
 
-        return typeArguments.Count == 1 ? typeArguments[0] : null;
+        if (typeArguments.Count != 1)
+            return null;
+
+        (StructDeclarationSyntax? innerDeclaration, _) = Context.GetStructDeclaration(promotedStructType);
+
+        if (innerDeclaration is not null)
+            return typeArguments[0];
+
+        INamedTypeSymbol? innerSymbol = Context.FindUnderlyingStructSymbol(typeArguments[0]);
+
+        bool declaresAccessor = innerSymbol is not null && innerSymbol.OriginalDefinition.GetMembers(accessorName)
+            .Any(member => member is IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public });
+
+        return declaresAccessor ? typeArguments[0] : null;
     }
 
     private static readonly Dictionary<string, string> s_noTypeArgs = new(StringComparer.Ordinal);

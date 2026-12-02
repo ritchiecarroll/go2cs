@@ -471,6 +471,8 @@
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/bufpkg/CrossPackageArrayZeroValue.bufpkg.csproj" />
     <Project Path="tests/Behavioral/CrossPackageExportedVarAddress/CrossPackageExportedVarAddress.csproj" />
     <Project Path="tests/Behavioral/CrossPackageExportedVarAddress/xpkgvarlib/go.xpkgvar.csproj" />
+    <Project Path="tests/Behavioral/CrossPackagePointerEmbedHop/CrossPackagePointerEmbedHop.csproj" />
+    <Project Path="tests/Behavioral/CrossPackagePointerEmbedHop/hoplib/CrossPackagePointerEmbedHop.hoplib.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePointerReceiverVar/CrossPackagePointerReceiverVar.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePointerReceiverVar/xpkgmulib/go.xpkgmu.csproj" />
     <Project Path="tests/Behavioral/CrossPackagePromotedValueMethod/CrossPackagePromotedValueMethod.csproj" />

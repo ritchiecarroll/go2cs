@@ -106,6 +106,25 @@ internal static void ptrptr(ж<ж<St>> Ꮡpp) {
     p.Inc();
 }
 
+partial struct V {
+    internal C c;
+}
+
+partial struct TV {
+    public V Value;
+    internal C c;
+}
+
+internal static void tvStar(this ж<TV> Ꮡr) {
+    var p = Ꮡr.Ꮡc;
+    p.Inc();
+}
+
+internal static void tvValue(this ж<TV> Ꮡr) {
+    var p = Ꮡr.of(TV.ᏑValue).Ꮡc;
+    p.Inc();
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -140,6 +159,11 @@ internal static void main() {
 
     ptrptr(Ꮡs);
     fmt.Println("double pointer", s.c.n);
+
+    var tv = Ꮡ(new TV());
+    tv.tvStar();
+    tv.tvValue();
+    fmt.Println("field named Value", tv.c.n, (~tv).Value.c.n);
 }
 
 } // end main_package

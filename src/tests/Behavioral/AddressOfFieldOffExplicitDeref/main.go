@@ -54,6 +54,18 @@ func (r *G[T]) gStar() { p := &(*r).in.x; p.Inc() }
 // A double pointer keeps its dereference: `(*pp).c` is not `pp.c`.
 func ptrptr(pp **St) { p := &(*pp).c; p.Inc() }
 
+// A struct with a field named Value: the explicit form's general dereference, `(r).Value`, named that field
+// and compiled to a box over a copy of it, so both writes were lost (P3's probe pk).
+type V struct{ c C }
+
+type TV struct {
+	Value V
+	c     C
+}
+
+func (r *TV) tvStar()  { p := &(*(r)).c; p.Inc() }
+func (r *TV) tvValue() { p := &(*r).Value.c; p.Inc() }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -88,4 +100,9 @@ func main() {
 
 	ptrptr(&s)
 	fmt.Println("double pointer", s.c.n)
+
+	tv := &TV{}
+	tv.tvStar()
+	tv.tvValue()
+	fmt.Println("field named Value", tv.c.n, tv.Value.c.n)
 }
