@@ -433,6 +433,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConstSubexprOverflow() => CheckTarget("ConstSubexprOverflow");
 
     [TestMethod]
+    public void CheckConstantFidelity() => CheckTarget("ConstantFidelity");
+
+    [TestMethod]
     public void CheckConstrainedSliceParamInPlace() => CheckTarget("ConstrainedSliceParamInPlace");
 
     [TestMethod]

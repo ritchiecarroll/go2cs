@@ -654,7 +654,7 @@ internal static void endCycle⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 now,
 
     if (debug.gcpacertrace > 0) {
         printlock();
-        var goal = gcGoalUtilization * 100D;
+        float64 goal = gcGoalUtilization * 100D;
         print((@string)"pacer: ", (nint)(utilization * 100D), (@string)"% CPU (", (nint)goal, (@string)" exp.) for ");
         var evalᴛ1 = Ꮡc.ᏑheapScanWork.Load();
         var evalᴛ2 = Ꮡc.ᏑstackScanWork.Load();

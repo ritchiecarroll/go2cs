@@ -318,8 +318,10 @@ func exactFloatText(val constant.Value, lit string, isFloat32 bool) string {
 		target = float64(f32)
 	}
 
+	// Equal by bit pattern: a Go constant has no negative zero, so a `-0.0` source literal does not denote the value 0
+	// even though the two compare equal as floats.
 	if lit != "" && isValidCSharpRealLiteral(lit) {
-		if parsed, err := strconv.ParseFloat(lit, bitSize); err == nil && parsed == target {
+		if parsed, err := strconv.ParseFloat(lit, bitSize); err == nil && math.Float64bits(parsed) == math.Float64bits(target) {
 			return lit
 		}
 	}
@@ -364,8 +366,14 @@ func exactComplexConstString(val constant.Value, isComplex64 bool) (string, bool
 	}
 
 	// A zero real part renders as the bare imaginary literal — `2D.i()`, exactly the Go source
-	// form of `const c = 2i` (the `0D + ` prefix would be noise).
+	// form of `const c = 2i` (the `0D + ` prefix would be noise). A NEGATIVE imaginary part takes
+	// the parenthesized receiver, `(-3.5D).i()`: the bare `-3.5D.i()` binds as -(3.5i), whose real
+	// part is a negative zero, and Go's constant has none (`-3.5i` prints `(0-3.5i)`).
 	if reText == "0" {
+		if strings.HasPrefix(imText, "-") {
+			return "(" + imText + suffix + ").i()", true
+		}
+
 		return imText + suffix + ".i()", true
 	}
 

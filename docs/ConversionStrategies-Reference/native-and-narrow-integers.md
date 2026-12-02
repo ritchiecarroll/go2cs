@@ -317,6 +317,54 @@ Guarded by:
      20260927T193256Z-C2): at master every int, int32, int64 and named-over-int64 arm died with
      OverflowException (exit 2), unseen by recover(). Measured cost 0-3% on a 4M-element micro-benchmark. -->
 
+## A complex128 division calls golib's `quo`, Go's runtime division
+
+Go divides complex values through its runtime's `complex128div`: Smith's algorithm, then the C99 Annex G.5.1
+correction that turns a NaN quotient into infinities and zeros where one applies, so `(1+0i)/0` is `(+Inf+NaNi)`.
+The converted `complex128` is `System.Numerics.Complex`, whose own `/` has no such correction and answers
+`(NaN+NaNi)`, and takes the other Smith branch when the divisor's parts have equal magnitude. So an unnamed
+`complex128` division that is not a constant becomes golib's `quo(a, b)`, a line-for-line port of
+`complex128div`:
+
+<!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.go:42 -->
+```go
+fmt.Println(one/z, i/z, oneI/z, z/z)
+```
+<!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.cs.target:39 -->
+```csharp
+fmt.Println(quo(one, z), quo(i, z), quo(oneI, z), quo(z, z));
+```
+
+Go prints `(+Inf+NaNi) (NaN+Infi) (+Inf+Infi) (NaN+NaNi)` here, and so does the converted program.
+
+A compound `x /= b` takes the forms of the signed-division rule above: `x = quo(x, b)` for a target that can be
+read twice, `m.QuoAssign(key, b)` for a map element, and the `ref this` twin `x.QuoAssign(b)` for any other target:
+
+<!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.go:57 -->
+```go
+*p /= complex(2, 0)
+```
+<!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.cs.target:53 -->
+```csharp
+p.Value.QuoAssign(complex(2D, 0D));
+```
+
+A named `complex128` type keeps Go's `a / b` spelling: go2cs-gen writes its division operator through the same
+`quo`. `complex64` is golib's own struct, and its `/` converts both operands to `complex128`, divides through
+`quo` and rounds back, as the Go compiler does. A type parameter whose type set holds `complex128`
+(`[T ~complex64 | ~complex128]`, `[T complex128]`) divides through the generic `quo<T>`, whose `complex128` arm
+calls the same port and whose other instances fall through to their own operator; a compound `x /= b` on such a
+target is `x = quo(x, b)` where the target can be read twice and keeps `/=` otherwise. A constant quotient is
+folded when converting (see
+[A complex constant emits a complex VALUE](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)).
+
+Guarded by: the `ConstantFidelity` behavioral test (unnamed, `complex64`, named and generic quotients, every compound
+form), output-compared vs Go.
+<!-- 2026-11-30 (i9, S5 of the pre-freeze hunt, COORD 20261130T221656Z, claude/i9-constant-fidelity). The port is
+     golib builtin.ComplexDivision.cs against runtime/complex.go at the go1.26.11 pin; the emission is
+     complexDivision.go. Census before the change, five targets: no non-constant complex division in std
+     production code, one behavioral site (NamedNumericIncDec, a named type, whose emission does not move). -->
+
 <!-- Docs review 2026-10-22: point-in-time figures moved out of the prose (not re-measured by any guard).
      GoShift wrapper operator (2026-08-09): TestINDCCA/P256/Generic was a 20-minute timeout on the board;
      the fixed path ran in 0.31 s against Go's 0.66 s (platform not recorded).

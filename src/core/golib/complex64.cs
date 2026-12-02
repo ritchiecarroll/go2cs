@@ -153,20 +153,9 @@ IUtf8SpanFormattable*/
 
     public static complex64 operator /(complex64 left, complex64 right)
     {
-        // Division : Smith's formula.
-        float a = left.m_real;
-        float b = left.m_imaginary;
-        float c = right.m_real;
-        float d = right.m_imaginary;
-
-        if (Math.Abs(d) < Math.Abs(c))
-        {
-            float doc = d / c;
-            return new complex64((a + b * doc) / (c + d * doc), (b - a * doc) / (c + d * doc));
-        }
-
-        float cod = c / d;
-        return new complex64((b + a * cod) / (d + c * cod), (-a + b * cod) / (d + c * cod));
+        // Go divides complex64 through complex128 and rounds back: the compiler converts both operands and calls
+        // the runtime's complex128div, so the C99 infinity correction and the double-width intermediates apply.
+        return (complex64)builtin.quo((complex128)left, (complex128)right);
     }
 
     public static float Abs(complex64 value)

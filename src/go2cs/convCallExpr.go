@@ -5319,10 +5319,10 @@ func typeParamIsSliceElementOfSibling(sig *types.Signature, tp *types.TypeParam)
 //
 // Keying the kind off info.Types[arg] (rather than the AST shape) reads the type go/types has already
 // DEFAULTED for the interface slot, so a literal (`42`), a unary (`-5`), a binary (`1 + 2`), and a
-// named untyped const are all classified by the same rule. An untyped COMPLEX constant is deliberately
-// excluded: a named one renders as golib `GoBigConst` (a BigInteger parse — visitValueSpec's
-// writeUntypedConst path, with its own standing TODO), which is a separate pre-existing gap that a
-// `(complex128)` cast would not close.
+// named untyped const are all classified by the same rule. A NAMED untyped COMPLEX constant renders as
+// the golib `UntypedComplex` wrapper and takes the `(complex128)` cast like its siblings (UntypedComplex
+// converts implicitly), so `fmt.Println(c)` prints `(2+3i)` rather than the boxed wrapper's `{(2+3i)}`
+// and `%T` reads complex128. A complex LITERAL already renders as a complex128 value and needs nothing.
 func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 	// A type-conversion CallExpr (`int(x)`) is itself a constant of type int but already renders with
 	// its own `(nint)…` cast — skip it so the box is not double-wrapped.
@@ -5360,6 +5360,10 @@ func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 	case types.Float64:
 		if wrapped {
 			return "float64"
+		}
+	case types.Complex128: // Go's default type for an untyped COMPLEX constant
+		if wrapped {
+			return "complex128"
 		}
 	case types.String: // Go's default type for an untyped STRING constant
 		if constExprIsStringLiteralConcat(arg) {
@@ -5453,7 +5457,7 @@ func (v *Visitor) exprRendersUntypedConstWrapper(expr ast.Expr) bool {
 
 		if basic, ok := constObj.Type().(*types.Basic); ok {
 			switch basic.Kind() {
-			case types.UntypedInt, types.UntypedRune, types.UntypedFloat:
+			case types.UntypedInt, types.UntypedRune, types.UntypedFloat, types.UntypedComplex:
 				found = true
 			}
 		}

@@ -134,9 +134,14 @@ internal static class NumericTypeTemplate
     private static bool IsSignedWideType(string typeName) =>
         typeName is "int32" or "int64" or "nint" or "rune" or "int" or "long";
 
+    // A complex128 underlying is System.Numerics.Complex, whose own division is not Go's: the quotient takes golib's port of
+    // the runtime's complex128div (builtin.quo), as the converter emits for an unnamed complex128. A complex64 underlying
+    // is golib's own struct, whose operator already divides that way.
     private static string GetDivisionBody(string typeName, string targetTypeName) => IsSignedWideType(typeName) ?
         $"right.m_value == -1 ? ({targetTypeName})unchecked(-left.m_value) : ({targetTypeName})(left.m_value / right.m_value)" :
-        $"({targetTypeName})(left.m_value / right.m_value)";
+        typeName == "complex128" ?
+            $"({targetTypeName})global::go.builtin.quo(left.m_value, right.m_value)" :
+            $"({targetTypeName})(left.m_value / right.m_value)";
 
     private static string GetRemainderBody(string typeName, string targetTypeName) => IsSignedWideType(typeName) ?
         $"right.m_value == -1 ? ({targetTypeName})({typeName})0 : ({targetTypeName})(left.m_value % right.m_value)" :

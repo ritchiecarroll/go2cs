@@ -12,6 +12,9 @@ Go 1.26.11, which is licensed under the BSD 3-clause license
 
 * NextSliceCap (slice.cs): derived from src/runtime/slice.go, func nextslicecap.
 
+* quo(complex128, complex128) and inf2one (builtin.ComplexDivision.cs): derived from
+  src/runtime/complex.go, funcs complex128div and inf2one.
+
 * FinalizerBinding (GoReflect.FinalizerBinding.cs), TryBindFinalizerArgument and its
   rejection texts: derived from src/runtime/mfinal.go, func SetFinalizer.
 

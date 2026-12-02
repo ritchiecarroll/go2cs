@@ -13,8 +13,170 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/token"
+	"go/types"
+	"math"
 	"strings"
 )
+
+// foldedNegatedZeroConst renders a unary minus whose constant value has a zero the run-time negation would sign, in
+// the `/* <go> */ <value>` form the other constant folds use, and returns "" otherwise. A Go constant is exact and has no
+// negative zero, but C# negates the operand at run width and keeps the sign:
+//   - a float `-0.0` is 0 in Go, and `x := -0.0` reads `1/x` as +Inf; C# reads -0 and -Inf. It renders as its operand
+//     without the minus, `/* -0.0 */ 0.0D` (core is the expression's own rendering, which must lead with that minus);
+//   - a complex constant with a zero part, `-3.5i` or `-(1+0i)`, is `(0-3.5i)` and `(-1+0i)` in Go; C# negates the
+//     zero part to -0. It renders from its exact halves (exactComplexConstString), `/* -3.5i */ (-3.5D).i()`.
+func (v *Visitor) foldedNegatedZeroConst(expr *ast.UnaryExpr, core string) string {
+	if expr.Op != token.SUB {
+		return ""
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || (tv.Value.Kind() != constant.Float && tv.Value.Kind() != constant.Complex) {
+		return ""
+	}
+
+	operand := v.info.Types[expr.X]
+
+	if operand.Value == nil {
+		return ""
+	}
+
+	printed := strings.TrimSpace(v.getPrintedNode(expr))
+	zero := constant.Sign(tv.Value) == 0
+
+	if tv.Value.Kind() == constant.Complex {
+		zero = constant.Sign(constant.Real(tv.Value)) == 0 && constant.Sign(constant.Imag(tv.Value)) == 0
+	}
+
+	// A zero value drops the minus whatever the operand's kind: `var w float64 = -0` renders the integer as `-0D`,
+	// negated at float width.
+	if zero && strings.HasPrefix(core, "-") && (tv.Value.Kind() == constant.Float || operand.Value.Kind() != constant.Complex) {
+		return fmt.Sprintf("/* %s */ %s", printed, strings.TrimSpace(core[1:]))
+	}
+
+	switch tv.Value.Kind() {
+	case constant.Complex:
+		// A nonzero complex value is negated at run width only when the operand is itself complex: `var c C128 = -1`
+		// negates the integer 1, which C# converts to (-1, 0) with no signed zero, and keeps its form.
+		if operand.Value.Kind() != constant.Complex {
+			return ""
+		}
+
+		if constant.Sign(constant.Real(tv.Value)) != 0 && constant.Sign(constant.Imag(tv.Value)) != 0 {
+			return ""
+		}
+
+		text, ok := exactComplexConstString(tv.Value, v.concreteNumericCSType(tv.Type) == "complex64")
+
+		if !ok {
+			return ""
+		}
+
+		return fmt.Sprintf("/* %s */ %s", printed, text)
+	}
+
+	return ""
+}
+
+// foldedFloatConstComparison folds a comparison of float constants to its Go value when the C# the converter would
+// emit computes a different answer, and returns "" otherwise. Go compares constants exactly: `0.1+0.2 == 0.3` is true
+// and `4.9e-324 == 5e-324` false. C# compares the operands as emitted: a literal-only operand at its stepped value
+// (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double (both 5e-324) as equal. As with
+// foldedInexactLiteralFloatConst, an operand form whose C# value already gives Go's answer is kept, because it reads
+// like the Go; an operand whose emitted value cannot be modelled here (named-constant arithmetic) always folds, which
+// gives Go's answer in either case. Complex constants are not compared here.
+func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
+	if !isComparisonOp(expr.Op) {
+		return ""
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Bool {
+		return ""
+	}
+
+	left, right := v.info.Types[expr.X], v.info.Types[expr.Y]
+
+	if left.Value == nil || right.Value == nil || (left.Value.Kind() != constant.Float && right.Value.Kind() != constant.Float) {
+		return ""
+	}
+
+	goResult := constant.BoolVal(tv.Value)
+	isFloat32 := isFloat32Type(left.Type) || isFloat32Type(right.Type)
+	l, okL := v.emittedConstFloatValue(expr.X, isFloat32)
+	r, okR := v.emittedConstFloatValue(expr.Y, isFloat32)
+
+	if okL && okR && compareFloats(expr.Op, l, r) == goResult {
+		return ""
+	}
+
+	return fmt.Sprintf("/* %s */ %t", strings.TrimSpace(v.getPrintedNode(expr)), goResult)
+}
+
+// emittedConstFloatValue is the value C# computes for a constant comparison operand: a literal-only expression's
+// stepped value, and a constant reference or conversion's single rounding at the width. ok is false for any other form.
+func (v *Visitor) emittedConstFloatValue(expr ast.Expr, isFloat32 bool) (float64, bool) {
+	if isLiteralConstArithmetic(expr) {
+		return v.steppedLiteralValue(expr, isFloat32)
+	}
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+	case *ast.CallExpr:
+		if isConversion, _ := v.isTypeConversion(e); !isConversion {
+			return 0, false
+		}
+	default:
+		// Named-constant float arithmetic at float64 steps as steppedEmittedValue models it; one naming an untyped
+		// integer constant is not modelled (UntypedInt arithmetic is integer) and the comparison folds.
+		if !isFloat32 && !v.containsUntypedNamedIntegerConstRef(expr) {
+			return v.steppedEmittedValue(expr)
+		}
+
+		return 0, false
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return 0, false
+	}
+
+	return roundedConstFloat(tv.Value, isFloat32), true
+}
+
+// isFloat32Type reports whether t's underlying type is float32.
+func isFloat32Type(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.Float32
+}
+
+// compareFloats applies a comparison operator to two float64 values as C# does.
+func compareFloats(op token.Token, l, r float64) bool {
+	switch op {
+	case token.EQL:
+		return l == r
+	case token.NEQ:
+		return l != r
+	case token.LSS:
+		return l < r
+	case token.LEQ:
+		return l <= r
+	case token.GTR:
+		return l > r
+	case token.GEQ:
+		return l >= r
+	}
+
+	return false
+}
 
 // foldedInexactLiteralFloatConst folds a float constant expression built ONLY from literals
 // (`1 - .999`, `0.1 + 0.2`) when C# would compute a different value than Go, and returns "" otherwise.
@@ -46,7 +208,9 @@ func (v *Visitor) foldedInexactLiteralFloatConst(expr *ast.BinaryExpr) string {
 	// computes is exactly the stepped value checked here.
 	stepped, ok := v.steppedLiteralOperation(expr, isFloat32)
 
-	if !ok || stepped == roundedConstFloat(tv.Value, isFloat32) {
+	// Compared by bit pattern: a Go constant has no negative zero, so a step that lands on -0 (`-0.0 * 1`) differs
+	// from Go's 0 though the two compare equal as floats.
+	if !ok || math.Float64bits(stepped) == math.Float64bits(roundedConstFloat(tv.Value, isFloat32)) {
 		v.keepNestedLiteralFloatConsts(expr)
 		return ""
 	}
@@ -139,6 +303,92 @@ func (v *Visitor) steppedLiteralValue(expr ast.Expr, isFloat32 bool) (float64, b
 	}
 
 	return 0, false
+}
+
+// steppedEmittedValue is the float64 value the emitted C# computes for a float constant expression that names
+// untyped constants: an untyped FLOAT constant renders as an UntypedFloat holding its double, a typed float64
+// constant and a conversion of a constant are each their single rounding, a literal is its nearest double, a
+// literal-only sub-expression is steppedLiteralValue's, and each operation rounds. ok is false for any other
+// leaf, an untyped integer, rune or complex constant included.
+func (v *Visitor) steppedEmittedValue(expr ast.Expr) (float64, bool) {
+	if isLiteralConstArithmetic(expr) {
+		return v.steppedLiteralValue(expr, false)
+	}
+
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.steppedEmittedValue(e.X)
+	case *ast.UnaryExpr:
+		value, ok := v.steppedEmittedValue(e.X)
+
+		switch e.Op {
+		case token.SUB:
+			return -value, ok
+		case token.ADD:
+			return value, ok
+		}
+
+		return 0, false
+	case *ast.Ident, *ast.SelectorExpr:
+		ident, _ := e.(*ast.Ident)
+
+		if sel, ok := e.(*ast.SelectorExpr); ok {
+			ident = sel.Sel
+		}
+
+		constObj, ok := v.info.Uses[ident].(*types.Const)
+
+		if !ok {
+			return 0, false
+		}
+
+		basic, ok := constObj.Type().Underlying().(*types.Basic)
+
+		if !ok || (basic.Kind() != types.UntypedFloat && basic.Kind() != types.Float64) {
+			return 0, false
+		}
+
+		return roundedConstFloat(constObj.Val(), false), true
+	case *ast.CallExpr:
+		if isConversion, _ := v.isTypeConversion(e); !isConversion {
+			return 0, false
+		}
+
+		tv, ok := v.info.Types[e]
+
+		if !ok || tv.Value == nil || !isFloat64Type(tv.Type) {
+			return 0, false
+		}
+
+		return roundedConstFloat(tv.Value, false), true
+	case *ast.BinaryExpr:
+		l, okL := v.steppedEmittedValue(e.X)
+		r, okR := v.steppedEmittedValue(e.Y)
+
+		if !okL || !okR {
+			return 0, false
+		}
+
+		switch e.Op {
+		case token.ADD:
+			return l + r, true
+		case token.SUB:
+			return l - r, true
+		case token.MUL:
+			return l * r, true
+		case token.QUO:
+			return l / r, true
+		}
+	}
+
+	return 0, false
+}
+
+// isFloat64Type reports whether t's underlying type is float64.
+func isFloat64Type(t types.Type) bool {
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.Float64
 }
 
 // steppedLiteralOperation applies the expression's own operator to its operands' stepped values.
