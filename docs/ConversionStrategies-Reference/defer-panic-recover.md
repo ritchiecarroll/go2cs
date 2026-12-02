@@ -1561,8 +1561,6 @@ shares the backing, so `defer s.Report()` and `go s.Send(ch)` take the snapshot 
 (`defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ)`), and a method promoted through a pointer clones the dereferenced
 struct (`(~pvʗ1).ΔClone()`; `ArrayCopyAliasSites`, its `deferGoReceivers` row). (Guarded by the `GoDeferSpread`
 behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
-`lateReceivers`, seven receivers whose variable a later literal replaces, and by
-the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 

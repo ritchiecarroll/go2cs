@@ -333,13 +333,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      RETIRED 2026-11-30 (P2, S1 seat): cured by bf4926798c (W-embed-array), guarded by
      src/tests/Behavioral/EmbeddedArrayCopy; the bullet outlived its cure. -->
   * A slice of one number type laid over another's storage
-    (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`.
+       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
   <!-- 2026-12-01 (P5, the pin census): retired "Copying a struct by value shares any fixed-size array inside an
        embedded struct". Cured 2026-11-17 (bf4926798c, the W-embed-array seat: the struct is stamped to clone its
        embed and every copy site clones it); re-measured at master 4e3850f0b8 on linux/amd64, the copy's write does
        not reach the source. Held by src/tests/Behavioral/EmbeddedArrayCopy, ten copy routes against go run. -->
   <!-- 2026-12-01 (P5, the pin census): retired "A slice of one number type laid over another's storage
-       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
        at master 4e3850f0b8 on linux/amd64: the write through the uint64 view reaches b[0] and b[8], and a write to
        b[15] is read back through the view, as in Go (ConversionStrategies-Reference/manual-conversions.md, "unsafe.Slice
        over MANAGED element storage ALIASES it"). No single cure commit was found: that aliasing rule is in the
