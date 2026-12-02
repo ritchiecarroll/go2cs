@@ -44894,4 +44894,23 @@ with a behavioral guard that appends inside an inlined method declared through a
 
 — P1 (2026-11-30)
 
+
+## 2026-12-01 — H (generic-impl seat claude/h-generic-impl, P3's verdict 20261201T062649Z): two master defects cured with rows, five shapes disclosed and pinned — CURED / KNOWN ISSUE
+
+Found in the 2026-11-30 hunt and P3's reads of the seat; each cure red at its base on the seat's own commits.
+
+1. **CURED: a generic struct's METHODS promoted two levels down** (`Box[T]` in `Pair[K, V]{ Box[V] }` in
+   `Named{ Pair[string, []int] }`) were forwarded over Box's own `T`, CS0246. RED3 950ea7fd22, CURE3 1a74f14699
+   (the generator's method walk composes the embed's type arguments as the field walk does).
+2. **CURED: a local type or anonymous struct in a METHOD of a generic type**, over the receiver's parameters, was
+   lifted binding nothing (`Count_entry`, `Items_R0`), CS0246. RED4 fb90b966ac, CURE4 52ee693b1d.
+   Rows: GenericLiftAndDeepEmbed (both items), with GenericImplCarrierShapes and GenericFieldNamedLikeTypeParam for
+   the rest of the seat; all output-compared and registered.
+3. **KNOWN ISSUE, five generic shapes declared inside a function** (COORD 20261201T042038Z for four, P3's verdict for
+   the fifth): FOUND B, the local alias of a generic anonymous struct, P3's NIT 2 and NIT 3, and a lifted struct passed
+   where the same struct is spelled closed. Each fails the build, none built at master, and each is pinned on its
+   emission (TestGenericLiftKnownIssuesArePinned); docs/KnownIssues.md carries the entry.
+
+— H (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

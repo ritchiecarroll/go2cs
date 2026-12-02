@@ -383,6 +383,52 @@ partial struct Label {
 (Guarded by `FieldNameTypeMethodCollision` — a `Label` field in a `Label` struct beside a `Label()` method, read/written through a value, the method result, and a composite literal.)
 <!-- Until 2026-11-11 the type-vs-method rename made the type `ΔLabel`, so this field doubled to `ΔΔLabel`; read at master 4efe149858. -->
 
+A field of a GENERIC struct named like one of the struct's own **type parameters** takes the same `Δ`. Go keeps a
+type parameter and a field apart, but C# declares a type parameter in the type's member space, so
+`type Pair[K comparable, V any] struct{ K K; V V }` would declare `K` twice (CS0102). The type parameter keeps its
+Go name, because it is spelled at every use of it, while the field is spelled only at its own declaration and
+accesses. The same rule (`fieldCollidesWithTypeParam`, read beside the type-name rule) serves the declaration,
+each access, a promoted access through an embedding struct, the keyed composite-literal key and the value-clone
+stamp, and reflection still reports the field as `K`:
+
+```go
+type Pair[K comparable, V any] struct {
+	K K
+	V V
+}
+
+func (p Pair[K, V]) String() string { return fmt.Sprint(p.K, "=", p.V) }
+…
+	p := Pair[string, int]{K: "a", V: 1}
+	fmt.Println(p.K, p.V)
+…
+	o.K = "b"
+```
+
+<!-- source: src/tests/Behavioral/GenericFieldNamedLikeTypeParam/main.cs.target:8-39 -->
+```csharp
+partial struct Pair<K, V> {
+    public K ΔK;
+    public V ΔV;
+}
+…
+public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.ΔK).OrTypedNilOf(), "=", (p.ΔV).OrTypedNilOf()); }
+…
+    var p = new Pair<@string, nint>(ΔK: "a", ΔV: 1);
+    fmt.Println(p.ΔK, p.ΔV);
+…
+    o.ΔK = "b";
+```
+A LIFTED struct takes the same rule against the parameters its declaration binds: an anonymous
+`struct{ K K; V V }` in `func entries[K comparable, V any]` lifts to `entries_R0<K, V>` and declares
+`ΔK` and `ΔV`, and a read through an instantiated copy of it (`kv.K` in a caller, where the struct is
+`entries_R0<@string, nint>`) takes the renamed field too, since the rule reads each field's declaration
+(its origin), not the copy. A field named like ANOTHER type's parameter is not renamed. (Guarded by
+`GenericLiftAndDeepEmbed` for the lifted form, and by `GenericFieldNamedLikeTypeParam` —
+keyed and positional literals, a promoted access, reflection's field names, an array field's value clone, a map
+key and a pointer, output-compared against `go run`.)
+<!-- 2026-11-30, P2 hunt 3a: the field declaration was CS0102 at every such struct. -->
+
 A field whose name equals its type's is spelled the same way **across packages**: a consumer reads the single-marker field (`mk.ΔMarker`) that the producer declares. Both sides derive it from the name and the field's own struct, and since the type is no longer renamed for a method there is no second marker for a consumer to learn from the producer's package. (Guarded by the `CrossPkgUser`/`CrossPkgLib` extension — `CrossPkgLib.Marker`, a `Marker` field in a `Marker` struct alongside a `Sensor.Marker()` method, its field read across the assembly boundary through an inferred-type value; vs Go.)
 <!-- Until 2026-11-11 the type was Δ-renamed (`ΔMarker`) and the field doubled (`ΔΔMarker`). typeCollidingFieldName keyed the double on the current package's nameCollisions map, so a cross-package access would have emitted the single marker (CS1061); the access site asked the field's own package (fieldTypeIsRenamed, packageHasMethodNamed: a cached per-package scan of every func/method name) and convIdent upgraded the marker. Both helpers are gone with the rename. The type-reference half (getCSharpTypeName / getScopeCheckedTypeName, the imported-type alias for a foreign renamed type) still serves Go type aliases and the remaining renames: golib-namespace.md. Original paragraph read at master 4efe149858. At that fix: CNR byte-identical; the pattern is absent from the single-package corpus except the guard. History: once mis-diagnosed as a still-open root off a stale overlay whose importedTypeAliases were not populated. -->
 

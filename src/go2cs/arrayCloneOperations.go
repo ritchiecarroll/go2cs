@@ -157,7 +157,9 @@ func structValueCloneFields(t types.Type, structTypeName string) []string {
 			// its enclosing type is renamed (CS0542), so a stamp spelling it bare would name a
 			// member that does not exist. Untriggered in today's corpus — the mirror of the defect
 			// above, and left unfixed it would be the same booby trap facing the other way.
-			if strings.TrimPrefix(fieldName, "@") == strings.TrimPrefix(strings.TrimPrefix(structTypeName, ShadowVarMarker), "@") {
+			// A field named like one of the struct's own type parameters takes the same rename (fieldCollidesWithTypeParam).
+			if strings.TrimPrefix(fieldName, "@") == strings.TrimPrefix(strings.TrimPrefix(structTypeName, ShadowVarMarker), "@") ||
+				fieldCollidesWithTypeParam(field.Name(), t) {
 				fieldName = typeCollidingFieldName(fieldName)
 			}
 

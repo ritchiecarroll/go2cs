@@ -723,7 +723,7 @@ internal class StructTypeTemplate : TemplateBase
         // emits the depth-1 accessor and skips the depth-2 one.
         List<(string typeName, string memberName, int depth, string? goName)> collected = [];
 
-        collect(structTypeName, [], 1);
+        collect(structTypeName, [], 1, s_noTypeArgs);
 
         return collected;
 
@@ -750,7 +750,13 @@ internal class StructTypeTemplate : TemplateBase
         // Cost: one HashSet copy per embedded field per level. Embedding chains are shallow (the
         // corpus census below found no shape where the two walks even differ), and correctness is not
         // negotiable against it.
-        void collect(string typeName, HashSet<string> seenTypes, int depth)
+        // substitution rewrites the CURRENT struct's type parameters into the TOP embed's (structTypeName's), so every
+        // member collected is spelled in the top embed's parameters and the caller's one map (GetEmbedTypeArgumentMap of
+        // the top embed) finishes it. At depth 1 it is empty. Descending into an embed composes it: `Pair<K, V>` embeds
+        // `Box<V>`, so Box's members, written over Box's `T`, are collected over Pair's `V`, which the caller maps to
+        // the instantiation's argument. Without it a depth-2 member kept Box's `T`, out of scope in the outer struct
+        // (CS0246 in `ref T Val => ref Pair.Val`; `Named{ Pair[string, []int] }`).
+        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution)
         {
             // Go forbids embedding cycles, but guard anyway so a malformed input can't loop. A cycle
             // repeats a type ON THE PATH, so a path-scoped set still catches it.
@@ -772,15 +778,17 @@ internal class StructTypeTemplate : TemplateBase
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
                 foreach ((string fieldTypeName, string fieldName, string? fieldGoName) in getMetadataStructFields(typeName))
-                    collected.Add((fieldTypeName, fieldName, depth, fieldGoName));
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName));
 
                 return;
             }
 
             Dictionary<string, string> goNames = structDecl.GetGoNameMembers();
 
-            foreach ((string memberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
+            foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
             {
+                string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
+
                 collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null));
 
                 // An embedded struct field contributes its own members transitively. The
@@ -790,7 +798,7 @@ internal class StructTypeTemplate : TemplateBase
                 // name (`RCode RCode` in dnsmessage.Header) is a plain FIELD and must not
                 // contribute nested promotions.
                 if (isEmbedded)
-                    collect(memberType, [.. seenTypes], depth + 1);
+                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType));
             }
         }
 
@@ -1093,8 +1101,23 @@ internal class StructTypeTemplate : TemplateBase
             List<MethodInfo> promotedStructMethods = [];
             Dictionary<string, int> promotedMethodNames = new(StringComparer.Ordinal);
 
-            void offerPromotedMethod(MethodInfo method, int depth)
+            // substitution spells a method declared below the direct embed in the DIRECT embed's type parameters, the
+            // FIELD walk's rule (GetPromotedStructMembers' collect): `Pair<K, V>` embeds `Box<V>`, so Box's `Get()`,
+            // declared over Box's `T`, is offered over Pair's `V`, and typeArgMap below finishes it into the
+            // instantiation's argument. Without it a method two levels down kept Box's `T`, out of scope in the outer
+            // struct (CS0246 in `static T Get(this Named target)`; `Named{ Pair[string, []int] }`). The receiver slot
+            // (Parameters[0]) is never substituted; the forwarder writes its own.
+            void offerPromotedMethod(MethodInfo method, int depth, Dictionary<string, string> substitution)
             {
+                if (substitution.Count > 0)
+                {
+                    method = method with
+                    {
+                        ReturnType = SubstituteTypeParameters(method.ReturnType, substitution),
+                        Parameters = [.. method.Parameters.Select((param, index) => index == 0 ? param : (SubstituteTypeParameters(param.type, substitution), param.name))]
+                    };
+                }
+
                 if (promotedMethodNames.TryGetValue(method.Name, out int keptDepth))
                 {
                     if (depth >= keptDepth)
@@ -1127,13 +1150,13 @@ internal class StructTypeTemplate : TemplateBase
             List<MethodInfo> crossMethods = [];
             HashSet<string> crossMethodNames = new(StringComparer.Ordinal);
 
-            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue);
+            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs);
 
             // PATH-scoped for the same reason as countPromotedMethods above (increment E2c).
             // pathHasPointer is carried down the same path and stamped on every method harvested
             // along it (MethodInfo.PathHasPointer): whether a POINTER embed lies between the
             // enclosing struct and the type declaring the method.
-            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue)
+            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution)
             {
                 // Go forbids embedding cycles, but guard anyway.
                 if (!seenTypes.Add(typeName))
@@ -1178,19 +1201,19 @@ internal class StructTypeTemplate : TemplateBase
                     (List<MethodInfo> metadataValueMethods, List<MethodInfo> metadataBoxMethods) = GetMetadataPromotedMethods(typeName);
 
                     foreach (MethodInfo m in metadataValueMethods.Where(m => !m.IsCrossPackage))
-                        offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth);
+                        offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth, substitution);
 
                     if (pathHasPointer || pathIsPlainValue)
                     {
                         foreach (MethodInfo m in metadataBoxMethods.Where(m => !m.IsCrossPackage))
-                            offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth);
+                            offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth, substitution);
                     }
 
                     return;
                 }
 
                 foreach (MethodInfo m in decl.GetExtensionMethods(comp!) ?? [])
-                    offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth);
+                    offerPromotedMethod(m with { PathHasPointer = pathHasPointer }, depth, substitution);
 
                 // BOX-receiver primaries (`this ж<T>`) reached through a pointer anywhere on the path promote
                 // unchanged — at depth 1 the hop `target.<embed>` is a ж<T>, so the value/pointer forwarders
@@ -1225,7 +1248,7 @@ internal class StructTypeTemplate : TemplateBase
                 if (pathHasPointer || pathIsPlainValue)
                 {
                     foreach (MethodInfo m in decl.GetBoxReceiverExtensionMethods(comp!))
-                        offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth);
+                        offerPromotedMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, ViaField = viaField, PromotedDepth = depth }, depth, substitution);
                 }
 
                 // Recurse into nested embedded struct fields. The converter emits every embed -
@@ -1238,7 +1261,7 @@ internal class StructTypeTemplate : TemplateBase
                 foreach ((string memberType, string memberName, _, bool isEmbedded, _) in decl.GetStructMembers(comp!, true))
                 {
                     if (isEmbedded)
-                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType));
+                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)));
                 }
             }
 

@@ -135,7 +135,9 @@ func generic[T any](b box[T]) {}
 		{"plain as valuer: not generic", lookup("plain"), lookup("valuer"), pkg, closedCarrierNone},
 		{"box[T] as valuer: an open instantiation", genericParam, lookup("valuer"), pkg, closedCarrierNone},
 		{"box[point] as valuer from another package: not this package's generic", instantiate("box", point), lookup("valuer"), other, closedCarrierNone},
-		{"box[point] as an interface literal: not a named interface", instantiate("box", point), lookup("valuer").Underlying(), pkg, closedCarrierNone},
+		{"box[point] as an interface literal: lifted, so carried like a named one", instantiate("box", point), lookup("valuer").Underlying(), pkg, closedCarrierClosed},
+		{"*box[point] as an interface literal: the pointer form", types.NewPointer(instantiate("box", point)), lookup("valuer").Underlying(), pkg, closedCarrierClosed},
+		{"box[point] as an interface literal (control): no method names T", instantiate("box", point), lookup("sizer").Underlying(), pkg, closedCarrierNone},
 		{"point as valuer: no such method", point, lookup("valuer"), pkg, closedCarrierNone},
 	}
 

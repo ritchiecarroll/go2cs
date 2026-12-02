@@ -142,19 +142,9 @@ func isNumericType(typ types.Type) bool {
 // *types.TypeParam objects owned by that function finds exactly the set the lifted declaration must
 // bind.
 func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
-	if v.currentFuncDecl == nil || v.currentFuncDecl.Type == nil || v.currentFuncDecl.Type.TypeParams == nil {
-		return nil
-	}
-
 	// The enclosing function's parameters, in declaration order — the order the lifted struct must
 	// bind them in, since a use site renders arguments positionally.
-	var enclosing []string
-
-	for _, field := range v.currentFuncDecl.Type.TypeParams.List {
-		for _, ident := range field.Names {
-			enclosing = append(enclosing, ident.Name)
-		}
-	}
+	enclosing := v.enclosingFuncTypeParamNames()
 
 	if len(enclosing) == 0 {
 		return nil
@@ -227,6 +217,43 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 	}
 
 	return ordered
+}
+
+// enclosingFuncTypeParamNames is the type parameters in scope in the function being converted, in declaration order:
+// a generic function's own, or a METHOD's receiver parameters as the receiver spells them (`func (o *OM[A, B])`
+// binds A and B), which the converted method declares as its own (`Items<A, B>(this ж<OM<A, B>> Ꮡo)`). Read off
+// the AST's own type-parameter list, a method had none, so a local type or anonymous struct over the receiver's
+// parameters was lifted binding nothing (`Count_entry`, CS0246 on its `K`).
+func (v *Visitor) enclosingFuncTypeParamNames() []string {
+	if v.currentFuncDecl == nil || v.currentFuncDecl.Name == nil {
+		return nil
+	}
+
+	fn, ok := v.info.Defs[v.currentFuncDecl.Name].(*types.Func)
+
+	if !ok {
+		return nil
+	}
+
+	signature, ok := fn.Type().(*types.Signature)
+
+	if !ok {
+		return nil
+	}
+
+	typeParams := signature.TypeParams()
+
+	if typeParams.Len() == 0 {
+		typeParams = signature.RecvTypeParams()
+	}
+
+	names := make([]string, 0, typeParams.Len())
+
+	for i := range typeParams.Len() {
+		names = append(names, typeParams.At(i).Obj().Name())
+	}
+
+	return names
 }
 
 // liftedTypeParamList renders a lifted local type's type-parameter list, or the empty string when

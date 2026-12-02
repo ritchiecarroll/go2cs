@@ -680,6 +680,7 @@
     <Project Path="tests/Behavioral/GenericCompositeType/GenericCompositeType.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedMapChan/GenericDefinedMapChan.csproj" />
     <Project Path="tests/Behavioral/GenericEmbedPromotion/GenericEmbedPromotion.csproj" />
+    <Project Path="tests/Behavioral/GenericFieldNamedLikeTypeParam/GenericFieldNamedLikeTypeParam.csproj" />
     <Project Path="tests/Behavioral/GenericForeignAdapterInstantiations/GenericForeignAdapterInstantiations.csproj" />
     <Project Path="tests/Behavioral/GenericForeignAdapterInstantiations/fieldlib/GenericForeignAdapterInstantiations.fieldlib.csproj" />
     <Project Path="tests/Behavioral/GenericFuncCall/GenericFuncCall.csproj" />
@@ -687,6 +688,7 @@
     <Project Path="tests/Behavioral/GenericFuncInstantiationArg/GenericFuncInstantiationArg.csproj" />
     <Project Path="tests/Behavioral/GenericIfaceAssert/GenericIfaceAssert.csproj" />
     <Project Path="tests/Behavioral/GenericIfaceAssert/srclib/go.genericifacesrc.csproj" />
+    <Project Path="tests/Behavioral/GenericLiftAndDeepEmbed/GenericLiftAndDeepEmbed.csproj" />
     <Project Path="tests/Behavioral/GenericLiftedInterfaceField/GenericLiftedInterfaceField.csproj" />
     <Project Path="tests/Behavioral/GenericMapArgPointerImpl/GenericMapArgPointerImpl.csproj" />
     <Project Path="tests/Behavioral/GenericMethodReflect/GenericMethodReflect.csproj" />
@@ -697,6 +699,7 @@
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/text/GenericHolderForeignConstraint.text.csproj" />
     <Project Path="tests/Behavioral/GenericIfaceEmbedForwarder/GenericIfaceEmbedForwarder.csproj" />
     <Project Path="tests/Behavioral/GenericIfaceEmbedForwarder/workerlib/GenericIfaceEmbedForwarder.workerlib.csproj" />
+    <Project Path="tests/Behavioral/GenericImplCarrierShapes/GenericImplCarrierShapes.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIface/GenericInstClosedIface.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/GenericInstClosedIfaceConsumer.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/boxlib/GenericInstClosedIfaceConsumer.boxlib.csproj" />

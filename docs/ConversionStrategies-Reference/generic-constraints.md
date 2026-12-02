@@ -497,6 +497,16 @@ validated member by member against the target's Go methods, so every closed reco
 one partial and an argument that only coincides with the target's (a `namer[E]` whose `Get` returns
 `string`) keeps the closed form. (GenTests `GenericValueInterfaceReopenTests`.)
 
+A same-package generic whose interface method names its OWN type parameter satisfies a NON-generic interface for
+one instantiation only (`Stack[T]`'s `Push(T)` against `Push(int)`). No re-open applies, so that pair takes a
+CLOSED CARRIER: an adapter class written for the one instantiation, named from the type's bare name and
+recorded with `Closed = true`. The interface may be named or ANONYMOUS: `var p interface{ Push(int) } =
+&Stack[int]{}` lifts the interface to a named C# interface of the package (`main_p`), which is never generic,
+so it is carried the same way, `new Stackжmain_p(Ꮡ(new Stack<nint>()))`. (Guarded by `GenericImplCarrierShapes`,
+pointer and value forms beside a named interface, output-compared against `go run`.)
+<!-- 2026-11-30, P2 hunt 3c shape A: the anonymous interface fell outside the carrier's named-interface check and
+took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029). -->
+
 The POINTER form takes the same re-open. `var a Source[*Node] = &sliceSource[*Node]{…}` beside
 `var b Source[int] = &sliceSource[int]{…}` records two closed pointer pairs, and the local generic
 pointer adapter is ONE class over the type's open parameters that each cast site instantiates
@@ -518,6 +528,8 @@ CS0029, and for the equal arguments with CS0695.)
 
 Three pointer shapes keep the closed interface and do not build. A type whose interface methods are all
 PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`): the promoted
+One pointer shape keeps the closed interface and does not build: a type whose interface methods are all
+PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`). The promoted
 methods are written by the struct-embedding generator, whose output this generator cannot see, so the
 re-open finds no method of the type's own and two records mint one adapter twice (CS0102). And a type
 whose methods all come from an embedded interface over its own parameters (`gy[T]{ Source[T] }`): the
@@ -530,6 +542,18 @@ that says `K` equals `V`, so this shape needs an adapter per instantiation, not 
 <!-- 2026-11-30 (visitor docs fixes; P3's NIT 1 on the gen seat, COORD inbox 20261129T185254Z-P3.md): built at
      bf079ea94a, the open adapter bothжPair<K, V> fails CS0029 twice (K to nint, V to nint). Recorded on the BOARD,
      "one interface argument met at two type parameters" (2026-11-29, P6). -->
+re-open finds no method of the type's own and two records mint one adapter twice (CS0102).
+
+A type whose methods all come from an embedded INTERFACE over its own parameters (`Wrapper[T]{ Getter[T] }`,
+`gy[T]{ Source[T] }`) re-opens. No record can name that promotion (`typeof(Getter<T>)` leaves `T` unbound), so
+the converter writes the promoted methods as the struct's own value methods instead,
+`public static T Get<T>(this Wrapper<T> recvᴛ) => recvᴛ.Getter.Get();`, and those are Go methods over the open
+definition that the re-open validates. The conversions' closed records (`GoImplement<Wrapper<nint>,
+Getter<nint>>`, value and pointer) then take `partial struct Wrapper<T> : Getter<T>` and the adapter
+`WrapperжGetter<T> : Getter<T>`. (Guarded by `GenericImplCarrierShapes`: one and two type parameters, the
+value stored by value and by pointer, and a type assertion back, output-compared against `go run`.)
+<!-- 2026-11-30, P2 hunt 3c shape B: the value partial forwarded to a Get the struct did not declare (CS1929),
+and the converter warned that the promotion could not be recorded. -->
 
 One shape remains. A constraint with type TERMS beside its methods
 (`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its

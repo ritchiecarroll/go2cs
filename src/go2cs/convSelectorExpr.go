@@ -133,6 +133,12 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		xType = ptr.Elem()
 	}
 
+	// The type-parameter rule holds for EVERY struct, lifted ones included (an anonymous `struct{ K K; V V }` in a
+	// generic function lifts to `entries_R0<K, V>`), so it is asked before the package-level gate below.
+	if fieldCollidesWithTypeParam(fieldName, xType) {
+		return true
+	}
+
 	named, ok := xType.(*types.Named)
 
 	if !ok {
@@ -150,6 +156,57 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 	}
 
 	return fieldCollidesWithTypeName(fieldName, obj.Name())
+}
+
+// fieldCollidesWithTypeParam reports whether a field of a GENERIC struct is named like one of the type parameters
+// its C# declaration binds (`type Pair[K comparable, V any] struct{ K K; V V }`). Go keeps the two apart; C# declares
+// a type parameter in the type's member space, so the field is CS0102 ("already contains a definition for 'K'"). The
+// field takes the same rename as a field named like its struct (typeCollidingFieldName), and every site that reads
+// the type-name rule reads this one beside it, so declaration, access, keyed literal and value-clone stamp agree.
+// The type parameter keeps its Go name: it is spelled at every use of it, and the field only at its own.
+//
+// The parameters a declaration binds are a named type's own and, for a LIFTED struct (an anonymous struct, or a
+// type declared in a generic function), the enclosing function's parameters its fields use, which is exactly the
+// list the lifted declaration binds. Both are read from the type alone, so an access site answers as the declaration
+// does, an instantiated copy of the struct included.
+func fieldCollidesWithTypeParam(goFieldName string, owner types.Type) bool {
+	if owner == nil {
+		return false
+	}
+
+	collides := func(name string) bool {
+		return name == goFieldName || strings.TrimPrefix(getCoreSanitizedIdentifier(goFieldName), "@") == strings.TrimPrefix(getCoreSanitizedIdentifier(name), "@")
+	}
+
+	if named, ok := types.Unalias(owner).(*types.Named); ok {
+		typeParams := named.Origin().TypeParams()
+
+		for i := range typeParams.Len() {
+			if collides(typeParams.At(i).Obj().Name()) {
+				return true
+			}
+		}
+	}
+
+	structType, ok := types.Unalias(owner).Underlying().(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	// A field's ORIGIN is its declaration's: an instantiated copy of a lifted struct (`entries[string, int]`'s result,
+	// `struct{ K string; V int }`, emitted `entries_R0<@string, nint>`) carries no type parameter of its own, and the
+	// declaration it names still binds K and V. liftCapturedTypeParams is the walk the lifted declaration's own list
+	// comes from.
+	for i := range structType.NumFields() {
+		for _, typeParam := range liftCapturedTypeParams(structType.Field(i).Origin().Type()) {
+			if collides(typeParam.Obj().Name()) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // fieldCollidesWithTypeName is the one rule, read by the field's declaration and by every access, for
@@ -199,8 +256,12 @@ func structGoAccess(owner types.Type, structTypeName string) string {
 func structFieldDeclCollides(goFieldName string, owner types.Type, structTypeName string) bool {
 	if named, ok := types.Unalias(owner).(*types.Named); ok {
 		if obj := named.Obj(); obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
-			return fieldCollidesWithTypeName(goFieldName, obj.Name())
+			return fieldCollidesWithTypeName(goFieldName, obj.Name()) || fieldCollidesWithTypeParam(goFieldName, named)
 		}
+	}
+
+	if fieldCollidesWithTypeParam(goFieldName, owner) {
+		return true
 	}
 
 	return strings.TrimPrefix(getCoreSanitizedIdentifier(goFieldName), "@") == strings.TrimPrefix(strings.TrimPrefix(structTypeName, ShadowVarMarker), "@")

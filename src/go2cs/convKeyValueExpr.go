@@ -282,6 +282,11 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 					key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
 				}
 			}
+
+			// A field named like a type parameter its struct's declaration binds, lifted structs included.
+			if fieldCollidesWithTypeParam(keyIdent.Name, collisionType) {
+				key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
+			}
 		}
 
 		return fmt.Sprintf("%s: %s", key, valueExpr)

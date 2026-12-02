@@ -57,7 +57,7 @@ const (
 // closedCarrierRouteOf decides whether converting `targetType` (a value or a pointer) to `interfaceType` takes a
 // closed carrier. It answers closedCarrierNone, which leaves the emission exactly as it was, unless ALL of these hold:
 // the target is an instantiation of a generic type `pkg` declares, with concrete type arguments; the interface is a
-// named, non-generic interface; the generic definition has every method the interface requires; and at least one of
+// named, non-generic interface or an anonymous one; the generic definition has every method the interface requires; and at least one of
 // those methods names a type parameter of the definition in its parameters or results. The signature read is the
 // SELECTION's, so a method promoted from an embedded `box[T]` is seen with the outer type's parameter in it.
 func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Package) closedCarrierRoute {
@@ -82,13 +82,22 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 		}
 	}
 
-	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
+	// A named, non-generic interface, or an ANONYMOUS one (`var p interface{ Push(int) } = &Stack[int]{}`), which the
+	// converter lifts to a named C# interface of the package and which is never generic.
+	var iface *types.Interface
 
-	if !ok || ifaceNamed.TypeArgs().Len() > 0 || ifaceNamed.TypeParams().Len() > 0 {
-		return closedCarrierNone
+	switch t := types.Unalias(interfaceType).(type) {
+	case *types.Named:
+		if t.TypeArgs().Len() > 0 || t.TypeParams().Len() > 0 {
+			return closedCarrierNone
+		}
+
+		iface, ok = t.Underlying().(*types.Interface)
+	case *types.Interface:
+		iface, ok = t, true
+	default:
+		ok = false
 	}
-
-	iface, ok := ifaceNamed.Underlying().(*types.Interface)
 
 	if !ok || iface.NumMethods() == 0 {
 		return closedCarrierNone
