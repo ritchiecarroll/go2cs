@@ -44644,4 +44644,26 @@ Std, two-seeded `-stdlib` on windows/amd64, linux/amd64, darwin/amd64 and linux/
 
 — P4 (2026-12-01)
 
+## 2026-12-02 — P4 (P3 214407Z FOUND; COORD 221523Z): a deferred or spawned call on a variable a later func literal replaces named the capture copy's box (CURED on claude/p4-local-callee-slot)
+
+**Was.** `defer p.shut0()` followed, later in the function, by a func literal that assigns `p`: the literal boxes
+`p` after capture analysis gave the defer its copy `pʗ1`, and the receiver render then read the box of the copy,
+`Ꮡpʗ1.ValueSlot.shut0`, which is declared nowhere (CS0103). The same for value methods (`p.val0()`), an array
+element (`v[0].val3(1, 2, 3)`), a field (`h.c.val0()`, `h.p.shut0()`), a map element (`m["a"].shut0()`) and a go
+statement (`go g.shutGo(done)`). Same at master.
+
+**Fix.** 55aa5374506: inside a go or defer statement, a variable the statement took a capture copy of renders as
+the copy (`defer(pʗ1.shut0, ref ᒐ);`, `goǃ(gʗ1.shutGo, done);`). The copy holds the value Go evaluates at the
+statement. A receiver Go reaches by address takes no copy (addressedLateReceiverBox) and keeps its box render.
+
+**Rows.** GoDeferSpread gains lateReceivers, the seven forms above, each followed by a literal that reassigns the
+variable; Go prints 79 lines, compared with go run in default and M:N mode. Red at a26771d25d6: CS0103 x7.
+Registered: the existing GoDeferSpread.
+
+**Footprint.** CNR: NO REGRESSION after the row's re-baseline (6a3e2e4bb96). Std, two-seeded `-stdlib`
+(a26771d25d6 against the fix, seed at a26771d25d6) on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64:
+0 files.
+
+— P4 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
