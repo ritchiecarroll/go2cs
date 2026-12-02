@@ -4033,12 +4033,38 @@ copy of the element reaches it:
         var p = Ꮡ(r[1]).of(Elp.Ꮡe);
 ```
 
+A pointer to an array is itself the box the chain roots on:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:216 -->
+```go
+	p := &pr[1].cells[2]
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:261 -->
+```csharp
+    var p = pr.at<row>(1).at(row.Ꮡcells, 2);
+```
+
+A pointer-method VALUE reached through an element's embedded pointer binds that pointer, so the element's copy box
+serves as its receiver when the array has no box:
+
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:230 -->
+```go
+	f := r[0].Bump
+```
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:276 -->
+```csharp
+    var f = Ꮡ(r[0]).Bump;
+```
+
 (Guarded by the `SliceElementArrayAddress` behavioral test, output-compared against `go run`.)
 <!-- 2026-12-01, H (COORD 171241Z and 203717Z): P3's FOUND of 163403Z (`&slice[i].arr[j]`) and G's address-chain roots
 K3, K1, K4 and K7 (claude/g-hunt-programs 449e954fc5). Before the cure the chain fell to the naive prefix: `Ꮡlocal[1].cells.at<nint>(2)`
 (CS0103), `t.rows[i].cells.at<nint>(j)` (CS1061), `Ꮡr.at(R.Ꮡf, 1)` (CS0411), `Ꮡgg[1].at<S>(1)` (CS0021) (RED 51662e18f7,
 RED2 df5aec7e5c, RED3 ab4f4ed65e). arrayOperandRoutesThroughBox (convUnaryExpr.go) is the walk. G's grid at the cure: K1 464,
-K4 58, K7 10 and K3 236 of 261 cells match Go; no other cell moves. -->
+K4 58, K7 10 and K3 236 of 261 cells match Go; no other cell moves. P3's early read of 08eea315ba (COORD 230557Z): the
+pointer-to-array root (was `Ꮡpr.Value[1].cells.at<nint>(2)`, CS0103), the method value through an embedded pointer (was
+`Ꮡr.at<Elp>(0).Bump`, CS0103) and a deferred promoted method, which keeps the element box as a method group
+(`defer(Ꮡ(psʗ2, 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ)`, was CS1113), RED4 8d1259dd47. -->
 
 ## Parentheses around an address-of operand change nothing
 Go's `&(x)` is `&x`, and `&((*T)(p).f)` is `&(*T)(p).f`. The converter removes the parentheses around
