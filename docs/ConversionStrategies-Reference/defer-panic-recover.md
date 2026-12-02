@@ -695,7 +695,7 @@ the parameter types come from the callee's own signature, and a `func(error)` re
 the named func type `stopper` takes the delegate conversion inside the thunk, on the component it reads, when the
 call runs:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.go:301-323 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.go:304-326 -->
 ```go
 type stopper func(error)
 …
@@ -706,7 +706,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:444 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:449 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
 ```
