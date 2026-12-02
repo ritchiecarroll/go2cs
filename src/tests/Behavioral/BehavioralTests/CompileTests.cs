@@ -967,6 +967,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericIfaceAssert() => CheckTarget("GenericIfaceAssert");
+
+    [TestMethod]
     public void CheckGenericIfaceEmbedForwarder() => CheckTarget("GenericIfaceEmbedForwarder");
 
     [TestMethod]

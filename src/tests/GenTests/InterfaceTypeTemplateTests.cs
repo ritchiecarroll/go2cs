@@ -171,7 +171,7 @@ public class InterfaceTypeTemplateTests
     [TestMethod]
     public void AnInterfaceWithNoShellsEmitsOnlyTheDeclaration()
     {
-        // EmitShells is off for a constraint, generic, empty or ref-parameter-carrying interface.
+        // EmitShells is off for a constraint, empty or ref-parameter-carrying interface.
         // Nothing but the partial declaration may be emitted then — no stamp naming shells that do
         // not exist, and (since stage 3) no ᴛAs machinery either.
         string generated = new InterfaceTypeTemplate
@@ -192,6 +192,63 @@ public class InterfaceTypeTemplateTests
         Assert.IsFalse(generated.Contains("GoInterfaceShell"), "stamped a shell attribute with no shells emitted");
         Assert.IsFalse(generated.Contains($"{TempVarMarker}As"), "emitted the retired ᴛAs machinery");
         Assert.IsFalse(generated.Contains($"class {ShadowVarMarker}probe_type"), "emitted a shell class");
+    }
+
+    // A GENERIC interface takes both shells, each generic over the interface's own type parameters (the delegate
+    // shell's target last) and repeating its where clauses; the stamp names the open definitions, which golib's
+    // binder closes over the asserted instantiation's arguments (behavioral GenericIfaceAssert).
+    [TestMethod]
+    public void AGenericInterfaceShellsOverItsOwnTypeParameters()
+    {
+        string generated = new InterfaceTypeTemplate
+        {
+            PackageNamespace = "go",
+            PackageName = "probe",
+            Scope = "public",
+            InterfaceName = "Source<T, U>",
+            OperatorConstraints = [],
+            Methods = [Method("Next", "T"), Method("Name", "string")],
+            EmitShells = true,
+            ShellTypeParameters = ["T", "U"],
+            ShellConstraintClauses = "where U : struct",
+            UsingStatements = []
+        }
+        .Generate();
+
+        string generic = $"{ShadowVarMarker}Source";
+        string objectShell = $"{ShadowVarMarker}Source{TempVarMarker}Obj";
+
+        AssertParses(generated);
+        StringAssert.Contains(generated, $"GoInterfaceShell(typeof({generic}<,,>), typeof({objectShell}<,>), \"Next\", \"Name\")");
+        StringAssert.Contains(generated, $"sealed class {generic}<T, U, {ShadowVarMarker}TTarget> : Source<T, U>, IInterfaceAdapter where U : struct");
+        StringAssert.Contains(generated, $"sealed class {objectShell}<T, U> : Source<T, U>, IInterfaceAdapter where U : struct");
+        StringAssert.Contains(generated, "public T Next()");
+
+        // The builder golib reads in place of MakeGenericType (Native AOT): a public static field of the interface
+        // itself, closed over the interface's own type parameters, so an assertion's `_<T>` keeps it for that T.
+        StringAssert.Contains(generated, $"public static readonly global::System.Func<object, global::go.GoShellBinding, object> {objectShell}{TempVarMarker}New = static (");
+        StringAssert.Contains(generated, $") => new {objectShell}<T, U>(");
+    }
+
+    [TestMethod]
+    public void ANonGenericInterfaceCarriesNoObjectShellBuilder()
+    {
+        string generated = new InterfaceTypeTemplate
+        {
+            PackageNamespace = "go",
+            PackageName = "probe",
+            Scope = "public",
+            InterfaceName = "Source",
+            OperatorConstraints = [],
+            Methods = [Method("Next", "int"), Method("Name", "string")],
+            EmitShells = true,
+            UsingStatements = []
+        }
+        .Generate();
+
+        AssertParses(generated);
+        StringAssert.Contains(generated, "GoInterfaceShell(");
+        Assert.IsFalse(generated.Contains($"{TempVarMarker}New = "), "a non-generic interface's object shell needs no builder: the binder names the plain class");
     }
 
     private static string GenerateOverload(string interfaceName, string? scope = "public", bool emitShells = false, bool emitOverload = true) =>

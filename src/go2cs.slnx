@@ -682,6 +682,8 @@
     <Project Path="tests/Behavioral/GenericFuncCall/GenericFuncCall.csproj" />
     <Project Path="tests/Behavioral/GenericFuncDecl/GenericFuncDecl.csproj" />
     <Project Path="tests/Behavioral/GenericFuncInstantiationArg/GenericFuncInstantiationArg.csproj" />
+    <Project Path="tests/Behavioral/GenericIfaceAssert/GenericIfaceAssert.csproj" />
+    <Project Path="tests/Behavioral/GenericIfaceAssert/srclib/go.genericifacesrc.csproj" />
     <Project Path="tests/Behavioral/GenericLiftedInterfaceField/GenericLiftedInterfaceField.csproj" />
     <Project Path="tests/Behavioral/GenericMapArgPointerImpl/GenericMapArgPointerImpl.csproj" />
     <Project Path="tests/Behavioral/GenericMethodReflect/GenericMethodReflect.csproj" />

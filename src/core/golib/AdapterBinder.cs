@@ -98,6 +98,17 @@ namespace go;
     private const string BoundByPtrField = $"{TempVarMarker}BoundByPtr";
     private const string BoundByValField = $"{TempVarMarker}BoundByVal";
 
+    // The public static field go2cs-gen writes on a GENERIC interface (InterfaceShellEmitter), named for the object shell
+    // (`ΔSourceᴛObjᴛNew` for `ΔSourceᴛObj<T>`): a delegate that builds that shell closed over the interface's own type arguments. The binder reads it instead of closing
+    // the shell by MakeGenericType, which Native AOT refuses for a value-type argument it never compiled (Go's `int` is
+    // nint). An assertion keeps it: golib's `_<T>` keeps T's public fields, so the program's own `x.(Source[int])`
+    // makes Native AOT compile Source<nint>'s field, and with it the shell over nint.
+    private const string ObjectShellFieldSuffix = $"{TempVarMarker}New";
+
+    // GolibTests' seam: while set, closing a generic interface's shell fails as Native AOT fails it for a type argument
+    // it never compiled, and the object-shell field reads as not kept, so the JIT can drive the routes that answer then.
+    internal static bool RefuseShellClosingForTest;
+
     /// <summary>
     /// Attempts to build a runtime duck-typing implementation of <paramref name="interfaceType"/>
     /// over Go dynamic value <paramref name="dynamicValue"/>.
@@ -227,7 +238,7 @@ namespace go;
         byVal ??= copyBound;
     }
 
-    // Resolves the shell spec for an interface, or null when it carries none (an empty, generic,
+    // Resolves the shell spec for an interface, or null when it carries none (an empty,
     // constraint or non-converted interface — all of which keep today's nominal-only resolution).
     private static GoInterfaceShellAttribute? ShellSpec(Type interfaceType)
     {
@@ -241,6 +252,29 @@ namespace go;
         if (spec is null)
             return null;
 
+        // Set when a generic interface's shell could not be closed over the asserted type arguments (Native AOT).
+        bool closeRefused = false;
+        Func<object, object>? factory = BuildFactory(valueType, interfaceType, spec, ref closeRefused);
+
+        // Go answers by the method set, so a value whose method set satisfies the interface must not read as a miss
+        // because this build has no code for the shell: that is a silent wrong answer. It fails loud, by name. A value
+        // that does not satisfy the interface still answers false, here and in a type switch.
+        if (factory is null && closeRefused && TryBindMethodSet(valueType, spec, out _))
+            throw ShellUnavailable(valueType, interfaceType);
+
+        return factory;
+    }
+
+    private static PanicException ShellUnavailable(Type valueType, Type interfaceType)
+    {
+        return builtin.panic(
+            $"go2cs: {GoReflect.GoTypeName(valueType)} implements {GoReflect.GoTypeName(interfaceType)}, but this build has no " +
+            "code for that interface's shell over its type arguments, so the assertion cannot answer as Go does (Native AOT " +
+            "compiles a generic interface's shell only for an instantiation the program asserts to by name)");
+    }
+
+    private static Func<object, object>? BuildFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
+    {
         bool isValueType = valueType.IsValueType;
 
         // Reference-typed (every ж<X> box): the delegate tier, belting to the reflective one.
@@ -252,15 +286,15 @@ namespace go;
             // P3 eligibility (DESIGN-iface-shell-caching 6.4): the object shell holds the boxed value
             // by reference, so it is cached; the generic shell over a value type COPIES the struct in
             // its constructor, so it is never cached.
-            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, spec);
+            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
             return objectShell is not null ?
                 CacheShellInstances(objectShell) :
-                BuildGenericShellFactory(valueType, spec);
+                BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused);
         }
 
         // A reference-typed dynamic value: either tier holds the same reference.
-        Func<object, object>? factory = BuildGenericShellFactory(valueType, spec) ?? BuildObjectShellFactory(valueType, spec);
+        Func<object, object>? factory = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) ?? BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
         return factory is null ? null : CacheShellInstances(factory);
     }
@@ -310,13 +344,29 @@ namespace go;
 
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2059", Justification = GoTypeRegistry.RegisteredGenericJustification)]
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotGuardedJustification)]
-    private static Func<object, object>? BuildGenericShellFactory(Type valueType, GoInterfaceShellAttribute spec)
+    private static Func<object, object>? BuildGenericShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
     {
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
+        Type closed;
+
         try
         {
-            Type closed = spec.GenericShell.MakeGenericType(element);
+            if (RefuseShellClosingForTest && interfaceType.IsConstructedGenericType)
+                throw new NotSupportedException("a generic interface's shell closed at run time (refused for test, as Native AOT refuses it)");
+
+            closed = spec.GenericShell.MakeGenericType([.. InterfaceTypeArguments(interfaceType), element]);
+        }
+        catch (Exception ex) when (IsBindingFailure(ex))
+        {
+            // The shell's parameters carry the interface's own constraints and the target none, so a valid
+            // instantiation always closes under the JIT; a refusal here is Native AOT having no code for it.
+            closeRefused |= interfaceType.IsConstructedGenericType;
+            return null;
+        }
+
+        try
+        {
             FieldInfo? boundFlag = closed.GetField(isPointer ? BoundByPtrField : BoundByValField, ShellStateFlags);
 
             if (boundFlag is null)
@@ -352,7 +402,7 @@ namespace go;
         }
     }
 
-    private static Func<object, object>? BuildObjectShellFactory(Type valueType, GoInterfaceShellAttribute spec)
+    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
     {
         if (spec.ObjectShell is null)
             return null;
@@ -361,6 +411,19 @@ namespace go;
         {
             if (!TryBindMethodSet(valueType, spec, out GoShellBinding? binding))
                 return null;
+
+            // A GENERIC interface's object shell is generic over the interface's own type parameters. The interface
+            // carries a builder closed over its arguments (ObjectShellFieldSuffix), so no MakeGenericType is needed.
+            if (spec.ObjectShell.IsGenericTypeDefinition)
+            {
+                if (ObjectShellBuilder(interfaceType, spec.ObjectShell) is not { } build)
+                {
+                    closeRefused = true;
+                    return null;
+                }
+
+                return value => build(value, binding);
+            }
 
             ConstructorInfo? ctor = spec.ObjectShell.GetConstructor(CtorFlags, null, [typeof(object), typeof(GoShellBinding)], null);
 
@@ -375,6 +438,29 @@ namespace go;
         {
             return null;
         }
+    }
+
+    // The builder a generic interface's instantiation carries for its object shell; null where the field was not kept
+    // (Native AOT keeps it for an instantiation the program asserts to through `_<T>`) or the test seam withholds it.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    private static Func<object, GoShellBinding, object>? ObjectShellBuilder(Type interfaceType, Type objectShell)
+    {
+        if (RefuseShellClosingForTest)
+            return null;
+
+        string name = objectShell.Name;
+        int arity = name.IndexOf('`');
+        string field = (arity < 0 ? name : name[..arity]) + ObjectShellFieldSuffix;
+
+        return interfaceType.GetField(field, BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)?.GetValue(null) as Func<object, GoShellBinding, object>;
+    }
+
+    // A GENERIC interface's shells are generic over the interface's own type parameters ahead of the target
+    // (InterfaceShellEmitter), so they close over the asserted instantiation's type arguments: an assertion's
+    // target is always a closed type, `Source<nint>` for Go's `x.(Source[int])`. Empty for a non-generic one.
+    private static Type[] InterfaceTypeArguments(Type interfaceType)
+    {
+        return interfaceType.IsConstructedGenericType ? interfaceType.GenericTypeArguments : [];
     }
 
     // Resolves one receiver method per interface method, honoring Go's receiver rule: a pointer

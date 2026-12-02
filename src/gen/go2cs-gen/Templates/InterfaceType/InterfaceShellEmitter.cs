@@ -40,6 +40,13 @@ namespace go2cs.Templates.InterfaceType;
 /// where a <c>GetType()</c>-driven value-type close is not.</item>
 /// </list>
 /// <para>
+/// A GENERIC interface (<c>Source[T]</c>) takes the same two shells, each generic over the interface's own
+/// type parameters ahead of the target: <c>ΔSource&lt;T, ΔTTarget&gt; : Source&lt;T&gt;</c> and
+/// <c>ΔSourceᴛObj&lt;T&gt; : Source&lt;T&gt;</c>, repeating the interface's <c>where</c> clauses. The stamp names the open
+/// definitions, and the binder closes them over the asserted instantiation's type arguments, which are always
+/// known: an assertion's target is a closed type.
+/// </para>
+/// <para>
 /// Names are deliberately NOT contractual — discovery is by attribute, so this emitter may
 /// disambiguate them freely — and no static member is added to the interface itself, which is what
 /// kept the CS0108 hiding class and the embedded-static method-set corruption out of the design.
@@ -61,9 +68,18 @@ internal sealed class InterfaceShellEmitter
     private readonly MethodInfo[] m_methods;
     private readonly bool m_emitObjectShell;
 
-    public InterfaceShellEmitter(string nonGenericInterfaceName, string? interfaceScope, MethodInfo[] methods)
+    // A generic interface's type parameter names, and its `where` clauses ("" when it has none or is not generic).
+    private readonly string[] m_typeParameters;
+    private readonly string m_constraintClauses;
+
+    public InterfaceShellEmitter(string nonGenericInterfaceName, string? interfaceScope, MethodInfo[] methods, string[] typeParameters, string constraintClauses)
     {
-        m_interfaceName = nonGenericInterfaceName;
+        m_typeParameters = typeParameters;
+        m_constraintClauses = string.IsNullOrWhiteSpace(constraintClauses) ? "" : $" {constraintClauses.Trim()}";
+
+        // Each shell implements the interface over its own type parameters, so the base it names is the
+        // interface over those parameters: `Source<T>`, or just the name for a non-generic interface.
+        m_interfaceName = typeParameters.Length == 0 ? nonGenericInterfaceName : $"{nonGenericInterfaceName}<{string.Join(", ", typeParameters)}>";
 
         // A shell is never referenced by name — the binder finds it through the attribute — so it is
         // emitted as narrowly as the interface allows. `internal` everywhere else keeps a public
@@ -96,8 +112,22 @@ internal sealed class InterfaceShellEmitter
         // struct: the binder's belt to the delegate shell closes it over the struct by MakeGenericType,
         // which has no native code there, so before variadic members were carried every assertion of
         // a struct to an interface with a variadic method read false under AOT.
-        m_emitObjectShell = m_methods.All(method => method.IsInvokerForwardable || method.VariadicDelegate is not null);
+        //
+        // A generic interface forwards a variadic member through the invoker or not at all: its bound-delegate
+        // type would have to be closed over the interface's type arguments, which the stamp cannot name.
+        m_emitObjectShell = m_methods.All(method => method.IsInvokerForwardable || (method.VariadicDelegate is not null && typeParameters.Length == 0));
     }
+
+    // The shells' own type parameter lists: the interface's parameters, then (for the delegate shell) the target.
+    private string GenericShellParameters => string.Join(", ", m_typeParameters.Append(TypeTTarget));
+
+    private string ObjectShellParameters => m_typeParameters.Length == 0 ? "" : $"<{string.Join(", ", m_typeParameters)}>";
+
+    // The open definitions the stamp names: `ΔSource<>` for a non-generic interface, `ΔSource<,>` and
+    // `ΔSourceᴛObj<>` over one type parameter.
+    private string OpenGenericShell => $"{m_genericShellName}<{new string(',', m_typeParameters.Length)}>";
+
+    private string OpenObjectShell => m_typeParameters.Length == 0 ? m_objectShellName : $"{m_objectShellName}<{new string(',', m_typeParameters.Length - 1)}>";
 
     /// <summary>
     /// Gets the attribute line stamped on the interface's partial declaration.
@@ -107,7 +137,7 @@ internal sealed class InterfaceShellEmitter
         get
         {
             string names = string.Join(", ", m_methods.Select(method => $"\"{GetUnsanitizedIdentifier(method.Name)}\""));
-            string objectShell = m_emitObjectShell ? $"typeof({m_objectShellName})" : "null";
+            string objectShell = m_emitObjectShell ? $"typeof({OpenObjectShell})" : "null";
             string variadic = "";
 
             // The members the object shell forwards through a bound delegate, with the delegate type each is cast to.
@@ -121,7 +151,7 @@ internal sealed class InterfaceShellEmitter
                 variadic = $", VariadicMethods = new string[] {{ {variadicNames} }}, VariadicDelegates = new global::System.Type[] {{ {variadicTypes} }}";
             }
 
-            return $"[global::go.GoInterfaceShell(typeof({m_genericShellName}<>), {objectShell}, {names}{variadic})]\r\n    ";
+            return $"[global::go.GoInterfaceShell(typeof({OpenGenericShell}), {objectShell}, {names}{variadic})]\r\n    ";
         }
     }
 
@@ -129,6 +159,28 @@ internal sealed class InterfaceShellEmitter
     /// Gets the shell class declarations, appended after the interface declaration.
     /// </summary>
     public string Shells => m_emitObjectShell ? $"{GenericShell}{ObjectShell}" : GenericShell;
+
+    /// <summary>
+    /// Gets the members written into the interface's own partial declaration: for a GENERIC interface with an
+    /// object shell, the public static builder of that shell closed over the interface's type parameters.
+    /// </summary>
+    /// <remarks>
+    /// go.AdapterBinder reads the builder from the asserted instantiation (<c>Source&lt;nint&gt;</c>) instead of
+    /// closing the shell by MakeGenericType, which Native AOT refuses for a value-type argument it never compiled.
+    /// golib's <c>_&lt;T&gt;</c> keeps T's public fields, so the program's own assertion makes Native AOT compile this
+    /// field for the instantiation it names, and with it the shell. It is a field and not a method because golib
+    /// reads an interface's public methods as its Go method set; it reads no interface's fields. It is named for the
+    /// object shell (<c>ΔSourceᴛObjᴛNew</c>), whose name is the interface's own, so an embedding generic interface's
+    /// field never hides it (CS0108).
+    /// </remarks>
+    public string InterfaceMembers => m_typeParameters.Length == 0 || !m_emitObjectShell ? "" :
+        $$"""
+
+                  // Builds this instantiation's object shell; read only by go.AdapterBinder (see the shells below).
+                  [{{GeneratedCodeAttribute}}]
+                  [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+                  public static readonly global::System.Func<object, global::go.GoShellBinding, object> {{m_objectShellName}}{{TempVarMarker}}New = static ({{ReceiverLocal}}, binding{{TempVarMarker}}) => new {{m_objectShellName}}{{ObjectShellParameters}}({{ReceiverLocal}}, binding{{TempVarMarker}});
+          """;
 
     private string GenericShell =>
         $$"""
@@ -142,7 +194,7 @@ internal sealed class InterfaceShellEmitter
               // through the interface's [GoInterfaceShell] attribute; built only by go.AdapterBinder, which
               // owns the Go value-vs-pointer receiver rule.
               [{{GeneratedCodeAttribute}}]
-              {{m_scope}} sealed class {{m_genericShellName}}<{{TypeTTarget}}> : {{m_interfaceName}}, IInterfaceAdapter
+              {{m_scope}} sealed class {{m_genericShellName}}<{{GenericShellParameters}}> : {{m_interfaceName}}, IInterfaceAdapter{{m_constraintClauses}}
               {
                   private readonly {{TypeTTarget}} m_target{{TempVarMarker}} = default!;
                   private readonly {{PointerPrefix}}<{{TypeTTarget}}>? m_target{{TempVarMarker}}_ptr;
@@ -281,7 +333,7 @@ internal sealed class InterfaceShellEmitter
               // value type is exactly the shape Native AOT cannot materialize. Slower per call than the
               // delegate shell, which is why it is the VALUE tier and not the only tier.
               [{{GeneratedCodeAttribute}}]
-              {{m_scope}} sealed class {{m_objectShellName}} : {{m_interfaceName}}, IInterfaceAdapter
+              {{m_scope}} sealed class {{m_objectShellName}}{{ObjectShellParameters}} : {{m_interfaceName}}, IInterfaceAdapter{{m_constraintClauses}}
               {
                   private readonly object m_target{{TempVarMarker}};
                   private readonly global::go.GoShellBinding m_binding{{TempVarMarker}};{{VariadicField}}

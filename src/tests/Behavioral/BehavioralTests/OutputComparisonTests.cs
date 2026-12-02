@@ -935,6 +935,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericIfaceAssert() => CheckTarget("GenericIfaceAssert");
+
+    [TestMethod]
     public void CheckGenericIfaceEmbedForwarder() => CheckTarget("GenericIfaceEmbedForwarder");
 
     [TestMethod]

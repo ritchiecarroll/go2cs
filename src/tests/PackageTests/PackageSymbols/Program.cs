@@ -30,6 +30,7 @@ public static class Program
 
         System.Console.WriteLine("PACKAGE-SYMBOLS: " + found);
         System.Console.WriteLine("STRUCTURAL-ASSERT: " + StructuralAssert());
+        System.Console.WriteLine("GENERIC-ASSERT: " + genericassert_package.Read());
         System.Console.WriteLine("GOSCHED-ESCALATION: " + MeasureGoschedEscalation());
         return 0;
     }
