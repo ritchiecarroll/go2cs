@@ -61,6 +61,19 @@ the converted program's entry point starts `main`'s twin when the program is bui
   keeps the thread.
 - **Not twinned:** generic functions, methods of generic types and members of generic interfaces. A call to one of
   them is a plain call.
+- **Variadic standard-library functions that can wait.** A twin calls another assembly's twin only when every
+  parameter type matches, and the twin of a variadic member such as `fmt.Fprintf`, `fmt.Fprintln` or
+  `text/template.HTMLEscaper` declares its last parameter differently. So a call to one from your twinned code is a
+  plain call: if it waits, as `fmt.Fprintf` to a writer that blocks does, the goroutine keeps its thread until it
+  returns. The result is the same.
+  <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T083406Z; G's row 17 census (COORD inbox 20261130T083326Z-G.md, item
+       3) at 0f5284ac67: 27 of the standard library's 1743 forwarders park, all with a variadic tail (fmt 12,
+       text/template 4, go/doc 2, internal/testenv 2, one each in seven more packages; sync and time 0). Each
+       forwarder declares the tail as go.slice<T> where the plain member declares `params`, and HasTwinMember
+       (TwinGenerator.cs) needs every parameter type to match, so no twin in another assembly binds one. G's probe (a
+       goroutine parks, then calls fmt.Fprintln/Fprintf/Fprint) matches Go in default mode and with mn=1, and its
+       twin's emission calls fmt.Fprintln plain. Whether a variadic member's twin ever binds across assemblies is not
+       checked (G); BOARD row 2026-11-30, P4, OPEN, owner G. -->
 <!-- docs/phase4/DESIGN-mn-twin-set.md section 3: R1 population (promoted-method forwarders, interface members), R3
      forwarders, R5 hand-owned members get the forwarder unless an author-written twin replaces it, R6 unexported,
      E1 generic exclusion. Frame naming: src/core/runtime/managed_impl.cs (goTwinOrigin, "A twin's frame is named, and

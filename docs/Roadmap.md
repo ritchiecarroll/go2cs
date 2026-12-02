@@ -365,8 +365,56 @@ reported as not measured when it does not.
 
 **The cost today is real.** With the default trim, Native AOT compiles every `go.*` assembly a program
 references in full, which costs publish time and executable size
-([Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
+([Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)),
+and the standard library's async twins add to the size; the plan to close that gap is
+[the next subsection](#closing-the-native-aot-size-gap).
 A build, `dotnet run` and a publish without Native AOT are not affected.
+
+### Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
+
+The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
+runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
+([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix is planned as the next work after 1.26.11.2,
+in two parts.
+
+- **Trimmable `go.*` packages.** Each package marks itself as trimmable, and the twins move out of the class the
+  packages' extension host reads by reflection, so a publish drops the code a program never reaches, twins included.
+  Marking alone is not enough: under a full trim that reflection still keeps most of the twins. The mark has to be on
+  each package: a setting in the program that references the packages is not honored. This is also how the same work
+  reaches its other goal, a faster Native AOT publish, since the compiler then compiles only the code the program
+  reaches.
+- **A stub in place of each twin, for a program that does not opt in.** This smaller step can come first. When the
+  packages are packed, a list of their twins is written with them. For a program that does not opt in to M:N, the
+  Native AOT compiler replaces the body of each twin on that list with a stub of a few bytes, so the program carries
+  little twin code. A call to a twin the program never opted into fails with a clear error, not silently. The list
+  names each twin's type exactly.
+<!-- 2026-11-29 (P4). THE OWNER'S REQUEST (relayed verbatim by COORD, inbox/P4 20261129T142643Z): "let's add the new
+     stub idea along with the go* trimmable work to the visible roadmap for post .5 work, then, where these large AOT
+     deviations are disclosed, we link to the updated roadmap section to show the plan to close the gap. That way it
+     doesn't look we noticed this deviation without a plan to resolve it." The Known issues entry
+     (#native-aot-async-twins-size) and the 1.26.11.2 release notes link here.
+     THE STUB STEP comes from the read-only review of 2026-11-29 (the second look on the twin size; its verdict,
+     COORD inbox/P4 20261129T141901Z: no contained fix for 1.26.11.2, because a feature switch cannot empty an async
+     twin body and the go.* assemblies are rooted and not trimmable). Its substitution probe, as COORD's brief
+     describes it: ILC 10.0.11, win-x64, a twin's MoveNext replaced by a stub of a few bytes that throws
+     NotSupportedException when called. ILC reports IL2100 and IL2008 for a list entry that does not name its type
+     exactly, so the list is built per type when the packages are packed. Not yet built or measured beyond that probe.
+     THE TRIMMABLE STEP is docs/PLAN-golib-full-trim.md, its stage 5 (the full trim behind its own gate). Why the
+     twins are kept today, from G's record (claude/g-mn-row16e-record 669c946f6fb, docs/phase4/DATA-mn-row16-verdict.md,
+     win-x64, the Performance suite): under the default partial trim ILC roots every member of an assembly that is
+     not marked trimmable, and no go.* assembly is; under a full trim the extension host's reflection annotation on
+     each package class keeps that class's static methods, the twins among them. "Each package marks itself" is
+     COORD's brief: a setting on the consuming side is not honored. No figures here by rule; the Known issues entry
+     gives the rounded size.
+     2026-11-29 (P4), P3's read (COORD inbox 20261129T185503Z, SHOULD-FIX 1) and COORD's ruling (inbox/P4
+     20261129T185616Z): marking the packages trimmable does not by itself drop the twins, because under a full trim
+     the extension host's reflection annotation keeps them (G's record: 2,451 of 2,862 twins kept that way). The
+     plan is G's route 1, quoted from the same record (claude/g-mn-row16e-record 669c946f6f,
+     docs/phase4/DATA-mn-row16-verdict.md, "What ships"): "The fix for the AOT size is route 1 after .5: S-1 (twins
+     out of the extension host's reflection reach) plus `go.*` trimmable through PLAN-golib-full-trim stage 5."
+     The decision record it names, DECISION-twins-aot-size.md, is on claude/g-iter-typeswitch-design, not on master.
+     The release wording follows COORD's ruling of the same post: "planned as the next work after 1.26.11.2" here,
+     in Known issues and in the release notes, with no release number. -->
 
 ## Platforms
 
