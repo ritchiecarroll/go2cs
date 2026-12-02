@@ -492,10 +492,56 @@ the callee's own parameter, `Adder[A]`, which no concrete type implements, so th
 never record the generic form and every such instantiation would be CS0315. `recordClosedConstraintImplementation`, on
 the per-instantiation path every form reaches (`constraintProxyFor`), closes the constraint over the
 argument and records it, once per pair: rendering a self-referential closed form re-enters the same
-path, so the once-guard is also what ends that recursion. A constraint naming a SECOND type parameter
-(`Linker[T, N]` at `N`) is left alone, since only the instantiation knows the other argument. This is
+path, so the once-guard is also what ends that recursion. This is
 the shape Go 1.26's self-referential constraints are written in, and an `Adder[A any]` constraint takes
 the same path. (Guarded by `SelfRefGenerics`, output-compared vs Go.)
+
+A constraint naming ANOTHER type parameter of the same declaration (`[K any, T into[K]]`) is closed over
+the whole instantiation instead, where every argument is known (`recordInstantiatedConstraint`, called
+beside the per-argument record at both instantiation forms): `apply(Name("abc"), 2)` infers `K = int`,
+and `where T : into<K>` is checked as `Name : into<nint>`, so the record is
+`GoImplement<Name, into<nint>>`. A generic type instantiated the same way (`holder[int, Name]`) is
+recorded the same way. The other parameter must be a bare argument of the constraint; one nested inside
+another type (`into[[]K]`) is not closed and writes no record.
+<!-- source: src/tests/Behavioral/GenericConstraintRecord/main.go:8-22 -->
+```go
+type into[K any] interface {
+	Into(K) K
+}
+
+type Name string
+
+func (n Name) Into(k int) int { return len(n) + k }
+
+type Pair struct{ a, b string }
+
+func (p Pair) Into(k string) string { return p.a + k + p.b }
+
+func apply[K any, T into[K]](v T, k K) K {
+	return v.Into(k)
+}
+```
+<!-- source: src/tests/Behavioral/GenericConstraintRecord/main.cs.target:21-25 -->
+```csharp
+internal static K apply<K, T>(T v, K k)
+    where T : into<K>
+{
+    return v.Into(k);
+}
+```
+<!-- source: src/tests/Behavioral/GenericConstraintRecord/package_info.cs:40-41 -->
+```csharp
+[assembly: GoImplement<Name, into<nint>>]
+[assembly: GoImplement<Pair, into<@string>>]
+```
+Guarded by `GenericConstraintRecord` (a function and a generic type over `into[K]`, beside the
+self-referential `lesser[T]`, output-compared against `go run`).
+<!-- 2026-12-02 (P6, COORD 113306Z, finding 4 of 104952Z). Before this only an inline lift's other parameter was closed
+     (the union-method seat), so a named generic method-set constraint over a sibling parameter wrote no record: CS0315 x4 on
+     GenericConstraintRecord at the stacking base. Census before the change (go/types, every instantiation whose constraint is a
+     named generic interface with methods and a bare argument naming another type parameter of the same list): none in the
+     standard library on windows, linux, darwin amd64 or linux arm64 (the self-referential control reads 154 on linux), and in
+     1133 behavioral modules only this row. -->
 
 An INLINE constraint naming its own parameter (`type Ord[T interface{ Less(T) bool }]`, lifted to
 `Ord_T<T>`) is closed over each instantiation exactly as the named `Lesser[T]` is: `inlineConstraintNamed`

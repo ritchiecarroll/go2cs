@@ -37,6 +37,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Age, lesser<Age>>]
+[assembly: GoImplement<Name, into<nint>>]
+[assembly: GoImplement<Pair, into<@string>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
