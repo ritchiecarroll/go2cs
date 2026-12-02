@@ -69,7 +69,15 @@ func (v *Visitor) containsUntypedNamedConstRef(expr ast.Expr) bool {
 // reading in C#, and an interface box holds the wrapper rather than an int. A bare literal or constant reference takes
 // the retype through isUntypedNumericConstArg already.
 func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) bool {
-	if tv, ok := v.info.Types[binaryExpr]; !ok || tv.Value != nil {
+	tv, ok := v.info.Types[binaryExpr]
+
+	if !ok || tv.Value != nil {
+		return false
+	}
+
+	// A NAMED result type (`var c U32 = (bias + 1) << s`) shifts through the named type's own route, which owns every
+	// untyped-constant operand in that context; this predicate keeps the predeclared contexts.
+	if _, named := types.Unalias(tv.Type).(*types.Named); named {
 		return false
 	}
 
