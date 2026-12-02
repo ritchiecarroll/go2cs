@@ -745,6 +745,7 @@
     <Project Path="tests/Behavioral/GoCallNamedFuncType/GoCallNamedFuncType.csproj" />
     <Project Path="tests/Behavioral/GoCallVariations/GoCallVariations.csproj" />
     <Project Path="tests/Behavioral/GoDeferConstArgs/GoDeferConstArgs.csproj" />
+    <Project Path="tests/Behavioral/GoDeferSpread/GoDeferSpread.csproj" />
     <Project Path="tests/Behavioral/GoImageCopyThroughView/GoImageCopyThroughView.csproj" />
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />
     <Project Path="tests/Behavioral/GoexitDefers/GoexitDefers.csproj" />
@@ -1332,6 +1333,7 @@
     <Project Path="tests/Behavioral/SelectOperandSourceOrder/SelectOperandSourceOrder.csproj" />
     <Project Path="tests/Behavioral/SelectRandomFairness/SelectRandomFairness.csproj" />
     <Project Path="tests/Behavioral/SelectRecvCommShadowRename/SelectRecvCommShadowRename.csproj" />
+    <Project Path="tests/Behavioral/SelectRecvMapElement/SelectRecvMapElement.csproj" />
     <Project Path="tests/Behavioral/SelectSendDefault/SelectSendDefault.csproj" />
     <Project Path="tests/Behavioral/SelectSendRecvMix/SelectSendRecvMix.csproj" />
     <Project Path="tests/Behavioral/SelectSendTupleSpread/SelectSendTupleSpread.csproj" />

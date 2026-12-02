@@ -399,14 +399,9 @@ form — plus the defer-time snapshot itself, whose arguments are reassigned aft
 not change what the thunk prints. Counter-proven failing-first by neutering each half separately: the
 temp-parameter force alone gives CS0411 ×4, the delegate cast alone gives CS0149/CS1503 ×6.)
 
-**An adjacent wall this deliberately does NOT close, measured here and not caused by it:**
-
-**A SPREAD argument to any deferred variadic call.** `defer f(nums...)` emits `nums.ꓸꓸꓸ`, a
-`variadic<T>` pack (a ref struct, as the `Span<T>` before it was), as the type argument of `defer<T>` —
-and C# forbids a ref struct there (**CS9244**).
-Proven independent: a NAMED variadic callee with no func literal anywhere emits the identical
-`defer(ᴛ1 => f(ᴛ1), nums.ꓸꓸꓸ, ref ᒐ)` and fails the same way. Closing it means passing the SLICE
-and spreading inside the thunk, at every variadic deferred call in the corpus.
+A deferred or spawned call that **spreads** its last argument (`defer f(nums...)`) is a different shape, with its own section: [the slice is the eager argument and the thunk spreads it](#a-spread-argument-to-a-deferred-or-spawned-call-is-passed-as-the-slice-and-spread-in-the-thunk).
+<!-- history: this paragraph listed the spread as an adjacent wall the cast did not close (`nums.ꓸꓸꓸ` as the type argument of
+     `defer<T>`, CS9244, independent of the func literal); closed 2026-12-01 by the section linked above. -->
 
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
@@ -414,6 +409,224 @@ Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil fo
 <!-- src/core/golib/slice.cs:2187 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
      slice.cs:2157 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+
+## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
+
+`defer f(xs...)` and `go f(xs...)` pass the slice to the variadic parameter itself, evaluated at the statement. In C# a
+variadic parameter is `params variadic<T>`, and `xs.ꓸꓸꓸ` builds that pack from a slice. The pack is a `ref struct`, so
+it cannot be a type argument of golib's `defer<T1, …>` or `goǃ<T1, …>`. The statement therefore passes the SLICE as the
+eager argument and the thunk spreads its own parameter when the call runs:
+
+```go
+ss := []string{"a", "b"}
+defer show("defer spread:", ss...)
+defer show("defer nil spread:", nil...)
+
+// The slice is the one evaluated at the defer: a later element write shows, a reassignment does not.
+tt := []string{"x", "y"}
+defer show("defer element write shows:", tt...)
+tt[0] = "X"
+tt = append(tt, "z")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:91-98 -->
+```csharp
+var ss = slice<@string>(["a", "b"]);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer nil spread:", slice<@string>(default), ref ᒐ);
+
+var tt = slice<@string>(["x", "y"]);
+defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer element write shows:", tt, ref ᒐ);
+tt[0] = "X";
+tt = append(tt, (@string)"z");
+```
+
+This is Go's evaluation exactly: the slice header is read at the statement, so a later reassignment of `tt` is not
+seen, while the callee receives that slice itself (a spread pack carries the caller's slice, see
+[slices and arrays](slices-and-arrays.md)), so an element write made before the call runs is seen. A nil spread passes
+the nil slice, and the callee's parameter is nil. The thunk always takes the parameter form, never a method group,
+because a method group would bind the pack. `go` takes the same form, a func literal callee keeps
+[its family-delegate cast](#a-variadic-deferredspawned-func-literal-is-cast-to-its-golib-family-delegate) and spreads
+inside it, and a method, a generic function and a func value take it too:
+
+```go
+go sum(c, "a", xs...)
+…
+defer a.add(ints...)
+…
+defer func(xs ...int) {
+	fmt.Println("defer literal spread:", xs)
+}(ints...)
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:57 -->
+```csharp
+goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:105 -->
+```csharp
+defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:119-122 -->
+```csharp
+defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
+    var xs = xsʗp.slice();
+    fmt.Println("defer literal spread:", xs);
+}))(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
+```
+
+Go evaluates the receiver of a method call and a callee that is itself a call at the statement, together with the
+arguments. A receiver that is not a plain name (an index, a map read, a call) and a callee call therefore take the
+`ᴛ0` slot: the statement evaluates them as the first eager argument, and the thunk calls through its own `ᴛ0`. A
+later write to the element or map entry is not seen, and `mk("defer")` or `getf("defer spread")` runs at the `defer`,
+not when the deferred call runs:
+
+```go
+defer h.as[0].add(xs...)
+h.as[0] = acc{"as2"}
+defer h.m["k"].add(xs...)
+h.m["k"] = acc{"m2"}
+defer h.ps[0].addp(xs...)
+h.ps[0] = &acc{name: "ps2"}
+defer mk("defer").add(xs...)
+defer getf("defer spread")("defer callee call spread:", ss...)
+defer getf("defer")("defer callee call:", "a", "b", "c")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:166-177 -->
+```csharp
+var hʗ1 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
+h.@as[0] = new acc("as2");
+var hʗ2 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ2.m["k"], xs, ref ᒐ);
+h.m["k"] = new acc("m2");
+var hʗ3 = h;
+defer((ᴛ0, ᴛ1) => ᴛ0.addp(ᴛ1.ꓸꓸꓸ), hʗ3.ps[0], xs, ref ᒐ);
+h.ps[0] = Ꮡ(new acc(name: "ps2"));
+defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), mk("defer"), xs, ref ᒐ);
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getf("defer spread"), (@string)"defer callee call spread:", ss, ref ᒐ);
+defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), getf("defer"), (@string)"defer callee call:", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+```
+
+The last line shows the callee rule needs no spread: a callee that is a call takes the slot whenever the call has
+arguments. `go` takes the same form, so the spawned goroutine reports the element and map entry as they were at the statement, and `mk("go")` and
+`getw("go spread")` print before the line that follows the `go`:
+
+```go
+go as[0].report(c, xs...)
+as[0] = acc{"as2"}
+…
+go mk("go").report(c, xs...)
+fmt.Println("after go call receiver")
+…
+go getw("go spread")(c, ss...)
+fmt.Println("after go callee call")
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-191 -->
+```csharp
+var asʗ1 = @as;
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
+@as[0] = new acc("as2");
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:200-201 -->
+```csharp
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
+fmt.Println("after go call receiver");
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:204-205 -->
+```csharp
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
+fmt.Println("after go callee call");
+```
+
+The same holds for any callee that is a function VALUE rather than a declared function or a method: a field, an
+element of a slice or map, a dereference, a type assertion, a package-level variable, or a field of a call's result.
+Go reads the value at the statement, so a later assignment to the field, element or variable does not change which
+function the deferred call or the goroutine runs. The value takes the `ᴛ0` slot, with or without a spread:
+
+```go
+h := &fns{f: shown("field before")}
+defer h.f("x", ss...)
+h.f = shown("field after")
+defer h.f("x", "a", "b", "c")
+h.f = shown("field last")
+fs := []func(string, ...string){shown("element before")}
+defer fs[0]("x", ss...)
+fs[0] = shown("element after")
+…
+defer pkgf("x", ss...)
+pkgf = shown("package var after")
+defer geth("defer").f("x", ss...)
+defer getv("defer")()
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:242-252 -->
+```csharp
+var h = Ꮡ(new fns(f: shown("field before")));
+var hʗ1 = h;
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.f, (@string)"x", ss, ref ᒐ);
+h.f = shown("field after");
+var hʗ2 = h;
+defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), hʗ2.f, (@string)"x", (@string)"a", (@string)"b", (@string)"c", ref ᒐ);
+h.f = shown("field last");
+var fs = slice<Actionꓸꓸꓸ<@string, @string>>([shown("element before")]);
+var fsʗ1 = fs;
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", ss, ref ᒐ);
+fs[0] = shown("element after");
+```
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:262-265 -->
+```csharp
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
+pkgf = shown("package var after");
+defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), geth("defer").f, (@string)"x", ss, ref ᒐ);
+defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ);
+```
+
+With no arguments, the slot is taken only where the call keeps its lambda: a callee that returns results, has a named
+func type or a variadic signature (see the next section). `getv("defer")` returns a variadic func, so `defer
+getv("defer")()` becomes `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)` and `getv` runs at the `defer`. A zero-argument
+callee with none of those properties is passed as a method group, `defer(h.done, ref ᒐ)`, and C# reads the delegate
+when it converts the group, which is also at the statement. A local variable needs no slot: the capture copy made at
+the statement (`hʗ1`) already holds the value. `go` takes the same form:
+
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:279-281 -->
+```csharp
+var hʗ1 = h;
+goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
+h.w = [GoFunc("goCallees.func2")] (channel<@string> cΔ2, params ꓸꓸꓸstring ssΔ2ʗp) => {
+```
+
+Guarded by: `GoDeferSpread` (go and defer; a plain, a generic and a func literal callee, a value and a pointer method,
+a func value and `fmt.Println`; a nil, an empty and a literal slice; the element write and the reassignment after the
+statement; an index, map and call receiver and a callee call, each written or observed after the statement; a
+field, element, map entry, dereference, package var and call-result field callee, each reassigned after the statement,
+and a zero-argument call callee), output-compared with Go.
+<!-- 2026-12-01 (P4, COORD 223055Z seat 2): at master 4e3850f0b8 the statement passed `xs.ꓸꓸꓸ` as the eager argument and
+     every such site failed CS9244 (GoDeferSpread: x12, plus CS1503 x1 on the go func literal). The form is set in
+     convExprList (the spread suffix goes on the thunk parameter) and visitDeferStmt/visitGoStmt (an Ellipsis call
+     takes the parameter form). Corpus footprint at the time: see the BOARD entry of the same date. -->
+<!-- 2026-12-01 (P4, P3 024330Z on 41fe2e2b78, COORD 024951Z): at 41fe2e2b78 an index, map or call receiver of a spread
+     call was read when the thunk ran (the receiver split looked for the arguments without the `.ꓸꓸꓸ` suffix, missed,
+     and left the receiver in the body), and a callee that is a call ran inside the thunk at every arity. Built on C2's
+     thunkCallArgs (claude/c2-defer-spread-receiver 9b3f558d84): it now appends the suffix to the last argument of an
+     Ellipsis call, and calleeIsCall sends a call callee to the same ᴛ0 slot as spreadCallee, multi-value spreads left
+     to C2's arm. Red at the base emission: GoDeferSpread built and printed 15 of its 32 lines out of place or
+     wrong. -->
+<!-- 2026-12-01 (P4, P3 035729Z on 549c7c9c47, COORD 041945Z): at 549c7c9c47 a callee that was a field, an element, a
+     map entry, a dereference, a package var or a field of a call's result was read inside the thunk, and a
+     zero-argument call callee (`defer getv()()`) ran when the frame unwound. calleeIsCall became calleeIsLateValue
+     over lateFuncValue, shared with spreadLateOperand, and the arity-0 rung takes the slot where it keeps its lambda.
+     Red at the base emission (da9c7f5c7c0): eight defer and three go lines of GoDeferSpread read the late value or ran
+     the callee late. Corpus: a typed census of every go and defer statement in the standard library (in-package tests
+     included, three GOOS) found one site the predicate names, `defer poll.CloseFunc(s)` in net, which is already a method group; net converts
+     byte-identically with the base and the fixed converter. -->
 
 ## A ZERO-ARG deferred/spawned call of a NAMED variadic callee keeps the lambda — the group carries `params`
 

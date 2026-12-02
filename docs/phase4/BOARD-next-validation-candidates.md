@@ -45201,4 +45201,92 @@ refuses a label holding a spread, so it keeps the `==` form that convShortCircui
 - Population: predicted 0 in std (each shape failed to compile), measured by the hosted reconvert-footprint.
   — C2 (2026-12-01)
 
+
+## 2026-12-01 — P4 (pre-freeze M:N hunt items 5 and 4, COORD 223055Z seats 2 and 3): a go/defer spread and a select receive into a map element (CURED, claude/p4-go-defer-variadic)
+
+1. **`go f(xs...)` and `defer f(xs...)` did not compile.** The statement passed `xs.ꓸꓸꓸ` as the eager argument, a
+   `variadic<T>` pack, which is a ref struct and cannot be a type argument of `defer<…>`/`goǃ<…>` (CS9244). Now the
+   slice is the eager argument and the thunk spreads its own parameter: `defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), p, ss,
+   ref ᒐ)`. That is Go's evaluation: the slice header is read at the statement, the callee gets that slice itself.
+   Red at master 4e3850f0b8: GoDeferSpread fails CS9244 x12 and CS1503 x1. The nil spreads (`go sum(c, "b",
+   nil...)`, `defer show("...", nil...)`) are two of the twelve, so the 2026-11-28 `f(nil...)` row (CLOSED
+   2026-11-29 for plain calls) is now closed for go and defer too: both print Go's `0 0` and an empty list.
+2. **`case m[k] = <-ch:` did not compile.** The receive guard wrote `out m[k]`, and a C# indexer cannot take an out
+   argument (CS0206). Now the guard receives into a temp and the clause body stores it first:
+   `case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): { m["k"] = mᴛ1; …`. Go evaluates the target's operands only for the chosen
+   case, after the receive, which is where the store runs (the row prints one `key evaluated:` line). Red at
+   master: SelectRecvMapElement fails CS0206 x6.
+   Near misses in the row: with and without ok, a closed channel, a key that is a call, beside a field, a slice
+   element and a pointer target, which keep the out form.
+
+Census before the change, GOROOT/src outside cmd/ and testdata, tests included: no go/defer spread line, no
+func-literal spread, no select receive into an index target. Footprint: the four-target two-seeded -stdlib emission
+moved 0 files on linux/amd64, windows/amd64, darwin/amd64 and linux/arm64 (365/367/364/363 written per arm),
+as predicted before the run.
+Same emission site as C2's claude/c2-defer-spread-receiver (its thunkCallArgs and spreadLateOperand are gated on a
+multi-value spread, arity 2 or more, which an Ellipsis call never has) and P1's method-value work; no hunk shared.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3's CHANGES on 41fe2e2b78, COORD 024951Z): a spread call's receiver and a callee that is a call ran when the thunk ran; a select store into a map of arrays or a type-parameter map did not compile (CURED, claude/p4-go-defer-variadic)
+
+Built on C2's claude/c2-defer-spread-receiver 9b3f558d84 (merged into this branch) rather than a second split.
+
+1. **An index, map or call receiver of a spread call was read when the thunk ran (MUST-FIX).**
+   `defer h.as[0].add(xs...)` then `h.as[0] = acc{"as2"}` printed `as2`, and `go mk("go").report(c, xs...)` called `mk`
+   inside the goroutine. The receiver split looked for the call's arguments without the `.ꓸꓸꓸ` suffix, missed, and left
+   the receiver in the body. C2's thunkCallArgs now appends the suffix to the last argument of an Ellipsis call, so the
+   receiver takes the `ᴛ0` eager slot: `defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ)`.
+2. **A callee that is itself a call ran inside the thunk (SHOULD-FIX).** `defer getf("x")("...", ss...)` and
+   `defer getf("x")("...", "a", "b", "c")` called `getf` when the deferred call ran. calleeIsCall sends such a callee to
+   the same `ᴛ0` slot as C2's spreadCallee, multi-value spreads left to C2's arm:
+   `defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getf("defer spread"), (@string)"...", ss, ref ᒐ)`.
+3. **A select store into a map of arrays used the read indexer (SHOULD-FIX).** `case arrs[1] = <-ac:` stored as
+   `arrs[1, () => …] = …`, which has no setter. The store now renders as an assignment target: `arrs[1] = arrsᴛ1;`.
+4. **A map reached through a type parameter kept `out m[k]` (NIT).** The map test read `Underlying().(*types.Map)`,
+   which a type parameter does not have; typeParamMapCore admits it.
+
+Red at the base emission (268acdb9f0, the merge): GoDeferSpread built and printed 15 of its 32 lines out of place or
+wrong; SelectRecvMapElement failed CS0200 x2 and CS0206 x2. Both rows are output-compared with Go and registered.
+Census, GOROOT/src outside cmd/ and testdata, tests included: of 5,164 go/defer statements none is a spread call and
+none has a callee that is a call with arguments, and no select receives into an index target, so the fold's predicates
+have no corpus instance. This is a census, not an emission diff; no reconvert was run for the fold.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 (P3 CLEAR WITH NITS on 549c7c9c47, COORD 041945Z): a go/defer callee that is a field, element, map entry, dereference, package var or call-result field was read when the thunk ran (CURED, claude/p4-go-defer-variadic)
+
+1. **A function-value callee was read late (SHOULD-FIX).** `defer h.f("x", ss...)` then `h.f = ...` ran the new
+   function; so did `fs[0](...)`, `fm["k"](...)`, `(*pf)(...)`, a package var and `geth().f(...)`, with a spread or with
+   plain variadic arguments, and `go h.w(...)` and `go ws[0](...)`. `defer getv()()` called `getv` when the frame
+   unwound. calleeIsCall became calleeIsLateValue over lateFuncValue (shared with spreadLateOperand): such a callee
+   takes the `ᴛ0` slot, `defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.f, (@string)"x", ss, ref ᒐ)`. At arity zero it
+   takes the slot where the call keeps its lambda (results, a named func type or a variadic signature):
+   `defer(ᴛ0 => ᴛ0(), getv("defer"), ref ᒐ)`. A void zero-argument callee stays a method group, which C# reads at
+   the statement.
+2. **NIT 2.** defer-panic-recover.md now says a call callee takes the slot when the call has arguments, and gains the
+   value-callee rule with its zero-argument limit.
+
+Red at the base emission (da9c7f5c7c0): GoDeferSpread printed eight defer lines and three go lines from the late
+value or ran the callee late. The row is output-compared with Go and registered.
+Corpus: a typed census (go/types, every non-test and in-package test file of every std package outside cmd/, for
+linux, windows and darwin on amd64, zero type errors) applied the converter's predicate to 2,653/2,537/2,601 go and
+defer statements. It names one site, `defer poll.CloseFunc(s)` in net/ipsock_posix.go, which is already emitted as a
+method group, so it is predicted unchanged; net converts byte-identically (66 files) with the base and the fixed
+converter on linux. External test packages were not censused. The census reads the same 11 statements in
+GoDeferSpread that moved in its golden.
+
+— P4 (2026-12-01)
+
+## 2026-12-01 — P4 addendum to the entry above (function-value callee): CNR moved one behavioral project the census did not cover
+
+The census above read the standard library only. CNR at 0f9ff7df33 (1,276 behavioral and 18 Performance packages,
+13 platform-exclusive skipped) moved GoDeferSpread's golden, already re-baselined, and one more file:
+DeferCallOrder.cs, `go makeStop("go-stopped", msgs)()`, a zero-argument call callee of the named func type `stopFn`.
+It now reads `goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgsʗ1.AsSendOnly()));`, so `makeStop` runs at the statement as
+in Go; it has no side effect, so the output is unchanged. Re-baselined; the row passes all four phases, default and
+M:N.
+
+— P4 (2026-12-01)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

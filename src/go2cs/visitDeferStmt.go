@@ -164,6 +164,14 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		renderLambdaParams = true
 	}
 
+	// A SPREAD final argument (`f(xs...)`) is passed as the slice itself and spread inside the thunk
+	// (`(ᴛ1, ᴛ2) => f(ᴛ1, ᴛ2.ꓸꓸꓸ)`; see convExprList): golib's variadic span is a ref struct, which no
+	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
+	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
+	if paramCount > 0 && deferStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
 	// An INTERFACE or POINTER receiver reached through an expression that is not a plain identifier (an
 	// array, slice or map element, a field, a call result) is evaluated at the defer statement too. The
 	// method-group form binds it there; the LAMBDA form read it when the thunk ran: `() => cʗ1[i].Close()`
@@ -185,6 +193,55 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 	if !recvSnapshot && (spreadRecv || spreadCallee) && paramCount < 16 {
 		recvSnapshot = true
+	}
+
+	// The callee's shape at a zero-argument call (the arity-0 rung below, and the callee snapshot ahead of it):
+	// C# `defer` method implementation expects an Action delegate. The bare
+	// method-group form (`defer(k.Close)`) binds only when the callee returns VOID —
+	// an error-returning method (`defer k.Close()`, registry Key.Close in time's
+	// zoneinfo_windows) is a Func<error> method group (CS1503 ×2). Keep the lambda
+	// form there so the call's result is discarded, exactly Go's deferred-call
+	// semantics.
+	hasResults := false
+	namedFuncType := false
+	variadicCallee := false
+
+	if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
+		if sig, ok := funType.(*types.Signature); ok {
+			if sig.Results() != nil && sig.Results().Len() > 0 {
+				hasResults = true
+			}
+
+			// A VARIADIC callee's C# form always carries the params parameter, so its
+			// method group converts to no Action even when the Go call site passes zero
+			// arguments — `defer Reset()` on `Reset(sig ...Signal)` trimmed to the group
+			// was CS1503 (os/signal, 2026-08-27). Keep the lambda so the zero-operand
+			// call invokes through the params overload; there are no arguments whose
+			// defer-time evaluation the wrap could disturb.
+			if sig.Variadic() {
+				variadicCallee = true
+			}
+		}
+
+		// A NAMED func-type callee (context.CancelFunc) is a DISTINCT C# delegate with
+		// no conversion to Action — the bare trimmed form was CS1503 ×5 (net dial's
+		// `defer cancel()`); keep the lambda so the invocation converts.
+		if named, ok := types.Unalias(funType).(*types.Named); ok {
+			if _, isSig := named.Underlying().(*types.Signature); isSig {
+				namedFuncType = true
+			}
+		}
+	}
+
+	// A callee that is a function VALUE the thunk would read at unwind -- a call (`defer getf()("x", xs...)`), a field,
+	// an element, a dereference, a package-level variable -- is read at the statement in Go: it takes the `ᴛ0` slot as
+	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the
+	// arity-0 trim to a group, already evaluate it at the statement; a multi-value spread's callee is
+	// spreadLateOperand's.
+	if !recvSnapshot && paramCount < 16 && v.calleeIsLateValue(deferStmt.Call) {
+		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
+			recvSnapshot, spreadCallee = true, true
+		}
 	}
 
 	// A callee that RETURNS results does NOT need the temp-parameter form at arity N, and an
@@ -311,43 +368,6 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 	if paramCount == 0 {
 		result.WriteString("defer(")
-
-		// C# `defer` method implementation expects an Action delegate. The bare
-		// method-group form (`defer(k.Close)`) binds only when the callee returns VOID —
-		// an error-returning method (`defer k.Close()`, registry Key.Close in time's
-		// zoneinfo_windows) is a Func<error> method group (CS1503 ×2). Keep the lambda
-		// form there so the call's result is discarded, exactly Go's deferred-call
-		// semantics.
-		hasResults := false
-		namedFuncType := false
-		variadicCallee := false
-
-		if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
-			if sig, ok := funType.(*types.Signature); ok {
-				if sig.Results() != nil && sig.Results().Len() > 0 {
-					hasResults = true
-				}
-
-				// A VARIADIC callee's C# form always carries the params parameter, so its
-				// method group converts to no Action even when the Go call site passes zero
-				// arguments — `defer Reset()` on `Reset(sig ...Signal)` trimmed to the group
-				// was CS1503 (os/signal, 2026-08-27). Keep the lambda so the zero-operand
-				// call invokes through the params overload; there are no arguments whose
-				// defer-time evaluation the wrap could disturb.
-				if sig.Variadic() {
-					variadicCallee = true
-				}
-			}
-
-			// A NAMED func-type callee (context.CancelFunc) is a DISTINCT C# delegate with
-			// no conversion to Action — the bare trimmed form was CS1503 ×5 (net dial's
-			// `defer cancel()`); keep the lambda so the invocation converts.
-			if named, ok := types.Unalias(funType).(*types.Named); ok {
-				if _, isSig := named.Underlying().(*types.Signature); isSig {
-					namedFuncType = true
-				}
-			}
-		}
 
 		// A nullary deferred call on a POINTER-receiver method whose receiver is already a
 		// pointer binds the BOX method group — the plain-call trim leaves the deref-alias form
@@ -776,8 +796,9 @@ func (v *Visitor) lateReceiverSnapshot(call *ast.CallExpr, renderLambdaParams bo
 	return lambdaForm, nil
 }
 
-// thunkCallArgs is the argument list a go or defer statement's temp-parameter thunk renders its call with: `(ᴛ1, ᴛ2)`,
-// or, when the call's one argument is a multi-value spread, the tuple's components `(ᴛ1.Item1, ᴛ1.Item2)`.
+// thunkCallArgs is the argument list a go or defer statement's temp-parameter thunk renders its call with: `(ᴛ1, ᴛ2)`;
+// when the call's one argument is a multi-value spread, the tuple's components `(ᴛ1.Item1, ᴛ1.Item2)`; and when its
+// final argument is a slice spread (`xs...`), that parameter spread `(ᴛ1, ᴛ2.ꓸꓸꓸ)` (convExprList).
 func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 	var args []string
 
@@ -789,9 +810,75 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 		for i := 1; i <= paramCount; i++ {
 			args = append(args, fmt.Sprintf("%s%d", TempVarMarker, i))
 		}
+
+		if len(args) > 0 && call.Ellipsis.IsValid() {
+			args[len(args)-1] += "." + EllipsisOperator
+		}
 	}
 
 	return "(" + strings.Join(args, ", ") + ")"
+}
+
+// calleeIsLateValue reports whether a go or defer statement's callee is a function value that a thunk calling it
+// would read when it runs, where Go reads it at the statement: a call (`getf()(…)`), or what lateFuncValue names. A
+// local variable is copied by the capture hoist, and a multi-value spread's callee is spreadLateOperand's.
+func (v *Visitor) calleeIsLateValue(call *ast.CallExpr) bool {
+	if v.multiValueSpreadArity(call) > 1 {
+		return false
+	}
+
+	if _, isCall := ast.Unparen(call.Fun).(*ast.CallExpr); isCall {
+		return true
+	}
+
+	return v.lateFuncValue(call.Fun)
+}
+
+// lateFuncValue reports whether a callee is a func VALUE other than a local variable: a package-level variable, a
+// field, an element, a dereference or a type assertion. A declared function, a method and a generic instantiation
+// are names, not values.
+func (v *Visitor) lateFuncValue(fun ast.Expr) bool {
+	switch fun := ast.Unparen(fun).(type) {
+	case *ast.Ident:
+		return v.isPackageVar(fun)
+	case *ast.SelectorExpr:
+		selection, isSelection := v.info.Selections[fun]
+
+		if !isSelection {
+			// A package-qualified name: a func variable of that package is read like any other.
+			_, isVar := v.info.ObjectOf(fun.Sel).(*types.Var)
+			return isVar
+		}
+
+		return selection.Kind() == types.FieldVal
+	case *ast.IndexExpr:
+		// An instantiation of a generic func (`f[int](g())`) is a name, not a value: only a function is indexed by
+		// a type.
+		if funType := v.info.TypeOf(fun.X); funType != nil {
+			if _, isFunc := funType.Underlying().(*types.Signature); isFunc {
+				return false
+			}
+		}
+
+		return true
+	case *ast.StarExpr, *ast.TypeAssertExpr:
+		return true
+	}
+
+	return false
+}
+
+// isPackageVar reports whether an expression is an identifier naming a package-level variable.
+func (v *Visitor) isPackageVar(expr ast.Expr) bool {
+	ident, isIdent := ast.Unparen(expr).(*ast.Ident)
+
+	if !isIdent {
+		return false
+	}
+
+	variable, isVar := v.info.ObjectOf(ident).(*types.Var)
+
+	return isVar && variable.Pkg() != nil && variable.Parent() == variable.Pkg().Scope()
 }
 
 // spreadLateOperand reports what a go or defer statement whose own call is a multi-value spread (`defer gt.m(g())`)
@@ -805,63 +892,32 @@ func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
 		return false, false
 	}
 
-	isPackageVar := func(expr ast.Expr) bool {
-		ident, isIdent := ast.Unparen(expr).(*ast.Ident)
+	selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
-		if !isIdent {
-			return false
-		}
-
-		variable, isVar := v.info.ObjectOf(ident).(*types.Var)
-
-		return isVar && variable.Pkg() != nil && variable.Parent() == variable.Pkg().Scope()
+	if !isSelector {
+		return false, v.lateFuncValue(call.Fun)
 	}
 
-	switch fun := ast.Unparen(call.Fun).(type) {
-	case *ast.Ident:
-		return false, isPackageVar(fun)
-	case *ast.SelectorExpr:
-		selection, isSelection := v.info.Selections[fun]
+	selection, isSelection := v.info.Selections[selector]
 
-		if !isSelection {
-			// A package-qualified name: a func variable of that package is read like any other.
-			_, isVar := v.info.ObjectOf(fun.Sel).(*types.Var)
-			return false, isVar
-		}
-
-		switch selection.Kind() {
-		case types.FieldVal:
-			return false, true
-		case types.MethodVal:
-			if !isPackageVar(fun.X) {
-				return false, false
-			}
-
-			signature, isSignature := selection.Obj().Type().(*types.Signature)
-
-			if !isSignature || signature.Recv() == nil {
-				return false, false
-			}
-
-			_, pointerMethod := signature.Recv().Type().(*types.Pointer)
-			_, pointerOperand := v.info.TypeOf(fun.X).Underlying().(*types.Pointer)
-
-			return !pointerMethod || pointerOperand, false
-		}
-	case *ast.IndexExpr:
-		// An instantiation of a generic func (`f[int](g())`) is a name, not a value.
-		if ident, isIdent := ast.Unparen(fun.X).(*ast.Ident); isIdent {
-			if _, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
-				return false, false
-			}
-		}
-
-		return false, true
-	case *ast.StarExpr, *ast.TypeAssertExpr:
-		return false, true
+	if !isSelection || selection.Kind() != types.MethodVal {
+		return false, v.lateFuncValue(call.Fun)
 	}
 
-	return false, false
+	if !v.isPackageVar(selector.X) {
+		return false, false
+	}
+
+	signature, isSignature := selection.Obj().Type().(*types.Signature)
+
+	if !isSignature || signature.Recv() == nil {
+		return false, false
+	}
+
+	_, pointerMethod := signature.Recv().Type().(*types.Pointer)
+	_, pointerOperand := v.info.TypeOf(selector.X).Underlying().(*types.Pointer)
+
+	return !pointerMethod || pointerOperand, false
 }
 
 // addressedLateReceiverBox returns the root variable of a deferred or spawned call's late receiver that Go reaches

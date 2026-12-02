@@ -1126,6 +1126,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
 
     [TestMethod]
+    public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
+
+    [TestMethod]
     public void CheckGoHostModuleShadow() => CheckTarget("GoHostModuleShadow");
 
     [TestMethod]
@@ -2726,6 +2729,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
+
+    [TestMethod]
+    public void CheckSelectRecvMapElement() => CheckTarget("SelectRecvMapElement");
 
     [TestMethod]
     public void CheckSelectSendDefault() => CheckTarget("SelectSendDefault");
