@@ -45319,4 +45319,23 @@ convCallExpr.go (the tuple-spread line beside the fmt line), each keeping both s
 - go test -count=1 at 72843bdf3d and at 1618e04704: ok.
   — P1 (2026-12-02)
 
+
+## 2026-12-02 — P1 (combined tip, fourth addendum, COORD 085825Z): P2's last G1 fix and G's pointer-hop seat merged
+
+The combined tip merges P2's G1 284d720267 (a for-clause variable handed on in the body keeps its copy) and G's
+claude/g-address-pointer-hop b7847f0bea. Conflicts kept both sides: convUnaryExpr.go (this branch's paren-chain
+rebuild runs first in the `&` arm, then G's paren-receiver-deref flag), visitorState.go (adjacent fields), one
+provenance note.
+
+- CNR at 9e613a91d6 (predicted GenericBodyArrayCopies only; held): its position map.
+- CNR at 24be4a04b4 (predicted 3 projects; count and names held): AddressThroughPointerHop :21
+  (`g.v = v.ΔCopy();`, G1's rule) plus three [GoValueClone] records on G<T>, GE<T> and GV<T> (that line kind was not
+  predicted), PointerReceiverIndexedElement :29-30 (`Ꮡ(r.Value, 1)`), and the GenericBodyArrayCopies map. All
+  three rows pass all four phases. The pointers.md sample of :29 follows the golden.
+- Seeded reconvert, windows/linux/darwin amd64, at both tips: host files (3/2/2) and the README seed artifact
+  only; 0 std files.
+- go test -count=1 at both tips: ok. Hosted at a418377749 (before these two merges): behavioral-full and go-test
+  on windows and linux, all green.
+  — P1 (2026-12-02)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
