@@ -296,6 +296,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				break
 			}
 
+			// A label typed as a TYPE PARAMETER is not a C# constant even when Go calls it one: the constant meets T
+			// through a golib call (ConvertToType<T>, StringToType<T>), so `case builtin.ConvertToType<T>(5):` is
+			// CS0150. Force the if-else form, whose clauses take the `when` guard canUsePatternMatch gives such a label.
+			if _, ok := types.Unalias(tv.Type).(*types.TypeParam); ok {
+				allConst = false
+				break
+			}
+
 			// Named typed are not constant values in C# conversion
 			if _, ok := tv.Type.(*types.Named); ok {
 				allConst = false
@@ -1440,6 +1448,14 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				usePattenMatch = false
 			}
 
+			// A label typed as a TYPE PARAMETER is never a C# constant either, even when Go calls it one: under a
+			// `~string` tag the constant `"off"` meets T through golib's StringToType<T>, a call (CS0150 as a pattern).
+			if tv, ok := v.info.Types[expr]; ok && tv.Type != nil {
+				if _, isTypeParam := types.Unalias(tv.Type).(*types.TypeParam); isTypeParam {
+					usePattenMatch = false
+				}
+			}
+
 			if tv, ok := v.info.Types[expr]; ok && tv.Type != nil {
 				switch underlying := tv.Type.Underlying().(type) {
 				case *types.Pointer:
@@ -1504,6 +1520,16 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 			if !v.isCSharpConstantExpr(binaryExpr.Y) {
 				usePattenMatch = false
 				break
+			}
+
+			// A constant compared with a TYPE PARAMETER meets it through a golib call (`t == "a"` with T ~string reads
+			// `builtin.StringToType<T>("a")`, `v == 5` reads `builtin.ConvertToType<T>(5)`), which is no C# constant
+			// (CS0150 in `t is …`). Go typed the constant as T, so the type to test is the operand's.
+			if tv, ok := v.info.Types[binaryExpr.Y]; ok && tv.Type != nil {
+				if _, isTypeParam := types.Unalias(tv.Type).(*types.TypeParam); isTypeParam {
+					usePattenMatch = false
+					break
+				}
 			}
 
 			// Check if all lhs expression targets are the same

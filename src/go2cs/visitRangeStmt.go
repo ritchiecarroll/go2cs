@@ -292,8 +292,11 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	}
 
 	// Get the constraint type if it's a type parameter
+	rangeOverStringTypeParam := false
+
 	if typeParam, ok := rangeType.(*types.TypeParam); ok {
 		rangeType = v.getConstraintType(typeParam)
+		rangeOverStringTypeParam = typeParamIsByteSeqString(typeParam)
 	}
 
 	var isSlice, isArray, isMap, isChan, isStr, untypedStr, isInt, untypedInt bool
@@ -581,6 +584,13 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		// A plain-mode literal already renders the cached cast (packageCastLits, seat #51).
 		if lit, isLit := rangeStmt.X.(*ast.BasicLit); untypedStr && !(isLit && isCastStringLiteral(lit)) {
 			rangeExpr = fmt.Sprintf("(@string)%s", rangeExpr)
+		}
+
+		// A `~string` type parameter ranges as the string it is, by rune (its core type is string). Its
+		// constraint, IByteSeq<T, byte>, enumerates nothing, so the loop reads it as its @string (golib's
+		// ToGoString, which returns the @string a string argument already is, with no copy).
+		if rangeOverStringTypeParam {
+			rangeExpr = fmt.Sprintf("%s.ToGoString()", rangeExpr)
 		}
 
 		if assignVars || keyNeedsCopy || valNeedsCopy || keyHeapDecl != "" || valHeapDecl != "" {

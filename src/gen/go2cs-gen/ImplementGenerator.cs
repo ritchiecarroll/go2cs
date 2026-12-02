@@ -2123,6 +2123,33 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    // Reports whether an interface carries the operator constraints a Go type term lifts to. The operator base interfaces
+    // are written by TypeGenerator from the definition's `operators = …` key, and a generator never sees another's output,
+    // so the definition is read where TypeGenerator reads it: the [GoType] argument, else the converted declaration's
+    // definition comment. An interface whose operator bases are written in source answers through its static abstract
+    // members.
+    private static bool CarriesOperatorConstraints(INamedTypeSymbol interfaceDef)
+    {
+        if (interfaceDef.AllInterfaces.Prepend(interfaceDef).Any(type => type.GetMembers().Any(member => member.IsStatic && member.IsAbstract)))
+            return true;
+
+        string? definition = interfaceDef.GetAttributes()
+            .FirstOrDefault(attribute => attribute.AttributeClass?.Name is $"{GoTypeAttributeName}Attribute" or GoTypeAttributeName)
+            ?.ConstructorArguments.FirstOrDefault().Value as string;
+
+        if (string.IsNullOrWhiteSpace(definition))
+        {
+            definition = interfaceDef.OriginalDefinition.DeclaringSyntaxReferences
+                .Select(reference => reference.GetSyntax())
+                .OfType<BaseTypeDeclarationSyntax>()
+                .Select(declaration => declaration.GetGoTypeDefinitionText())
+                .FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
+        }
+
+        return definition is not null && definition.Split([';'], StringSplitOptions.RemoveEmptyEntries)
+            .Any(key => key.Split(['='], 2) is [{ } name, _] && name.Trim().Equals("operators", StringComparison.OrdinalIgnoreCase));
+    }
+
     // Reports whether a type parameter is constrained by a generic interface closed over the parameter itself
     // (`where N : GraphNode<N>`), the constraint only a constraint proxy satisfies for a pointer argument.
     private static bool IsSelfConstrained(ITypeParameterSymbol parameter) =>
@@ -2168,6 +2195,14 @@ public class ImplementGenerator : ISourceGenerator
     internal static void EmitGenericConstraintProxy(GeneratorExecutionContext context, INamedTypeSymbol interfaceDef, HashSet<string> emittedHintNames)
     {
         if (interfaceDef.TypeParameters.Length != 1 || interfaceDef.ContainingType is not { } packageClass || !packageClass.Name.EndsWith(PackageSuffix))
+            return;
+
+        // A constraint with a type term beside its methods (`interface{ ~int; String() string }`) lifts to an interface over
+        // its implementer that inherits the term's static abstract operators (IAdditionOperators and the rest). A Go pointer
+        // can never satisfy a type term, so no pointer argument ever needs this proxy, and a proxy class cannot implement
+        // static abstract operators at all (CS0535, behavioral ApproxStringMethodConstraint): emit none. The converter
+        // records ConstraintProxy only for method-set constraints, so no binder or record names one.
+        if (CarriesOperatorConstraints(interfaceDef))
             return;
 
         string proxyName = GenericConstraintProxyName(interfaceDef);

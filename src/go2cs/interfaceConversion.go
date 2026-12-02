@@ -201,12 +201,23 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 
-	// A type-term constraint interface is declared in the CRTP form (`summer<ΔT>`), so the pair a value
-	// type argument satisfies is the instance closed over it (isTypeTermConstraintInterface). Such an
-	// interface reaches here only as a type parameter's constraint, since Go allows it nowhere else. A
-	// POINTER argument keeps the open name: the box is ConstraintProxyGenerator's, not this record's.
-	if _, isPointer := targetType.(*types.Pointer); !isPointer && targetTypeName != "" && isTypeTermConstraintInterface(interfaceType) {
+	// A constraint with a type term beside its methods (`interface{ ~string; String() string }`) is arity 0 in
+	// Go but lifts to a generic C# interface over its implementer (`Stringer<ΔT>`, visitInterfaceType), and a
+	// type argument meets it only where `where T : Stringer<T>` is checked, as `Mode : Stringer<Mode>`. Name the
+	// record that way, the form a Go-generic constraint's record already takes (`Lesser<age>`); written bare,
+	// it named an interface of the wrong arity (CS0305) and go2cs-gen implemented it with ΔT unbound.
+	// Records are KEYED on the interface without that argument (recordKeyInterfaceName): the argument is the
+	// record's own target, and a consumer spells it qualified (`Stringer<go.lib_package.Kind>`) where the
+	// declaring package writes it bare (`Stringer<Kind>`), so a keyed lookup of the library's record would miss
+	// and the consumer would record the pair a second time.
+	recordKeyInterfaceName := interfaceTypeName
+
+	if constraintInterfaceTakesImplementer(interfaceType) {
 		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+
+		packageLock.Lock()
+		implementerConstraintRecords.Add(interfaceTypeName)
+		packageLock.Unlock()
 	}
 
 	// Register the interface's DECLARED embeds so the inheritance PRUNE sees CROSS-ASSEMBLY
@@ -415,7 +426,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					}
 				}
 
-				key := implementRecordKey(pkg.Name(), targetTypeName, interfaceTypeName, ifacePkgName)
+				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				// The PRODUCTION assembly already implements the pair (its package_info.cs carries
 				// the value record, loaded when the reference model bound it as an ordinary import),
@@ -472,7 +483,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				// (a `global::go` segment never carries the package suffix, so the segment scan
 				// drops it) — the duplicate-adapter/empty-cancel-body regression stays fixed.
 				key := implementRecordKey(pkg.Name(),
-					getCoreSanitizedIdentifier(named.Obj().Name()), interfaceTypeName, ifacePkgName)
+					getCoreSanitizedIdentifier(named.Obj().Name()), recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
 				productionPointerImplemented = importedPointerImplements.Contains(key)
@@ -522,7 +533,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					}
 				}
 
-				key := implementRecordKey(pkg.Name(), targetTypeName, interfaceTypeName, ifacePkgName)
+				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
 				foreignValueImplExists := importedValueImplements.Contains(key)
@@ -558,7 +569,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					}
 				}
 
-				key := implementRecordKey(pkg.Name(), targetTypeName, interfaceTypeName, ifacePkgName)
+				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
 				recordableValueSameAssembly = !(importedValueImplements.Contains(key) && valueRecordRealizesAsPartialStruct(targetType))
@@ -863,7 +874,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					}
 				}
 
-				key := implementRecordKey(pkg.Name(), targetTypeName, interfaceTypeName, ifacePkgName)
+				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
 				foreignAdapterExists := importedPointerImplements.Contains(key)
@@ -1431,4 +1442,26 @@ func interfaceEmbedsType(iface *types.Interface, target types.Type, depth int) b
 	}
 
 	return false
+}
+
+// constraintInterfaceTakesImplementer reports whether interfaceType is a non-generic interface that lists both
+// methods and a type term, the constraint visitInterfaceType emits with the implementer as its type argument
+// (`Stringer<ΔT>`). The interface is named, or an inline constraint (`[T interface{ ~string; String() string }]`),
+// whose lift (`inline_T<ΔT>`) takes the same list. An interface whose only non-method element is `comparable`
+// adds no term and stays arity 0.
+func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
+	var iface *types.Interface
+
+	switch t := types.Unalias(interfaceType).(type) {
+	case *types.Named:
+		if t.TypeParams().Len() > 0 {
+			return false
+		}
+
+		iface, _ = t.Underlying().(*types.Interface)
+	case *types.Interface:
+		iface = t
+	}
+
+	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
 }
