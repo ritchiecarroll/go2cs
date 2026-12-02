@@ -320,6 +320,13 @@ from it. The six mechanics below are what three independent derivations of that 
      templates as EMPTY text in 7 files, runbook included. The 19 guards that existed sat on line 1,
      which cost each published page its title (jekyll-titles-from-headings reads only a heading at the
      start of the file). -->
+- **A Known issues entry that names a defect carries its GitHub issue ("Tracked in #N."), and the commit that cures
+  it moves the entry under "Issues in older versions" in the same commit**, with `Fixes #N` and the pin test
+  flipped; the anchor stays. The procedure is release day step 6 of
+  [`docs/GoCorpusMigration.md`](docs/GoCorpusMigration.md#release-day). <!-- 2026-12-02, owner: "If they are going
+     to be fixed fast (within a couple weeks), known issues can be updated with link to issue, no roadmap item
+     needed ... with a procedure to remove known item entry (or move to resolved section) when issue is closed."
+     And: "I completely trust you on the issue drafts, go public first, as they are editable/deleteable". -->
 
 ## Writing the conversion-strategy documents
 <!-- Owner-approved 2026-09-27 with the summary's rewrite (the Strings section as the model, then the owner's
