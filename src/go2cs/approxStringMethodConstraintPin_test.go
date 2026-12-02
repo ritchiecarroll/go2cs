@@ -80,8 +80,32 @@ type equaler[T any] interface {
 
 func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
 
+type Rank int
+
+func (r Rank) Less(o Rank) bool { return r < o }
+
+type lesser[T any] interface {
+	~int
+	Less(T) bool
+}
+
+func top[T lesser[T]](a, b T) T {
+	if a.Less(b) || a < b {
+		return b + 1
+	}
+	return a
+}
+
+func topInline[T interface {
+	~int
+	Less(T) bool
+}](a, b T) T {
+	return a * b
+}
+
 func main() {
 	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}), oneSelf(Pair{}, Pair{}), namedSelf(Pair{}, Pair{}))
+	fmt.Println(top(Rank(1), Rank(2)), topInline(Rank(2), Rank(3)))
 }
 `)
 
@@ -125,6 +149,9 @@ func main() {
 		{"a generic named constraint is spelled as C# and takes no second <T>", main, "where T : equaler<T>, IArray<nint>, new()"},
 		{"the inline self-naming constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, oneSelf_T<Pair>>]"},
 		{"the named generic constraint is recorded per type argument", info, "[assembly: GoImplement<Pair, equaler<Pair>>]"},
+		{"a generic named constraint over a numeric term carries the term's operators in the clause", main, "where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>"},
+		{"its comparison operators come with it", main, "IComparisonOperators<T, T, bool>, new()"},
+		{"the inline self-naming constraint over a numeric term carries them too", main, "where T : topInline_T<T>, IAdditionOperators<T, T, T>"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

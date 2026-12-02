@@ -29,6 +29,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e737472696e677d", "inline_T")]
 [assembly: GoInlineConstraintLift("oneSelf", 0, "oneSelf_T")]
+[assembly: GoInlineConstraintLift("topInline", 0, "topInline_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -46,6 +47,9 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Text), typeof(Texty<Text>))]
 [assembly: GoImplement<Pair, equaler<Pair>>]
 [assembly: GoImplement<Pair, oneSelf_T<Pair>>]
+[assembly: GoImplement<Rank, lesser<Rank>>]
+[assembly: GoImplement<Rank, topInline_T<Rank>>]
+[assembly: GoImplement<Word, joiner<Word>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -59,7 +63,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pD2qKqQlJCUkJSQuv6QlJC8/qKCgpTK/pC4/pC6sAAIBKgACBCQxIKCgoKCgpKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgS/pD2qKqQlJCUkJSQuv6QlJC8/qKCgpTK/pC4/pC6sAAIBKgACBCQuv6igpQACAaogpTK/pDEgoKCgoKCkoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,7 +81,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface equaler<T> {}
     internal partial interface inline_T<ΔT> {}
+    internal partial interface joiner<T> {}
+    internal partial interface lesser<T> {}
     internal partial interface oneSelf_T<T> {}
+    internal partial interface topInline_T<T> {}
     public partial interface Lener<ΔT> {}
     public partial interface Leveler<ΔT> {}
     public partial interface Namer<ΔT> {}
@@ -87,8 +94,10 @@ public static partial class main_package
     public partial struct Level {}
     public partial struct Mode {}
     public partial struct Pair {}
+    public partial struct Rank {}
     public partial struct Table {}
     public partial struct Text {}
+    public partial struct Word {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

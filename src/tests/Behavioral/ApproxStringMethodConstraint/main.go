@@ -107,6 +107,44 @@ type equaler[T any] interface {
 
 func namedSelf[T equaler[T]](a, b T) bool { return a.Equal(b) }
 
+// A constraint generic itself whose body uses its term's operators: named, inline and over a string term.
+type Rank int
+
+func (r Rank) Less(o Rank) bool { return r < o }
+
+type lesser[T any] interface {
+	~int
+	Less(T) bool
+}
+
+func top[T lesser[T]](a, b T) T {
+	if a.Less(b) || a < b {
+		return b + 1
+	}
+	return a * 2
+}
+
+func topInline[T interface {
+	~int
+	Less(T) bool
+}](a, b T) T {
+	if a < b {
+		return b - a
+	}
+	return a % 3
+}
+
+type Word string
+
+func (w Word) Join(o Word) Word { return w + "-" + o }
+
+type joiner[T any] interface {
+	~string
+	Join(T) T
+}
+
+func joinTwo[T joiner[T]](a, b T) (T, int, bool) { return a.Join(b) + a, len(a + b), a < b }
+
 func main() {
 	fmt.Println(show(Mode("on")), inline(Mode("in")))
 	fmt.Println(join(Mode("a"), Mode("b")), less(Mode("a"), Mode("b")), less(Mode("b"), Mode("a")))
@@ -116,4 +154,6 @@ func main() {
 	fmt.Println(sum(Ints{1, 2, 3}))
 	fmt.Println(get(Table{"a": 4}, "a"), size(Text("xyz")))
 	fmt.Println(oneSelf(Pair{1, 2}, Pair{1, 2}), namedSelf(Pair{1, 2}, Pair{3, 4}))
+	fmt.Println(top(Rank(2), Rank(4)), top(Rank(5), Rank(3)), topInline(Rank(1), Rank(7)), topInline(Rank(8), Rank(2)))
+	fmt.Println(joinTwo(Word("a"), Word("b")))
 }

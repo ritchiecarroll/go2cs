@@ -143,6 +143,54 @@ internal static bool namedSelf<T>(T a, T b)
     where T : equaler<T>, IArray<nint>, new()
 { return a.Equal(b); }
 
+partial struct Rank /*num:nint*/;
+
+public static bool Less(this Rank r, Rank o) { return r < o; }
+
+partial interface lesser<T> {
+    //  Type constraints: ~int
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+    bool Less(T _);
+}
+
+internal static T top<T>(T a, T b)
+    where T : lesser<T>, new()
+{
+    if (a.Less(b) || a < b) {
+        return b + builtin.ConvertToType<T>(1);
+    }
+    return a * builtin.ConvertToType<T>(2);
+}
+
+internal partial interface topInline_T<T> /*dyn*/ {
+    //  Type constraints: ~int
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+    bool Less(T _);
+}
+
+internal static T topInline<T>(T a, T b)
+    where T : topInline_T<T>, new()
+{
+    if (a < b) {
+        return b - a;
+    }
+    return a % builtin.ConvertToType<T>(3);
+}
+
+partial struct Word /*@string*/;
+
+public static Word Join(this Word w, Word o) { return w + "-"u8 + o; }
+
+partial interface joiner<T> {
+    //  Type constraints: ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+    T Join(T _);
+}
+
+internal static (T, nint, bool) joinTwo<T>(T a, T b)
+    where T : joiner<T>, IByteSeq<T, byte>, new()
+{ return (a.Join(b) + a, len(a + b), a < b); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string xyzˢ = "xyz"u8;
 
@@ -156,6 +204,9 @@ internal static void main() {
     fmt.Println(ᴛ1, ᴛ2);
     fmt.Println(get(new Table(new map<@string, nint>{["a"] = 4}), "a"), size((Text)(@string)xyzˢ));
     fmt.Println(oneSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), namedSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{3, 4}.array())));
+    fmt.Println(top((Rank)2, (Rank)4), top((Rank)5, (Rank)3), topInline((Rank)1, (Rank)7), topInline((Rank)8, (Rank)2));
+    var (ᴛ3, ᴛ4, ᴛ5) = joinTwo((Word)(@string)"a", (Word)(@string)"b");
+    fmt.Println(ᴛ3, ᴛ4, ᴛ5);
 }
 
 } // end main_package
