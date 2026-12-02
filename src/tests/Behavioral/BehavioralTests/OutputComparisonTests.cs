@@ -1256,6 +1256,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceMapKeyPointer() => CheckTarget("InterfaceMapKeyPointer");
 
     [TestMethod]
+    public void CheckInterfaceSwitchConstCase() => CheckTarget("InterfaceSwitchConstCase");
+
+    [TestMethod]
     public void CheckInterfaceToInterfaceAdapter() => CheckTarget("InterfaceToInterfaceAdapter");
 
     [TestMethod]

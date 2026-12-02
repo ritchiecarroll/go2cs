@@ -576,6 +576,7 @@
     <None Include="$(MSBuildThisFileDirectory)lhsSliceShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeNames.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeParams.go" />
+    <None Include="$(MSBuildThisFileDirectory)lineCommentSeparators_test.go" />
     <None Include="$(MSBuildThisFileDirectory)lineEndingSeams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknameCycleGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknameForward_test.go" />

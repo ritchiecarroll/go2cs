@@ -70,8 +70,14 @@ var memberMarkerOpenings = []string{strings.TrimPrefix(embedMarker, "/*"), "`", 
 // carriedComment is the text converted code carries for a comment from the Go source. The member facts
 // above are block comments the converter writes itself, and go2cs-gen reads one only as spelled here, so
 // a Go block comment that opens the same way is written with a space after its `/*`: a comment carried
-// from the Go source is never read as a marker, wherever it lands. Every other comment is carried as is.
+// from the Go source is never read as a marker, wherever it lands. A LINE comment ends at the first line
+// break, and C# reads NEL, LINE SEPARATOR and PARAGRAPH SEPARATOR as one where Go does not, so a line comment
+// carries them escaped (escapeCSharpNewlineChars). Every other comment is carried as is.
 func carriedComment(text string) string {
+	if strings.HasPrefix(text, "//") {
+		return escapeCSharpNewlineChars(text)
+	}
+
 	if body, isBlock := strings.CutPrefix(text, "/*"); isBlock {
 		for _, opening := range memberMarkerOpenings {
 			if strings.HasPrefix(body, opening) {

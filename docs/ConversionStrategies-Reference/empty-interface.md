@@ -404,7 +404,9 @@ predicate yields nothing for the interface operand itself and for any non-consta
 genuine boxed-constant-mismatch site is touched. (Guarded by the
 `InterfaceUntypedIntCompare` behavioral test — an `any`-field-holding boxed int compared `==`/`!=`
 against an int literal, negative-literal and literal-on-the-left forms, output-compared vs Go; with a bare
-literal every comparison would report unequal.)
+literal every comparison would report unequal.) A switch over an interface compares each case label the same
+way, and its constant labels take the same cast; see
+[expression-switch](expression-switch.md#constant-case-labels-under-an-interface-tag-take-their-default-type).
 
 ## An ELIDED inner literal of `any` elements boxes them as the typed literal does
 

@@ -221,6 +221,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	tagIsNamedWrapper := false
 	var tagNamedType *types.Named
 
+	// An INTERFACE tag compares each untyped constant label as Go's default type for it (an int 1, not a
+	// C# Int32; an @string, not a u8 span), the cast the interface `==` takes (applyUntypedConstBoxCast).
+	tagIsInterface := false
+
+	if tag != nil {
+		tagIsInterface, _ = isInterface(v.getType(tag, false))
+	}
+
 	if tag != nil {
 		if named, ok := types.Unalias(v.getType(tag, false)).(*types.Named); ok {
 			if tagIface, _ := isInterface(named); !tagIface {
@@ -316,6 +324,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			// constant: uintptr is a golib STRUCT (golib/uintptr.cs), so a constant-label switch
 			// over it is invalid (CS9135). Force the if-else (==) form.
 			if basic, ok := tv.Type.Underlying().(*types.Basic); ok && basic.Kind() == types.Uintptr {
+				allConst = false
+				break
+			}
+
+			// An int or uint label beyond the 32-bit range is no C# constant (labelBeyondCSharpConstant). Force the
+			// if-else form.
+			if labelBeyondCSharpConstant(tv) {
 				allConst = false
 				break
 			}
@@ -612,6 +627,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 				if labelCast != "" {
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
+				}
+
+				if tagIsInterface {
+					labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
 				}
 
 				// A CONSTANT label under a named-wrapper tag renders from its underlying-typed
@@ -966,7 +985,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						v.outputBuilder.WriteString(" or ")
 					}
 
-					v.outputBuilder.WriteString(v.convExpr(expr, nil))
+					labelExpr := v.convExpr(expr, nil)
+
+					if tagIsInterface {
+						labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
+					}
+
+					v.outputBuilder.WriteString(labelExpr)
 
 					if i == len(caseClause.List)-1 {
 						v.outputBuilder.WriteString(": {")
@@ -1397,6 +1422,31 @@ func (v *Visitor) containsUntypedExpr(expr ast.Expr) bool {
 	return false
 }
 
+// labelBeyondCSharpConstant reports whether a constant label of Go type int or uint holds a value no C# nint or nuint
+// CONSTANT holds: C# keeps one only inside the 32-bit range (nativeIntCastBeyond32Bit), so the label renders as an
+// `unchecked((nint)…L)` conversion, which is neither a case label nor a constant pattern (CS0150). Such a label takes
+// the `==` form, and under an interface tag AreEqual, which compares it as Go does.
+func labelBeyondCSharpConstant(tv types.TypeAndValue) bool {
+	if tv.Value == nil || tv.Type == nil {
+		return false
+	}
+
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok {
+		return false
+	}
+
+	switch basic.Kind() {
+	case types.Int:
+		return nativeIntCastBeyond32Bit("nint", tv.Value)
+	case types.Uint:
+		return nativeIntCastBeyond32Bit("nuint", tv.Value)
+	}
+
+	return false
+}
+
 func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseClause, inferExprTarget bool) bool {
 	usePattenMatch := true
 
@@ -1469,6 +1519,12 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 					if underlying.Kind() == types.Uintptr {
 						usePattenMatch = false
 					}
+				}
+
+				// An int or uint label beyond the 32-bit range is no constant pattern (labelBeyondCSharpConstant):
+				// `case 0x80000000:` under an `any` tag emitted `case unchecked((nint)0x80000000L):` (CS0150).
+				if labelBeyondCSharpConstant(tv) {
+					usePattenMatch = false
 				}
 			}
 

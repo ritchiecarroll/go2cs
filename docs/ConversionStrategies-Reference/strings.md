@@ -162,8 +162,28 @@ Some slots cannot take a span, and the literal changes form there:
 | `""` returned as a named string type | `(@string)""` | the same one-conversion limit |
 | a sliced literal in a concatenation | `((@string)"012345678"u8[..n]) + "000"u8[..m]` | a slice of a `u8` literal is not a literal, so C# cannot fold it |
 | `[]rune("…")`, or `[]byte` of a constant concatenation | `slice<rune>((@string)"héllo")` | the rune conversion goes through `@string` |
+| a comparison whose two operands are both literals, concatenations of literals or sliced literals | `((@string)"ab"u8) > "b"u8` | C# has no `<` on two spans (CS0019), and its `==` on two spans compares their addresses, not their bytes |
 
-Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms.
+Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms. `InterfaceSwitchConstCase` covers the two-literal comparison, including `"ab"[:1] == "a"`, which compared two spans' addresses before the cast and read false.
+<!-- R, claude/r-switch-literals: i9's C2 (inbox/COORD/20261130T213747Z-i9.md). One operand is cast, and golib's
+`operator <(@string, ReadOnlySpan<byte>)` and its siblings (string.cs) compare the bytes. -->
+
+## A raw line or paragraph separator in a literal is escaped
+
+Go reads NEL (U+0085), LINE SEPARATOR (U+2028) and PARAGRAPH SEPARATOR (U+2029) as ordinary characters,
+so an interpreted string or a rune literal may hold one raw. C# reads each as a line break, and a regular
+literal cannot span a line break (CS1010, "Newline in constant"). The converter writes the C# escape, which
+denotes the same character:
+
+<!-- source: src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target:357-358 -->
+```csharp
+    @string nel = "x\u0085y";
+    var lr = (rune)'\u2028';
+```
+<!-- R, i9's C5 (inbox/COORD/20261130T215400Z-i9.md). -->
+
+A raw Go string keeps the character: it renders as a C# verbatim or raw literal, which may hold a line
+break. (Guarded by `InterfaceSwitchConstCase`.)
 
 ## A multi-line raw string ends in `.Raw()`
 
