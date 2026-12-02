@@ -1335,6 +1335,7 @@
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/RenamedTypeAliasReexportRecords.csproj" />
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/tone/RenamedTypeAliasReexportRecords.tone.csproj" />
     <Project Path="tests/Behavioral/RenamedTypeAliasReexportRecords/tonealias/RenamedTypeAliasReexportRecords.tonealias.csproj" />
+    <Project Path="tests/Behavioral/RetiredLimitationShapes/RetiredLimitationShapes.csproj" />
     <Project Path="tests/Behavioral/ReturnPointerFieldOfParam/ReturnPointerFieldOfParam.csproj" />
     <Project Path="tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.csproj" />
     <Project Path="tests/Behavioral/ReturnTupleFuncLitArg/ReturnTupleFuncLitArg.csproj" />

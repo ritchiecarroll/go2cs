@@ -1,0 +1,271 @@
+// knownIssueEmissionPins_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"go/build"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// Residual pins for three documented divergences whose cause is an emitted form. Each test asserts the form the
+// converter writes today, the form that gives the wrong answer, and fails when that form changes. A failure here is
+// the signal to re-measure the shape against go run and, if Go's answer is now given, retire the entry and turn the
+// test around. Neither form is a refusal: the converted program compiles and runs, with a different value.
+const knownIssueEmissionFixture = `package kip
+
+var g int
+
+func bump() int { g++; return g }
+
+func pick(a, b int) int { return a*10 + b }
+
+func two() (int, int) { g++; return 1, 2 }
+
+func sum(a, b int) int { g++; return a + b }
+
+func use(a, b int) int { return a + b }
+
+// K18 form 1: a package-level initializer.
+var x = pick(g, bump())
+
+// K18 form 2: a switch case expression.
+func caseExpr() int {
+	g = 0
+	switch 1 {
+	case pick(g, bump()):
+		return 1
+	default:
+		return 0
+	}
+}
+
+// Formerly K18 form 3, a multi-value call spread into a call that is an operand: cured by C2's spread chain
+// (769bb7ecd3), so it is a second control below.
+func multi() int {
+	g = 0
+	y := g + sum(two())
+	return y
+}
+
+// K18 form 4: an operand that can panic before a call.
+func division(zero int) int {
+	return use(1/zero, bump())
+}
+
+// K18 control: a plain operand read before a call in an assignment, which the converter hoists.
+func control() int {
+	g = 0
+	var y int
+	y = g + bump()
+	return y
+}
+
+type FileMode uint32
+
+// L21: an untyped constant left shift that takes a named integer type from its context.
+func bit(m FileMode, i int) bool {
+	return m&(1<<uint(32-1-i)) != 0
+}
+`
+
+func convertKnownIssueEmissionFixture(t *testing.T) string {
+	t.Helper()
+
+	return readGenerated(t, filepath.Join(convertKnownIssueModule(t, "kip", map[string]string{"kip.go": knownIssueEmissionFixture}), "kip.cs"))
+}
+
+// convertKnownIssueModule converts the module example.com/<name> made of files and returns the directory its main
+// package was written to.
+func convertKnownIssueModule(t *testing.T, name string, files map[string]string) string {
+	t.Helper()
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/"+name+"\n\ngo 1.23\n")
+
+	for file, source := range files {
+		writeModuleFile(t, filepath.Join(appDir, file), source)
+	}
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	return filepath.Join(options.go2csPath, "src", "example.com", name)
+}
+
+// docs/KnownIssues.md, "operand order": Go evaluates every call in an expression before it reads a plain operand,
+// and the converter hoists calls to keep that order, but three forms keep C#'s left-to-right order. Measured at master
+// 4e3850f0b8 against go run: the package-level x reads 1 where Go reads 11; the case matches where Go takes default;
+// division does not call bump where Go does before the divide panics. A fourth form, `y := g + sum(two())`, returned 4
+// where Go returns 5 until C2's spread chain (769bb7ecd3) moved its spread call ahead of the read; it is now a control
+// here, and RetiredLimitationShapes compares it with go run.
+func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
+	emitted := convertKnownIssueEmissionFixture(t)
+
+	kept := []struct{ form, line string }{
+		{"a package-level initializer", "internal static nint x = pick(g, bump());"},
+		{"a switch case expression", "case var ᴛ when ᴛ == pick(g, bump()):"},
+		{"an operand that can panic before a call", "return use(1 / zero, bump());"},
+	}
+
+	for _, k := range kept {
+		if !strings.Contains(emitted, k.line) {
+			t.Errorf("K18 %s is no longer emitted in C#'s order (%q missing): re-measure it against go run and, if Go's order now holds, retire it from docs/KnownIssues.md and this test", k.form, k.line)
+		}
+	}
+
+	// The controls: the converter's ordinary hoist, so a change in the fixture or the walk shows here and not as a
+	// false cure of the three forms above. The first is a plain call beside a read in an assignment; the second is the
+	// spread form C2's chain cured. Each line is matched whole, so one control cannot stand in for the other.
+	controls := []struct{ form, line string }{
+		{"the assignment", `(?m)^\s*var evalᴛ1 = bump\(\);\r?$`},
+		{"the assignment", `(?m)^\s*y = g \+ evalᴛ1;\r?$`},
+		{"the spread call beside a read", `(?m)^\s*var evalᴛ1 = sum\(ᴛ1, ᴛ2\);\r?$`},
+		{"the spread call beside a read", `(?m)^\s*nint y = g \+ evalᴛ1;\r?$`},
+	}
+
+	for _, c := range controls {
+		if !regexp.MustCompile(c.line).MatchString(emitted) {
+			t.Errorf("the control %s is not hoisted (%s missing); the fixture no longer measures the hoist:\n%s", c.form, c.line, emitted)
+		}
+	}
+}
+
+// docs/Limitations.md, the untyped-shift bullet: the converter re-types the constant through the named type's
+// underlying uint32, so the shift is C#'s, which masks its count at 32. A count of 32 or more gives the wrapped
+// result where Go gives 0, and a negative count does not panic.
+func TestKnownIssueUntypedShiftInANamedContextUsesTheMaskingShift(t *testing.T) {
+	emitted := convertKnownIssueEmissionFixture(t)
+	const masking = "(FileMode)((uint32)1 << (int)((nuint)(32 - 1 - i)))"
+
+	if !strings.Contains(emitted, masking) {
+		t.Errorf("the untyped shift in a FileMode context is no longer C#'s masking shift (%q missing): re-measure a count of 32 and of -1 against go run and, if Go's answers hold, retire the Limitations bullet and this test:\n%s", masking, emitted)
+	}
+}
+
+// docs/KnownIssues.md, "Another package's unexported interface method, met through an embedded struct, is refused":
+// two shapes in that entry convert and run with a different answer, and the refusal does not cover them. A type
+// assertion that another package's unexported method is met through an embedded struct reads false, because the
+// converter records nothing for the pair (U against lib.I below: the assertion is in lib, against an any); and a
+// sealed marker whose Go body has an effect is skipped, because the adapter main's assembly generates for S stands in a
+// mark that does nothing (lib's is internal to lib's assembly). Measured at master 4e3850f0b8 on linux/amd64: go run
+// prints "assertion: true" and "marker count: 1", the converted program "assertion: false" and "marker count: 0".
+var knownIssueForeignMarkerModule = map[string]string{
+	"lib/lib.go": `package lib
+
+type I interface{ m() }
+
+type T struct{}
+
+func (T) m() {}
+
+func Is(x any) bool {
+	_, ok := x.(I)
+	return ok
+}
+
+var Count int
+
+type Sealed interface{ mark() }
+
+type Marker struct{}
+
+func (Marker) mark() { Count++ }
+
+func Use(s Sealed) { s.mark() }
+`,
+	"main.go": `package main
+
+import "example.com/kipmark/lib"
+
+type U struct{ lib.T }
+
+type S struct{ lib.Marker }
+
+func main() {
+	println("assertion:", lib.Is(U{}))
+	lib.Use(S{})
+	println("marker count:", lib.Count)
+}
+`,
+}
+
+// The emission half: S is recorded against lib.Sealed (so the generated adapter, and its stand-in mark, is what runs),
+// and U is recorded against nothing (so the assertion has no adapter to find).
+func TestKnownIssueForeignUnexportedMethodRecordsOnlyTheMarker(t *testing.T) {
+	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
+	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
+
+	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<S, [\w.]*\blib_package\.Sealed>\]\r?$`).MatchString(info) {
+		t.Errorf("S is no longer recorded against lib.Sealed: re-measure the sealed marker against go run and, if its body now runs, retire that sentence of the KnownIssues entry and this arm:\n%s", info)
+	}
+
+	if strings.Contains(info, "GoImplement<U,") {
+		t.Errorf("U is now recorded against an interface: re-measure the type assertion against go run and, if it reads true, retire the assertion paragraph of the KnownIssues entry and this arm:\n%s", info)
+	}
+}
+
+// The run half, opt-in with the other build arms (GO2CS_INLINE_BUILD=1, since it builds golib): the converted program
+// prints the two answers that differ from Go's.
+func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing.T) {
+	dotnet := requireInlineBuild(t)
+	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
+	projects, err := filepath.Glob(filepath.Join(out, "*.csproj"))
+
+	if err != nil || len(projects) != 1 {
+		t.Fatalf("the conversion wrote %d project files for main, want 1 (%v)", len(projects), err)
+	}
+
+	buildCmd := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
+	buildCmd.Env = append(os.Environ(), "DOTNET_CLI_TELEMETRY_OPTOUT=1", "DOTNET_NOLOGO=1", "MSBUILDDISABLENODEREUSE=1")
+
+	if built, err := buildCmd.CombinedOutput(); err != nil {
+		t.Fatalf("the converted module does not build, so nothing was measured: %v\n%s", err, lastLines(string(built), 40))
+	}
+
+	runCmd := exec.Command(dotnet, recurseBuiltProgram(t, out, projects[0]))
+	runCmd.Env = append(os.Environ(), "DOTNET_CLI_TELEMETRY_OPTOUT=1", "DOTNET_NOLOGO=1")
+	ran, err := runCmd.CombinedOutput()
+
+	if err != nil {
+		t.Fatalf("the converted program failed: %v\n%s", err, ran)
+	}
+
+	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: false\nmarker count: 0\n"; got != want {
+		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"assertion: true\" and \"marker count: 1\"): a line that now matches Go is cured; retire that half of the KnownIssues entry and turn this arm into Go's answer", got, want)
+	}
+}
