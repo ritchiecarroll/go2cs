@@ -999,7 +999,7 @@ case NS vᴛ1: {
     push(8);
     show();
 ```
-<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:170-174 -->
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:172-176 -->
 ```csharp
 default: {
     ref var v = ref heap(x, out var Ꮡv);
