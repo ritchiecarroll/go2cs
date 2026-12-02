@@ -1303,8 +1303,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			// A VARIABLE of a basic integer or float type, `T(n)` with n int: the same ConvertToType<T>, the
 			// operand widened to the overload that holds its value exactly (long, ulong, double). The cast is
-			// explicit because a narrow unsigned operand converts implicitly to both long and ulong (CS0121).
-			if basic, ok := types.Unalias(v.info.TypeOf(arg)).Underlying().(*types.Basic); ok && basic.Kind() != types.Uintptr {
+			// explicit because a narrow unsigned operand converts implicitly to both long and ulong (CS0121). A uintptr
+			// operand takes the ulong overload too: it reaches ulong through its implicit nuint operator, and a plain
+			// cast to the type parameter is CS0030.
+			if basic, ok := types.Unalias(v.info.TypeOf(arg)).Underlying().(*types.Basic); ok {
 				switch info := basic.Info(); {
 				case info&types.IsInteger != 0 && info&types.IsUnsigned != 0:
 					return fmt.Sprintf("builtin.ConvertToType<%s>((ulong)%s)", targetTypeName, expr)
@@ -1352,9 +1354,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// float, `float64(v)` with `T int | float64` (Go 1.26 math/big's calibrate_test csv[T], CS0030 as a cast).
 		// golib's ConvertToFloat64/ConvertToFloat32 decide per instantiation: a float is the identity or a
 		// rounding, an integer is C#'s round-to-nearest numeric conversion, as Go's is. float32 has its own
-		// helper so an integer rounds once, never through float64.
+		// helper so an integer rounds once, never through float64. An INTEGER-only set takes the same helpers
+		// (`float64(x)` with `T ~int | ~int64`): the ladder converts an integer with its own sign.
 		if targetBasic, ok := v.info.TypeOf(callExpr).(*types.Basic); ok && targetBasic.Info()&types.IsFloat != 0 {
-			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsNumericWithFloat(argTP) {
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
 				helper := "builtin.ConvertToFloat64"
 
 				if targetBasic.Kind() == types.Float32 {

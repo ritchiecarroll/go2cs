@@ -100,6 +100,20 @@ public class NumericWrapperConversionTests
             Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToFloat32(new Bare(1))).Message);
     }
 
+    // ConvertNumeric, U(x) between numeric type parameters, dispatches on the SOURCE kind: a float truncates toward
+    // zero, a signed integer keeps its sign into a wrapper (-1 into a byte wrapper is 255, as Go wraps it), an
+    // unsigned one wraps by width, and a named numeric source reports its own kind through its wrapper.
+    [TestMethod]
+    public void ConvertNumericFollowsTheSourceKind()
+    {
+        Assert.AreEqual((byte)200, builtin.ConvertNumeric<Small, double>(200.7).Value);
+        Assert.AreEqual((byte)255, builtin.ConvertNumeric<Small, long>(-1L).Value);
+        Assert.AreEqual((byte)44, builtin.ConvertNumeric<Small, ulong>(300UL).Value);
+        Assert.AreEqual(-3L, builtin.ConvertNumeric<long, double>(-3.9));
+        Assert.AreEqual(-1.0, builtin.ConvertNumeric<double, int>(-1));
+        Assert.AreEqual(9.0, builtin.ConvertNumeric<double, Small>(new Small(9)));
+    }
+
     // The trim contract: a converted generic function's type parameter flows into these methods, and the converter
     // writes no annotation on its own type parameters, so an annotation here is an IL2091 warning at every such call
     // site (37 of the 42 IL2091 across 10 behavioral projects at 4a56f17a3a) and a promise the trimmer then keeps for nothing.

@@ -296,7 +296,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					mergeKey = funcKey
 				}
 
-				if v.isInterfaceCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
+				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
 					// A func label asserts through golib's `_ᶠ`, whose delegate type argument carries no trim
 					// annotation (see funcAssertExpr).
 					assertName := "_"
@@ -540,6 +540,25 @@ func (v *Visitor) isInterfaceCaseLabel(expr ast.Expr) bool {
 	_, isIface := labelType.Underlying().(*types.Interface)
 
 	return isIface
+}
+
+// isTypeParamCaseLabel reports whether a type-switch case label is a type parameter. Its type
+// ARGUMENT decides the match, and that argument may be an interface (`Is[error]`), where Go matches by
+// method set and a C# type pattern `case T:` matches only a nominal implementer: a Go struct with an
+// Error method is not a C# `error`, so the case answered false. The label takes the guard form, whose
+// `_<T>` is the comma-ok assertion `x.(T)` already emits, right for a concrete argument and an interface
+// one alike. isInterfaceCaseLabel still answers false here: the label is not a named interface, and its
+// constraint must not route it to dynamic interface dispatch.
+func (v *Visitor) isTypeParamCaseLabel(expr ast.Expr) bool {
+	labelType := v.getType(expr, false)
+
+	if labelType == nil {
+		return false
+	}
+
+	_, isTypeParam := types.Unalias(labelType).(*types.TypeParam)
+
+	return isTypeParam
 }
 
 // funcCaseLabelKey reports whether a type-switch case label denotes a FUNC type - unnamed, or named

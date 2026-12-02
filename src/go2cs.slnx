@@ -470,6 +470,7 @@
     <Project Path="tests/Behavioral/CollisionRenamedGlobalReceiver/CollisionRenamedGlobalReceiver.csproj" />
     <Project Path="tests/Behavioral/CollisionRenamedGlobalReceiver/lib/CollisionRenamedGlobalReceiver.lib.csproj" />
     <Project Path="tests/Behavioral/CollisionRenamedLocalBox/CollisionRenamedLocalBox.csproj" />
+    <Project Path="tests/Behavioral/ComparableMethodConstraintKey/ComparableMethodConstraintKey.csproj" />
     <Project Path="tests/Behavioral/ComplexConstContext/ComplexConstContext.csproj" />
     <Project Path="tests/Behavioral/ComplexFormat/ComplexFormat.csproj" />
     <Project Path="tests/Behavioral/ComplexImaginaryShadow/ComplexImaginaryShadow.csproj" />
@@ -609,6 +610,7 @@
     <Project Path="tests/Behavioral/ExportedAliasUnexportedTarget/aliaslib/ExportedAliasUnexportedTarget.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ExportedFuncOfUnexportedFuncType/ExportedFuncOfUnexportedFuncType.csproj" />
     <Project Path="tests/Behavioral/ExportedFuncOfUnexportedFuncType/lib/ExportedFuncOfUnexportedFuncType.lib.csproj" />
+    <Project Path="tests/Behavioral/ExportedGenericArrayZero/ExportedGenericArrayZero.csproj" />
     <Project Path="tests/Behavioral/ExprSwitch/ExprSwitch.csproj" />
     <Project Path="tests/Behavioral/FieldAccessReinterpret/FieldAccessReinterpret.csproj" />
     <Project Path="tests/Behavioral/FieldAddressProperties/FieldAddressProperties.csproj" />
@@ -1467,6 +1469,7 @@
     <Project Path="tests/Behavioral/TypeAssertionSource/mid/TypeAssertionSource.mid.csproj" />
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
+    <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCoreAssign/TypeParamCoreAssign.csproj" />
     <Project Path="tests/Behavioral/TypeParamTypedNil/TypeParamTypedNil.csproj" />
     <Project Path="tests/Behavioral/TypedNilFuncBoundaries/TypedNilFuncBoundaries.csproj" />
@@ -1476,6 +1479,8 @@
     <Project Path="tests/Behavioral/TypeInference/TypeInference.csproj" />
     <Project Path="tests/Behavioral/TypeParamFloatConversion/TypeParamFloatConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamFuncArgNoBox/TypeParamFuncArgNoBox.csproj" />
+    <Project Path="tests/Behavioral/TypeParamMethodExpression/TypeParamMethodExpression.csproj" />
+    <Project Path="tests/Behavioral/TypeParamNumericConversion/TypeParamNumericConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
     <Project Path="tests/Behavioral/TypeSwitch/TypeSwitch.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchArrayLength/TypeSwitchArrayLength.csproj" />

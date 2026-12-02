@@ -44984,7 +44984,7 @@ Found in the 2026-11-30 hunt and P3's reads of the seat; each cure red at its ba
 
 
 
-=======
+
 ## 2026-11-30 — P1 (defer/go seat, COORD 20261130T145129Z): a value-receiver method value passed to `defer` or `go` saves its receiver at the statement (CURED)
 
 Cures the OPEN row of the same subject dated 2026-11-30. Root: a `defer` or `go` converts its call's arguments with
@@ -45622,5 +45622,29 @@ receivers. Remedy shape: the snapshot is not emitted when the method value's rec
 Owner P2, for .6.
 
 — P2 (2026-12-01)
+
+||||||| 1469b4e56c
+=======
+## CURED 2026-12-01 (P6, type-param idioms seat, COORD 084141Z): a type switch whose case label is a type parameter answered false for an interface argument's implementers
+
+A wrong value, not a compile error: `switch x.(type) { case T: }` emitted the C# type pattern `case T:`, which matches a
+nominal implementer only. With T instantiated at an interface, Go matches by method set, so `Is[error](valErr{})` and
+`Is[error](&ptrErr{})` printed false where Go prints true, and a bound label beside other cases or in a list took the
+wrong arm (`default`). The comma-ok form `x.(T)` already answered right.
+
+- **Cure.** The label takes the guard form the interface labels use, `case {} ᴛ0 when ᴛ0._<T>(out var _):`, through
+  the same `_<T>` the comma-ok assertion emits: by type test for a concrete argument, by method set for an interface one.
+- **Reach.** No type switch in the standard library has a type-parameter label (go/types census, windows, linux and
+  darwin amd64, tests included), so the corpus does not move.
+- **The seat's other cures are compile reds**, each guarded by its row: a type parameter's method expression (CS0452, and
+  CS1929 inside a witnessed generic type's method, P3's SF1), a constraint embedding `comparable` beside a method (CS0315,
+  and CS0308 when the `comparable` is reached through an embedded constraint, P3's FOUND 3), and `U(x)` into or out of a
+  float-admitting set (CS0030; restacked on C1's `ConvertNumeric` per COORD 093909Z, with a `uintptr` operand taking the
+  `ulong` overload at the shared site).
+
+Guard: `TypeParamCaseLabel` (Output red at master on five of its eight lines; interface arguments from value, pointer and
+anonymous-interface implementers, concrete arguments by identity, bound and multi-type labels, the comma-ok form).
+
+— P6 (2026-12-01)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

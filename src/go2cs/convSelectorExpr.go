@@ -1567,7 +1567,24 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
-					return fmt.Sprintf("((%s)(%s(%s) => builtin.wrapperRecv(p0).%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
+					recv := "builtin.wrapperRecv(p0)"
+
+					// A TYPE PARAMETER's method expression, `T.String` with `T fmt.Stringer`, reaches here
+					// because its underlying is the constraint's interface, but its receiver may be a value
+					// type: wrapperRecv's class constraint refuses it (CS0452), and C#'s constrained call on
+					// the parameter itself is the dispatch.
+					if tp, isTypeParam := types.Unalias(sel.Recv()).(*types.TypeParam); isTypeParam {
+						recv = "p0"
+
+						// Inside a declaration that carries a shape witness for the parameter (a generic type's method,
+						// `Bag[T]` instantiated at `*Ref`), T has no C# constraint to call through: the call goes to the
+						// witness, `TΔStringer.String(p0)`, as a method call through a T value does.
+						if witness := v.currentShapeWitnessScope()[tp]; witness != "" {
+							return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), witness, methodName, strings.Join(append([]string{"p0"}, args...), ", "))
+						}
+					}
+
+					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), recv, methodName, strings.Join(args, ", "))
 				}
 			}
 		}

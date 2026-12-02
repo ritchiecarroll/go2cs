@@ -466,6 +466,16 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map) string {
 
 	elemType := mapType.Elem()
 
+	// A type-parameter element that carries an array-dims companion answers a miss with the zero its
+	// dims build, as `var x T` does: `default(T)` is a length-0 array for an array type argument.
+	if _, isTypeParam := types.Unalias(elemType).(*types.TypeParam); isTypeParam {
+		if companion := v.arrayDimsCompanionFor(elemType); companion != "" {
+			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
+		}
+
+		return ""
+	}
+
 	if _, isNamed := types.Unalias(elemType).(*types.Named); isNamed {
 		return ""
 	}
