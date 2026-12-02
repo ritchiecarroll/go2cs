@@ -4247,15 +4247,21 @@ looks for `&r.f`; `&(*q).a[0]` was `Ꮡ(q).a.at<C>(0)` (CS1061); and `&(*q).in.x
 around an address operand are removed where the file is parsed, before `go/types` runs; this
 rewrite needs the types (`x` must be a pointer to a struct, not a `**T` or a type parameter), so it
 runs after the load, and the rewritten selector is checked again so its recorded selection is the
-implicit one. A base that is not a variable named by identifiers, `(*f()).g` or `(*a[i]).g`, keeps
-its own arm. <!-- 2026-12-02, COORD: the FINDING from the A1/K5 fold (an address of a field of a dereferenced receiver or parameter), sized and fixed in its own seat. Std census over go1.26.11: 0 two-field or parenthesized sites, 2 one-field sites, both over a `**T` this leaves alone. A named pointer type's two-field chain, `&q.in.x` with `type PS *St`, boxed a copy in the IMPLICIT spelling too, at master (COORD 12-02, sized after the explicit form): exprIsValueFieldOfPointer's root test read only an unnamed `*T`; it now routes the named wrapper as a pointer local, `q.of(St.Ꮡin).Ꮡx`. And `&q.a[1]` on a named pointer emitted `q.at(St.Ꮡa, 1)`, which the generated wrapper did not declare (CS1501, loud, at master): PointerTypeTemplate now forwards the box's field-element `at` overloads (COORD 12-02). Std reach: 29 named pointer wrappers, 6 outside _test files. -->
+implicit one. The base is any expression whose type is a pointer to a struct: a variable, a field
+reached through another dereference (`(*(*q).q).in.x`, whose inner `(*q).q` is rewritten in turn), a
+dereferenced double pointer (`(**pp).in.x` is `(*pp).in.x`), a call or an index. Go evaluates it once
+in either spelling, and the rewrite moves it rather than copying it. A field selected off an explicit
+address of a variable is that variable's field, `(&s).in.x` is `s.in.x`, which boxed a copy in that
+spelling too. A base holding a function literal keeps its own arm. <!-- 2026-12-02, the account A review of c7c20458cb, FOUND 1 (COORD 140508Z): the rewrite first admitted only a variable named by identifiers, so `&(*f()).in.y`, `&(**pp).in.x`, `&(*(*q).q).in.x` and `&(*ps[0]).in.y` still boxed a copy, and `&(*f()).a[0]` was `Ꮡ(f().Value).a.at<nint>(0)`; every implicit twin was right. --> <!-- 2026-12-02, COORD: the FINDING from the A1/K5 fold (an address of a field of a dereferenced receiver or parameter), sized and fixed in its own seat. Std census over go1.26.11: 0 two-field or parenthesized sites, 2 one-field sites, both over a `**T` this leaves alone. A named pointer type's two-field chain, `&q.in.x` with `type PS *St`, boxed a copy in the IMPLICIT spelling too, at master (COORD 12-02, sized after the explicit form): exprIsValueFieldOfPointer's root test read only an unnamed `*T`; it now routes the named wrapper as a pointer local, `q.of(St.Ꮡin).Ꮡx`. And `&q.a[1]` on a named pointer emitted `q.at(St.Ꮡa, 1)`, which the generated wrapper did not declare (CS1501, loud, at master): PointerTypeTemplate now forwards the box's field-element `at` overloads (COORD 12-02). Std reach: 29 named pointer wrappers, 6 outside _test files. -->
 (Guarded by the `AddressOfFieldOffExplicitDeref` behavioral output test: a pointer receiver one field,
 parenthesized, two fields, an element and an element's field; a parameter the same ways; a local; a
 pointer field; a package variable; a named pointer type; a generic receiver; a double pointer; and a
 struct with a field named `Value`, which the explicit form's `(r).Value` named (P3's probe pk); a named
 pointer type two fields deep, implicit and explicit, as an address, a call and a local; a named
-pointer type's array element, implicit and explicit; and
-by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`, which pins the emitted forms.)
+pointer type's array element, implicit and explicit; a field reached through another dereference, a
+dereferenced double pointer, a call as an address and as an argument, an index, an element off a call,
+a dereferenced address and an explicit address; and by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`, which pins the emitted
+forms and holds each of those bases to its implicit twin's line.)
 
 ## `&*p` is `p`, after Go's nil check
 The address of the variable a pointer indirection denotes is the pointer itself, so `&*p` yields `p`.

@@ -147,6 +147,60 @@ internal static void namedStarElem(PS q) {
     p.Inc();
 }
 
+internal static ж<St> cs = Ꮡ(new St());
+
+internal static ж<St> cur() { return cs; }
+
+internal static void bump(ж<C> Ꮡc) {
+    ref var c = ref Ꮡc.DerefOrNull();
+
+    c.n += 10;
+}
+
+internal static void viaDerefField(ж<Holder> Ꮡo) {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    var p = o.p.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void viaPtrPtr(ж<ж<St>> Ꮡpp) {
+    ref var pp = ref Ꮡpp.DerefOrNull();
+
+    var p = (pp).Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void viaCall() {
+    var p = cur().Ꮡin.Ꮡx;
+    p.Inc();
+    bump(cur().Ꮡin.Ꮡx);
+}
+
+internal static void viaIndex(slice<ж<St>> ps) {
+    var p = ps[0].Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void viaCallElem() {
+    var p = cur().at(St.Ꮡa, 0);
+    p.Inc();
+}
+
+internal static nint viaAddr() {
+    ref var s = ref heap<St>(new St(), out var Ꮡs);
+    var p = Ꮡs.Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
+internal static nint viaAddrParen() {
+    ref var s = ref heap<St>(new St(), out var Ꮡs);
+    var p = Ꮡs.Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -200,6 +254,18 @@ internal static void main() {
     namedElem(ne);
     namedStarElem(ne);
     fmt.Println("named pointer element", ne.a[0].n, ne.a[1].n);
+
+    var ho = Ꮡ(new Holder(p: Ꮡ(new St())));
+    viaDerefField(ho);
+    ref var pps = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡpps);
+    viaPtrPtr(Ꮡpps);
+    viaCall();
+    var ps = slice<ж<St>>([Ꮡ(new St())]);
+    viaIndex(ps);
+    viaCallElem();
+    var evalᴛ1 = viaAddr();
+    var evalᴛ2 = viaAddrParen();
+    fmt.Println("other bases", ho.p.@in.x.n, pps.@in.x.n, cs.@in.x.n, ps[0].@in.x.n, cs.a[0].n, evalᴛ1, evalᴛ2);
 }
 
 } // end main_package

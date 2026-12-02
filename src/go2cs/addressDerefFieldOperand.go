@@ -34,10 +34,15 @@ type derefFieldAddressSite struct {
 // (addressOfParenOperand.go), means every rule and every analysis sees the one form.
 //
 // It needs the types, so it runs after the load, beside the range-over-func lowering: `(*x).f` is `x.f` only where
-// x is a pointer to a struct. A double pointer (`&(*pprev).alllink` over a `**m`) and a type parameter keep their
-// dereference, and so does a base that is not a variable named by identifiers (`(*f()).g`, `(*a[i]).g`), which
-// keeps its own arm. The rewritten selector is checked again in each package's information, so its Selection reads
-// as Go records `x.f` (Indirect), and a rewrite that would not check as the same field is not made. It returns
+// x is a pointer to a struct, whatever expression x is: a variable (`q`, `o.p`), a field reached through another
+// dereference (`(*(*q).q).in.x`, whose inner `(*q).q` the walk then reaches as well), a dereferenced double pointer
+// (`(**pp).in.x` is `(*pp).in.x`), a call (`(*f()).in.y`) or an index (`(*ps[0]).in.y`); Go evaluates x once in
+// either spelling, and the rewrite moves it, never copies it. A field selected off an explicit ADDRESS of a variable
+// is the variable's field too (`(&s).in.x` is `s.in.x`, and `(*&s).in.x` reaches it through both rewrites); a
+// composite literal's is not addressable, and keeps its arm. A double pointer itself (`&(*pprev).alllink` over a
+// `**m`) and a type parameter keep their dereference, and so does a base holding a function literal, which checking
+// again would declare anew. The rewritten selector is checked again in each package's information, so its Selection
+// reads as Go records `x.f` (Indirect), and a rewrite that would not check as the same field is not made. It returns
 // loaded, for the range-over-func lowering that follows it.
 func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
 	sites := map[*ast.File][]derefFieldAddressSite{}
@@ -84,13 +89,24 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 		for operand := ast.Unparen(unary.X); operand != nil; {
 			switch path := operand.(type) {
 			case *ast.SelectorExpr:
-				if base, ok := derefFieldAddressBase(path, fset, pkg, info); ok {
+				// Each rewrite removes one `*` or `&` from the base, so `(*&s).f` is `(&s).f` and then `s.f`.
+				for rewritten := false; ; {
+					base, ok := derefFieldAddressBase(path, fset, pkg, info)
+
+					if !ok {
+						break
+					}
+
 					explicit := path.X
 					path.X = base
 
 					if err := types.CheckExpr(fset, pkg, base.Pos(), path, info); err != nil {
 						path.X = explicit
-					} else {
+						break
+					}
+
+					if !rewritten {
+						rewritten = true
 						sites = append(sites, derefFieldAddressSite{selector: path})
 					}
 				}
@@ -111,38 +127,49 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 	return sites
 }
 
-// derefFieldAddressBase returns x for a field selected off `(*x)` where x is a variable named by identifiers (`q`,
-// `o.p`, `pkg.V`) whose type is a pointer to a struct, and the implicit `x.f` checks as the same field.
+// derefFieldAddressBase returns x for a field selected off `(*x)` where x's type is a pointer to a struct, or off an
+// explicit address `(&x)` of a variable (`(&s).in` is `s.in`; never a composite literal, whose field is not
+// addressable), where x holds no function literal and the implicit `x.f` checks as the same field.
 func derefFieldAddressBase(selector *ast.SelectorExpr, fset *token.FileSet, pkg *types.Package, info *types.Info) (ast.Expr, bool) {
-	star, ok := ast.Unparen(selector.X).(*ast.StarExpr)
+	var base ast.Expr
 
-	if !ok {
+	switch prefix := ast.Unparen(selector.X).(type) {
+	case *ast.StarExpr:
+		base = ast.Unparen(prefix.X)
+		baseType := info.TypeOf(base)
+
+		if baseType == nil {
+			return nil, false
+		}
+
+		pointer, ok := types.Unalias(baseType).Underlying().(*types.Pointer)
+
+		if !ok {
+			return nil, false
+		}
+
+		if _, ok := pointer.Elem().Underlying().(*types.Struct); !ok {
+			return nil, false
+		}
+	case *ast.UnaryExpr:
+		if prefix.Op != token.AND {
+			return nil, false
+		}
+
+		base = ast.Unparen(prefix.X)
+
+		if _, literal := base.(*ast.CompositeLit); literal {
+			return nil, false
+		}
+	default:
 		return nil, false
 	}
 
-	base := ast.Unparen(star.X)
-
-	if !isIdentifierPath(base) {
+	if holdsFuncLit(base) {
 		return nil, false
 	}
 
 	if selection, ok := info.Selections[selector]; !ok || selection.Kind() != types.FieldVal {
-		return nil, false
-	}
-
-	baseType := info.TypeOf(base)
-
-	if baseType == nil {
-		return nil, false
-	}
-
-	pointer, ok := types.Unalias(baseType).Underlying().(*types.Pointer)
-
-	if !ok {
-		return nil, false
-	}
-
-	if _, ok := pointer.Elem().Underlying().(*types.Struct); !ok {
 		return nil, false
 	}
 
@@ -159,19 +186,28 @@ func derefFieldAddressBase(selector *ast.SelectorExpr, fset *token.FileSet, pkg 
 		return nil, false
 	}
 
+	// A base that is not a primary expression (`*pp` of `(**pp).in`, `&s` of `(*&s).in`) keeps the parentheses Go
+	// would parse around it, `(*pp).in`, so no selector ever holds a bare prefix operand.
+	switch base.(type) {
+	case *ast.StarExpr, *ast.UnaryExpr:
+		return &ast.ParenExpr{Lparen: base.Pos(), X: base, Rparen: base.End() - 1}, true
+	}
+
 	return base, true
 }
 
-// isIdentifierPath reports whether expr is an identifier or a selector chain of identifiers (`q`, `o.p`, `pkg.V`).
-func isIdentifierPath(expr ast.Expr) bool {
-	for {
-		switch x := expr.(type) {
-		case *ast.Ident:
-			return true
-		case *ast.SelectorExpr:
-			expr = x.X
-		default:
-			return false
+// holdsFuncLit reports whether expr holds a function literal (`(*func() *T { ... }()).f`): checking it again would
+// declare the literal's parameters and locals anew in the load's information.
+func holdsFuncLit(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if _, ok := node.(*ast.FuncLit); ok {
+			found = true
 		}
-	}
+
+		return !found
+	})
+
+	return found
 }

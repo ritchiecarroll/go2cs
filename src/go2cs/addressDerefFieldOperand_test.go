@@ -10,7 +10,8 @@
 // dereference on an address operand's path converts exactly as Go's implicit spelling of it does. Before it, `&(*r).c`
 // on a pointer receiver was `r.Ꮡc` over the `this ref` value (CS8917), `&(*q).a[0]` was CS1061, and `&(*q).in.x`
 // compiled to a box over a COPY of `q.in`, dropping the write. The parenthesized `*(r)` of the address-chain hunt's K5
-// is the same operand, and its call form keeps K5's cure; a double pointer keeps its dereference.
+// is the same operand, and its call form keeps K5's cure; a double pointer keeps its dereference. A base that is not
+// a variable (a call, an index, another dereference) converts as its implicit twin does (the review of c7c20458cb).
 
 package main
 
@@ -53,6 +54,28 @@ func qStarElem(q *St)   { p := &(*(q)).a[0]; p.Inc() }
 
 func ptrptr(pp **St) { p := &(*pp).c; p.Inc() }
 
+// Bases that are not variables named by identifiers, each beside its implicit twin.
+type Holder struct{ p *St }
+
+var cs = &St{}
+
+func cur() *St { return cs }
+
+func viaDerefField(o *Holder)  { p := &(*(*o).p).in.x; p.Inc() }
+func twinDerefField(o *Holder) { p := &o.p.in.x; p.Inc() }
+func viaPtrPtr(pp **St)        { p := &(**pp).in.x; p.Inc() }
+func twinPtrPtr(pp **St)       { p := &(*pp).in.x; p.Inc() }
+func viaCall()                 { p := &(*cur()).in.x; p.Inc() }
+func twinCall()                { p := &cur().in.x; p.Inc() }
+func viaIndex(ps []*St)        { p := &(*ps[0]).in.x; p.Inc() }
+func twinIndex(ps []*St)       { p := &ps[0].in.x; p.Inc() }
+func viaCallElem()             { p := &(*cur()).a[0]; p.Inc() }
+func twinCallElem()            { p := &cur().a[0]; p.Inc() }
+func viaAddr()                 { s := St{}; p := &(*&s).in.x; p.Inc() }
+func twinAddr()                { s := St{}; p := &s.in.x; p.Inc() }
+func viaAddrParen()            { s := St{}; p := &(&s).in.x; p.Inc() }
+func twinAddrParen()           { s := St{}; p := &s.in.x; p.Inc() }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -63,6 +86,20 @@ func main() {
 	qStarNested(s)
 	qStarElem(s)
 	ptrptr(&s)
+	viaDerefField(&Holder{p: s})
+	twinDerefField(&Holder{p: s})
+	viaPtrPtr(&s)
+	twinPtrPtr(&s)
+	viaCall()
+	twinCall()
+	viaIndex([]*St{s})
+	twinIndex([]*St{s})
+	viaCallElem()
+	twinCallElem()
+	viaAddr()
+	twinAddr()
+	viaAddrParen()
+	twinAddrParen()
 }
 `)
 
@@ -126,4 +163,31 @@ func main() {
 			}
 		}
 	}
+
+	// A base that is not a variable named by identifiers (the review of c7c20458cb, FOUND 1): a field reached through
+	// another dereference, a dereferenced double pointer, a call, an index, an element off a call, a dereferenced
+	// address, and an explicit address, `(&s).in.x`, whose implicit spelling boxed a copy too.
+	// Each converts to its implicit twin's line, never a box over a copy.
+	for _, base := range []string{"DerefField", "PtrPtr", "Call", "Index", "CallElem", "Addr", "AddrParen"} {
+		explicit := addressLine(t, emittedFunctionBody(t, mainCs, "via"+base))
+		implicit := addressLine(t, emittedFunctionBody(t, mainCs, "twin"+base))
+
+		if explicit != implicit || strings.Contains(explicit, "Ꮡ((") {
+			t.Errorf("via%s: the explicit form's address %q is not its implicit twin's %q", base, explicit, implicit)
+		}
+	}
+}
+
+// addressLine returns the `var p = ...;` line of an emitted body.
+func addressLine(t *testing.T, body string) string {
+	t.Helper()
+
+	for _, line := range strings.Split(body, "\n") {
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "var p = ") || strings.HasPrefix(line, "ref var p = ") {
+			return line
+		}
+	}
+
+	t.Fatalf("no `var p = ` line in\n%s", body)
+	return ""
 }

@@ -77,6 +77,23 @@ func namedCall(q PS)     { q.in.x.Inc() }
 func namedElem(q PS)     { p := &q.a[1]; p.Inc() }
 func namedStarElem(q PS) { p := &(*q).a[0]; p.Inc() }
 
+// A base that is not a variable named by identifiers: a field reached through another dereference, a dereferenced
+// double pointer, a call (as an address and as an argument), an index, an element off a call, a dereferenced
+// address, and an explicit address, `(&s).in.x`. Each boxed a copy, so the write was lost.
+var cs = &St{}
+
+func cur() *St { return cs }
+
+func bump(c *C) { c.n += 10 }
+
+func viaDerefField(o *Holder) { p := &(*(*o).p).in.x; p.Inc() }
+func viaPtrPtr(pp **St)       { p := &(**pp).in.x; p.Inc() }
+func viaCall()                { p := &(*cur()).in.x; p.Inc(); bump(&(*cur()).in.x) }
+func viaIndex(ps []*St)       { p := &(*ps[0]).in.x; p.Inc() }
+func viaCallElem()            { p := &(*cur()).a[0]; p.Inc() }
+func viaAddr() int            { s := St{}; p := &(*&s).in.x; p.Inc(); return s.in.x.n }
+func viaAddrParen() int       { s := St{}; p := &(&s).in.x; p.Inc(); return s.in.x.n }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -130,4 +147,14 @@ func main() {
 	namedElem(ne)
 	namedStarElem(ne)
 	fmt.Println("named pointer element", ne.a[0].n, ne.a[1].n)
+
+	ho := &Holder{p: &St{}}
+	viaDerefField(ho)
+	pps := &St{}
+	viaPtrPtr(&pps)
+	viaCall()
+	ps := []*St{{}}
+	viaIndex(ps)
+	viaCallElem()
+	fmt.Println("other bases", ho.p.in.x.n, pps.in.x.n, cs.in.x.n, ps[0].in.x.n, cs.a[0].n, viaAddr(), viaAddrParen())
 }

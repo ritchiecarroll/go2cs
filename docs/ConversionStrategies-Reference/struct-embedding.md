@@ -807,7 +807,10 @@ to another package's struct with exported fields, runtime.rtype and internal/ref
 (Guarded by the `CrossPackagePointerEmbedHop` behavioral output test, an address, a method value and a
 deferred call each taken before the embedded pointer is replaced; and by `PromotedMetadataEmbedTests`'
 `CrossPackagePointerEmbedTakesItsHopOnceWhereTheInnerTypeDeclaresTheAccessor`, which pins the
-re-rooted accessor and the plain form for a metadata field with no accessor.)
+re-rooted accessor and the plain form for a metadata field with no accessor.) A white-box `-tests`
+conversion still takes the plain `ref` accessor for this shape, so there it reads `0 1` where Go reads
+`1 0`. <!-- 2026-12-02, the account A review of c7c20458cb, NIT 2, relayed by COORD 140508Z; recorded
+as the review measured it, not re-measured in this seat. -->
 
 Two identity fixes in `golib` sit underneath it, both in `ж<T>`. A field reference's SOURCE is
 compared by **pointer identity**, not object reference, because an `of()` chain mints a fresh

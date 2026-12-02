@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(C))]
 [assembly: GoFieldAccess(typeof(G<>))]
+[assembly: GoFieldAccess(typeof(Holder))]
 [assembly: GoFieldAccess(typeof(In))]
 [assembly: GoFieldAccess(typeof(PS))]
 [assembly: GoFieldAccess(typeof(St))]
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCAAAsWgICigICogICigICimICAooCApIKCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgoKCgpSClIKCgpSCgoKCgoKClIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWAAsWgICigICigICigICigICmgICigICigICigIDqgICkpICAyICA/oCApqCAAAsWgICigICogICigICimICAooCAqpSUoKSggKKggKKAgICigICigICigICAgKKAgICApIKCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgoKCgpSClIKCgpSCgoKCgoKClIKCgpSCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
