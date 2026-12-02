@@ -175,3 +175,19 @@ func TestVersionPropsElementsAreReadAsWritten(t *testing.T) {
 		t.Errorf("the composition line is not a declaration, got %q", got)
 	}
 }
+
+// The release a development build belongs to: the next build on its base, the first build of a base nothing has
+// been published on (a hop), and component-wise, never by string prefix.
+func TestDevelopmentStampNamesTheNextRelease(t *testing.T) {
+	for _, c := range []struct{ published, base, want string }{
+		{"1.26.11.1", "1.26.11", "1.26.11.2-dev"},
+		{"1.26.11.9", "1.26.11", "1.26.11.10-dev"},
+		{"1.26.11.3", "1.27.0", "1.27.0.1-dev"},
+		{"1.26.1.4", "1.26.11", "1.26.11.1-dev"},
+		{"", "1.26.11", "1.26.11.1-dev"},
+	} {
+		if got := DevelopmentStamp(c.published, c.base); got != c.want {
+			t.Errorf("DevelopmentStamp(%q, %q) = %q; want %q", c.published, c.base, got, c.want)
+		}
+	}
+}

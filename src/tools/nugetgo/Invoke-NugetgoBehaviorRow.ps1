@@ -105,8 +105,15 @@ Write-Host "go run: $((Get-Item -LiteralPath $goOut).Length) bytes, $(Sha256File
 
 # ---- 2. convert against the package, and the consumer half ------------------------------------------------------------
 $convertLog = Join-Path $Work 'convert.log'
-& $Converter -recurse=nuget -nuget-map (Join-Path $Work 'mappings.txt') -nuget-map-only -nuget-map-feed $Feed -go2cspath $src $app $converted *> $convertLog
-if ($LASTEXITCODE -ne 0) { Refuse "go2cs exited $LASTEXITCODE (see $convertLog)" }
+# The go.* version the program restores: the closure's when given, else the corpus release the tree records, the
+# release the published nugetgo packages were built for. It is named at conversion as well as at build: a development
+# go2cs converts under -recurse=nuget only when the version is declared, since its own release is never published.
+$stdlibVersion = if ($ClosureVersion) { $ClosureVersion } else { [System.IO.File]::ReadAllText((Join-Path $src 'go2cs/corpus-release.txt')).Trim() }
+$savedStdlib = $env:GoStdLibVersion
+$env:GoStdLibVersion = $stdlibVersion
+try { & $Converter -recurse=nuget -nuget-map (Join-Path $Work 'mappings.txt') -nuget-map-only -nuget-map-feed $Feed -go2cspath $src $app $converted *> $convertLog; $convertCode = $LASTEXITCODE }
+finally { $env:GoStdLibVersion = $savedStdlib }
+if ($convertCode -ne 0) { Refuse "go2cs exited $convertCode (see $convertLog)" }
 $exe = @(Get-ChildItem -LiteralPath (Join-Path $converted 'src') -Recurse -Filter '*.csproj' | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match '<OutputType>Exe</OutputType>' })
 if ($exe.Count -ne 1) { Refuse "the conversion holds $($exe.Count) program project(s), not one (see $convertLog)" }
 $project = $exe[0].FullName
@@ -139,7 +146,7 @@ try {
     # The program is not a corpus project: a leg-wide GoTargetOS must not reach its build as a global property.
     Remove-Item Env:GoTargetOS -ErrorAction SilentlyContinue
     $ridArgs = @('-c', 'Release', '-r', $Rid, '--no-self-contained', '-p:UseSharedCompilation=false', '--nologo')
-    $closureArgs = @(if ($ClosureVersion) { "-p:GoStdLibVersion=$ClosureVersion" })
+    $closureArgs = @("-p:GoStdLibVersion=$stdlibVersion")
     $ridArgs += $closureArgs
     & dotnet build $project @ridArgs -v q *> (Join-Path $Work 'build.log')
     if ($LASTEXITCODE -ne 0) { Refuse "dotnet build -r $Rid exited $LASTEXITCODE (see $Work/build.log)" }

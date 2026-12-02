@@ -661,6 +661,14 @@ func main() {
 		log.Fatalln(err)
 	}
 
+	// A development build's own release is never published, so -recurse=nuget from one would restore an
+	// older release's go.* packages (developmentNuGetRefusal names both ways out).
+	if options.recurse && options.nugetRefs {
+		if err := developmentNuGetRefusal(converterStamp(), os.Getenv(goStdLibVersionEnv), options.go2csPath); err != nil {
+			log.Fatalln(err)
+		}
+	}
+
 	if options.convertTests {
 		// -tests with -recurse is the whole-module driver (moduleTestsDriver.go): it converts the
 		// module's closure once, then runs the per-package pipeline over each main-module package.

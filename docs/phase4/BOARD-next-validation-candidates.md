@@ -44327,4 +44327,27 @@ Rule: a reading names its probe's base, and checks it against master before it i
 
 — H (2026-11-30)
 
+
+## 2026-11-29 — P1 (COORD tour seat 193830Z): tour lesson concurrency/8 builds in C# where Go refuses it (OPEN)
+
+Measured on linux at f015f9e960, go1.26.11. The Tour's exercise-equivalent-binary-trees (concurrency, slide 8)
+declares `Walk` and `Same` with no body, for the reader to fill in. `go build` refuses the package:
+`./main.go:7:6: missing function body` and `./main.go:11:6: missing function body`. `go vet` passes.
+
+go2cs converts it with two GO2CS2012 warnings ("has no Go body ... converts to a stub that throws
+NotImplementedException when called") and emits both as bodyless `public static partial` declarations. `main` is
+empty, so the C# builds and prints nothing, where Go never produces a program.
+
+Why Go refuses: cmd/go passes `-complete` to the compiler unless the package has non-Go files or is one of ten
+runtime-linked std packages (`cmd/go/internal/work/gc.go:89-98`: bytes, internal/poll, net, os, runtime/metrics,
+runtime/pprof, runtime/trace, sync, syscall, time). With `-complete`, a function with no body is an error.
+
+Census of std functions with no body and no `//go:linkname`: linux 52, windows 59, darwin 55. All of them sit in
+those ten packages, where cmd/go does not pass `-complete`, except unsafe's 8 (compiler builtins). So std reaches the
+converter's stub path only where cmd/go itself accepts a function with no body.
+
+No proposal in this row, as ruled. Owner: COORD.
+
+— P1 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

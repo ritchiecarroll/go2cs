@@ -227,6 +227,7 @@
     <None Include="$(MSBuildThisFileDirectory)converterGlobalsIsolation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)converterStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)convertTimeout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)convExpr.go" />
     <None Include="$(MSBuildThisFileDirectory)convExprList.go" />
@@ -263,6 +264,7 @@
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplementedFlavour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanion.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanionCall_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)developmentStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyDeadReceiverAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyLowering.go" />
     <None Include="$(MSBuildThisFileDirectory)deferValueReceiverSnapshot_test.go" />
@@ -513,6 +515,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\coreReferencesResolve_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\darwinLinknamePulls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\deployCoreStagesGenInputs_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\developmentStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\elidedConstraints_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fixturesCurrent_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fleetIdentifierCensus_test.go" />

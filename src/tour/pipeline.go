@@ -119,6 +119,9 @@ type pipelineRunner struct {
 	nugetVersion   string
 	toolTimeout    time.Duration
 	warm           *warmup
+	// releasedConverter is the installed go2cs of nugetVersion's release; releasedProblem says why there is none.
+	releasedConverter string
+	releasedProblem   string
 	// life ends when the runner closes, and every background build ends with it.
 	life    context.Context
 	endLife context.CancelFunc
@@ -144,6 +147,9 @@ func newPipelineRunner(repoRoot string, supplied ...pipelineOptions) *pipelineRu
 		warm:           newWarmup(!options.noWarmup),
 		life:           life,
 		endLife:        endLife,
+
+		releasedConverter: options.releasedConverter,
+		releasedProblem:   options.releasedProblem,
 	}
 }
 
@@ -201,7 +207,12 @@ func (p *pipelineRunner) convert(ctx context.Context, request convertRequest) (c
 		return convertResult{Runtime: runtime.mode, Stage: resolve}, nil
 	}
 
-	go2csBin, toolStage := p.ensureGo2CS(ctx)
+	// The NuGet runtime on a published release converts with that release's installed go2cs; every other
+	// runtime converts with the clone's own, built here once.
+	go2csBin, toolStage := runtime.converter, (*stageResult)(nil)
+	if go2csBin == "" {
+		go2csBin, toolStage = p.ensureGo2CS(ctx)
+	}
 	if toolStage != nil && toolStage.Status != "passed" {
 		// The stage keeps its own identity. Rewriting it to "transpile"/"Transpile" (as this did
 		// until 2026-08-10) charged a converter BUILD that produced no binary to the conversion of
@@ -212,7 +223,11 @@ func (p *pipelineRunner) convert(ctx context.Context, request convertRequest) (c
 		return convertResult{Runtime: runtime.mode, Stage: *toolStage}, nil
 	}
 
-	transpile := p.runStage(ctx, "transpile", "Transpile", p.repoRoot, commandTimeout,
+	var convertEnv []string
+	if runtime.declaredVersion != "" {
+		convertEnv = []string{"GoStdLibVersion=" + runtime.declaredVersion}
+	}
+	transpile := p.runStageEnv(ctx, "transpile", "Transpile", p.repoRoot, commandTimeout, convertEnv,
 		go2csBin, go2csConvertArgs(runtime, inputDir, outputDir)...)
 	if toolStage != nil {
 		transpile.DurationMS += toolStage.DurationMS
@@ -669,12 +684,20 @@ func programExitMessage(parent, command context.Context, err error) string {
 	return "Program exited: " + strings.TrimSuffix(strings.TrimSpace(err.Error()), ".") + "."
 }
 func (p *pipelineRunner) runStage(parent context.Context, id, label, dir string, timeout time.Duration, name string, args ...string) stageResult {
+	return p.runStageEnv(parent, id, label, dir, timeout, nil, name, args...)
+}
+
+// runStageEnv is runStage with env added to the tool's environment.
+func (p *pipelineRunner) runStageEnv(parent context.Context, id, label, dir string, timeout time.Duration, env []string, name string, args ...string) stageResult {
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
 	command := newCommand(ctx, name, args...)
 	command.Dir = dir
+	if len(env) > 0 {
+		command.Env = append(os.Environ(), env...)
+	}
 	hideCommandWindow(command)
 	// Keep the two streams apart rather than merging them into one buffer: the
 	// interface colors standard error the way the Tour does.

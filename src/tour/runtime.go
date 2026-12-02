@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -23,6 +25,11 @@ type pipelineOptions struct {
 	nugetVersion   string
 	toolTimeout    time.Duration
 	noWarmup       bool
+
+	// releasedConverter is the installed go2cs whose release is nugetVersion: the converter the NuGet runtime
+	// converts with when nugetVersion is a published release. releasedProblem says why there is none.
+	releasedConverter string
+	releasedProblem   string
 }
 
 type runtimeConfiguration struct {
@@ -32,6 +39,14 @@ type runtimeConfiguration struct {
 	projectRoot   string
 	nugetSource   string
 	nugetVersion  string
+
+	// converter, when set, is the go2cs that converts for this runtime in place of the one built from the clone:
+	// the released go2cs whose packages the NuGet runtime restores.
+	converter string
+	// declaredVersion, when set, is handed to the conversion as GoStdLibVersion: the version of go.* packages
+	// packed from this clone (a prerelease), which the clone's development go2cs converts against only when it
+	// is named.
+	declaredVersion string
 }
 
 type runtimeOption struct {
@@ -85,11 +100,18 @@ func resolvePipelineOptions(repoRoot string, supplied pipelineOptions) pipelineO
 		}
 	}
 
+	// A published release converts with that release's own go2cs: the clone's converter is a development build
+	// of the NEXT release, whose emission can need golib and go2cs-gen API the published packages lack.
+	if supplied.nugetVersion != "" && !isPrereleaseVersion(supplied.nugetVersion) && supplied.releasedConverter == "" {
+		supplied.releasedConverter, supplied.releasedProblem = lookupReleasedConverter(supplied.nugetVersion)
+	}
+
 	// Published packages come first so a fresh clone converts and builds lessons without staging
-	// a standard library. The local trees remain the fallback when no package version is known.
+	// a standard library, when the go2cs of that release is installed. The local trees remain the
+	// fallback otherwise.
 	if supplied.defaultRuntime == "" {
 		switch {
-		case supplied.nugetSource != "" && supplied.nugetVersion != "":
+		case nugetReady(supplied.nugetSource, supplied.nugetVersion, supplied.releasedConverter):
 			supplied.defaultRuntime = runtimeNuGet
 		case validRuntimeRoot(supplied.deployedRoot):
 			supplied.defaultRuntime = runtimeDeployed
@@ -134,13 +156,22 @@ func (p *pipelineRunner) resolveRuntime(value string) (runtimeConfiguration, err
 				"NuGet runtime is unavailable; configure -nuget-source and -nuget-version",
 			)
 		}
-		return runtimeConfiguration{
+		configuration := runtimeConfiguration{
 			mode:          runtimeNuGet,
 			label:         "NuGet packages",
 			converterRoot: filepath.Join(p.repoRoot, "src"),
 			nugetSource:   p.nugetSource,
 			nugetVersion:  p.nugetVersion,
-		}, nil
+		}
+		switch {
+		case isPrereleaseVersion(p.nugetVersion):
+			configuration.declaredVersion = p.nugetVersion
+		case p.releasedConverter == "":
+			return runtimeConfiguration{}, validationError(p.releasedProblem)
+		default:
+			configuration.converter = p.releasedConverter
+		}
+		return configuration, nil
 	default:
 		return runtimeConfiguration{}, validationError("runtime must be core, deployed, or nuget")
 	}
@@ -148,12 +179,101 @@ func (p *pipelineRunner) resolveRuntime(value string) (runtimeConfiguration, err
 
 func (p *pipelineRunner) runtimeOptions() []runtimeOption {
 	deployed := validRuntimeRoot(p.deployedRoot)
-	nuget := p.nugetSource != "" && p.nugetVersion != ""
+	nuget := nugetReady(p.nugetSource, p.nugetVersion, p.releasedConverter)
+	nugetDetail := fmt.Sprintf("%s (%s)", p.nugetVersion, p.nugetSource)
+	if !nuget && p.releasedProblem != "" {
+		nugetDetail = p.releasedProblem
+	}
 	return []runtimeOption{
 		{Value: runtimeCore, Label: "Core source", Available: true, Detail: filepath.Join(p.repoRoot, "src", "core")},
 		{Value: runtimeDeployed, Label: "Deployed stdlib", Available: deployed, Detail: p.deployedRoot},
-		{Value: runtimeNuGet, Label: "NuGet packages", Available: nuget, Detail: fmt.Sprintf("%s (%s)", p.nugetVersion, p.nugetSource)},
+		{Value: runtimeNuGet, Label: "NuGet packages", Available: nuget, Detail: nugetDetail},
 	}
+}
+
+// nugetReady reports whether the NuGet runtime can convert: a feed and a version, and for a published release the
+// go2cs of that release. A prerelease is a pack of this clone, which the clone's own converter converts against.
+func nugetReady(source, version, releasedConverter string) bool {
+	return source != "" && version != "" && (isPrereleaseVersion(version) || releasedConverter != "")
+}
+
+// isPrereleaseVersion reports whether a go.* package version carries a prerelease suffix (1.26.11.2-local.1): a
+// pack of a clone, never a published release.
+func isPrereleaseVersion(version string) bool {
+	return strings.Contains(version, "-")
+}
+
+// lookupReleasedConverter is findReleasedConverter, replaceable in tests.
+var lookupReleasedConverter = findReleasedConverter
+
+// releasedConverterProbeTimeout bounds one `go2cs -version` of an installed converter.
+const releasedConverterProbeTimeout = 20 * time.Second
+
+// findReleasedConverter returns the installed go2cs whose go2cs.release is version, looking on PATH and in the
+// dotnet tools folder `dotnet tool install -g` uses, or "" and the refusal naming what it found and the exact
+// install command. Building the release's converter from the clone is not offered: a release's go2cs is built at
+// its record commit with the release flag, so a build of the tag or of master reports another release, and the
+// installed tool is the very binary the release shipped.
+func findReleasedConverter(version string) (string, string) {
+	var candidates []string
+	if path, err := exec.LookPath("go2cs"); err == nil {
+		candidates = append(candidates, path)
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		name := "go2cs"
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		candidates = append(candidates, filepath.Join(home, ".dotnet", "tools", name))
+	}
+
+	var found []string
+	seen := map[string]bool{}
+	for _, candidate := range candidates {
+		if absolute, err := filepath.Abs(candidate); err == nil {
+			candidate = absolute
+		}
+		if seen[candidate] {
+			continue
+		}
+		seen[candidate] = true
+		if info, err := os.Stat(candidate); err != nil || info.IsDir() {
+			continue
+		}
+		release := installedConverterRelease(candidate)
+		if release == version {
+			return candidate, ""
+		}
+		if release == "" {
+			release = "no go2cs.release"
+		}
+		found = append(found, fmt.Sprintf("%s reports %s", candidate, release))
+	}
+
+	installed := "no go2cs is on PATH or in the dotnet tools folder"
+	if len(found) > 0 {
+		installed = strings.Join(found, "; ")
+	}
+	return "", fmt.Sprintf("NuGet runtime is unavailable: it converts with the go2cs release whose packages it restores, %s, "+
+		"and no installed go2cs is that release (%s). Install it with `dotnet tool install -g go2cs --version %s` "+
+		"(over another release: `dotnet tool update -g go2cs --version %s`), or choose the core runtime, which converts "+
+		"with this clone's converter", version, installed, version, version)
+}
+
+// installedConverterRelease is the go2cs.release line of `<converter> -version`, or "".
+func installedConverterRelease(converter string) string {
+	ctx, cancel := context.WithTimeout(context.Background(), releasedConverterProbeTimeout)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, converter, "-version").Output()
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(output), "\n") {
+		if value, ok := strings.CutPrefix(strings.TrimSpace(line), "go2cs.release="); ok {
+			return value
+		}
+	}
+	return ""
 }
 
 func validRuntimeRoot(root string) bool {

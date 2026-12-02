@@ -506,7 +506,7 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
     $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
     $cgoArgs = @()
-    $savedCc = @{ CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
+    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
     if ($Cgo) {
         # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
         # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
@@ -514,6 +514,9 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
         foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
         Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
     }
+    # The stdlib range the pack restores, named at conversion too: a development go2cs converts under -recurse=nuget only
+    # when the go.* version is declared, since its own release is never published (developmentNuGetRefusal).
+    $env:GoStdLibVersion = $stdlibRange
     # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
     # GoInputDigest records the mode (owner ruling, 2026-11-24).
     try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }

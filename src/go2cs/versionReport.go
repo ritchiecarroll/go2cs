@@ -55,7 +55,7 @@ func versionReport() string {
 		modified = ""
 	}
 
-	line("go2cs.release", corpusRelease())
+	line("go2cs.release", converterStamp())
 	line("go2cs.converter", converterRevision())
 	line("go.packages", packages)
 	line("go.toolchain", toolchain)

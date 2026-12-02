@@ -128,7 +128,9 @@ try {
         foreach ($p in $platforms) {
             $exe = if ($p[0] -eq 'windows') { 'go2cs.exe' } else { 'go2cs' }
             $env:GOOS = $p[0]; $env:GOARCH = $p[1]
-            [void](Invoke-Native 'go' @('build', '-trimpath', '-o', (Join-Path $work "$($p[2])/$exe"), '.') $ConverterSrc)
+            # A release build: -X main.releaseBuild=true makes go2cs.release the corpus release (converterStamp.go); without it
+            # the binaries report the next release's development stamp, and the check in step 2 refuses them.
+            [void](Invoke-Native 'go' @('build', '-trimpath', '-ldflags', '-X main.releaseBuild=true', '-o', (Join-Path $work "$($p[2])/$exe"), '.') $ConverterSrc)
         }
     }
     finally { foreach ($name in $saved.Keys) { [System.Environment]::SetEnvironmentVariable($name, $saved[$name]) } }

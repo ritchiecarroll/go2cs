@@ -50,6 +50,8 @@ The interface is deliberately parallel:
   go2cs dotnet tool downloads (`go2cs toolchain env`), so installing the tool is enough
 - The .NET 10 SDK, the one the repository's `global.json` pins
 - A local clone of this `go2cs` repository
+- For the NuGet runtime, the go2cs dotnet tool of the release whose packages it restores
+  (`dotnet tool install -g go2cs`; see *Which converter each runtime uses*)
 - Network access on the first start to install the official offline Tour and restore the go2cs NuGet
   packages, and when an exercise first imports a Go module that is not already in the local module cache
 
@@ -67,8 +69,9 @@ From the repository root:
 The bootstrap script verifies Go and .NET, installs
 `golang.org/x/website/tour` when needed (pinned to a revision that builds with
 Go 1.26; see `$TourVersion` in the script), and opens
-<http://127.0.0.1:4000>. `-Runtime nuget` builds converted lessons against the
-published go2cs packages, so no standard library has to be staged first; the
+<http://127.0.0.1:4000>. `-Runtime nuget` converts lessons with the installed go2cs
+tool and builds them against that release's published packages, so no standard
+library has to be staged first; the
 alternatives are described under *.NET runtime sources* below, and the
 **Runtime** selector switches between them without a restart.
 
@@ -141,9 +144,31 @@ finish rather than racing it for the same packages, then builds warm. If the war
 server logs why and the page shows nothing: the first lesson simply pays the
 cold start. `-no-warmup` turns it off.
 
+## Which converter each runtime uses
+
+Converted code and the packages it builds against have to come from the same
+go2cs release, so the runtime decides which converter runs:
+
+- **NuGet packages** converts with the installed go2cs dotnet tool of the
+  release it restores (`go2cs` on `PATH`, or `~/.dotnet/tools`). Install it
+  with `dotnet tool install -g go2cs --version <version>`. When no installed
+  go2cs is that release, the NuGet runtime is listed as unavailable with that
+  command as the reason, and the default falls to the next runtime. A
+  prerelease package version (one with a `-` suffix, such as packages packed
+  from this checkout) converts with the checkout's converter instead and hands
+  it the version in `GoStdLibVersion`.
+- **Deployed stdlib** and **Core source** convert with the converter built from
+  this checkout, described next.
+
+Between releases the checkout's converter is a development build of the next
+release (`go2cs -version` reports `go2cs.release` as, for example,
+`1.26.11.2-dev`), and its emission can use runtime API the published packages
+do not have yet. That is why the NuGet runtime does not use it.
+
 ## The converter is built from the checkout
 
-Unless `GO2CS_BIN` names one, the converter is built into `src/tour/.cache`
+For the deployed and core runtimes, and unless `GO2CS_BIN` names one, the
+converter is built into `src/tour/.cache`
 from the current checkout, by the warmup (or, with `-no-warmup`, by the first
 conversion), so that first build can take minutes while later conversions take
 seconds. A cached executable is reused across restarts
@@ -160,9 +185,9 @@ was converted.
 
 ## .NET runtime sources
 
-When `-runtime` is omitted, the server picks NuGet packages, then a detected
-deployed stdlib, then core source — in a plain checkout a package source and
-version always resolve, so NuGet is effectively always the default.
+When `-runtime` is omitted, the server picks NuGet packages when the go2cs
+release they need is installed (see *Which converter each runtime uses*), then
+a detected deployed stdlib, then core source.
 
 **NuGet packages** (`-runtime=nuget`) rewrites the generated project references
 to `go.gen`, `go.lib`, and the required `go.*` packages, so lessons build

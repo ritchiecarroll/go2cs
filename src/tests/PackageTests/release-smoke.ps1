@@ -158,6 +158,17 @@ function Invoke-Logged([string]$Log, [scriptblock]$Command) {
     return $LASTEXITCODE
 }
 
+# go2cs -recurse=nuget with the feed's go.* version named in GoStdLibVersion for the conversion alone: a development
+# go2cs (this tree's, between releases) converts under -recurse=nuget only when the version is declared, since its own
+# release is never published (developmentNuGetRefusal). Not set for the whole script: the core and deployed arms
+# compose paths from $(GoStdLibVersion), which MSBuild would read from the environment.
+function Invoke-NuGetConvert([string]$Log, [string[]]$Arguments) {
+    $saved = $env:GoStdLibVersion
+    $env:GoStdLibVersion = $Version
+    try { return (Invoke-Logged $Log { & $Converter -recurse=nuget @Arguments }) }
+    finally { $env:GoStdLibVersion = $saved }
+}
+
 # Convert a Go module with -recurse=nuget, build it against the feed, run it, and compare its stdout with
 # `go run`. Returns a verdict line.
 function Invoke-ConvertArm([string]$Name, [string]$ModuleDir) {
@@ -178,7 +189,7 @@ function Invoke-ConvertArm([string]$Name, [string]$ModuleDir) {
         $ErrorActionPreference = 'Stop'
         if ($LASTEXITCODE -ne 0) { return "FAIL ($Name): go run exited $LASTEXITCODE (the Go baseline itself)" }
 
-        $code = Invoke-Logged (Join-Path $arm 'convert.log') { & $Converter -recurse=nuget . csharp }
+        $code = Invoke-NuGetConvert (Join-Path $arm 'convert.log') @('.', 'csharp')
         if ($code -ne 0) { return "FAIL ($Name): go2cs -recurse=nuget exited $code$(Get-FirstError (Join-Path $arm 'convert.log'))" }
     }
     finally { Pop-Location }
@@ -449,7 +460,7 @@ function Invoke-SourceCompatArm {
         if ($code -ne 0) { return "FAIL ($name): go mod download $($module.Module) exited $code" }
         $source = ($download | ConvertFrom-Json).Dir
 
-        $code = Invoke-Logged (Join-Path $arm "convert-$($module.Name).log") { & $Converter -recurse=nuget $source (Join-Path $converted $module.Name) }
+        $code = Invoke-NuGetConvert (Join-Path $arm "convert-$($module.Name).log") @($source, (Join-Path $converted $module.Name))
         if ($code -ne 0) { return "FAIL ($name): go2cs -recurse=nuget $($module.Module) exited $code$(Get-FirstError (Join-Path $arm "convert-$($module.Name).log"))" }
     }
 
@@ -578,7 +589,7 @@ function Invoke-TwinArm([string]$Mode) {
     $buildArgs = @()
     switch ($Mode) {
         'nuget' {
-            $code = Invoke-Logged (Join-Path $arm 'convert.log') { & $Converter -recurse=nuget $src $out }
+            $code = Invoke-NuGetConvert (Join-Path $arm 'convert.log') @($src, $out)
             if ($code -ne 0) { return "FAIL ($name): go2cs -recurse=nuget exited $code$(Get-FirstError (Join-Path $arm 'convert.log'))" }
             Write-FeedConfig $out
             $buildArgs += "-p:GoStdLibVersion=$Version"
