@@ -614,6 +614,19 @@ Every program is one `main.go`.
 | constants/i9u2-pf.go | 0, 5 | the same tip and post; also read at master | multiplicative operands with no parentheses of their own, bounded and unbounded; literal-only operands beside a uint64 and an int64 | bounded, the cast lands on the first factor only (the SHOULD-FIX of the post); unbounded, the whole operand is cast; the literal-only operands read as in the row above |
 | constants/i9u2-pg.go | 0, 5 | the same tip and post; also read at master | the SHOULD-FIX's smallest lines (a comparison with zero and an interface box); `&`, `\|`, `^` and `&^` with one typed operand of four types, a type switch on the results, and the compound assignments | the first two statements keep the wrapper's shift (the SHOULD-FIX); every bitwise site beside a typed operand casts the constant, so the typed operator binds as before |
 
+### Twenty-seventh batch, added 2026-12-02 (programs written from 08:26Z to 08:32Z)
+
+Four programs behind the re-reads of two folds: the pointer term of a constraint spelled through generic aliases,
+and an inline constraint that names another type parameter beside a union of type terms. No new folder. Every
+program is one `main.go`.
+
+| File | Go | Base, post | What it holds | Result at the base |
+|---|---|---|---|---|
+| generics/c1pt5-pc.go | 0, 2 | C1 `claude/c1-pointer-method-constraint` 1d7b8ee70e (the fold of post 20261202T074124Z), no post of its own; also read at 3ef355fae6 and master 4e3850f0b8 | the pointer-method idiom with its pointer term spelled through an alias of an alias, a two-parameter alias and the approximate form `~Ptr[T]` beside a method, with the plain `~*T` twin; methodless parameters through the same aliases | the conversion is refused at all three bases (GO2CS2005), for the approximate form with a method in both spellings alike; see the next row for the rest |
+| generics/c1pt5-pd.go | 0, 2 | the same tip; also read at 3ef355fae6 | the same program without the two refused functions | the alias of an alias and the two-parameter alias take the witness form and the methodless ones are erased, as the plain spelling; the methodless approximate forms are unchanged by the fold |
+| generics/c1pt5-pe.go | 0, 1 | the same tip; also read at master | a methodless `[P ~*T]` read, written and compared, with a named pointer type as the argument | not erased at either base, with the converter's own warning that the emission may not compile (a documented limit; not a finding) |
+| generics/p6um2-pf.go | 0, 4 | P6 `claude/p6-union-method-constraint` f76a372b99, post 20261202T083348Z; also read at f384b51d12 and master | an inline constraint whose method names another type parameter, both parameters, or none, beside a union of composite terms, one term, and no term | the three forms with terms bind the lifted interface with one type-argument list at the tip, where f384b51d12 doubled the list and master left a comment (the SHOULD-FIX of the post: no row arm, not confirmed by a build); the methods-only form and the form that names none read as before |
+
 ## Notes
 
 - Where a row says "see the post", the per-row result was not copied here; the post has it.
