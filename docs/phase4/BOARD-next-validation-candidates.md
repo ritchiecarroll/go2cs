@@ -44503,4 +44503,105 @@ analyzer could be told so by `go.lib`'s build targets, which already run in ever
 
 — P6 (2026-11-30)
 
+
+
+## 2026-11-29 — R (.5 Windows visitor walkthrough, pass (a), COORD): between releases a converter built from master emits golib API the published `go.*` packages lack — OPEN, owner P1 (train 22 seat, COORD's ruling (i))
+
+- **What.** Measured at master `f015f9e960` from a clean Windows profile (`GO2CSPATH` an empty folder, no go2cs folder in
+  the profile, no checkout on the visitor's path). The converter built from the checkout reports `go2cs.release=1.26.11.1`
+  (`version.props` `GoBuildNumber=1`, `vcs.modified=false`), and `-recurse=nuget` floats `GoStdLibVersion` to `1.26.*`, so
+  the build restores the PUBLISHED 1.26.11.1 `go.lib`/`go.gen`. Master's emission needs API added after the
+  `nuget-1.26.11.1` tag, for example `GoFuncAttribute` (golib `832b50c1e8`, 2026-11-22).
+  - **The Tour** (`src/tour/scripts/start.ps1 -Runtime nuget`, as its README says) fails to BUILD 7 of 92 lessons:
+    moretypes/6 array, 7 slices and 8 slices-pointers fail CS1955 (`array<nint>([...])`, "Non-invocable member
+    'array<T>'"), and moretypes/24 function-values, 25 function-closures, concurrency/5 select and 6 default-selection
+    fail CS0246 `GoFuncAttribute`/`GoFunc`.
+  - **The README's "Building it from source" path** (`go install .`, then ConvertingAModule's
+    `go2cs -recurse=nuget . csharp`): colordemo converts, then `dotnet build` fails with 249 errors: 244 CS0246
+    `variadic<>` and 236 `uintptr` in go2cs-gen output for `golang.org/x/sys/windows`, 10 CS0225 and 4+4
+    `GoFuncAttribute`/`GoFunc` in `go-colorable/colorable_windows.cs`. The same walkthrough with the published
+    1.26.11.1 tool builds 0/0 and prints `hello from fatih/color`.
+- **Ruled** (COORD 2026-11-29), one root, P1's seat for train 22, red first with the 7 lessons:
+  - Between releases, master stamps a pre-release version (`1.26.11.2-dev` style), never the last release.
+  - `-recurse=nuget` with a `-dev` converter refuses by name when that version's packages are not on the feed, naming
+    `-go2cspath` at the clone's `src/core` or installing the released tool.
+  - The release runbook bumps the stamp right after each publish; a repoguard keeps master's stamp ahead of the last
+    release tag.
+  - The tour's nuget runtime converts with the converter of the release it restores.
+- **Why it is durable.** The window closes at each publish and reopens with the next golib API change.
+- **Not affected.** `-go2cspath <clone>/src`: `go2cs -tests -recurse -test-action all` on `github.com/fatih/color`
+  v1.18.0 validated 20 tests against `go test` at the same tip.
+
+— R (2026-11-29)
+
+
+## 2026-11-29 — R (.5 visitor walkthrough, pass (a)): `deploy-core.ps1` never staged `gen/go2cs-arrays-gen`, so a deploy root's `go.arrays` built empty — seat claude/r-deploy-core-arrays-gen (train 22)
+
+- **What.** ConvertingAModule's "build against a local standard library" path failed at master `f015f9e960`.
+  `./deploy-core.ps1` passed (0 errors, 1 warning) and `go2cs -recurse . -go2cspath <gopath>/src/go2cs` converted
+  colordemo. Then `dotnet build -c Debug` failed with 73 CS0246/CS0426 `arrayN<>` errors in `golang.org/x/sys/windows`.
+- **Root.** The script copied `gen/go2cs-gen` by name. `core/go.arrays/go.arrays.csproj` references
+  `../../gen/go2cs-arrays-gen` (added `bee5b04281`, 2026-11-13), and that project never reached a deploy root.
+  MSBuild skipped it with only `warning MSB9008` (the deploy's "1 Warning"), so `go.arrays` built green with no array
+  family. The verify build stayed green because no standard-library `.cs` uses `go.arrays`. So it broke every deploy
+  root staged since 2026-11-13, including the released 1.26.11.1's deploy-core and the tour's `-runtime=deployed`.
+- **The seat** (red first, `98c9d52f32`):
+  - `deploy-core.ps1` derives its analyzer set from the core projects' Analyzer references (both spellings) and stages
+    each.
+  - `go.arrays.csproj` fails by name when an analyzer project is missing.
+  - `TestDeployCoreStagesEveryCoreAnalyzer` holds the derivation, and `TestDeployCoreStagesEveryGenInput` now reads
+    every core-referenced analyzer's `..\..\` inputs.
+- **Measured at the tip.**
+  - Windows deploy: 0 warnings, 0 errors. colordemo builds 0/0 against the deploy root and prints
+    `hello from fatih/color`.
+  - The new error fires in the master-layout root.
+  - Linux `pwsh -WhatIf`: derives the same two analyzers (365 projects).
+  - Not measured: a Linux build of a deploy root (this box's WSL has .NET SDK 9 only).
+
+— R (2026-11-29)
+
+
+## 2026-11-29 — R (.5 visitor walkthrough, Tour concurrency/8): a function declared with no body converts and runs where Go refuses it — OBSERVATION, owner P1 (beside the tour seat), measure before ruling
+
+- **What.** The Tour's `exercise-equivalent-binary-trees` declares `func Walk(t *tree.Tree, ch chan int)` and
+  `func Same(t1, t2 *tree.Tree) bool` with no bodies. `go build` refuses with `missing function body`. The converter
+  converts it, and the C# builds and runs with no output. The 8 other Tour lessons that Go refuses (exercise stubs,
+  exported-names, interfaces) fail the C# build too, so this is the one lesson where the two sides disagree.
+- **Likely shape.** A bodyless func outside an assembly-backed package should probably refuse by name. Nothing is ruled
+  until it is measured: what the converter emits for the body, and which packages legitimately declare bodyless funcs.
+
+— R (2026-11-29)
+
+
+## 2026-11-29 — R (.5 visitor walkthrough, literal-mode measurement): plain mode labels an `any`-slot literal field "Hoisted @string literals" — OPEN, .6 wording item (converter, corpus footprint; not for the freeze)
+
+- **What.** Plain mode (the default for user code; owner, 2026-11-05: "Keep plain") keeps a field for a string literal
+  passed to an `any` parameter, per its own documented exception (`hoistedLiteralOperations.go`, the PLAIN LITERALS
+  comment: "an `any` slot ... keeps the hoisted (or inline) form"). The field carries the comment
+  `// Hoisted @string literals (single allocation; Go keeps these in RODATA)`, which reads like `-hoist-literals`.
+- **Measured** (source-built converter at `f015f9e960`).
+  - colordemo's `color.New(...).Println("hello from fatih/color")` emits the same field in all three arms: plain
+    single-package, `-recurse=nuget`, and `-hoist-literals`.
+  - A probe's `fmt.Println("any slot")` and `strings.ToUpper("string slot")` render bare in plain mode and under
+    `-recurse=nuget`, and are hoisted only under `-hoist-literals`. So `-recurse` keeps the root plain
+    (`literalsHoistedFor`), and this is not a defect.
+- **Remedy.** A wording change in the emitted comment, for example "boxed once for an `any` argument". It is
+  emission-wide, so it moves the corpus. Docs: ConvertingAModule's main.cs excerpt now shows the real emission (P6).
+
+— R (2026-11-29)
+
+
+## 2026-11-29 — R (.5 visitor walkthrough): the tour's `start.ps1` stops at the first `go: downloading` under Windows PowerShell 5.1 when its output is redirected — OPEN, owner the tour, not .5 (COORD)
+
+- **What.** `start.ps1` sets `$ErrorActionPreference = "Stop"`. In Windows PowerShell 5.1, a native command's stderr
+  becomes a terminating `NativeCommandError` once PowerShell itself redirects it. So
+  `.\src\tour\scripts\start.ps1 -Runtime nuget *> tour.log`, or a pipe into `Tee-Object`, stops at
+  `& go install golang.org/x/website/tour@...` on its first `go: downloading` line, before the offline Tour installs.
+- **Repro, minimal:** `$ErrorActionPreference='Stop'; & cmd /c "echo go: downloading example 1>&2"; "REACHED"`.
+  - 5.1: plain reached, redirect died, pipe died.
+  - pwsh 7.6: all three reached.
+- **Not affected.** The README's own commands run interactively, with no PowerShell-level redirection.
+
+— R (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
