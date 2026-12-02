@@ -2374,6 +2374,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]
+    public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
+
+    [TestMethod]
     public void CheckPromotedMethodExpr() => CheckTarget("PromotedMethodExpr");
 
     [TestMethod]

@@ -287,12 +287,15 @@ public class ImplementGenerator : ISourceGenerator
             bool constraintProxy = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("ConstraintProxy")).value?.Trim() ?? "false");
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
-            // A generic struct's promotion is recorded once, at its DEFINITION (the converter's open typeof record), and
-            // every closed value record of the type folds into the one partial its definition gets. Whichever record of
-            // the pair arrives first therefore reads the definition's key: the member names below are chosen from it,
-            // so a closed record read as unpromoted wrote explicit `iface.Name()` members under `public` (CS0106).
-            if (!promoted && !pointer && structType is INamedTypeSymbol { IsGenericType: true } promotedGeneric &&
-                promotedPairs.Contains($"{promotedGeneric.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
+            // A pair can be recorded more than once, and whichever record arrives first decides the one value partial the
+            // pair gets: the member names below are chosen from it. A generic struct's promotion is recorded once, at its
+            // DEFINITION (the converter's open typeof record), so a closed value record arriving first read as unpromoted.
+            // A non-generic struct meets the same order: a promoted embed reached through a type ALIAS (moby/go-archive's
+            // `os.FileInfo`, an alias of fs.FileInfo) is recorded plain AND Promoted, the plain record first. Either way the
+            // unpromoted read wrote explicit `iface.Name()` members under `public` (CS0106). The pre-index answers for the
+            // pair whatever the record order (a non-generic type's OriginalDefinition is itself).
+            if (!promoted && !pointer && structType is INamedTypeSymbol promotedStruct &&
+                promotedPairs.Contains($"{promotedStruct.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
             {
                 promoted = true;
             }
