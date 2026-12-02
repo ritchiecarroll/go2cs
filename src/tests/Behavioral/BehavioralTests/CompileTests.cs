@@ -1450,6 +1450,15 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLookupServicePort() => CheckTarget("LookupServicePort");
 
     [TestMethod]
+    public void CheckLoopVarNoGoLine() => CheckTarget("LoopVarNoGoLine");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122() => CheckTarget("LoopVarPreGo122");
+
+    [TestMethod]
+    public void CheckLoopVarPreGo122Captures() => CheckTarget("LoopVarPreGo122Captures");
+
+    [TestMethod]
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
@@ -2489,6 +2498,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeVarReassign() => CheckTarget("RangeVarReassign");
+
+    [TestMethod]
+    public void CheckRangeVarWriteAfterCapture() => CheckTarget("RangeVarWriteAfterCapture");
 
     [TestMethod]
     public void CheckRawConnSyncSocketIO() => CheckTarget("RawConnSyncSocketIO");

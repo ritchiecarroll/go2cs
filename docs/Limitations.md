@@ -310,6 +310,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * In a few statement forms, a variable read beside a call sees its value from before the call, where Go's compiler
     reads it after ([known issue](KnownIssues.md#operand-order-limits)). Both orders are allowed by the Go
     specification.
+  * A main package converted on its own, without `-recurse`, does not carry its module's default `GODEBUG`
+    settings, which Go derives from the `go` line. A `go 1.22` module's program then runs with today's
+    defaults: its timers use Go 1.23's unbuffered channels, for example, so `cap(t.C)` reads 0, and a `Stop` after
+    the timer fired reports `true` where Go reports `false` and leaves the value in the channel. Convert with
+    `-recurse`, or set `GODEBUG` in the environment, which is honored.
+    <!-- 2026-11-30 (P4, pre-freeze M:N hunt item 2; COORD 223055Z: a Limitations line, not a fix). The stamp is
+         written only under -recurse for a main package (src/go2cs/conversionDriver.go, the M6 scope ruling beside
+         packageDefaultGODEBUG). A go 1.21 probe printed Go's `cap 1`, `Stop false` and the stale value under -recurse
+         and with GODEBUG=asynctimerchan=1 in the environment, and `cap 0`, `Stop true`, no value in a plain
+         conversion, both scheduler arms. -->
   * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
     into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
   <!-- 2026-12-01 (P4): retired "A variadic function that keeps, returns or captures its `...T` parameter, or

@@ -262,8 +262,10 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// prologue re-declares the ref alias INSIDE this very lambda (see convFuncLit), so the alias
 	// is a plain local here — only a NESTED lambda (whose enterLambdaConversion context replaces
 	// currentConversion) must read it through the box.
+	// A per-iteration loop variable's clause ident names its plain carrier (forClauseIdents): the box
+	// is declared in the loop body, so a loop written inside a func literal reads the carrier too.
 	if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda && v.isLambdaBoxRefVar(v.info.ObjectOf(ident)) &&
-		!v.identIsCurrentFuncLitParam(ident) {
+		!v.identIsCurrentFuncLitParam(ident) && !v.forClauseIdents[ident] {
 		// The current method's REF receiver has NO box — a genuine closure capture would
 		// have promoted the method direct-ж (bodyCapturesReceiverInClosure); reaching here
 		// as a ref receiver means a PSEUDO-lambda conversion context (a method-value assign)

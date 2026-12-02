@@ -171,6 +171,15 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 }
 
 func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtContext) {
+	// A file before go1.22 has one variable per loop: a loop whose variables outlive an iteration
+	// declares them before the loop and assigns them each pass (loopVarVersion.go).
+	if !v.sharedVarRanges[rangeStmt] {
+		if idents := v.sharedRangeVarIdents(rangeStmt); len(idents) > 0 {
+			v.visitSharedVarRangeStmt(rangeStmt, target, idents)
+			return
+		}
+	}
+
 	// A range-over-func loop that stays on a coroutine for a standing reason says which one (rangeFuncLowering.go).
 	if reason := rangeFuncKeptReason(rangeStmt); reason != "" {
 		v.outputBuilder.WriteString(v.newline)
@@ -368,7 +377,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 	if rangeStmt.Key != nil {
 		keyExpr = v.convExpr(rangeStmt.Key, nil)
-		assignVars = rangeStmt.Tok == token.ASSIGN
+		assignVars = rangeStmt.Tok == token.ASSIGN || v.sharedVarRanges[rangeStmt]
 	}
 
 	if keyExpr == "" {
@@ -548,6 +557,21 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// read-only (CS1656). Returns the name the foreach declares. No trailing blank line follows the
 	// copy, which is not in the Go source.
 	scalarIterExpr := func() string {
+		// `for x = range ch` (and `for i = range n`) assigns an existing variable, as does a range
+		// whose variable was declared before the loop (loopVarVersion.go): iterate a temp and copy it
+		// in. A foreach that declared the variable's own name would redeclare it (CS0136).
+		if assignVars && keyExpr != "_" {
+			iterExpr := v.getTempVarName("i")
+
+			if !v.options.preferVarDecl {
+				keyType = v.getCSharpTypeName(v.getExprType(rangeStmt.Key)) + " "
+			}
+
+			context.innerPrefix = fmt.Sprintf("%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), keyExpr, iterExpr)
+
+			return iterExpr
+		}
+
 		// A heap-boxed variable takes the per-iteration box the yield-func arm emits: iterate a
 		// temp, and open the body with a fresh box and the copy into it.
 		if keyHeapDecl != "" {

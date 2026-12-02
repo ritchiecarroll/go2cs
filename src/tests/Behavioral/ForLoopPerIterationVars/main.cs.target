@@ -60,10 +60,9 @@ internal static void g4() {
         ref var i = ref heap<nint>(out var Ꮡi);
         i = iᴛ1;
         var p = Ꮡi;
-        var iʗ1 = i;
         var pʗ1 = p;
         fs = append(fs, [GoFunc("g4.func1")] () => {
-            fmt.Println("g4:", pʗ1.Value, iʗ1);
+            fmt.Println("g4:", pʗ1.Value, Ꮡi.Value);
         });
         iᴛ1 = i;
     }

@@ -2346,7 +2346,8 @@ internal static ж<m> allocm(ж<p> pp, Action fn, int64 id) {
         @lock(Ꮡsched.of(schedt.Ꮡlock));
         ж<m> newList = default;
         for (var freemᴛ1 = sched.freem; freemᴛ1 != nil; ) {
-            var freem = freemᴛ1;
+            ref var freem = ref heap<ж<m>>(out var Ꮡfreem);
+            freem = freemᴛ1;
             // Wait for freeWait to indicate that freem's stack is unused.
             var wait = freem.of(m.ᏑfreeWait).Load();
             if (wait == freeMWait) {
@@ -2370,12 +2371,11 @@ internal static ж<m> allocm(ж<p> pp, Action fn, int64 id) {
                 // stackfree must be on the system stack, but allocm is
                 // reachable off the system stack transitively from
                 // startm.
-                var freemʗ1 = freem;
                 systemstack([GoFunc("allocm.func1")] () => {
-                    stackfree((~(~freemʗ1).g0).stack);
+                    stackfree((~(~Ꮡfreem.ValueSlot).g0).stack);
                     if (valgrindenabled) {
-                        valgrindDeregisterStack((~(~freemʗ1).g0).valgrindStackID);
-                        freemʗ1.Value.g0.Value.valgrindStackID = 0;
+                        valgrindDeregisterStack((~(~Ꮡfreem.ValueSlot).g0).valgrindStackID);
+                        Ꮡfreem.ValueSlot.Value.g0.Value.valgrindStackID = 0;
                     }
                 });
             }
