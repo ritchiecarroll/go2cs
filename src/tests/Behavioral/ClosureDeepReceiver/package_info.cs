@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(app))]
 [assembly: GoFieldAccess(typeof(getter))]
+[assembly: GoFieldAccess(typeof(gmidE))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(pbox))]
 [assembly: GoFieldAccess(typeof(server))]
@@ -62,7 +63,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgpKClIKogoKigJKiuIKCgJKCgqiCgoKClIKogoKAkoKogoKCgoKUgoKCgoK6goKAkoKCgqiCgoCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKCgpSCqIKCgoCSlIKoooCSgoKUgoKCqIKCgJKCqIKCgqKAkoKUAAYQgoKoooKCAAwOgoKmgoKmgoKCgoKCgs7uggAICqKCgLKCgsKkgoKCgoKCgoKCgoKCgoKCgoI=", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1;275-275:1", "", "59=Invoke/1/1/3", "", "62:60,63:17,311:64,312:13")]
+[assembly: GoPositionMap("ClosureDeepReceiver.go", "ClosureDeepReceiver.cs", "ACJGggAIDIKCgpKClIKogoKigJKiuIKCgJKCgqiCgoKClIKogoKAkoKogoKCgoKUgoKCgoK6goKAkoKCgqiCgoCSgoK4goKAkoKogoKCgoKCgJKCABQkgoKCgpSCqIKCgoCSlIKoooCSgoKUgoKCqIKCgJKCqIKCgqKAkoKUAAYQgoKoooKCAAwOgoKmgoKmgoKCgoKCggAEEO6CAAgKooKCkrSCgqSipIKCgoKCgoKCgoKCgoKCgoKC", "45-48:1;56-59:1;57-57:1.1;65-65:1;74-77:1;85-85:1;93-97:1;110-110:1;120-120:1;129-129:1;137-137:1;141-141:2;163-166:1;174-177:1;175-175:1.1;184-184:1;185-188:2;198-198:1;208-208:1;277-279:1", "", "59=Invoke/1/1/3", "", "62:60,63:17,313:64,314:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
