@@ -938,9 +938,11 @@ walk for each case clause's implicit var (body uses resolve to it through `info.
 arm matches by object identity), and the ref-lowering locals census tracks the same category, so
 a binding whose every address-connected use feeds a lowered position still REVERTS to a plain
 stack local — the fixture shapes that already aliased correctly through a lowered `ref Name`
-parameter emit byte-identically. The analysis is deliberately narrowed to non-inherently-heap
-bound types: a binding bound at an interface (multi-type and `default` arms always are) is
-already a reference, and its no-entry state is load-bearing for the capture analysis.
+parameter emit byte-identically. A binding of an inherently-heap type (slice, map, pointer, chan,
+func, interface, type parameter; a multi-type, `default` or `nil` arm binds at the guard's
+interface type) takes the analysis only when its address is needed: a bare `&v`, a pointer-method
+value, or a capture-mode pointer-method call. Any other such binding keeps the no-entry state the
+capture analysis reads.
 
 On the emission side a C# pattern variable cannot be a ref local, so an escaping binding binds
 the pattern to a uniquely-numbered temp and opens the clause with the entry-time box pattern
@@ -967,6 +969,51 @@ box is declared iff it is referenced, and a binding with no escaping use keeps t
 pattern binding byte for byte. (Guarded by `TypeSwitchBindingAddress` — the xml shape through a
 ж-parameter method, a held `p := &t1.n` pointer, the direct `&t1` form, and the already-correct
 slice-element control `&t1.attr[i]`, all output-compared vs Go.)
+
+**The same box serves a reference-shaped binding and a re-bind arm.** `&v` of a slice, map, pointer,
+chan, func, interface or type-parameter binding, and a pointer-method value on it, alias the binding
+itself, closure capture or not; so does `&v` in a multi-type, `default` or `nil` arm, whose re-bind
+is declared as the box:
+
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.go:74-81 -->
+```go
+case NS:
+	show := func() { fmt.Println("slice closure", v) }
+	p := &v
+	*p = append(*p, 7)
+	push := v.Push
+	push(8)
+	show()
+	fmt.Println("slice body", v)
+```
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:71-80 -->
+```csharp
+case NS vᴛ1: {
+    ref var v = ref heap(vᴛ1, out var Ꮡv);
+    [GoFunc("sliceArm.func1")] void show() {
+        fmt.Println("slice closure", Ꮡv.ValueSlot);
+    }
+    var p = Ꮡv;
+    p.ValueSlot = append(p.ValueSlot, (nint)7);
+    var push = Ꮡv.Push;
+    push(8);
+    show();
+```
+<!-- source: src/tests/Behavioral/TypeSwitchBindingAddress/main.cs.target:170-174 -->
+```csharp
+default: {
+    ref var v = ref heap(x, out var Ꮡv);
+    var p = Ꮡv;
+    p.ValueSlot = (nint)7;
+    fmt.Println("default", v);
+```
+
+A captured binding of such a type whose address is never taken keeps its direct pattern binding.
+(Guarded by `TypeSwitchBindingAddress`, output-compared vs Go.)
+<!-- 2026-12-01, H (COORD 125748Z): G's closure hunt R7 (222 cells, claude/g-hunt-programs e84dfbf67f) and P3's
+re-bind FOUND (114131Z item 1). Before the cure each `&v` here was `var p = Ꮡ(v);`, a box of a copy, and the write
+was lost: Go printed `slice closure [1 7 8]`, `default 7`, C# `[1]`, `1.5` (RED 8a7e9e0974). Census before the cure,
+std production and tests on four flavours: one site, runtime/panic.go:710 (`efaceOf(&r)` in a default arm). -->
 
 ## A PACKAGE-LEVEL function literal's own locals are analyzed too
 Every heap-box rule above is decided by the escape-analysis pass, and that pass reached a variable
