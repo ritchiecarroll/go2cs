@@ -44,8 +44,14 @@
                             deploy-core.ps1 root staged under -WorkRoot; each built without and with GoTwinsFor. No
                             twin without it, twins with it, and the twinned program (GO2CS_MN=1) writes what
                             `go run` writes. The NuGet mode is measured only against a published (URL) feed.
+      I  INTERNAL WARNING   src/tests/PackageTests/InternalPackageWarning/test-internal-package-warning.ps1 against the
+                            feed: hand-written C# naming a Go internal package's type reads exactly one GO2CS0022, from
+                            go.lib's consumer analyzer, in five builds (warn, public-only, WarningsAsErrors, with go.gen,
+                            GoInternalPackageWarning=false). It gates for a folder feed; against a published feed it is a
+                            measurement, since no release on nuget.org yet carries the analyzer or the [GoInternalRoot]
+                            stamp, and that published reading is the arm's red.
 
-    Exit 0 when A, B, C, G, H, L and T pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
+    Exit 0 when A, B, C, G, H, I, L and T pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
     under -WorkRoot.
 
 .PARAMETER Feed
@@ -678,6 +684,17 @@ $noticeFloor = [version]'1.26.11.1'
 $noticeCore = $null
 $noticeMeasureOnly = $publishedFeed -and [version]::TryParse(($Version -split '-', 2)[0], [ref]$noticeCore) -and ($noticeCore -le $noticeFloor)
 if ($noticeMeasureOnly) { $symbolVerdicts += $noticeVerdict } else { $verdicts += $noticeVerdict }
+
+# ---- I: GO2CS0022 reaches a consumer of go.lib ------------------------------------------------------------------
+# docs/phase4/DESIGN-internal-package-marking.md: Go internal and vendored packages stay public to .NET, are marked with
+# [assembly: GoInternalRoot] and warned on. A consumer project declares no Go package, so the warning it sees comes from
+# go.lib's buildTransitive analyzer (go2cs-consumer-analyzers), never from go2cs-gen. The fixture's own five builds are the
+# arm; it gates for a folder feed (this tree's pack) and is measured against a published feed, whose releases predate it.
+$internalLog = Join-Path $WorkRoot 'I-internal-warning.log'
+$code = Invoke-Logged $internalLog { & (Join-Path $PSScriptRoot 'InternalPackageWarning/test-internal-package-warning.ps1') -Version $Version -Source $Feed }
+$internalDetail = @(Get-Content -LiteralPath $internalLog -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(PASS|FAIL) ' } | ForEach-Object { $_.Trim() }) -join ' | '
+$internalVerdict = if ($code -eq 0) { "PASS (I-internal-warning): $internalDetail" } else { "FAIL (I-internal-warning): exit $code -- $internalDetail (see I-internal-warning.log)" }
+if ($publishedFeed) { $symbolVerdicts += $internalVerdict } else { $verdicts += $internalVerdict }
 
 # ---- verdicts ------------------------------------------------------------------------------------
 if ($GateWalkthrough) { $verdicts += $walkVerdict }

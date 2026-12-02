@@ -4,6 +4,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj" />
   <Project Path="gen/go2cs-gen/go2cs-gen.csproj" />
   <Project Path="core/golib/golib.csproj" />
   <Project Path="core/go.arrays/go.arrays.csproj" />

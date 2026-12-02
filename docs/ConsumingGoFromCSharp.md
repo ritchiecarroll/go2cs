@@ -737,6 +737,12 @@ Each item is a first surprise, and what to write instead.
 - **`array<T>.Alias` or a `slice<T>` static member does not compile (CS0119).** With `using static go.builtin`,
   the builtin functions `array<T>(…)` and `slice<T>(…)` are found first: write `go.array<T>.Alias` and `go.slice<T>`
   ([Public surface](PublicSurface.md)).
+- **Warning GO2CS0022 on a name under a Go `internal` or `vendor` package** (`go.internal.*`,
+  `go.crypto.@internal.*`, `go.vendor.*`). Go lets only the standard library, or code
+  under the package's own root, import an `internal` or `vendor` package, and Go changes those packages without
+  notice between releases, so they carry no compatibility promise ([Public surface](PublicSurface.md#tier-3-no-promise)).
+  Use the public package that wraps what you need. A value of an internal type that a public function returns is
+  fine: `var` and its methods do not name the package.
 - **`int n = len(s)` does not compile.** Go's `int` is `nint`: use `var`, `nint`, or a cast ([Numbers](#numbers)).
 - **`error e = nil;` does not compile.** Compare with `nil`, but produce a nil error with `null` or `default`.
 - **`foreach (var (i, v) in s)` does not compile.** `foreach` over a slice or an array gives its values; Go's

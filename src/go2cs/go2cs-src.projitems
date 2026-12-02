@@ -94,6 +94,8 @@
     <None Include="$(MSBuildThisFileDirectory)markerGlyphRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetgoCgoPackSuite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageBuildFiles_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internalPackageMarking.go" />
+    <None Include="$(MSBuildThisFileDirectory)internalPackageMarking_test.go" />
     <None Include="$(MSBuildThisFileDirectory)paramSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)canonicalDiagnostics_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goCreatorFrame_test.go" />
