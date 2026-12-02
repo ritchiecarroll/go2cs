@@ -67,9 +67,8 @@ internal static void main() {
     var c = Ꮡ(new counting(Connector: new baseжConnector(Ꮡ(new @base(tag: "t")))));
     fmt.Println(use(new countingжConnector(c)));
     fmt.Println((~c).Connector.Driver().name);
-    
-    var cʗ1 = c;
-    var driver = cʗ1.Driver;
+
+    var driver = c.Value.Connector.Driver;
     fmt.Println(driver().name);
 
     var (_, valueIsConnector) = ((any)(c.Value))._<Connector>(ᐧ);

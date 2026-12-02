@@ -453,7 +453,8 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
                 throw panic(rΔ1);
             }
         }, ref ᒐ);
-        defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
+        var evalᴛ1 = Ꮡs.Value.mark();
+        defer(Ꮡs.pop, evalᴛ1, ref ᒐ);
         var (val, _) = indirect(s.evalPipeline(dot, r.Pipe));
         // mark top of stack before any variables in the body are pushed.
         nint mark = s.mark();

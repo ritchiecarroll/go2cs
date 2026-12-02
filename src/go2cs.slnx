@@ -534,6 +534,7 @@
     <Project Path="tests/Behavioral/DeferLambdaReceiverCopy/DeferLambdaReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.csproj" />
     <Project Path="tests/Behavioral/DeferPanicArg/DeferPanicArg.csproj" />
+    <Project Path="tests/Behavioral/DeferPointerReceiver/DeferPointerReceiver.csproj" />
     <Project Path="tests/Behavioral/DeferSimple/DeferSimple.csproj" />
     <Project Path="tests/Behavioral/DeferThunkFrames/DeferThunkFrames.csproj" />
     <Project Path="tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.csproj" />
@@ -918,6 +919,7 @@
     <Project Path="tests/Behavioral/MethodHolderAlias/tone/MethodHolderAlias.tone.csproj" />
     <Project Path="tests/Behavioral/MethodHolderNames/MethodHolderNames.csproj" />
     <Project Path="tests/Behavioral/MethodSelector/MethodSelector.csproj" />
+    <Project Path="tests/Behavioral/MethodValueBinding/MethodValueBinding.csproj" />
     <Project Path="tests/Behavioral/MethodValueFmRecord/MethodValueFmRecord.csproj" />
     <Project Path="tests/Behavioral/MethodValueFuncNames/MethodValueFuncNames.csproj" />
     <Project Path="tests/Behavioral/MethodValueInClosure/MethodValueInClosure.csproj" />

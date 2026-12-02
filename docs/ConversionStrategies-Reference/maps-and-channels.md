@@ -764,7 +764,7 @@ case m["k"] = <-ch:
 }
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:32-38 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:34-40 -->
 ```csharp
 var chᴛ1 = ch;
 switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
@@ -787,7 +787,7 @@ case m[key("not chosen")] = <-idle:
 fmt.Println("chosen:", m["chosen"])
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:62-73 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:64-75 -->
 ```csharp
 var readyᴛ1 = ready;
 var idleᴛ1 = idle;
@@ -823,7 +823,7 @@ case arrs[1] = <-ac:
 fmt.Println("map of arrays:", arrs[1], len(arrs))
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:108-117 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:110-119 -->
 ```csharp
 var arrs = new map<nint, array<nint>>{};
 var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
@@ -846,11 +846,13 @@ func recvInto[K comparable, V any, MM ~map[K]V](m MM, k K, c chan V) {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:17-26 -->
+<!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:17-28 -->
 ```csharp
 internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
     where MM : /* ~map[K]V */ IMap<K, V>, ISupportMake<MM>, new()
 {
+    k = k.ΔCopy();
+
     var cᴛ1 = c;
     switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
     case 0 when cᴛ1.ꟷᐳ(out var mᴛ1): {
@@ -859,6 +861,9 @@ internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
     }}
 }
 ```
+
+The entry `k = k.ΔCopy();` is the generic-body parameter copy: a type argument may be an array, whose emitted value
+shares its backing.
 
 Guarded by: `SelectRecvMapElement` (with and without ok, a closed channel, a key that is a call, beside a field, a
 slice element and a pointer target, a map of arrays and a type parameter constrained to a map), output-compared with

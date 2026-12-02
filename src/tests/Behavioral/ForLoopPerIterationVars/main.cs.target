@@ -155,8 +155,7 @@ internal static void g10() {
     slice<Func<array<nint>>> fs = default;
     for (var aᴛ1 = array<nint>([0, 5]); aᴛ1[0] < 3; aᴛ1[0]++) {
         var a = aᴛ1.Clone();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("g10.func1")] () => aʗ1.Clone());
+        fs = append(fs, [GoFunc("g10.func1")] () => a.Clone());
         addTen(ref a[1]);
         aᴛ1 = a.Clone();
     }
@@ -172,8 +171,7 @@ internal static void g11() {
     for (var cᴛ1 = (new cell()); cᴛ1.i < 3; cᴛ1.i++) {
         var c = cᴛ1;
         addTen(ref c.n);
-        var cʗ1 = c;
-        fs = append(fs, [GoFunc("g11.func1")] () => cʗ1);
+        fs = append(fs, [GoFunc("g11.func1")] () => c);
         cᴛ1 = c;
     }
     fmt.Println("g11:", fs[0](), fs[1](), fs[2]());

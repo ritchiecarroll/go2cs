@@ -1,4 +1,5 @@
 # Delegates to Value Receiver Instances
+<!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#delegates-to-value-receiver-instances)
 
@@ -373,6 +374,134 @@ through a pointer parameter, a pointer field and a value field, a reassigned val
 callee form, the pointer near miss, and a literal argument. At the base the project did not build, 6 errors; without
 its two failing functions it printed the later write on the parameter and literal rows.)
 
+## Every receiver a later write could reach is copied at binding
+The sections above copy a receiver that the capture machinery would otherwise share. Four more shapes read the
+receiver when the func value ran, each for its own reason, and each now takes the same temp:
+
+- **A named basic local** (`type N int`). The capture analysis leaves a basic-typed local that does not escape to
+  C#'s own capture, so `n := N(1); f := n.Get; n = 2` printed 2. The `:=`, `=` and `go` positions all copy it.
+  A func-typed parameter, receiver or named result is the same case: the capture analysis copies a func type only
+  when it escapes, which a local does and these do not, so `peek := v.Peek; v = g` on a parameter `v NF` called
+  `g`. It takes the temp too: `var recvʗ1 = v; NF peek = () => recvʗ1.Peek();`. (Rows `func param`,
+  `func receiver` and `func result` in MethodValueBinding/funcrecv.go.)
+- **A value method promoted through a pointer.** Go saves a copy of the embedded value the method is declared on,
+  found through the pointer at binding. A copy of the outer value still points at the same embed, so
+  `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly. A method of an interface
+  embedded behind a pointer (`psi.Get`, where `SI` embeds `G`) binds over that interface, read through the pointer
+  at binding: `psi.Value.G.Get`. It did not compile before (**CS1061**).
+- **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
+  ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
+  and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and
+  `never(mk().Val)` never. A constant receiver (`floatEncoder(32).encode`) or a struct or array literal of
+  constants (`node{3}.Val`) builds the same value at every call and stays inline in every position, `:=` included
+  (`fk := N(5).Get`). A slice or map literal does not:
+  Go's saved receiver shares one backing store between calls, so `twice(buf{1}.bump)` is copied once.
+- **A package-level receiver in a package initializer.** There is no statement to hoist into, so the copy is a
+  hidden static field declared just before the variable; an initializer that runs inside the package's init
+  function takes a local instead.
+
+```go
+func main() {
+	n := N(1)
+	f := n.Get
+	...
+	w := W{&C{1}}
+	wf := w.Get
+	w.n = 9
+	...
+	t1 := twice(mk().Val)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:154-155, 198-199, 217-218 -->
+```csharp
+    var recvʗ1 = n;
+    var f = () => recvʗ1.Get();
+    ...
+    var recvʗ7 = w.C.Value;
+    var wf = () => recvʗ7.Get();
+    ...
+    var recvʗ9 = mk();
+    nint t1 = twice(() => recvʗ9.Val());
+```
+
+```go
+var gs = []node{{1}}
+var pkgIndex = gs[0].Val
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:60-61 -->
+```csharp
+internal static node recvᴛ3ʗ = gs[0];
+internal static Func<nint> pkgIndex = () => recvᴛ3ʗ.Val();
+```
+
+The receiver copy is declared ahead of the statement, so every call or receive written to its left in that
+statement is spilled into a temp first, in Go's order: `useL(hl(), mk().Val)` runs `hl` and then `mk`, in a call
+argument, a tuple assignment and a composite-literal field alike.
+
+```go
+	r := useL(hl(), mk().Val)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:407-409 -->
+```csharp
+    var evalᴛ1 = hl();
+    var recvʗ1 = mk();
+    nint r = useL(evalᴛ1, () => recvʗ1.Val());
+```
+
+A receiver with no call of its own (a variable, a field, an element) is read as gc reads any other operand: after
+every call in the statement. So a call on either side that writes the receiver runs first: `useL(c.Inc(), c.Get)`
+and `use3(0, c.Get, c.Inc())` both bind the incremented `c`. That covers an identifier, a package variable, an
+index, a field and a value method promoted through a pointer (`w.Get` with `W{*C}`). A method value that takes no
+copy, over an interface or a pointer, binds its delegate where C# evaluates it, so its receiver is ordered the same
+way: `use3(0, i.Get, reset())` binds the interface value `reset` stored. A value method promoted through value
+embeds (`mkvn().Val`, where `VN` embeds `node`) copies the outer value in a call argument as a direct method does. In a `:=` tuple, a pointer method on a call's
+result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first.
+
+```go
+	var c CI
+	a := useL(c.Inc(), c.Get)
+```
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:531-534 -->
+```csharp
+    CI c = default;
+    var evalᴛ1 = c.Inc();
+    var cʗ1 = c;
+    nint a = useL(evalᴛ1, () => cʗ1.Get());
+```
+
+A method value in a switch tag copies its receiver once, ahead of the switch, as Go evaluates the tag before the
+cases: `var cʗ1 = c; switch (store(() => cʗ1.Get())) {`. One in a case label copies it when that label is tried,
+inside the label's own condition: `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`. A call to its right
+that writes the receiver still runs first there, as its own pattern ahead of the copy's: `case {} when ((b.Inc()) is
+var evalᴛ1 && b is var bʗ1 && use3(0, () => bʗ1.Get(), evalᴛ1) is 101):`, and the right operand of `&&` and a loop
+condition take the same order. A type switch guard is evaluated once, ahead of the switch, also when an arm with more
+than one type re-binds it, and a call in it runs before the copy: `var evalᴛ1 = k.Inc(); var kʗ1 = k;`. A comma-ok
+form (`v, ok := any(use3(0, g.Get, g.Inc())).(int)`, a map index) and a select receive's channel operand order their
+calls ahead of the copy the same way. In a tuple, the snapshot names the method value's receiver alone:
+`fn, p := g.Get, &g` takes the address of `g` itself.
+
+A value method through a pointer (`e.Get`, where `e` is a `*C`) copies the pointee, `var recvʗ1 = ~e;`, and that copy
+is read after the statement's calls like any other: `use3(0, e.Get, e.Inc())` binds the incremented value.
+
+A deferred or spawned call on a receiver that the call reads live (a basic local, a package variable, a lambda's
+box-ref local) no longer splits the receiver off as a method group; it passes the receiver as an argument, which
+the `defer` evaluates at the statement: `defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ)`. A deferred call whose receiver is a
+captured value copy no longer takes the address of that copy's box, which named a box nothing declares
+(**CS0103**).
+
+Go's compiler orders one thing the converter does not reproduce, and the spec leaves it unordered: with a nil pointer
+receiver, `both(q.Val, k())` runs `k` before the method value's dereference panics, while the converted code copies
+the receiver first, so `k` never runs. (Guarded by `MethodValueBinding`, which output-compares every position above
+against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver, a constant receiver and a
+struct literal receiver. At the base it printed the later write on every changed row, did not build with its two deferred-copy
+functions (**CS0103**) or its promoted-interface rows (**CS1061**), and the left-call rows ran `mk` before `hl` at the
+seat's first cut. At its second cut the copied-receiver rows bound the value before the call to their left wrote it,
+and the value-promoted argument rows read the receiver late. At its third, the rows with a call to the right bound
+the old value, the switch rows read the receiver late, and two tuple rows named a box nothing declares; at the
+merge with C2's switch-tag seat, the interface and pointer twins bound the old receiver. At its fourth, the
+condition rows and a value method through a pointer bound the old receiver, and at the merge with C2's type switch
+fold a type switch guard ran twice for an arm that re-binds it. At its fifth, a call in a type switch guard, a comma-ok
+operand or a select receive's channel ran after the copy.)
+
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
 Go evaluates the right operand of `&&` or `||` only when the left one lets it, so a method value there saves its
 receiver only then. The copy of the sections above cannot go ahead of the statement, where it would run whatever the
@@ -529,3 +658,4 @@ Two residuals, disclosed. A literal on the **same line** whose whole body is a c
 ---
 
 [← Type Aliasing](type-aliasing.md) · [Index](README.md) · [Defer / Panic / Recover →](defer-panic-recover.md)
+<!-- {% endraw %} -->

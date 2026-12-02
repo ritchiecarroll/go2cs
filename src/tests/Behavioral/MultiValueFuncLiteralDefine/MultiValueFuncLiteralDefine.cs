@@ -41,7 +41,7 @@ internal static void main() {
     var bʗ1 = b;
     var get = () => recvʗ1.get();
     
-    var bʗ2 = bʗ1;
+    var bʗ2 = b;
     var bump = (nint p1) => bʗ2.bump(p1);
     bump(3);
     fmt.Println("method values:", get(), b.n);

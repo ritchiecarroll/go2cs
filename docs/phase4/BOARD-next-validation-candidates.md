@@ -45909,3 +45909,248 @@ Registered: the existing GoDeferSpread.
 0 files.
 
 — P4 (2026-12-02)
+
+## 2026-12-01 — P1 (method-value-binding seat, COORD's order 20261130T221553Z; W3, W5, P3's FOUND, P5's C1, P4's item 6): a method value read its receiver when the func value ran, in five shapes (CURED)
+
+Go evaluates and saves a method value's receiver when the method value is evaluated. Five shapes read it later, each
+silent except the last, each a row of `MethodValueBinding` printed against go run:
+
+- W3: a named basic local (`type N int`) under `:=`, `=` and `go`. The capture analysis leaves a non-escaping basic
+  local to C#'s own capture: `n := N(1); f := n.Get; n = 2` printed 2 (Go 1); `go n.send(…)` read n at the goroutine.
+- W5: a value method promoted through a pointer (`W{&C{1}}.Get`, `(&V{C{1}}).Get`): the copy of the outer value still
+  points at the embed, so a later write reached the call. The temp now walks the path (`var recvʗ7 = w.C.Value;`).
+- P3's FOUND: any receiver that is not an identifier, in the argument arm. It was hoisted only when its root was a
+  ref-lowered ident; `twice(mk().Val)` called mk twice, `never(mk().Val)` never, index, map, assertion, receive and
+  field receivers read late, and a slice literal receiver (`twice(buf{1}.bump)`) was rebuilt per call (Go 5, base 4).
+  Constants and struct or array literals of constants stay inline: they are the same at every call.
+- A package-level receiver in a package initializer (`var pkgIndex = gs[0].Val`): a hidden static copy beside it.
+- P5's C1 and P4's item 6: a deferred call on a lambda's value copy took the address of the copy's box, CS0103.
+
+Footprint, two seeded -stdlib emissions per target, ca02500c74 against the seat, predicted before measuring (posted
+20261130T231500Z): linux/amd64 4 files, darwin/amd64 4, windows/amd64 6, every file and line kind as predicted. Three
+crypto/tls method values (`cipherSuite.hash.New` ×2, `suite.hash.New`) copy their receiver, with three position-map
+re-encodes in package_info; on windows six `defer k.Close()` on a basic local pass the receiver at the statement.
+
+CNR before the goldens: exactly MethodSelector, NamedChanMapNumericShadow (named basic locals) and PromotedMethodFrames
+(promoted through a pointer parameter), each output-matched, goldens re-taken; NO REGRESSION after (1283 packages). The literal exemption kept GlyphLibraryFrameNames and StatementTableFuncNames
+unchanged.
+
+Not reproduced, the spec leaves it unordered (P3, 20261130T230426Z): with a nil pointer receiver Go's compiler runs the
+later calls of the statement before the method value's dereference panics; the converter copies the receiver first.
+
+— P1 (2026-12-01)
+
+Addendum, P3's review of e3f020deb4 (010653Z, 011256Z; COORD ruled 012923Z): three more, each a row.
+
+- SHOULD-FIX: a method of an interface embedded behind a pointer (`psi.Get`, `SI` embeds `G`) named the method on
+  the pointer box and did not compile (CS1061). It binds over the interface now: `psi.Value.G.Get`.
+- NIT: a receiver that is the same at every call stays inline under `:=` too (`fk := N(5).Get`).
+- MUST-FIX: the receiver copy is declared ahead of the statement, so a receiver that is a call ran before every call
+  written to its left (`useL(hl(), mk().Val)`: Go h, mk; the seat's first cut mk, h). The receiver's call or receive
+  is now a source in C2's left-call spill (operandOrderPlan), so what Go runs first is spilled first. Rows: a call
+  argument, `:=` and `=` tuples, a receive, a composite-literal field, a binary operand, a return, a method with
+  parameters and a defer.
+
+Footprint, predicted unchanged from the first cut (no std site has a call left of a copied receiver, a constant
+`:=` receiver, or an interface promoted through a pointer) and measured so: the same three-target patches, byte for
+byte. CNR: PromotedForwarderTypeNameCollision and VariadicPromotedForwarder now bind over the embedded interface
+(`c.Value.Connector.Driver`, read at binding as Go does, where the snapshot read it at the call), and
+PromotedMethodExpr keeps `new own("?").Say` inline; each output-matched, goldens re-taken.
+
+— P1 (2026-12-01, addendum)
+
+Addendum, P3's second read of d634cae223 (021604Z; COORD 024903Z): two more, each a row.
+
+- MUST-FIX: a copied receiver with no call of its own was copied ahead of the statement before the calls written
+  to its left, so `useL(c.Inc(), c.Get)` bound `c` before `Inc` wrote it. Every copied receiver is now a source in
+  the left-call spill, identifiers included: a local, a package variable, an index, a field, and a value method
+  promoted through a pointer. In a `:=` tuple a pointer method on a call's result keeps its call in Go's order too
+  (`a, f := hl(), mkpn().PVal`). Rows: copiedLeft (five positions) and valuePromoted.
+- SHOULD-FIX: a value method promoted through value embeds read its receiver at each call when passed as an
+  argument (`twice(mkvn().Val)` called `mkvn` twice). It copies the outer value at binding as a direct method does.
+- A hoisted copied method value stays inline over its copy rather than taking a second temp, and a dead snapshot of
+  the receiver's root (`var h1ʗ1 = h1;` beside `var recvʗ1 = ~h1.p;`) is no longer declared.
+
+Footprint, predicted before measurement: the same file set as the first cut on all three targets, and in crypto/tls
+the receiver copy moves ahead of the `Size()` temp at the two ExpandLabel sites (Go copies the receiver at its
+operand, then calls `Size`).
+
+Measured so on every line: linux 4, darwin 4 and windows 6 files, the crypto/tls hunks byte-identical across the
+three targets, with no new file. CNR moved three guards, each output-matched and each re-baselined:
+MethodValuePointeeCopy and MethodValueReceiverSnapshot drop the dead root snapshots, and DefinedFuncTypeIdentity
+spills `mv("") == nil` ahead of the copied `s` written to its right.
+An intermediate cut, measured before the inline fix, moved the same copy but through a redundant
+`var evalᴛ1 = () => recvʗ1.New();` temp; the prediction then in force had not named those sites, so it missed.
+
+— P1 (2026-12-01, second addendum)
+
+## 2026-12-01 — P1 (G's closure grid, COORD 125731Z): a deferred pointer-method call bound a copy of its variable (R3, C4), and a method value on a func-typed parameter read it late (R9) — CURED on claude/p1-defer-param-receiver
+
+Grid: claude/g-hunt-programs e84dfbf67f, docs/phase4/data/hunt-2026-12-01/closure (R3 29 cells, R9 6, C4 5).
+
+- R3 (silent): `defer s.Bump(3)` or `go s.Bump(3)` with a pointer-receiver method on a value parameter, named
+  result, value receiver or basic-typed local bound a copy (`var sʗ1 = s; defer(Ꮡ(sʗ1).Bump, …)`), so the method's
+  writes were lost. C4 (loud): the same through an array element (`defer v.arr[0].Add(3)`) named an undeclared box
+  (`Ꮡvʗ2.arr.at<Inner>(0)`, CS0103). One root: pointerMethodValueAddressTaken counted a method value but not the
+  call of a defer or go statement, which Go also evaluates as `&v` at the statement. It now does, so the variable is
+  boxed and the call binds the box (`defer(Ꮡs.Bump, 3)`, `Ꮡv.at(SA.Ꮡarr, 0).Add`); a struct LOCAL already boxed
+  through the defer arm of the local escape walk and is the row's control.
+- R9 (silent): `peek := v.Peek; v = g` on a func-typed parameter, receiver or named result called g.
+  identReadLiveInLambda now mirrors the capture analysis, which copies a func type only when it escapes (a local
+  does; these do not), so the receiver hoist copies it: `var recvʗ1 = v; NF peek = () => recvʗ1.Peek();`.
+- Rows: DeferPointerReceiver (new, registered, output-compared): CS0103 x3 at 06a06c2e06; without the element rows
+  `param end 1`, `result 1`, `local end 1`, `receiver end 1`, `go param 1`, `go local 1` where go run prints 4, 4,
+  11, 4, 5, 11. MethodValueBinding/funcrecv.go: `func param 2 2`, `func receiver 2 2`, `func result 2 2` at base,
+  go run `1 2` each; `func defer 1` already matched (control).
+- Footprint, predicted before measurement (three named hunk kinds, count unknown): 0 files on linux, windows and
+  darwin against 06a06c2e06. Instrument check: the same two binaries give 2 copy-binds vs 2 box-binds over the R3
+  witness and 0 vs 2 receiver temps over the R9 probe. CNR: no regression across 1284 packages.
+- Found on the way, in this lane's own pushed round: the comment parity census was red at 06a06c2e06 (the seat's
+  src/core regen adds six hoisted temp lines) and the round-8 go test read it from the test cache. Baseline updated
+  on claude/p1-method-value-binding (1eefb5a4f0) with the attribution checked; gates now run go test -count=1.
+  — P1 (2026-12-01)
+
+## 2026-12-01 — P1 (union row, COORD 150520Z/162305Z/221607Z): three deferred-receiver rules that only hold together
+
+Branch `claude/p1-typeswitch-defer-row`: one branch with three parents, the defer-param-receiver seat
+(e36f85669b), H's type-switch captured-address seat (244f35da59) and P4's closure deep-receiver seat
+(ac71d0c326). Each parent cures its own rows; three rows need all three rules at once, and with any one
+parent alone they print wrong values or do not compile.
+
+- Rows, DeferPointerReceiver/union.go (registered, output-compared): `clauseSlice` defers `v.Push(1)` on a
+  type-switch clause slice and a closure reads it; `deepResult` defers a pointer method two fields down a named
+  result; `loopLocal` defers a pointer method on a for-clause variable that a deferred closure reads. Go prints
+  `clause slice end 2 [1 1]`, `deep result end 7`, `deep result 7`, `loop local end 11` twice.
+- Red at each parent alone, measured on this row with a converter built at each: e36f85669b prints
+  `clause slice end 1 [1]`, `deep result end 0` and `loop local end 1` twice; 244f35da59 and ac71d0c326 each
+  fail to compile (CS0103 x3). The three-way merge matches Go in all four phases.
+- Merge resolution: convIdent.go keeps both exclusions on the box-ref read in a lambda, H's value copy
+  (lambdaTakesValueCopy) and P4's per-iteration carrier (forClauseIdents). The docs conflicts were provenance
+  notes, re-cited in the merged tree.
+- Behavioral (CNR): byte-identical across 1291 packages after the row's re-baseline.
+- Corpus: a seeded reconvert of this tree with its own converter, windows, linux and darwin amd64, matches its
+  committed src/core apart from the host-dependent files master also emits on this box (2 or 3 per target) and a
+  README badge line my seed did not reproduce. Predicted so before the run: the merge moves no std line no
+  parent already moved, so the union needs no regen of its own.
+  — P1 (2026-12-01)
+
+Sixth addendum (COORD 084221Z and 182601Z): P2's S1 and G1 are merged into this seat (claude/p2-generic-body-copies
+45cdd8944b, 8ffc94751a), with the three W4 rows.
+
+- Resolution, per COORD's rehearsal notes: the wider receiver temp and the package-initializer spill pass the
+  selector to hoistReceiverTemp; hoistReceiverEvaluation keeps identReadLiveInLambda and S1's
+  `methodValueReceiverCopyType(selectorExpr) == nil`; the package-sink copy takes S1's clone
+  (`methodValueReceiverCopy`). A value method promoted through a POINTER embed copies by the METHOD's receiver type
+  (`promotedReceiverCopy`): Go's `w.First` with `W{*AC}` copies the `AC` the pointer reaches, so the embedded value's
+  own array decides, never the outer struct's.
+- Rows (MethodValueBinding/arrcopy.go, registered, output-compared): a pointer-embedded array receiver, an element
+  of a value-embedding struct, two package-level method values and a deferred array receiver. go run prints
+  `array copies 4 5 1 2` and `defer array 3`. At 1eefb5a4f0 (this seat alone) the converted program printed
+  `40 50 10 20` and `30`; at 45cdd8944b (P2 alone) `40 5 10 20` and `3`; at the merge it prints Go's lines.
+- Merge consistency, predicted before measurement (0 differing files): a seeded single-target reconvert with the
+  merged converter reproduces the git-merged corpus on windows, linux and darwin amd64 for every file either side
+  regenerated. Three files per target differ, and master's own converter seeded from master's corpus emits the
+  same three, byte for byte, on this Linux box: vendor x/crypto/cryptobyte/asn1.cs (`new asn1.Tag()` against the
+  committed qualified name), vendor x/sys/cpu's package_info.cs (the lift key spells `vendor/golang.org/x/sys/cpu`),
+  and on windows log/syslog's csproj (no InternalsVisibleTo block). Not this seat's; reported to COORD.
+- The comment census at the merge is exactly the sum of both sides' deltas over ca02500c74 (all 57 keys), and the
+  baseline now says so (b9f690d8b0). CNR: no regression across 1286 packages. go test -count=1 ./...: ok.
+  — P1 (2026-12-01, sixth addendum)
+
+Seventh addendum (P3 MUST-FIX 1 at 1a66a3aedc): a deferred or spawned value method promoted through an embed lost
+S1's clone. deferGoReceiverCopy appended the clone, then the pointer-promoted walk replaced the argument without
+one, so `defer w.show("x")` through `AW{*AC}` copied the AC struct and kept sharing its array. The walk now takes
+promotedReceiverCopy, as the method-value arms do (97fa196500). Rows (MethodValueBinding/arrcopy.go,
+deferPromotedArrays and goPromotedArrays): a pointer embed, a deep embed and a pointer to a value embed, deferred
+and spawned. go run prints 8, 7, 6 and 9, 11; at 1a66a3aedc the converted program printed 80, 70, 60 and 9, 110 (the
+go-through-a-pointer-embed arm already matched). Footprint, predicted 0 in std: 0 files on windows, linux and
+darwin. CNR: no regression across 1286 packages. P3's NIT (an indent-only line beside a receiver temp) is
+pre-existing on both sides of the merge (8 such lines at 06a06c2e06, 5 at P2's 45cdd8944b) and stays as it is.
+  — P1 (2026-12-01, seventh addendum)
+
+## 2026-12-02 — P1 (method-value seat, eighth addendum, COORD 230655Z): P2's G1 fold merged
+
+The seat takes P2's fold 869460f1e3 (no conflict). In the merge two lines of ArrayCopyAliasSites move: a value
+method promoted through a pointer, deferred or spawned, reads `pvʗ1.Value.A.ΔClone()` (this seat's
+promotedReceiverCopy) where P2 alone writes `(~pvʗ1).ΔClone()`. Both copy when the statement runs, as P3 read;
+the golden is re-baselined (main.cs.target:325 and :332) and its output matches Go. GenericBodyArrayCopies and
+MethodValueBinding reproduce their goldens at the merge. One provenance note re-cited (visitGoStmt.go:290).
+
+- CNR: byte-identical across 1286 packages after the re-baseline (predicted: HELD).
+- Seeded reconvert with the merged converter against the committed src/core, windows/linux/darwin amd64: only
+  the host-dependent files master also emits on this box (3/2/2) and a README badge line my seed did not
+  reproduce (predicted: HELD). P2's regen files arrive committed through the merge; no regen of the merge's own.
+- go test -count=1: ok.
+  — P1 (2026-12-02)
+
+## 2026-12-02 — P1 (union row addendum, P3 000025Z): the union branch takes the method-value seat
+
+`claude/p1-typeswitch-defer-row` now merges the method-value seat 42c62abc0b, so one tip carries both P1 seats,
+the union rows and, through the method-value seat, P2's G1 fold. Converter paths merge without a conflict;
+MethodValueBinding's main calls both new rows (`arrayCopies()`, then `funcReceivers()`).
+
+The merge is the first tree holding P2's fold beside H's and P4's rules, and four behavioral rows move, each
+matching Go in the output phase (my prediction named only MethodValueBinding: MISSED):
+- ArrayCopyAliasSites `forClauseArrays`: the closure reads the per-iteration box (`() => Ꮡa.Value.Clone()`), P4's
+  written-in-iteration rule on P2's row. The old snapshot shared the array's storage, so both print Go's value.
+- TypeSwitchBindingAddress `typeParamArm`: the `T` parameter is copied on entry and at the binding, P2's
+  generic-body copy on H's row.
+- ClosureDeepReceiver: package_info gains [GoValueClone] on `gmid<T>` and `gouter<T>`.
+- MethodValueBinding: both rows' lines.
+
+Corpus: a seeded reconvert of the merged tree with its own converter, windows/linux/darwin amd64, matches its
+committed src/core apart from the host-dependent files (3/2/2) and a README badge line my seed did not reproduce:
+0 std files from the interaction, so no regen is owed by the union. go test -count=1: ok after three sample
+re-cites. CNR moved only those four rows, now re-baselined.
+  — P1 (2026-12-02)
+
+## 2026-12-02 — P1 (union row, second addendum, COORD 235707Z/013644Z): P4's paren seat merged, U1 closed here
+
+The combined tip merges P4's paren seat (1b0c9445caf, then 2b98cabe41), which carries P6's pointer-method operand
+seats; that is the U1 fix the union row was owed. Converter paths merge without a conflict. Docs: the
+labels-and-loop-variables paragraph keeps both added sentences; one note re-cited.
+
+- CNR (predicted 1 to 6 projects, package_info and rows): two package_info records move, ClosureDeepReceiver
+  ([GoValueClone] on `gmid<T>`, `gouter<T>`) and PromotedMethodGenericElement (`[GoValueClone("t")]` on `G<T>`),
+  P2's fold meeting P4's and P6's generic rows. Both rows, and DeferPointerReceiver, pass all four phases.
+- Seeded reconvert, windows/linux/darwin amd64: host files (3/2/2) and the README seed artifact only; 0 std files.
+- go test -count=1 at 2d3ae3cfd0: ok. 2b98cabe41 adds only ClosureDeepReceiver row lines; the row passes.
+  — P1 (2026-12-02)
+
+## 2026-12-02 — P1 (combined tip, third addendum, COORD 024910Z/061638Z/063345Z): P2's G1 and P4's local callee merged
+
+The combined tip merges P2's G1 folds (602e2d76f1, 8562b17f96, e5695eb8b0, c5d8b7d226), P4's local-callee seat
+(6c9781a397b, 9305ed056d, cfbfde6054) and P4's paren row 61141b5c74. Converter conflicts: visitForStmt.go
+(markIfObj is the rootsAtObj test, with P2's hasArrayCore inside writeTargetRootIdent; the switch keeps the
+CallExpr, UnaryExpr and SliceExpr cases), convIdent.go (stmtCaptureCopyName beside lambdaTakesValueCopy) and
+convCallExpr.go (the tuple-spread line beside the fmt line), each keeping both sides.
+
+- CNR at 35b8fe0a61 (predicted exactly 4 projects; held): GenericBodyArrayCopies and TypeSwitchBindingAddress
+  (`heap(vᴛ1.ΔCopy(), ...)`), SelectRecvMapElement (recvInto copies its type-parameter key at entry: G1 meeting
+  P4's row) and ForLoopPerIterationVars (the closures hold `a` and `c`). All four match Go.
+- CNR at 1618e04704 (predicted 0 to 2, naming ClosureDeepReceiver; the band held, the name missed): only
+  GenericBodyArrayCopies moves. Four generic clause loops box the clause variable where each parent snapshots it,
+  and `start` takes no entry copy: P2's hasArrayCore makes `a[1] += 10` a write of `a`, and 6509ff1b74 (P4) routes
+  a loop variable written in its iteration after capture to shared storage. The row matches Go.
+- Seeded reconvert, windows/linux/darwin amd64, at both tips: host files (3/2/2) and the README seed artifact
+  only; 0 std files.
+- go test -count=1 at 72843bdf3d and at 1618e04704: ok.
+  — P1 (2026-12-02)
+
+## 2026-12-02 — P1 (combined tip, fourth addendum, COORD 085825Z): P2's last G1 fix and G's pointer-hop seat merged
+
+The combined tip merges P2's G1 284d720267 (a for-clause variable handed on in the body keeps its copy) and G's
+claude/g-address-pointer-hop b7847f0bea. Conflicts kept both sides: convUnaryExpr.go (this branch's paren-chain
+rebuild runs first in the `&` arm, then G's paren-receiver-deref flag), visitorState.go (adjacent fields), one
+provenance note.
+
+- CNR at 9e613a91d6 (predicted GenericBodyArrayCopies only; held): its position map.
+- CNR at 24be4a04b4 (predicted 3 projects; count and names held): AddressThroughPointerHop :21
+  (`g.v = v.ΔCopy();`, G1's rule) plus three [GoValueClone] records on G<T>, GE<T> and GV<T> (that line kind was not
+  predicted), PointerReceiverIndexedElement :29-30 (`Ꮡ(r.Value, 1)`), and the GenericBodyArrayCopies map. All
+  three rows pass all four phases. The pointers.md sample of :29 follows the golden.
+- Seeded reconvert, windows/linux/darwin amd64, at both tips: host files (3/2/2) and the README seed artifact
+  only; 0 std files.
+- go test -count=1 at both tips: ok. Hosted at a418377749 (before these two merges): behavioral-full and go-test
+  on windows and linux, all green.
+  — P1 (2026-12-02)

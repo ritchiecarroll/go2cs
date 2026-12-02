@@ -28,9 +28,8 @@ internal static void main() {
     var c = Ꮡ(new cached(Host: new host.BaseжHost(Ꮡ(new host.Base(Tag: "t")))));
     fmt.Println(host.Use(new cachedжHost(c)));
     fmt.Println((~c).Host.Trace("direct %v", true));
-    
-    var cʗ1 = c;
-    Funcꓸꓸꓸ<@string, any, @string> trace = cʗ1.Trace;
+
+    Funcꓸꓸꓸ<@string, any, @string> trace = c.Value.Host.Trace;
     fmt.Println(trace("method value %d", (nint)7));
     fmt.Println(trace("no args"));
 

@@ -518,6 +518,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
+    public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]
@@ -1458,6 +1461,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
+
+    [TestMethod]
+    public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
 
     [TestMethod]
     public void CheckMethodValueFmRecord() => CheckTarget("MethodValueFmRecord");

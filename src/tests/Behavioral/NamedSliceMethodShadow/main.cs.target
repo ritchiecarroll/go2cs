@@ -121,10 +121,10 @@ internal static void main() {
     var sʗ1 = s;
     var lf = () => sʗ1.Length();
     
-    var sʗ2 = sʗ1;
+    var sʗ2 = s;
     var sf = () => sʗ2.Source();
     
-    var sʗ3 = sʗ2;
+    var sʗ3 = s;
     var cf = () => sʗ3.Capacity();
     fmt.Println("method values:", lf(), sf(), cf());
 

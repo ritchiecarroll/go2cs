@@ -116,8 +116,9 @@ internal static void main() {
 
     var sʗ1 = s;
     F mv = (@string p1) => sʗ1.check(p1);
+    var evalᴛ1 = mv("") == nil;
     var sʗ2 = s;
-    fmt.Println("method value", mv("") == nil, builtin.NilSafeDelegateConversion<F, Func<@string, error>>((@string p1) => sʗ2.check(p1))("") == nil);
+    fmt.Println("method value", evalᴛ1, builtin.NilSafeDelegateConversion<F, Func<@string, error>>((@string p1) => sʗ2.check(p1))("") == nil);
     F lit = [GoFunc("main.func5")] (@string _Δp0) => fmt.Errorf("lit"u8);
     fmt.Println("func literal", lit("").Error());
     F none = default;

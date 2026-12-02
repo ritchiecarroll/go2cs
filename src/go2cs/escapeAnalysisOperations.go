@@ -1381,6 +1381,12 @@ func (v *Visitor) performEscapeAnalysisForObject(identObj types.Object, parentBl
 // A pointer-typed base (`p.M` where p is `*counter`) is excluded too: it passes the pointer VALUE,
 // taking no address of p. A VALUE-receiver method value (`c.get`) is likewise excluded — Go copies
 // the receiver at evaluation time there, which is what the current copy emission already does.
+//
+// The call of a `defer` or `go` statement counts as a method value: Go evaluates `&c` at the statement
+// and the method runs later, so `defer c.Inc()` and `go s.Bump(3)` hand the deferred call a pointer
+// into c's storage exactly as `c.Inc` does. Without the box the deferred call bound a copy and its
+// writes were lost (a parameter, a named result, a basic local, a value receiver), and an array
+// element's address named a box that was never declared (`Ꮡvʗ1.arr.at<Inner>(0)`, CS0103).
 func (v *Visitor) pointerMethodValueAddressTaken(obj types.Object, body ast.Node) bool {
 	if obj == nil || body == nil {
 		return false
@@ -1388,9 +1394,14 @@ func (v *Visitor) pointerMethodValueAddressTaken(obj types.Object, body ast.Node
 
 	var candidates []*ast.SelectorExpr
 	callFuns := make(map[ast.Expr]bool)
+	deferredFuns := make(map[ast.Expr]bool)
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch node := n.(type) {
+		case *ast.DeferStmt:
+			deferredFuns[ast.Unparen(node.Call.Fun)] = true
+		case *ast.GoStmt:
+			deferredFuns[ast.Unparen(node.Call.Fun)] = true
 		case *ast.CallExpr:
 			callFuns[ast.Unparen(node.Fun)] = true
 		case *ast.SelectorExpr:
@@ -1403,7 +1414,7 @@ func (v *Visitor) pointerMethodValueAddressTaken(obj types.Object, body ast.Node
 	})
 
 	for _, candidate := range candidates {
-		if !callFuns[candidate] {
+		if !callFuns[candidate] || deferredFuns[candidate] {
 			return true
 		}
 	}

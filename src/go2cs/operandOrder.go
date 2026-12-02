@@ -58,12 +58,20 @@ type operandOrderEvent struct {
 	node      ast.Expr
 	kind      operandOrderKind
 	ancestors map[ast.Expr]bool // the calls and early forms whose operands hold this event: it runs with them
+
+	// receiverRead marks the read of a method value's receiver that runs nothing: gc reads it after the statement's
+	// calls, so it moves a later call that can write it in every form, a condition's prefix and an opened && included.
+	receiverRead bool
 }
 
 type operandOrderWalk struct {
 	v      *Visitor
 	stack  []ast.Expr
 	events []operandOrderEvent
+
+	// copies are the method values whose receiver is copied ahead of the statement (methodValueCopies): each is one
+	// early form holding its receiver.
+	copies map[ast.Expr]bool
 
 	// spreads, when set, opens the ordered units that hold one of these spreads where it always runs (operandOrderPlan):
 	// an && or || whose left operand holds it, and a map literal. Their calls become events, so what Go runs before the
@@ -296,6 +304,62 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		w.walk(e.Index)
 		w.read(e)
 	case *ast.StarExpr, *ast.SelectorExpr:
+		// A method value whose receiver is copied ahead of the statement is evaluated where Go evaluates it, among the
+		// calls, as one early form holding its receiver (methodValueCopies). A receiver that runs nothing (a variable, a
+		// field, an element) is read as gc reads any other operand, after the statement's calls: its reads stand outside
+		// the unit, so a later call that can write the receiver moves ahead of the copy, `use3(0, c.Get, c.Inc())`
+		// binds the incremented c.
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && w.copies[selector] {
+			first := len(w.events)
+			w.walkUnit(selector, operandOrderEarly, nil, selector.X)
+			receiver := w.events[first : len(w.events)-1]
+			runsNothing := true
+
+			for _, event := range receiver {
+				runsNothing = runsNothing && event.kind == operandOrderRead
+			}
+
+			if runsNothing {
+				for j := first; j < len(w.events)-1; j++ {
+					delete(w.events[j].ancestors, selector)
+					w.events[j].receiverRead = true
+				}
+
+				// A value method through a pointer copies the pointee (`var recvʗ1 = ~e;`), which any call can write,
+				// though the pointer variable itself is a plain local no call writes: its read stands for the pointee.
+				if selection := v.info.Selections[selector]; selection != nil && len(receiver) == 0 &&
+					methodValueCopiesPointee(selection, v.info.TypeOf(selector.X)) {
+					w.record(selector.X, operandOrderRead)
+					w.events[len(w.events)-1].receiverRead = true
+					last := len(w.events) - 1
+					w.events[last-1], w.events[last] = w.events[last], w.events[last-1]
+				}
+			}
+
+			return
+		}
+
+		// A method value that binds its receiver without a copy, an interface or a pointer (`i.Get`, `p.Get`), reads
+		// that receiver as gc reads any other operand, after the statement's calls; the delegate binds it where C#
+		// evaluates it, so a later call that can write it moves ahead: `use3(0, i.Get, reset())` binds the new i.
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && !operandHoldsCall(v, selector.X) && !operandHoldsLiteral(selector.X) {
+			if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+				if recvType := v.info.TypeOf(selector.X); recvType != nil && (types.IsInterface(recvType) || isPointerUnderlying(recvType)) {
+					// A value method through a pointer (`e.Get`, e a *C) copies the pointee, which any call can write,
+					// so its read is recorded whatever the pointer variable is.
+					if methodValueCopiesPointee(selection, recvType) {
+						w.record(selector.X, operandOrderRead)
+						w.events[len(w.events)-1].receiverRead = true
+					} else if w.v.operandIsMutable(selector.X) {
+						w.record(selector.X, operandOrderRead)
+						w.events[len(w.events)-1].receiverRead = true
+					}
+
+					return
+				}
+			}
+		}
+
 		if !operandHoldsCall(v, e) && !operandHoldsLiteral(e) {
 			w.read(e)
 			return
@@ -791,6 +855,133 @@ func (v *Visitor) spreadSources(exprs []ast.Expr) map[ast.Expr]bool {
 	return sources
 }
 
+// methodValueCopies returns the method values in exprs whose receiver the converter copies into a temp declared ahead
+// of the statement (hoistReceiverTemp, hoistPointerPromotedReceiver, or the snapshot of an identifier), outside func
+// literals. Go evaluates a method value, and so saves its receiver, at its lexical place among the statement's calls;
+// the copy runs in the prelude. So the walk records each one as an early form, and the plan takes each as a source:
+// what Go runs before it moves ahead of it, `use(h(), mk().Get)` runs h, then mk, and `use(c.Inc(), c.Get)` copies c
+// after Inc.
+//
+// assign is true for an assignment's operands, where a method value written as a whole right-hand side renders through
+// the assignment arm (hoistReceiverEvaluation), which copies every receiver kind but an interface one and an address
+// binding (assignmentReceiverIsCopied); anywhere else the value-argument arm decides (methodValueReceiverIsCopied).
+func (v *Visitor) methodValueCopies(exprs []ast.Expr, assign bool) map[ast.Expr]bool {
+	var copies map[ast.Expr]bool
+
+	callees := map[ast.Expr]bool{}
+	wholeOperands := map[ast.Expr]bool{}
+
+	if assign {
+		for _, expr := range exprs {
+			wholeOperands[ast.Unparen(expr)] = true
+		}
+	}
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.CallExpr:
+				callees[ast.Unparen(n.Fun)] = true
+			case *ast.SelectorExpr:
+				if callees[n] {
+					return true
+				}
+
+				if wholeOperands[n] {
+					if !v.assignmentReceiverIsCopied(n) {
+						return true
+					}
+				} else if !v.methodValueReceiverIsCopied(n) {
+					return true
+				}
+
+				if copies == nil {
+					copies = map[ast.Expr]bool{}
+				}
+
+				copies[n] = true
+			}
+
+			return true
+		})
+	}
+
+	return copies
+}
+
+// methodValueReceiverIsCopied reports whether sel is a method value whose receiver the value-argument arm evaluates
+// into a receiver copy rather than in place: a value method, direct or promoted, on any receiver that is not the same
+// at every call. An interface method and a pointer method bind a method group over the receiver in place.
+func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
+	selection := v.info.Selections[sel]
+
+	if selection == nil || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	if pointerPromotedValuePath(selection) != nil {
+		return true
+	}
+
+	if len(selection.Index()) != 1 && !valuePromotedValuePath(selection) {
+		return false
+	}
+
+	fn, ok := selection.Obj().(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
+		return false
+	}
+
+	return !v.receiverIsSameAtEveryCall(sel.X)
+}
+
+// assignmentReceiverIsCopied reports whether sel, a method value that is a whole right-hand side of an assignment, has
+// its receiver expression evaluated into a receiver copy by the assignment arm: a pointer-promoted embed copy, the
+// snapshot of an identifier, or hoistReceiverEvaluation's temp for any other receiver not the same at every call. An
+// interface method binds a method group in place, and a pointer method over a value receiver binds its address.
+func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
+	selection := v.info.Selections[sel]
+
+	if selection == nil || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	if pointerPromotedValuePath(selection) != nil {
+		return true
+	}
+
+	fn, ok := selection.Obj().(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) || v.methodValueBindsReceiverAddress(sel) {
+		return false
+	}
+
+	if v.receiverIsSameAtEveryCall(sel.X) {
+		return false
+	}
+
+	return len(selection.Index()) == 1 || !v.receiverExprIsAutoDerefdPointee(sel)
+}
+
 // operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
@@ -810,7 +1001,9 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		return walk
 	}
 
-	walk := walkAll(&operandOrderWalk{v: v})
+	copies := v.methodValueCopies(append(append([]ast.Expr{}, stores...), exprs...), v.operandOrderAssigns)
+
+	walk := walkAll(&operandOrderWalk{v: v, copies: copies})
 
 	// A call must move when a read evaluated before it can see its write: a read whose every enclosing unit also
 	// encloses the call. A read inside an earlier call or early form is evaluated when that unit runs, before the call
@@ -818,12 +1011,13 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	last := -1
 
 	for i, event := range walk.events {
-		if event.kind != operandOrderCall || !readTriggers {
+		if event.kind != operandOrderCall {
 			continue
 		}
 
 		for _, earlier := range walk.events[:i] {
-			if earlier.kind == operandOrderRead && operandAncestorsWithin(earlier.ancestors, event.ancestors) {
+			if earlier.kind == operandOrderRead && (readTriggers || earlier.receiverRead) &&
+				operandAncestorsWithin(earlier.ancestors, event.ancestors) {
 				last = i
 				break
 			}
@@ -840,21 +1034,42 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
 	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
+	// A method value's receiver copy is declared ahead of the statement too (methodValueCopies), so what Go runs before
+	// the method value moves ahead of it the same way: `use(h(), mk().Get)` runs h, then mk.
+	for copied := range copies {
+		if sources == nil {
+			sources = map[ast.Expr]bool{}
+		}
+
+		sources[copied] = true
+	}
+
 	// A spread inside an ordered unit (an && or || left operand, a map literal) is evaluated ahead of the statement all
 	// the same, so with no read trigger the walk opens those units and what Go runs before the spread moves too:
 	// `h() == f(g()) && ok` runs h, g, f. An opened && or || keeps its right operand as one conditional unit, which must
 	// never move alone; a plan that would move one keeps the units closed.
 	if last < 0 && len(sources) > 0 {
-		opened := walkAll(&operandOrderWalk{v: v, spreads: sources})
+		opened := walkAll(&operandOrderWalk{v: v, spreads: sources, copies: copies})
 
 		if hoists, ok := v.spreadOrderPlan(opened, sources, stores, exprs); ok {
 			return hoists
 		}
 	}
 
+	// A receiver copy among the calls a read moves stays a source: it is declared after every hoist in either case,
+	// so the calls the read moves land ahead of it (methodValueCopies).
 	for _, event := range walk.events[:last+1] {
-		if sources[event.node] {
+		if sources[event.node] && !copies[event.node] {
 			sources = nil
+
+			for copied := range copies {
+				if sources == nil {
+					sources = map[ast.Expr]bool{}
+				}
+
+				sources[copied] = true
+			}
+
 			break
 		}
 	}
@@ -911,6 +1126,21 @@ func (v *Visitor) spreadOrderPlan(walk *operandOrderWalk, sources map[ast.Expr]b
 	for i, event := range walk.events {
 		if sources[event.node] && i-1 > last {
 			last = i - 1
+		}
+	}
+
+	// A method value's receiver that runs nothing is read after the calls in an opened unit as well (`use3(0, d.Get,
+	// d.Inc()) < 3 && n < 10`), so a later call that can write it moves too.
+	for i, event := range walk.events {
+		if event.kind != operandOrderCall || i <= last {
+			continue
+		}
+
+		for _, earlier := range walk.events[:i] {
+			if earlier.receiverRead && operandAncestorsWithin(earlier.ancestors, event.ancestors) {
+				last = i
+				break
+			}
 		}
 	}
 
@@ -1100,7 +1330,19 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 		v.operandTemps = map[ast.Expr]string{}
 	}
 
+	before := sink.Len()
 	rendered := v.convExpr(ast.Unparen(hoist), nil)
+
+	// A method value whose receiver copy the rendering has just written to sink is already evaluated in Go's place: the
+	// copy is the evaluation, and the func value over it reads nothing a later call can change. It stays inline,
+	// `ExpandLabel(() => recvʗ1.New(), …)`, rather than taking a second temp of its own (methodValueCopies).
+	if selector, isSelector := ast.Unparen(hoist).(*ast.SelectorExpr); isSelector && sink.Len() > before {
+		if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+			v.operandTemps[hoist] = rendered
+			return rendered
+		}
+	}
+
 	// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
 	// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
 	// its condition spilled (visitForStmt).
@@ -1321,9 +1563,14 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 // hoistSpreadTag evaluates a switch tag that holds a multi-value spread into a temp in a prelude written before the
 // switch (`var (ᴛ1, ᴛ2) = g(); var evalᴛ1 = f(ᴛ1, ᴛ2); switch (evalᴛ1)`): the spread spills its results just ahead of
 // it, and every later rendering of the tag reads the temp, so the tag runs once, before the cases, as Go runs it.
-// It returns the function that ends the switch, or nil when the tag holds no spread.
+// A tag that holds no spread but a method value whose receiver is copied (methodValueCopies) is rendered once in the
+// same place, the copy declared in the prelude, and needs no temp of its own: `var cʗ1 = c; switch (store(() =>
+// cʗ1.Get())) {`. Every later rendering reads that text.
+// It returns the function that ends the switch, or nil when the tag holds neither.
 func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
-	if len(v.spreadSources([]ast.Expr{tag})) == 0 {
+	spread := len(v.spreadSources([]ast.Expr{tag})) > 0
+
+	if !spread && len(v.methodValueCopies([]ast.Expr{tag}, false)) == 0 {
 		return nil
 	}
 
@@ -1334,7 +1581,17 @@ func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
 	sink := &strings.Builder{}
 	saved := v.hoistedDecls
 	v.hoistedDecls = sink
-	v.hoistOperand(sink, tag, true)
+
+	if spread {
+		v.hoistOperand(sink, tag, true)
+	} else {
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		v.operandTemps[tag] = v.convExpr(tag, v.switchTagExprContexts(tag))
+	}
+
 	v.hoistedDecls = saved
 	v.outputBuilder.WriteString(strings.TrimSuffix(sink.String(), v.newline))
 
@@ -1487,4 +1744,26 @@ func (v *Visitor) convIfCond(cond ast.Expr) string {
 	defer endOperandOrder()
 
 	return v.convExpr(cond, nil)
+}
+
+// isPointerUnderlying reports whether t is a pointer type, named or not.
+func isPointerUnderlying(t types.Type) bool {
+	_, isPointer := t.Underlying().(*types.Pointer)
+	return isPointer
+}
+
+// methodValueCopiesPointee reports whether selection, a method value over recvType, a pointer, binds a value method:
+// the method value copies the pointee, as `e.Get` does `var recvʗ1 = ~e;`, rather than binding the pointer.
+func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) bool {
+	if !isPointerUnderlying(recvType) {
+		return false
+	}
+
+	signature, ok := selection.Obj().Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil || types.IsInterface(signature.Recv().Type()) {
+		return false
+	}
+
+	return !isPointerUnderlying(signature.Recv().Type())
 }

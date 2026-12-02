@@ -12,7 +12,8 @@ public static @string String(this Counter c) {
 
 internal static void main() {
     Counter c = 5;
-    var f = () => c.String();
+    var recvʗ1 = c;
+    var f = () => recvʗ1.String();
     fmt.Println(f());
 }
 

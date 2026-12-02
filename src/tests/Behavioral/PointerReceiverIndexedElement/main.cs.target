@@ -26,8 +26,8 @@ internal static void parenDeref(this ref Arr r) {
 }
 
 internal static void parenIdent(this ref Arr r) {
-    Ꮡ((r).Value, 1).Inc();
-    var f = Ꮡ((r).Value, 0).Inc;
+    Ꮡ(r.Value, 1).Inc();
+    var f = Ꮡ(r.Value, 0).Inc;
     f();
 }
 

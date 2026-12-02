@@ -4116,7 +4116,7 @@ without a dereference, `(r)[1].Inc()`:
 
 <!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:29 -->
 ```csharp
-    Ꮡ((r).Value, 1).Inc();
+    Ꮡ(r.Value, 1).Inc();
 ```
 
 **Why.** A pointer receiver renders as `this ref T r`, a value with no box. The parenthesized

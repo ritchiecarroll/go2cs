@@ -227,6 +227,12 @@ func printLeftCalls() {
 	lchs[3] <- 9
 	lsa[lst()], loks[lst()] = <-lchs[lidx()+lf(lg())]
 	lflush(fmt.Sprintf("comma-ok left-side calls %v %v", lsa, loks))
+	// A select receive case's channel operand orders its calls the same way.
+	lchs[3] <- 9
+	select {
+	case sv := <-lchs[lidx()+lf(lg())]:
+		lflush(fmt.Sprintf("select receive %d", sv))
+	}
 	// A spread in a switch tag: the tag is evaluated once, ahead of the cases, with the spread just before it.
 	switch lf(lg()) {
 	case 3:

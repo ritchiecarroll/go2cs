@@ -1577,7 +1577,10 @@ the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails wi
 panics when it runs. An IDENTIFIER receiver keeps the capture copy above, unless its value holds an array: that copy
 shares the backing, so `defer s.Report()` and `go s.Send(ch)` take the snapshot with its clone
 (`defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ)`), and a method promoted through a pointer clones the dereferenced
-struct (`(~pvʗ1).ΔClone()`; `ArrayCopyAliasSites`, its `deferGoReceivers` row). (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
+struct (`(~pvʗ1).ΔClone()`; `ArrayCopyAliasSites`, its `deferGoReceivers` row). (Guarded by the `GoDeferSpread`
+behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
+`lateReceivers`, seven receivers whose variable a later literal replaces, and by
+the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 
@@ -1595,7 +1598,26 @@ The capture analysis recognizes this implicit address-of (a value receiver of a 
 ref var state = ref heap<handleState>(h.ch.newHandleState(buf, true, " "u8), out var Ꮡstate);
 defer(Ꮡstate.free, ref ᒐ);          // binds the live variable's box
 ```
-This is not merely a compile fix — a value snapshot is taken at defer time, so it would miss any mutation the body makes to `state` before the deferred call runs; binding `Ꮡstate` matches Go's semantics of deferring against the *live* variable. Gated to an escaping local (a non-escaping one has no `Ꮡ` box and keeps the compiling `Ꮡ(copy)` form) used as a value receiver whose type is exactly the method's pointer-receiver pointee (an already-pointer receiver's box group is the pointer variable itself, whose snapshot name IS declared, so it is excluded). The same generalization silently corrects the closure form (`func(){ x.mutate() }` on an escaping value local previously mutated a lost copy — go/types conversions.go/typeset.go) and removes now-dead `var xʗ1 = x;` snapshots wherever the box was already used. (Guarded by the `DeferHeapLocalPtrMethod` behavioral test — a value local deferring a pointer-receiver method, mutated after the defer, with the deferred method observing the final value, output-compared vs Go.)
+This is not merely a compile fix — a value snapshot is taken at defer time, so it would miss any mutation the body makes to `state` before the deferred call runs; binding `Ꮡstate` matches Go's semantics of deferring against the *live* variable. Gated to an escaping local (since 2026-12-01 a `defer` or `go` call is itself a reason to escape, below) used as a value receiver whose type is exactly the method's pointer-receiver pointee (an already-pointer receiver's box group is the pointer variable itself, whose snapshot name IS declared, so it is excluded). The same generalization silently corrects the closure form (`func(){ x.mutate() }` on an escaping value local previously mutated a lost copy — go/types conversions.go/typeset.go) and removes now-dead `var xʗ1 = x;` snapshots wherever the box was already used. (Guarded by the `DeferHeapLocalPtrMethod` behavioral test — a value local deferring a pointer-receiver method, mutated after the defer, with the deferred method observing the final value, output-compared vs Go.)
+
+
+A `defer` or `go` statement's own call is that implicit address-of too, whatever kind of variable it addresses: Go
+evaluates `&s` at the statement, so `defer s.Bump(3)` on a value **parameter**, **named result**, **value
+receiver** or **basic-typed local** heap-boxes the variable exactly as the method value `s.Bump` does
+(`pointerMethodValueAddressTaken`), and the deferred call binds the box. Before, such a variable had no box: the
+call bound a copy (`var sʗ1 = s; defer(Ꮡ(sʗ1).Bump, …)`), so the method's writes were lost, and an array element's
+address (`defer v.arr[0].Add(3)`) named a box that was never declared (CS0103).
+<!-- source: src/tests/Behavioral/DeferPointerReceiver/main.cs.target:30-35 -->
+```csharp
+ref var s = ref heap(sʗp, out var Ꮡs);
+
+defer([GoFunc("param.func1")] () => {
+    fmt.Println("param end", Ꮡs.Value.n);
+}, ref ᒐ);
+defer(Ꮡs.Bump, (nint)3, ref ᒐ);
+```
+(Guarded by the `DeferPointerReceiver` behavioral test: a parameter, a named result, a basic local, a value receiver
+and an array element of each, deferred and spawned, output-compared vs Go.)
 
 The same box-ref treatment covers a **promoted** pointer-receiver method reached through **value embeds** — `lazyCert.Do(…)` on `var lazyCert struct { sync.Once; v *Certificate }` (crypto/x509 `AppendCertsFromPEM`): Go takes `&lazyCert.Once`, an address into the variable's own storage, so the closure must share the original variable. The detection resolves the call through `info.Selections` and walks the selection's embedded-field index path — only **value** embeds along the path root the address at the variable (a **pointer** embed re-roots it at that pointer's target, where the snapshot, which copies the pointer, stays sound). Emission then renders the promoted call through the box's field projection and field uses through the box read; the snapshot form had referenced a never-declared snapshot box (`ᏑlazyCertʗ1`, CS0103) *and* divorced the closure's writes from the original:
 <!-- source: src/core/crypto/x509/cert_pool.cs:263-268 -->

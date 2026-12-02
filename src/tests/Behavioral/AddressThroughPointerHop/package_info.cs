@@ -86,10 +86,10 @@ public static partial class main_package
     [GoValueClone("ea")] public partial struct EA {}
     public partial struct EI {}
     public partial struct Emb {}
-    public partial struct G<T> {}
-    public partial struct GE<T> {}
+    [GoValueClone("v")] public partial struct G<T> {}
+    [GoValueClone("e")] public partial struct GE<T> {}
     public partial struct GO<T> {}
-    public partial struct GV<T> {}
+    [GoValueClone("v")] public partial struct GV<T> {}
     public partial struct Inner {}
     public partial struct L1 {}
     public partial struct L2 {}

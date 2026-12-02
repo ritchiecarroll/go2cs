@@ -77,9 +77,17 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 	spreadGuard := false
 
 	if guardOperand != nil {
+		// Go evaluates the guard once, before the cases, reading its operands after the calls in it (operandOrder.go),
+		// so its prelude goes before the switch, as a switch tag's does: `var evalᴛ1 = k.Inc(); var kʗ1 = k;`.
+		endOperandOrder := v.beginOperandOrderPrelude(guardOperand)
+		defer endOperandOrder()
+
 		if endSpreadGuard := v.hoistSpreadTag(guardOperand); endSpreadGuard != nil {
 			defer endSpreadGuard()
-			spreadGuard = true
+			// A guard that holds only a copied method value (`switch v := any(store(c.Get)).(type)`) has its copy
+			// written ahead and its rendering saved, not a temp, so the side-effect hoist below still evaluates it
+			// once for an arm that re-binds it.
+			spreadGuard = len(v.spreadSources([]ast.Expr{guardOperand})) > 0
 		}
 	}
 

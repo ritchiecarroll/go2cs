@@ -422,7 +422,8 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 		defer endOperandOrder()
 
 		// A multi-value spread in the tag (`switch f(g())`) needs a place ahead of the switch for its results, and
-		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there.
+		// the tag renders later, in more than one place: the whole tag is evaluated once into a temp there. A method
+		// value in the tag copies its receiver in the same place (hoistSpreadTag).
 		if endSpreadTag := v.hoistSpreadTag(tag); endSpreadTag != nil {
 			defer endSpreadTag()
 		}
@@ -587,7 +588,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				var labelPrefix *strings.Builder
 				savedShortCircuitPrefix := v.shortCircuitPrefix
 
-				if !usePattenMatch {
+				// A tagless label in pattern form (`case {} when store(() => cʗ1.Get()) is 0:`) is one bool, so a method
+				// value's receiver copy sequences inside it the same way: `(c is var cʗ1 && store(...) is 0)`.
+				if !usePattenMatch || tag == nil && len(cc.List) == 1 {
 					labelPrefix = &strings.Builder{}
 					v.shortCircuitPrefix = labelPrefix
 				}
@@ -1110,11 +1113,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 					if caseIsFoldableTrue {
 						v.outputBuilder.WriteString(OpaqueTrueMarker)
-					} else if usePattenMatch {
+					} else if usePattenMatch && caseClauseCount > 1 {
 						v.outputBuilder.WriteString(v.convExpr(expr, []ExprContext{context}))
 					} else {
 						// A case condition runs only when the cases before it did not match, so a multi-value spread in
-						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand).
+						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand). A lone
+						// label in pattern form is one bool too, so a method value's receiver copy sequences the same way:
+						// `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`.
 						v.outputBuilder.WriteString(v.convShortCircuitOperand(expr, []ExprContext{context}))
 					}
 

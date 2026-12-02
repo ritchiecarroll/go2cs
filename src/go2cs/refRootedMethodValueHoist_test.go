@@ -57,8 +57,8 @@ func (hs *state) bare(d digest) int {
 	return use(d.New)
 }
 
-// localRoot is the BOUNDING NEGATIVE: the same chain shape rooted at a pointer LOCAL, which holds its
-// box directly and is perfectly capturable. Nothing here is broken, so nothing may move.
+// localRoot is the same chain shape rooted at a pointer LOCAL. The local is capturable, so the live
+// rendering compiles, but it still reads the receiver at CALL time where Go saved it at binding.
 func localRoot() int {
 	s := &suite{}
 	return use(s.hash.New)
@@ -228,10 +228,13 @@ func TestBareIdentReceiverStaysACopy(t *testing.T) {
 	}
 }
 
-// THE BOUNDING NEGATIVE: the identical chain SHAPE rooted at a pointer LOCAL. The local holds its box
-// directly and is capturable, so the live rendering compiles and must not move. This arm is what keeps
-// the widening keyed on the ROOT being ref-lowered rather than on "the receiver is a chain".
-func TestLocalRootedReceiverChainIsNotHoisted(t *testing.T) {
+// A LOCAL-ROOTED CHAIN IS HOISTED TOO. This arm was the bounding negative while the hoist was keyed on
+// a ref-lowered root: the local is capturable, so the live rendering compiled. It was still wrong. Go
+// evaluates and saves the receiver when the method value is evaluated, and a lambda over `s.hash` reads
+// it when the lambda runs, so a write to `s.hash` between binding and call changed the result (crypto/tls's
+// `cipherSuite.hash.New` is this shape). The method-value-binding seat hoists every non-ident receiver;
+// the MethodValueBinding behavioral rows print the difference against Go.
+func TestLocalRootedReceiverChainIsHoisted(t *testing.T) {
 	visitor, calls, decls := loadRefRootedFixture(t)
 
 	call, ok := calls["localRoot"]
@@ -241,8 +244,87 @@ func TestLocalRootedReceiverChainIsNotHoisted(t *testing.T) {
 	}
 
 	got, hoisted := emitRefRootedMethodValue(t, visitor, call, decls["localRoot"])
+	tempName := receiverTempPrefix + CapturedVarMarker + "1"
 
-	if strings.Contains(got, receiverTempPrefix+CapturedVarMarker) || strings.Contains(hoisted, receiverTempPrefix+CapturedVarMarker) {
-		t.Fatalf("a chain rooted at a pointer LOCAL is capturable and must not be hoisted:\n got %q\nhoist %q", got, hoisted)
+	if !strings.Contains(got, "() => "+tempName+".New()") {
+		t.Fatalf("a chain rooted at a pointer LOCAL must bind its receiver once:\n got %q\nwant a lambda over %q", got, tempName)
+	}
+
+	if !strings.Contains(hoisted, "var "+tempName+" = s.hash;") {
+		t.Fatalf("the temp must copy the receiver chain's value at binding:\nhoist sink was %q", hoisted)
+	}
+}
+
+// incDecIndexMethodValueFixture saves a value method value in the index of an increment, then writes the receiver.
+// Go binds the receiver at the index (`kept()` reads 1); the converted statement has no prelude for the copy, so the
+// func value reads the variable (9). A named limit (docs/KnownIssues.md, method value in the index of x++ or x--).
+const incDecIndexMethodValueFixture = `package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func (c C) Get() int { return c.n }
+
+var kept func() int
+
+func store(f func() int) int { kept = f; return 0 }
+
+func main() {
+	xs := []int{0, 0}
+	o := C{1}
+	xs[store(o.Get)]++
+	o.n = 9
+	fmt.Println(kept(), xs)
+}
+`
+
+// TestMethodValueInAnIncDecIndexTakesNoCopy pins the limit's emitted shape: no receiver copy, the func value over o.
+// When the limit is cured this pin fails, and its Known issues entry goes with it.
+func TestMethodValueInAnIncDecIndexTakesNoCopy(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, incDecIndexMethodValueFixture)
+
+	if want := "xs[store(() => o.Get())]++;"; !strings.Contains(cs, want) {
+		t.Errorf("want\n%s\nin:\n%s", want, cs)
+	}
+
+	if strings.Contains(cs, "oʗ1") {
+		t.Errorf("the increment's index took a receiver copy; the limit is cured, retire this pin and its Known issues entry:\n%s", cs)
+	}
+}
+
+// closureInTypeSwitchGuardFixture assigns a captured local inside a func literal called in a type switch guard.
+const closureInTypeSwitchGuardFixture = `package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func main() {
+	i := 1
+	switch v := func() any { i = 2; return C{i} }().(type) {
+	case C:
+		fmt.Println(v.n, i)
+	}
+}
+`
+
+// TestClosureInATypeSwitchGuardDeclaresItsAssignment pins a limit present at master: an assignment to a captured local
+// inside a func literal in a type switch guard is emitted as a new declaration, so the write stays inside the lambda.
+// When the limit is cured this pin fails, and its Known issues entry goes with it.
+func TestClosureInATypeSwitchGuardDeclaresItsAssignment(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, closureInTypeSwitchGuardFixture)
+
+	if want := "nint i = 2;"; !strings.Contains(cs, want) {
+		t.Errorf("the guard's func literal no longer declares its assignment; the limit is cured, retire this pin and "+
+			"its Known issues entry:\n%s", cs)
 	}
 }

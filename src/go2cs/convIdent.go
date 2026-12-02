@@ -272,10 +272,18 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// prologue re-declares the ref alias INSIDE this very lambda (see convFuncLit), so the alias
 	// is a plain local here — only a NESTED lambda (whose enterLambdaConversion context replaces
 	// currentConversion) must read it through the box.
+	//
+	// A lambda whose OWN analysis took a value copy of the variable reads that copy, though a later lambda in the
+	// function marked the variable box-ref: each lambda's captures are decided when it is analyzed, in statement order,
+	// and the copy is declared ahead of its statement whatever comes after. Rendering the box under the copy's name
+	// read `Ꮡtʗ1`, which nothing declares (CS0103): `defer t.show(); defer t.pshow()`, where the second defer binds
+	// the box, and a go or defer of a value method beside a closure that sees a later write. The copy is also Go's
+	// value there, because a value method's receiver is copied at the defer or go statement (lambdaTakesValueCopy).
+	//
 	// A per-iteration loop variable's clause ident names its plain carrier (forClauseIdents): the box
 	// is declared in the loop body, so a loop written inside a func literal reads the carrier too.
 	if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda && v.isLambdaBoxRefVar(v.info.ObjectOf(ident)) &&
-		!v.identIsCurrentFuncLitParam(ident) && !v.forClauseIdents[ident] {
+		!v.identIsCurrentFuncLitParam(ident) && !v.lambdaTakesValueCopy(ident) && !v.forClauseIdents[ident] {
 		// The current method's REF receiver has NO box — a genuine closure capture would
 		// have promoted the method direct-ж (bodyCapturesReceiverInClosure); reaching here
 		// as a ref receiver means a PSEUDO-lambda conversion context (a method-value assign)
@@ -500,6 +508,23 @@ func (v *Visitor) foreignRenamedValueMember(obj types.Object) (string, bool) {
 	packageLock.Unlock()
 
 	return alias, exists && isConst
+}
+
+// lambdaTakesValueCopy reports whether the lambda being converted captured ident as a value copy (`var tʗ1 = t;`), so
+// ident renders as the copy's name: either an earlier reference in this lambda mapped it, or the lambda's capture
+// analysis recorded it.
+func (v *Visitor) lambdaTakesValueCopy(ident *ast.Ident) bool {
+	if _, ok := v.lambdaCapture.capturedVars[ident]; ok {
+		return true
+	}
+
+	if _, ok := v.lambdaCapture.currentLambdaVars[ident.Name]; !ok {
+		return false
+	}
+
+	capturedObj, tracked := v.lambdaCapture.currentLambdaVarObjs[ident.Name]
+
+	return !tracked || capturedObj == nil || v.info.ObjectOf(ident) == capturedObj
 }
 
 // stmtCaptureCopyName returns the capture copy a go or defer statement being converted took of ident

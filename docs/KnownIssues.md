@@ -1061,6 +1061,11 @@ damaged.
 
 **Workaround.** Guard a map that more than one goroutine writes with a `sync.Mutex`, or use `sync.Map`, as Go
 requires. To look for such races, run the Go program under `go run -race`.
+**Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
+returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
+with a later spread after it. The converted program runs the first spread before a call written to its left:
+`return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
+program.
 
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
@@ -1076,6 +1081,8 @@ Here, moving the calls before the first spread would also move the `&&`'s right 
 its own, which must not run unless the left operand lets it, so the statement keeps C#'s order. A select receive case
 evaluates its channel operands in the select's own prelude, which the operand order does not reach.
 **Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
+its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
+
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
@@ -1101,6 +1108,50 @@ evaluates its channel operands in the select's own prelude, which the operand or
      same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
      Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
      and pinned as it is in the same test. What remains: the later-spread shape and the select receive case. -->
+     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case.
+     CURED 2026-12-01 (P1, claude/p1-method-value-binding, on C2's chain b50aaadec5): the select receive case. Its
+     channel operand now opens the operand order in the select's prelude (visitSelectStmt.go, the cure for a copied
+     method value there, COORD 065120Z FOUND 2), so the spread's calls run idx, g, f. Row "select receive" in
+     SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
+     TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
+
+## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
+
+**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
+statement changes that receiver. The saved func value reads the later value in the converted program and the value at
+the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
+returns 9 in the converted program and the earlier value under Go.
+
+**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
+([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
+An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
+itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
+
+**Workaround.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
+<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
+     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
+     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
+     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
+     made to fail once by inverting its copy check. -->
+
+## A func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+
+**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
+`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
+the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
+
+**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
+to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
+should.
+
+**Workaround.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+`switch v := x.(type)`.
+<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
+     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
+     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
+     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
+     changing its wanted line. -->
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
