@@ -297,17 +297,22 @@ internal static partial void goCallees() {
     fmt.Println(ᐸꟷ(c));
 
     var done = new channel<bool>(0);
+    var start = new channel<bool>(0);
     var doneʗ1 = done;
+    var startʗ1 = start;
     goǃ(ᴛ0 => ᴛ0(), func([GoFunc("goCallees.func5")] Actionꓸꓸꓸ<@string> (@string label) => {
         fmt.Println("callee call evaluated:", label);
         var doneʗ2 = doneʗ1;
+        var startʗ2 = startʗ1;
         return [GoFunc("goCallees.func5.1")] (params ꓸꓸꓸstring ssΔ5ʗp) => {
             var ssΔ5 = ssΔ5ʗp.sslice();
+            ᐸꟷ(startʗ2);
             fmt.Println("go zero-argument callee call:", len(ssΔ5));
             doneʗ2.ᐸꟷ(true);
         };
     })("go"));
     fmt.Println("after go zero-argument callee call");
+    close(start);
     ᐸꟷ(done);
 }
 
