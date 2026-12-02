@@ -674,6 +674,7 @@
     <Project Path="tests/Behavioral/GenericAtomicPointerField/GenericAtomicPointerField.csproj" />
     <Project Path="tests/Behavioral/GenericCompositeLiterals/GenericCompositeLiterals.csproj" />
     <Project Path="tests/Behavioral/GenericCompositeType/GenericCompositeType.csproj" />
+    <Project Path="tests/Behavioral/GenericConstraintRecord/GenericConstraintRecord.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedMapChan/GenericDefinedMapChan.csproj" />
     <Project Path="tests/Behavioral/GenericEmbedPromotion/GenericEmbedPromotion.csproj" />
     <Project Path="tests/Behavioral/GenericForeignAdapterInstantiations/GenericForeignAdapterInstantiations.csproj" />
