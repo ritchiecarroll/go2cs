@@ -208,6 +208,11 @@ const (
 	// a type parameter whose set admits a complex type. go2cs has no conversion of a constant to such a parameter, so
 	// the comparison would answer false where Go answers true (complexConstantComparisonRefusal.go).
 	diagnosticComplexConstantComparisonRefused = "GO2CS2018"
+
+	// diagnosticArrayTypeArgStructZero: a WARNING. An instantiation of a generic struct that holds a type parameter by
+	// value, with an unnamed array type argument there: its zero value holds a length-0 array, since C# keeps an array's
+	// length in the value and not in its type (arrayTypeArgZero.go).
+	diagnosticArrayTypeArgStructZero = "GO2CS2019"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

@@ -3491,8 +3491,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			typeName := convertToCSTypeName(v.getExpressionTypeName(typeExpr, false))
 
 			// `new([N]T)` — golib's `@new<T>()` builds the zero value with GoZero<T>, whose
-			// array<T> zero has NO length (the N lives only in the Go type), so
-			// the box came back with a length-0 backing: `len(*p)` reported 0 (Go says N) and the
+			// array<T> zero has NO length (the N lives only in the Go type; GoZero now refuses it
+			// by name, arrayTypeArgZero.go), so before this arm the box came back with a length-0 backing: `len(*p)` reported 0 (Go says N) and the
 			// first indexed write panicked (flate's `f.bits = new([maxNumLit+maxNumDist]int)`).
 			// Construct the SIZED value and box it, threading the element factory for nested /
 			// construction-needing elements exactly as the var-declaration paths do
@@ -3523,6 +3523,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// sized from the dims the call site supplied (arrayDimsCompanion.go).
 			if companion := v.arrayDimsCompanionFor(newType); companion != "" {
 				return fmt.Sprintf("GoArrayZero.New<%s, %s>()", typeName, companion)
+			}
+
+			// `p := new(T)` whose next statement is `*p = x`: one box built from x, so no zero is minted for the store to
+			// overwrite (collectUnsizedNewStores; the store statement itself is absorbed in visitStmt).
+			if stored, ok := v.unsizedNewStores[callExpr]; ok {
+				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(stored, nil))
+			}
+
+			// `new(S)` of a struct holding a type parameter by value tests it the way @new<T>() tests a bare one:
+			// the box panics by name when the type argument is an array (arrayTypeArgZero.go).
+			if unsized := v.unsizedStructNew(newType); unsized != "" {
+				return unsized
 			}
 
 			return fmt.Sprintf("@new<%s>()", typeName)

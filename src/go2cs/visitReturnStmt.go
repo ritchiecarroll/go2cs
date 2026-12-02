@@ -353,7 +353,9 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					param := signature.Results().At(i)
 
 					if param.Name() == "_" {
-						results.WriteString("default")
+						// A blank result is still declared at its zero, so it takes the zero-value ladder: `new(N)` for an
+						// array, the type parameter's zero, `new()` for a struct that needs construction.
+						results.WriteString(v.zeroValueInitializer(param.Type()))
 					} else if param.Name() != "" {
 						ident := v.getVarIdent(param)
 

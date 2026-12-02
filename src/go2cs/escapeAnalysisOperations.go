@@ -2246,6 +2246,9 @@ func heapTypeDeclWithValue(decl, value string) string {
 func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string {
 	identType := v.info.TypeOf(ident)
 
+	// The caller asks for a box that holds the zero value; the other form is assigned a value at once.
+	holdsZero := createNew
+
 	// Check both Defs and Uses maps
 	obj := v.info.Defs[ident]
 
@@ -2331,6 +2334,18 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 	// The zero-value form is the whole of this defect; the rest of that surface is untouched.
 	if basic, isBasic := identType.Underlying().(*types.Basic); isBasic && basic.Kind() == types.UnsafePointer {
 		createNew = false
+	}
+
+	// An address-taken TYPE-PARAMETER local (`var z T; p := &z`), or a struct holding one by value, boxes the zero
+	// typeParamZero builds, as the plain local does: `heap<T>(out …)` boxes golib's unchecked zero, a length-0
+	// array for an array type argument, companion or not (arrayTypeArgZero.go). Only a box that holds the zero takes
+	// it: the other form is assigned a value at once (heapTypeDeclWithValue folds `c := *p` into it).
+	if zero := v.typeParamZero(identType); holdsZero && zero != "" {
+		if v.options.preferVarDecl {
+			return fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", varName, v.heapIntrinsicName(), zero, AddressPrefix, csIDName)
+		}
+
+		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), zero, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
 	if v.options.preferVarDecl {

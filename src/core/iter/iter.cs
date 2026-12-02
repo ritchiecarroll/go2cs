@@ -274,7 +274,7 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
     Func<(V, bool)> next = default;
     Action stop = default;
 
-    ref var pull = ref heap(new Pull_pull<V>(), out var Ꮡpull);
+    ref var pull = ref heap(builtin.GoZero<Pull_pull<V>, V>(), out var Ꮡpull);
     var c = newcoro([GoFunc("Pull[...].func1")] (ж<coro> cΔ1) => {
         GoFrame ᒐ = default;
         try {
@@ -404,7 +404,7 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
     Func<(K, V, bool)> next = default;
     Action stop = default;
 
-    ref var pull = ref heap(new Pull2_pull<K, V>(), out var Ꮡpull);
+    ref var pull = ref heap(builtin.GoZero<Pull2_pull<K, V>, K, V>(), out var Ꮡpull);
     var c = newcoro([GoFunc("Pull2[...].func1")] (ж<coro> cΔ1) => {
         GoFrame ᒐ = default;
         try {

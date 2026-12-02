@@ -1030,6 +1030,9 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 								// unnamed array type (`type A = [8]uint64`) is the unnamed type, so it is unaliased first.
 								if arrayType, isArray := types.Unalias(param.Type()).(*types.Array); isArray {
 									v.writeString(resultDeclTarget, "%s%s(new array<%s>(%s), out var %s%s);", v.indent(v.indentLevel+1), v.heapIntrinsicName(), v.getCSharpTypeName(arrayType.Elem()), v.arrayZeroValueArgs(fmt.Sprint(arrayType.Len()), arrayType), AddressPrefix, v.boxBaseName(ident))
+								} else if zero := v.typeParamZero(param.Type()); zero != "" {
+									// A type-parameter result boxes the zero typeParamZero builds (arrayTypeArgZero.go).
+									v.writeString(resultDeclTarget, "%s%s(%s, out var %s%s);", v.indent(v.indentLevel+1), v.heapIntrinsicName(), zero, AddressPrefix, v.boxBaseName(ident))
 								} else {
 									v.writeString(resultDeclTarget, "%sheap<%s>(out var %s%s);", v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type()), AddressPrefix, v.boxBaseName(ident))
 								}

@@ -113,7 +113,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// A READ whose element type's Go zero value carries SHAPE the C# type cannot supplies
 			// that zero from the call site — see mapReadShapedZero.
 			if !context.isAssignmentTarget {
-				shapedZero = v.mapReadShapedZero(mapType)
+				shapedZero = v.mapReadShapedZero(mapType, indexExpr)
 			}
 
 			// Comma-ok map access (`v, ok := m[k]`): use golib's two-value indexer
@@ -459,7 +459,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 //     documents); and
 //   - an assignment TARGET (the caller gates on isAssignmentTarget): a STORE carries a value and
 //     needs no zero.
-func (v *Visitor) mapReadShapedZero(mapType *types.Map) string {
+func (v *Visitor) mapReadShapedZero(mapType *types.Map, indexExpr *ast.IndexExpr) string {
 	if mapType == nil {
 		return ""
 	}
@@ -473,7 +473,13 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map) string {
 			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
 		}
 
-		return ""
+		// With no companion the miss panics by name for an array type argument, unless its value is never seen.
+		return v.unsizedMapReadZero(elemType, indexExpr)
+	}
+
+	// An element struct that holds a type parameter by value (a miss of `map[K]Cell[T]`) tests it the same way.
+	if zero := v.unsizedMapReadZero(elemType, indexExpr); zero != "" {
+		return zero
 	}
 
 	if _, isNamed := types.Unalias(elemType).(*types.Named); isNamed {

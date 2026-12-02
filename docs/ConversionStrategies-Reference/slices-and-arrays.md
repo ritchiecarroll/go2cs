@@ -494,6 +494,14 @@ result contributes to an explicit return (`visitReturnStmt`), and the zero-resul
 that closes a value-returning function's recovered-panic catch arm (`visitFuncDecl`/`convFuncLit`).
 Censused at zero — no `return default;` in the corpus sits in a function whose return type mentions
 `array<`, and GOROOT declares no blank named result of array type. A third gap, a **map miss** on an
+The tuple element a *blank* named result contributes to a naked return takes the same ladder
+(`visitReturnStmt`): `func f() (_ [2]int, n int) { n = 1; return }` returns `(new(2), n)`, a blank
+result of a struct holding an array returns `new()`, and a blank result of a type parameter returns
+the type parameter's zero. One site of the same class is knowingly **not** changed, because the
+corpus does not exercise it and an unexercised emission change is an unmeasured one: the
+zero-results `return default!;` that closes a value-returning function's recovered-panic catch arm
+(`visitFuncDecl`/`convFuncLit`). Censused at zero — no `return default!;` in the corpus sits in a
+function whose return type mentions `array<`. A third gap, a **map miss** on an
 array-valued map, is closed: the read site supplies the zeroed `[N]T` (see *A map READ of a
 shape-carrying element supplies the zero from the CALL SITE* below).
 

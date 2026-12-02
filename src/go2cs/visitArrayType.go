@@ -347,11 +347,13 @@ func (v *Visitor) zeroValueInitializer(t types.Type) string {
 // typeParamZero renders the zero value of a TYPE PARAMETER, or "" when t is not one. The rungs above
 // decide from the static type, and a type parameter has none to decide from: its type argument can
 // be a struct whose `default` is broken (a fixed-array field, a promoted embed). golib's GoZero<T>()
-// reads the construction go2cs-gen registers for each such non-generic struct and is `default` for
-// every other type argument.
+// reads the construction go2cs-gen registers for each such non-generic struct, panics by name for an
+// unnamed array type argument (whose length is not in its C# type; arrayTypeArgZero.go), and is
+// `default` for every other type argument.
 func (v *Visitor) typeParamZero(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
-		return ""
+		// A struct that holds a type parameter by value (`var c Cell[T]`): its zero tests the parameter the same way.
+		return v.unsizedStructZero(t)
 	}
 
 	// A type parameter that carries an array-dims companion builds its zero from the dims the call
@@ -360,6 +362,8 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(t), companion)
 	}
 
+	// No companion: builtin.GoZero<T>() panics by name when the type argument is an array, whose length nothing here
+	// carries (arrayTypeArgZero.go).
 	return fmt.Sprintf("builtin.GoZero<%s>()", v.getCSharpTypeName(t))
 }
 

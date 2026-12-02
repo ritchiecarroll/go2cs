@@ -49,7 +49,7 @@ namespace go;
     /// <returns>A sized zero array when <typeparamref name="TDims"/> names dims; otherwise <see cref="builtin.GoZero{T}()"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Of<T, TDims>() where TDims : IGoArrayDims =>
-        TDims.Dims.Length == 0 ? builtin.GoZero<T>() : (T)GoReflect.MakeSizedArray(typeof(T), TDims.Dims, 0);
+        TDims.Dims.Length == 0 ? builtin.GoZeroUnchecked<T>() : (T)GoReflect.MakeSizedArray(typeof(T), TDims.Dims, 0);
 
     /// <summary>A pointer to a new zero value of <typeparamref name="T"/>: <c>new(T)</c>.</summary>
     /// <typeparam name="T">The type parameter.</typeparam>

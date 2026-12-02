@@ -34,7 +34,7 @@ internal static T zeroCaptured<T>() {
 }
 
 internal static T zeroAddressed<T>() {
-    ref var z = ref heap<T>(out var Ꮡz);
+    ref var z = ref heap(builtin.GoZero<T>(), out var Ꮡz);
     var p = Ꮡz;
     return p.ValueSlot;
 }

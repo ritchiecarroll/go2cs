@@ -215,7 +215,7 @@ internal static void probeN2() {
 }
 
 internal static (V, nint) probeP1<V>(slice<V> seq) {
-    ref var v = ref heap<V>(out var Ꮡv);
+    ref var v = ref heap(builtin.GoZero<V>(), out var Ꮡv);
     nint n = 0;
     var p = Ꮡv;
     [GoFunc("probeP1[...].func1")] void set(V x) {

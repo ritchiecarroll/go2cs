@@ -684,7 +684,7 @@ internal sealed class ChanCore<T> : ChanCore
             Monitor.Exit(SyncRoot);
             // A receive from a closed, drained channel yields the element type's Go ZERO value, which for a
             // needy struct must be constructed (builtin.GoZero).
-            value = builtin.GoZero<T>();
+            value = builtin.GoZeroUnchecked<T>();
             ok = false;
             return true;
         }
@@ -764,7 +764,7 @@ internal sealed class ChanCore<T> : ChanCore
         // Woken by a send, Elem is the value; woken by close, it is null and the receive yields the element type's
         // Go ZERO value, which for a needy struct must be constructed (builtin.GoZero), exactly as the arm above for
         // a channel that was already closed. The zero must not depend on whether this receive parked first.
-        value = parked.Elem is null ? builtin.GoZero<T>() : (T)parked.Elem;
+        value = parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem;
         ok = parked.Ok;
         return true;
     }
@@ -963,7 +963,7 @@ internal sealed class ChanCore<T> : ChanCore
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
                 // As Recv: a closed, drained channel yields the element type's Go zero value.
-                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZero<T>();
+                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZeroUnchecked<T>();
                 return Task.FromResult((received, committedOk));
             }
 
@@ -979,7 +979,7 @@ internal sealed class ChanCore<T> : ChanCore
         await AwaitParked(parked, token).ConfigureAwait(false);
 
         // As Recv's parked arm: woken by close, Elem is null and the receive yields the Go zero value.
-        T value = parked.Elem is null ? builtin.GoZero<T>() : (T)parked.Elem;
+        T value = parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem;
         return (value, parked.Ok);
     }
 
@@ -1085,7 +1085,7 @@ internal sealed class ChanCore<T> : ChanCore
             // Again under the lock that publishes the waiter: a send or a close may have landed since.
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
-                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZero<T>();
+                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZeroUnchecked<T>();
                 return (received, committedOk);
             }
 
@@ -1098,7 +1098,7 @@ internal sealed class ChanCore<T> : ChanCore
         scope.Dispose();
 
         // As Recv's parked arm: woken by close, Elem is null and the receive yields the Go zero value.
-        return (parked.Elem is null ? builtin.GoZero<T>() : (T)parked.Elem, parked.Ok);
+        return (parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem, parked.Ok);
     }
 
     private async Task awaitSend(Waiter parked, CancellationToken token)
@@ -2295,7 +2295,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     {
         if (SelectPending.TryConsume(m_core, out object? pending, out _))
         {
-            value = pending is null ? builtin.GoZero<T>() : (T)pending;
+            value = pending is null ? builtin.GoZeroUnchecked<T>() : (T)pending;
             return true;
         }
 
@@ -2322,7 +2322,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     {
         if (SelectPending.TryConsume(m_core, out object? pending, out ok))
         {
-            value = pending is null ? builtin.GoZero<T>() : (T)pending;
+            value = pending is null ? builtin.GoZeroUnchecked<T>() : (T)pending;
             return true;
         }
 
