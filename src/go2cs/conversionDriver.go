@@ -273,9 +273,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		return fmt.Errorf("failed to parse files in directory %q: %w", inputFilePath, err)
 	}
 
-	// Range-over-func loops become direct calls on the syntax itself, in every package of the load, before anything
-	// below reads a function body (rangeFuncLowering.go).
-	rangeFuncLoad := lowerRangeFuncLoopsInLoad(pkgs)
+	// `&(*r).c` becomes `&r.c` and range-over-func loops direct calls, on the syntax itself, in every package of the
+	// load, before anything below reads a function body (addressDerefFieldOperand.go, rangeFuncLowering.go).
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(pkgs))
 
 	for _, pkg := range pkgs {
 		reportRangeFuncKept(pkg.PkgPath, rangeFuncLoad[pkg])

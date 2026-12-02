@@ -1,0 +1,145 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct C {
+    internal nint n;
+}
+
+public static void Inc(this ref C c) { c.n++; }
+
+partial struct In {
+    internal C x;
+}
+
+partial struct St {
+    internal C c;
+    internal array<C> a = new(2);
+    internal In @in;
+}
+
+internal static void rStar(this ж<St> Ꮡr) {
+    var p = Ꮡr.Ꮡc;
+    p.Inc();
+}
+
+internal static void rStarParen(this ж<St> Ꮡr) {
+    var p = Ꮡr.Ꮡc;
+    p.Inc();
+}
+
+internal static void rStarNested(this ж<St> Ꮡr) {
+    var p = Ꮡr.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void rStarElem(this ref St r) {
+    var p = Ꮡ(r.a, 1);
+    p.Inc();
+}
+
+internal static void rStarElemN(this ref St r) {
+    var p = Ꮡ(r.a, 1).Ꮡn;
+    p.Value += 10;
+}
+
+internal static void qStar(ж<St> q) {
+    var p = q.Ꮡc;
+    p.Inc();
+}
+
+internal static void qStarParen(ж<St> q) {
+    var p = q.Ꮡc;
+    p.Inc();
+}
+
+internal static void qStarNested(ж<St> q) {
+    var p = q.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void qStarElem(ж<St> q) {
+    var p = q.at(St.Ꮡa, 0);
+    p.Inc();
+}
+
+partial struct Holder {
+    internal ж<St> p;
+}
+
+internal static void viaField(Holder o) {
+    var p = o.p.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static readonly ж<ж<St>> Ꮡg = new StaticBox<ж<St>>(Ꮡ(new St()));
+internal static ref ж<St> g => ref ((StaticBox<ж<St>>)Ꮡg).ValueSlot;
+
+internal static void viaGlobal() {
+    var p = g.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+partial class PS /*ж<St>*/;
+
+internal static void viaNamed(PS q) {
+    var p = q.of(St.Ꮡc);
+    p.Inc();
+}
+
+partial struct G<T> {
+    internal T v;
+    internal In @in;
+}
+
+internal static void gStar<T>(this ж<G<T>> Ꮡr) {
+    var p = Ꮡr.Ꮡin.Ꮡx;
+    p.Inc();
+}
+
+internal static void ptrptr(ж<ж<St>> Ꮡpp) {
+    ref var pp = ref Ꮡpp.DerefOrNull();
+
+    var p = (pp).Ꮡc;
+    p.Inc();
+}
+
+internal static void main() {
+    ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
+    s.rStar();
+    s.rStarParen();
+    s.rStarNested();
+    s.rStarElem();
+    s.rStarElemN();
+    fmt.Println("receiver", s.c.n, s.@in.x.n, s.a[1].n);
+
+    var t = Ꮡ(new St());
+    qStar(t);
+    qStarParen(t);
+    qStarNested(t);
+    qStarElem(t);
+    fmt.Println("parameter", t.c.n, t.@in.x.n, t.a[0].n);
+
+    var l = Ꮡ(new St());
+    var lp = l.Ꮡin.Ꮡx;
+    lp.Inc();
+    var le = l.at(St.Ꮡa, 1);
+    le.Inc();
+    fmt.Println("local", l.@in.x.n, l.a[1].n);
+
+    var h = new Holder(p: Ꮡ(new St()));
+    viaField(h);
+    viaGlobal();
+    var n = Ꮡ(new St());
+    viaNamed(n);
+    var gr = Ꮡ(new G<@string>(v: "g"));
+    gr.gStar();
+    fmt.Println("field", h.p.@in.x.n, "global", g.@in.x.n, "named", n.c.n, "generic", gr.@in.x.n);
+
+    ptrptr(Ꮡs);
+    fmt.Println("double pointer", s.c.n);
+}
+
+} // end main_package

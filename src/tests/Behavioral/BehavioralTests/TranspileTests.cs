@@ -25,6 +25,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAddCleanupClosesOverPtr() => CheckTarget("AddCleanupClosesOverPtr");
 
     [TestMethod]
+    public void CheckAddressOfFieldOffExplicitDeref() => CheckTarget("AddressOfFieldOffExplicitDeref");
+
+    [TestMethod]
     public void CheckAddressOfFieldThroughConversion() => CheckTarget("AddressOfFieldThroughConversion");
 
     [TestMethod]

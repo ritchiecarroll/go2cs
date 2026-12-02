@@ -4050,9 +4050,9 @@ without a dereference, `(r)[1].Inc()`:
 **Why.** A pointer receiver renders as `this ref T r`, a value with no box. The parenthesized
 dereference fell to the general dereference, `r.ValueSlot`, and the element call to the element box,
 `r.at<C>(0)`: members the ref alias does not have (CS1061 on both). <!-- 2026-12-02, address-chain hunt root K5: all 43 K5 cells compile and match Go with the fix (master: CS1061 on each). -->
-The address of a field selected off the parenthesized dereference, `&(*(r)).c`, is not this form: it falls
-to the `Ꮡ(value)` box, where the ref alias would box a COPY of `*r`, so it keeps the general dereference
-and stays the compile error it was (CS1061, `Ꮡ(((r).Value)).Ꮡc`). <!-- 2026-12-02, P3 050322Z SHOULD-FIX 1: a cure must not turn a loud form silent. The address of a field of a dereferenced receiver or parameter (`&(*r).c`, `&(*(q)).c`, `&(*r).a[1]`) is a compile error at master in every spelling; only `&r.c` routes to `Ꮡr.Ꮡc`. Guarded by TestAddressOfFieldOffParenthesizedReceiverDerefStaysLoud. -->
+The address of a field selected off the parenthesized dereference, `&(*(r)).c`, is not this form: it is
+`&r.c` before any rule reads it (see *A field selected off an explicit dereference is the implicit field*
+below), so the ref alias is never boxed as a copy of `*r`. <!-- 2026-12-02, P3 050322Z SHOULD-FIX 1 kept this address loud (CS1061) with a guard while the family was a compile error at master in every spelling; the explicit-dereference normalization (COORD 12-02, the FINDING sized in its own seat) makes it the implicit form, and the guard, which no operand reaches any more, is removed. -->
 (Guarded by the `PointerReceiverIndexedElement` behavioral output test: a named slice, array and map,
 each dereferenced in parentheses and indexed; an array receiver parenthesized and indexed, called and
 taken as a method value; and an element of a named array of structs called through a pointer method,
@@ -4213,6 +4213,46 @@ In the standard library the only emitted site whose copy was observable is the T
 address of a field reached through a conversion, a type whose only field address is parenthesized, a
 field of a value two ways, an element two ways, a local, and a field reached through a pointer; and by
 `TestAddressOfOperandParenthesesAreRemovedAtParse`, which pins the parsed form.)
+
+## A field selected off an explicit dereference is the implicit field: `&(*r).c` is `&r.c`
+Go's `(*x).f` and `x.f` name the same field when `x` is a pointer to a struct. On an address-of
+operand's path the converter rewrites the explicit form to the implicit one after the load, beside the
+range-over-func lowering, so every address rule and every analysis that boxes what is address-taken
+sees the one form. A pointer receiver takes its box, as `&r.c` gives it:
+
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.go:24 -->
+```go
+func (r *St) rStarNested() { p := &(*r).in.x; p.Inc() }
+```
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:33-34 -->
+```csharp
+internal static void rStarNested(this ж<St> Ꮡr) {
+    var p = Ꮡr.Ꮡin.Ꮡx;
+```
+A parameter, a local, a pointer field and a package variable take the forms their implicit spelling
+takes, `q.Ꮡin.Ꮡx`, `q.at(St.Ꮡa, 0)` for `&(*q).a[0]`, `o.p.Ꮡin.Ꮡx` for `&(*o.p).in.x`, and so does
+the parenthesized dereference, `&(*(r)).c`. A double pointer keeps its dereference, since `(*pp).c` is
+not `pp.c`:
+
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:105 -->
+```csharp
+    var p = (pp).Ꮡc;
+```
+
+**Why.** The address rules match the operand's shape rooted at a variable, and the explicit
+dereference matched none of them past its first field. On a pointer receiver even `&(*r).c` was
+`r.Ꮡc` over the `this ref` value (CS8917), because the scan that gives a method its receiver box
+looks for `&r.f`; `&(*q).a[0]` was `Ꮡ(q).a.at<C>(0)` (CS1061); and `&(*q).in.x` compiled to
+`Ꮡ((q).@in).Ꮡx`, a box over a COPY of `q.in`, so the write through it was lost. The parentheses
+around an address operand are removed where the file is parsed, before `go/types` runs; this
+rewrite needs the types (`x` must be a pointer to a struct, not a `**T` or a type parameter), so it
+runs after the load, and the rewritten selector is checked again so its recorded selection is the
+implicit one. A base that is not a variable named by identifiers, `(*f()).g` or `(*a[i]).g`, keeps
+its own arm. <!-- 2026-12-02, COORD: the FINDING from the A1/K5 fold (an address of a field of a dereferenced receiver or parameter), sized and fixed in its own seat. Std census over go1.26.11: 0 two-field or parenthesized sites, 2 one-field sites, both over a `**T` this leaves alone. A named pointer type's two-field chain, `&q.in.x` with `type PS *St`, boxes a copy in the implicit spelling too, at master; that is a separate defect, and the row takes the named type one field deep. -->
+(Guarded by the `AddressOfFieldOffExplicitDeref` behavioral output test: a pointer receiver one field,
+parenthesized, two fields, an element and an element's field; a parameter the same ways; a local; a
+pointer field; a package variable; a named pointer type; a generic receiver; and a double pointer; and
+by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`, which pins the emitted forms.)
 
 ## `&*p` is `p`, after Go's nil check
 The address of the variable a pointer indirection denotes is the pointer itself, so `&*p` yields `p`.

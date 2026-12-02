@@ -815,9 +815,9 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		return fmt.Errorf("load test package variants: %w", err)
 	}
 
-	// The variants share each production file's syntax tree with the production package, so the loops are lowered
-	// once for the load and registered with every package that holds the file (rangeFuncLowering.go).
-	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)
+	// The variants share each production file's syntax tree with the production package, so `&(*r).c` and the loops
+	// are rewritten once per tree, for every package that holds it (addressDerefFieldOperand.go, rangeFuncLowering.go).
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(loaded))
 
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {

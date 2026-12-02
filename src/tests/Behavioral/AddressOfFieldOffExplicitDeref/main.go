@@ -1,0 +1,91 @@
+// AddressOfFieldOffExplicitDeref: a field selected off an explicit dereference, `&(*x).f`, on an address
+// operand's path is Go's implicit `&x.f`. Before the fix only the one-field form through a parameter or a
+// local converted: a pointer receiver's `&(*r).c` failed to compile, a parenthesized `*(r)` and an element
+// `&(*q).a[0]` too, and `&(*q).in.x` compiled to a box over a copy, so the write was lost.
+package main
+
+import "fmt"
+
+type C struct{ n int }
+
+func (c *C) Inc() { c.n++ }
+
+type In struct{ x C }
+
+type St struct {
+	c  C
+	a  [2]C
+	in In
+}
+
+// A pointer receiver.
+func (r *St) rStar()       { p := &(*r).c; p.Inc() }
+func (r *St) rStarParen()  { p := &(*(r)).c; p.Inc() }
+func (r *St) rStarNested() { p := &(*r).in.x; p.Inc() }
+func (r *St) rStarElem()   { p := &(*(r)).a[1]; p.Inc() }
+func (r *St) rStarElemN()  { p := &(*r).a[1].n; *p += 10 }
+
+// A pointer parameter.
+func qStar(q *St)       { p := &(*q).c; p.Inc() }
+func qStarParen(q *St)  { p := &(*(q)).c; p.Inc() }
+func qStarNested(q *St) { p := &(*q).in.x; p.Inc() }
+func qStarElem(q *St)   { p := &(*q).a[0]; p.Inc() }
+
+// A pointer field, a package variable, a named pointer type and a generic receiver.
+type Holder struct{ p *St }
+
+func viaField(o Holder) { p := &(*o.p).in.x; p.Inc() }
+
+var g = &St{}
+
+func viaGlobal() { p := &(*g).in.x; p.Inc() }
+
+type PS *St
+
+func viaNamed(q PS) { p := &(*q).c; p.Inc() }
+
+type G[T any] struct {
+	v  T
+	in In
+}
+
+func (r *G[T]) gStar() { p := &(*r).in.x; p.Inc() }
+
+// A double pointer keeps its dereference: `(*pp).c` is not `pp.c`.
+func ptrptr(pp **St) { p := &(*pp).c; p.Inc() }
+
+func main() {
+	s := &St{}
+	s.rStar()
+	s.rStarParen()
+	s.rStarNested()
+	s.rStarElem()
+	s.rStarElemN()
+	fmt.Println("receiver", s.c.n, s.in.x.n, s.a[1].n)
+
+	t := &St{}
+	qStar(t)
+	qStarParen(t)
+	qStarNested(t)
+	qStarElem(t)
+	fmt.Println("parameter", t.c.n, t.in.x.n, t.a[0].n)
+
+	l := &St{}
+	lp := &(*l).in.x
+	lp.Inc()
+	le := &(*(l)).a[1]
+	le.Inc()
+	fmt.Println("local", l.in.x.n, l.a[1].n)
+
+	h := Holder{p: &St{}}
+	viaField(h)
+	viaGlobal()
+	n := &St{}
+	viaNamed(n)
+	gr := &G[string]{v: "g"}
+	gr.gStar()
+	fmt.Println("field", h.p.in.x.n, "global", g.in.x.n, "named", n.c.n, "generic", gr.in.x.n)
+
+	ptrptr(&s)
+	fmt.Println("double pointer", s.c.n)
+}
