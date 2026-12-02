@@ -4656,6 +4656,8 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 					// `abi.Type`); register them so package_info.cs can emit a resolving `global using`.
 					v.recordConversionPackageUsing(argType)
 					v.recordConversionPackageUsing(funcType)
+					argTypeName = v.spellAmbiguousQualifiers(argTypeName, argType, funcType)
+					targetTypeName = v.spellAmbiguousQualifiers(targetTypeName, argType, funcType)
 
 					// If both funcType and argType are distinct structs, track implicit conversions
 					packageLock.Lock()
@@ -4744,6 +4746,8 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 					// in both package_info.cs and the ImplicitConvGenerator .g.cs (CS0246).
 					v.recordConversionPackageUsing(argType)
 					v.recordConversionPackageUsing(funcType)
+					argTypeName = v.spellAmbiguousQualifiers(argTypeName, argType, funcType)
+					targetTypeName = v.spellAmbiguousQualifiers(targetTypeName, argType, funcType)
 
 					if strings.Contains(argTypeName, ".") || strings.Contains(argTypeName, TypeAliasDot) {
 						valueTypeName = fmt.Sprintf("imported:%s", valueTypeName)
@@ -5519,17 +5523,13 @@ func (v *Visitor) recordConversionPackageUsing(t types.Type) {
 				// other import alias is (getSanitizedImport): a package named by a C# keyword
 				// (go-json-experiment's `internal`) declares `using @internal = …;`, where the bare
 				// keyword fails CS1041 and every following directive in the file cascades.
-				qualifier := importQualifier(pkg.Name())
-
-				if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" {
-					qualifier = fileAlias
+				// A qualifier two files bind to different packages declares no using; the records spell it through
+				// its namespace instead (spellAmbiguousQualifiers).
+				if qualifier := v.packageInfoQualifier(pkg); !ambiguousPackageQualifiers[qualifier] {
+					packageLock.Lock()
+					conversionPackageUsings[qualifier] = convertImportPathToNamespace(pkg.Path(), PackageSuffix)
+					packageLock.Unlock()
 				}
-
-				qualifier = getSanitizedImport(qualifier)
-
-				packageLock.Lock()
-				conversionPackageUsings[qualifier] = convertImportPathToNamespace(pkg.Path(), PackageSuffix)
-				packageLock.Unlock()
 			}
 		}
 

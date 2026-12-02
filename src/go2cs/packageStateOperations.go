@@ -101,6 +101,7 @@ func resetPackageState(pkg *packages.Package) {
 	invertedImplicitConversions = make(map[string]hashset.HashSet[string])
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])
 	conversionPackageUsings = make(map[string]string)
+	ambiguousPackageQualifiers = ambiguousImportQualifiers(pkg)
 	numericConversions = make(map[string]map[string]string)
 	indirectNumericConversions = make(map[string]map[string]string)
 	nameCollisions = make(map[string]bool)

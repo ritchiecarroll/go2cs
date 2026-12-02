@@ -596,10 +596,81 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 			return fmt.Sprintf("builtin.StringToType<%s>(%s)", v.getCSharpTypeName(tp), stripOuterParens(inner))
 		}
 
-		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(expr, stripOuterParens(inner)))
+		text := v.typeParamConstText(expr, stripOuterParens(inner))
+
+		// A float32 instance of the type parameter takes Go's float32 rounding of the exact constant, which can
+		// differ from the float32 rounding of its double: 1 + 2^-24 + 2^-60 rounds to the float32 tie 1 + 2^-24
+		// as a double, and then to 1, where Go's single rounding gives 1 + 2^-23. Only there does the call carry
+		// the float32 value too, for golib's two-value ConvertToType to hand a float32-kind T.
+		if f32, differs := float32OnceRounded(v.info.Types[expr].Value); differs && typeParamHoldsFloat32(tp) {
+			return fmt.Sprintf("builtin.ConvertToType<%s>(%s, %sF)", v.getCSharpTypeName(tp), text, strconv.FormatFloat(float64(f32), 'g', -1, 32))
+		}
+
+		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), text)
+	}
+
+	if lit := v.float32ConstRefLiteral(expr); lit != "" {
+		return lit
 	}
 
 	return v.convExprCore(expr, contexts)
+}
+
+// float32ConstRefLiteral renders a constant expression that names an untyped constant, in a float32-kind slot
+// (`float32(c)`, `var f float32 = -c`, a float32 argument or operand), as Go's float32 value, the exact constant
+// rounded once, where the emitted C# would land elsewhere. An UntypedFloat holds the constant's double and the slot
+// rounds that again: tie = 1 + 2^-24 + 2^-60 is the float32 tie 1 + 2^-24 as a double, which rounds to even, 1, where
+// Go gives 1 + 2^-23. The emitted value is steppedEmittedValue's double rounded to float32; the literal is taken where
+// it differs from Go's, or where the emission is not modelled (a constant past 64 bits, a GoBigConst). A bare untyped
+// INTEGER constant within 64 bits converts from its long once, as Go does, and keeps its form, as does every
+// expression whose emission already gives Go's value; "" is returned for those. A named float32 type keeps its type
+// with a cast.
+func (v *Visitor) float32ConstRefLiteral(expr ast.Expr) string {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Type == nil || tv.Value == nil || (tv.Value.Kind() != constant.Int && tv.Value.Kind() != constant.Float) {
+		return ""
+	}
+
+	if basic, ok := tv.Type.Underlying().(*types.Basic); !ok || basic.Kind() != types.Float32 {
+		return ""
+	}
+
+	if !v.containsUntypedNamedConstRef(expr) {
+		return ""
+	}
+
+	// go/types records a typed float32 constant already rounded to float32: Go's value.
+	goValue, _ := constant.Float32Val(constant.ToFloat(tv.Value))
+
+	if v.isNamedConstRef(expr) {
+		if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok && (basic.Kind() == types.UntypedInt || basic.Kind() == types.UntypedRune) {
+			if _, fits := constant.Int64Val(constant.ToInt(tv.Value)); fits {
+				return ""
+			}
+		}
+	}
+
+	// A conversion to float32 is left to its argument, which go/types types float32 too and which meets this hook in
+	// turn: `float32(MaxFloat32)` keeps its form where its double already rounds to Go's float32, and
+	// `float32(tie)` is `(float32)/* tie */ 1.0000001F`.
+	if call, ok := ast.Unparen(expr).(*ast.CallExpr); ok && len(call.Args) == 1 {
+		if isConversion, _ := v.isTypeConversion(call); isConversion {
+			return ""
+		}
+	}
+
+	if stepped, ok := v.steppedEmittedValue(expr); ok && float32(stepped) == goValue {
+		return ""
+	}
+
+	lit := fmt.Sprintf("/* %s */ %sF", strings.TrimSpace(v.getPrintedNode(expr)), strconv.FormatFloat(float64(goValue), 'g', -1, 32))
+
+	if _, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+		return fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), lit)
+	}
+
+	return lit
 }
 
 // typeParamConstType reports the numeric type parameter Go types a constant expression as, or nil: the
@@ -676,7 +747,37 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 		}
 	}
 
-	keepsForm := fitsInt32 || isBareNumericLiteral(expr) || v.isNamedConstRef(expr)
+	// A literal or named constant keeps its form only where some golib overload holds its value: past 64 bits
+	// neither a C# integer literal (CS1021) nor a GoBigConst reference converts, so such a value goes in folded
+	// as the double the text above spells, whatever form it was written in.
+	beyond64 := false
+
+	if value.Kind() == constant.Int {
+		_, fitsInt64 := constant.Int64Val(value)
+		_, fitsUint64 := constant.Uint64Val(value)
+		beyond64 = !fitsInt64 && !fitsUint64
+	}
+
+	// A named UNTYPED FLOAT constant renders as golib's UntypedFloat, which converts implicitly to long as well as to
+	// double, and C# overload resolution prefers ConvertToType<T>(long) for it: `const h = 0.5` materialized as a
+	// float64 T read 0. A named untyped INTEGER constant past int64 binds the same long overload with its bit pattern,
+	// which converts signed: `const ubig = 1<<63 + 1<<39 + 1` read negative at a float64 T. Such a reference goes in
+	// folded, as the double or the UL literal it is.
+	namedUntypedMisbinds := false
+
+	if basic, ok := v.namedConstRefType(expr).(*types.Basic); ok {
+		switch basic.Kind() {
+		case types.UntypedFloat:
+			namedUntypedMisbinds = true
+		case types.UntypedInt, types.UntypedRune:
+			if value.Kind() == constant.Int {
+				_, fitsInt64 := constant.Int64Val(value)
+				namedUntypedMisbinds = !fitsInt64
+			}
+		}
+	}
+
+	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedMisbinds)
 
 	if text == "" || keepsForm {
 		return rendered
@@ -687,6 +788,52 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	}
 
 	return text
+}
+
+// float32OnceRounded returns Go's float32 value for a numeric constant, the exact value rounded once, and reports
+// whether it differs from the float32 rounding of the constant's float64 value (a double rounding).
+func float32OnceRounded(val constant.Value) (float32, bool) {
+	if val == nil || (val.Kind() != constant.Int && val.Kind() != constant.Float) {
+		return 0, false
+	}
+
+	exact32, _ := constant.Float32Val(constant.ToFloat(val))
+	f64, _ := constant.Float64Val(constant.ToFloat(val))
+
+	return exact32, float32(f64) != exact32
+}
+
+// typeParamHoldsFloat32 reports whether a type parameter's type set holds a float32-kind type: float32 itself or a
+// type defined over it (`~float32`).
+func typeParamHoldsFloat32(tp *types.TypeParam) bool {
+	return typeSetHoldsFloat32(tp.Constraint(), map[types.Type]bool{})
+}
+
+func typeSetHoldsFloat32(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil || seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch u := t.Underlying().(type) {
+	case *types.Interface:
+		for i := range u.NumEmbeddeds() {
+			if typeSetHoldsFloat32(u.EmbeddedType(i), seen) {
+				return true
+			}
+		}
+	case *types.Union:
+		for i := range u.Len() {
+			if typeSetHoldsFloat32(u.Term(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Basic:
+		return u.Kind() == types.Float32
+	}
+
+	return false
 }
 
 // isBareNumericLiteral reports whether expr is an integer or float literal, signed or parenthesized.
@@ -717,6 +864,27 @@ func (v *Visitor) isNamedConstRef(expr ast.Expr) bool {
 	_, isConst := v.info.ObjectOf(ident).(*types.Const)
 
 	return isConst
+}
+
+// namedConstRefType answers the declared type of the constant a named constant reference names (UntypedFloat for
+// `const c = 0.5`, not the type the reference takes in its slot), or nil when expr names none.
+func (v *Visitor) namedConstRefType(expr ast.Expr) types.Type {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return nil
+	}
+
+	if constObj, ok := v.info.ObjectOf(ident).(*types.Const); ok {
+		return constObj.Type()
+	}
+
+	return nil
 }
 
 // convExprCore is convExpr without the type-parameter constant materialization.

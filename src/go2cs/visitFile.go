@@ -90,6 +90,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Index the file's function declarations for methodSetConstraintNeeded
 	v.collectFileFuncDecls(file)
 
+	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
+	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
+
 	v.commentGroups = file.Comments
 
 	if v.options.includeComments {

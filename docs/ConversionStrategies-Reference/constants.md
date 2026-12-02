@@ -524,6 +524,34 @@ computed constant folds whole by the same rule (`-(a1 + b2)` is `-0.3`); a sign 
 (`g == 0.3`, one row per position, the named and signed rows, and near misses that keep their form);
 `hash/maphash`'s 100,000-sample SMHasher avalanche bounds are the corpus witness.
 
+## A named untyped float constant in a float32 slot is Go's float32, rounded once
+A named untyped float constant renders as an `UntypedFloat` holding its double, so a float32 slot (`float32(c)`,
+`var f float32 = c`, a float32 argument or field) rounds it twice: exact to double, then double to float32. Go
+rounds the exact constant to float32 once, and the two differ where the double lands on a float32 tie the exact
+value does not sit on. `tie` below is `1 + 2^-24 + 2^-60`, whose double is the float32 tie `1 + 2^-24`; that rounds
+to even, 1, where Go's single rounding gives `1 + 2^-23`, printed `1.0000001`:
+<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.go:7-55 -->
+```go
+const tie = 1 + 1.0/(1<<24) + 1.0/(1<<60)
+…
+	var f float32 = tie
+```
+<!-- source: src/tests/Behavioral/Float32AndWideConstants/main.cs.target:79 -->
+```csharp
+    float32 f = /* tie */ 1.0000001F;
+```
+Only there does the reference fold to Go's float32 literal, with its name in a comment; every other reference keeps
+its form (`float32 e = easy;`), and a type defined over float32 keeps its type with a cast. The same holds for any
+constant expression over a named untyped constant in a float32 slot, not only a bare reference: a conversion
+(`float32 g = /* float32(tie) */ 1.0000001F;`), a sign (`float32 e2 = /* -tie */ -1.0000001F;`), and a named
+constant past 64 bits, which has no double to round twice and goes in as Go's float32
+(`float32 i2 = /* wide */ 1.1805918e+21F;` for `wide = 1<<70 + 1<<46 + 1`). Where the emitted expression already
+gives Go's value it keeps its form, and so does a bare untyped integer reference within 64 bits, which converts
+from its long once, as Go does. A constant typed as a type parameter holding a float32 kind is the generic case
+([generic-constraints.md](generic-constraints.md), the two-value `ConvertToType`). Guarded by
+`Float32AndWideConstants` (a `var`, a conversion, a defined type, an argument, a sign and a constant past 64 bits,
+with a near miss whose double rounds to the same float32), values vs Go.
+
 ## `complex()` over a NAMED untyped constant pins the element width
 golib's `complex` builtin is overloaded on element width — `complex(float32, float32) => complex64`,
 `complex(float64, float64) => complex128` — and `UntypedFloat` converts implicitly to **both**. C#
