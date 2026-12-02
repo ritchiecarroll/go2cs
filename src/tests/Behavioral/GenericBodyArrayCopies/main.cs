@@ -337,13 +337,11 @@ internal static ж<T> switchAddress<T>(any x)
 internal static slice<T> clauseCapture<T>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
-    start = start.ΔCopy();
-
     slice<Func<T>> fs = default;
     for (var aᴛ1 = start.ΔCopy(); aᴛ1[0] < 3; aᴛ1[0]++) {
-        var a = aᴛ1.ΔCopy();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("clauseCapture[...].func1")] T () => aʗ1.ΔCopy());
+        ref var a = ref heap<T>(out var Ꮡa);
+        a = aᴛ1.ΔCopy();
+        fs = append(fs, [GoFunc("clauseCapture[...].func1")] T () => Ꮡa.ValueSlot.ΔCopy());
         a[1] += 10;
         aᴛ1 = a.ΔCopy();
     }
@@ -359,13 +357,11 @@ internal static void addTen(ref nint p) { p += 10; }
 internal static slice<T> clauseAddressWrite<T>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
-    start = start.ΔCopy();
-
     slice<Func<T>> fs = default;
     for (var aᴛ1 = start.ΔCopy(); aᴛ1[0] < 3; aᴛ1[0]++) {
-        var a = aᴛ1.ΔCopy();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("clauseAddressWrite[...].func1")] T () => aʗ1.ΔCopy());
+        ref var a = ref heap<T>(out var Ꮡa);
+        a = aᴛ1.ΔCopy();
+        fs = append(fs, [GoFunc("clauseAddressWrite[...].func1")] T () => Ꮡa.ValueSlot.ΔCopy());
         addTen(ref a[1]);
         aᴛ1 = a.ΔCopy();
     }
@@ -383,13 +379,11 @@ partial struct cell {
 internal static slice<T> clauseElemField<T>(T start)
     where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
 {
-    start = start.ΔCopy();
-
     slice<Func<T>> fs = default;
     for (var aᴛ1 = start.ΔCopy(); aᴛ1[0].i < 3; aᴛ1[0].i++) {
-        var a = aᴛ1.ΔCopy();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("clauseElemField[...].func1")] T () => aʗ1.ΔCopy());
+        ref var a = ref heap<T>(out var Ꮡa);
+        a = aᴛ1.ΔCopy();
+        fs = append(fs, [GoFunc("clauseElemField[...].func1")] T () => Ꮡa.ValueSlot.ΔCopy());
         a[1].n += 10;
         aᴛ1 = a.ΔCopy();
     }
@@ -403,13 +397,11 @@ internal static slice<T> clauseElemField<T>(T start)
 internal static slice<T> clauseElemFieldAddr<T>(T start)
     where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
 {
-    start = start.ΔCopy();
-
     slice<Func<T>> fs = default;
     for (var aᴛ1 = start.ΔCopy(); aᴛ1[0].i < 3; aᴛ1[0].i++) {
-        var a = aᴛ1.ΔCopy();
-        var aʗ1 = a;
-        fs = append(fs, [GoFunc("clauseElemFieldAddr[...].func1")] T () => aʗ1.ΔCopy());
+        ref var a = ref heap<T>(out var Ꮡa);
+        a = aᴛ1.ΔCopy();
+        fs = append(fs, [GoFunc("clauseElemFieldAddr[...].func1")] T () => Ꮡa.ValueSlot.ΔCopy());
         addTen(ref a[1].n);
         aᴛ1 = a.ΔCopy();
     }
