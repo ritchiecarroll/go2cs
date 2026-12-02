@@ -58,6 +58,14 @@ func clip[S ~[]int](s S) S {
 	return s
 }
 
+// A constant expression or a string constant appended to a type-parameter slice takes the element type too.
+func grow[S ~[]int](s S) S {
+	const k = 4
+	return append(s, 1<<3, k+1, (2), -k)
+}
+
+func words[S ~[]string](s S) S { return append(s, "p", "q") }
+
 func main() {
 	p := pair{1, 2}
 	fmt.Println("tail pair:", tail(p), p)
@@ -70,7 +78,10 @@ func main() {
 	fmt.Println("window [3]int:", window([3]int{5, 6, 7}))
 
 	fmt.Println("span trio:", span(t, 1, 3), t)
+	fmt.Println("span [3]int:", span([3]int{1, 2, 3}, 1, 3))
 	fmt.Println("clip []int:", clip([]int{1, 2, 3}))
+	fmt.Println("grow []int:", grow([]int{0}))
+	fmt.Println("words []string:", words([]string{"a"}))
 
 	fmt.Println("fill trio:", fill[trio]())
 	fmt.Println("fill [3]int:", fill[[3]int]())

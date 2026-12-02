@@ -3420,15 +3420,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if sliceType := v.info.TypeOf(callExpr.Args[0]); sliceType != nil {
 				// A destination typed by a type parameter constrained `~[]E` (`func clip[S ~[]int]`)
 				// has its constraint interface as Underlying(); its element type lives in the core
-				// type. Only the untyped-numeric cast below reads it: without the cast `append(t, 70)`
-				// binds the ISlice overload with T=int and the result does not convert to S (CS0029).
+				// type. Without a cast a constant argument binds the ISlice overload with C#'s own
+				// literal type (`append(t, 70)`: T=int) and the result does not convert to S (CS0029);
+				// a string constant renders as a UTF-8 literal no overload infers from. Every argument
+				// go/types records a constant value for takes the element type: a literal, a named
+				// constant and a constant expression (`1<<3`, `k+1`) alike.
 				if tp, ok := types.Unalias(sliceType).(*types.TypeParam); ok {
 					if core := typeParamSliceCore(tp); core != nil {
-						if elemBasic, ok := core.Elem().Underlying().(*types.Basic); ok && elemBasic.Info()&types.IsNumeric != 0 {
+						if elemBasic, ok := core.Elem().Underlying().(*types.Basic); ok && elemBasic.Info()&(types.IsNumeric|types.IsString) != 0 {
 							elemCSType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
 
 							for i := 1; i < len(callExpr.Args); i++ {
-								if v.isUntypedNumericConstArg(callExpr.Args[i]) {
+								if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.Value != nil {
 									if callExprContext.castArgToType == nil {
 										callExprContext.castArgToType = make(map[int]string)
 									}

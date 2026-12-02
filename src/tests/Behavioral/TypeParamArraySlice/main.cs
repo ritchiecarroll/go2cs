@@ -73,6 +73,17 @@ internal static S clip<S>(S s)
     return s;
 }
 
+internal static S grow<S>(S s)
+    where S : /* ~[]int */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{
+    UntypedInt k = 4;
+    return append(s, (nint)(1 << 3), (nint)(k + 1), (nint)(2), (nint)(-k));
+}
+
+internal static S words<S>(S s)
+    where S : /* ~[]string */ ISlice<@string>, ISupportMake<S>, ISliceWrap<S, @string>, new()
+{ return append(s, (@string)("p"u8), (@string)("q")); }
+
 internal static void main() {
     var p = new pair(new nint[]{1, 2}.array());
     fmt.Println("tail pair:", tail(p), p.Clone());
@@ -85,7 +96,10 @@ internal static void main() {
     fmt.Println("window [3]int:", window(array<nint>([5, 6, 7])));
 
     fmt.Println("span trio:", span(t, 1, 3), t.Clone());
+    fmt.Println("span [3]int:", span(array<nint>([1, 2, 3]), 1, 3));
     fmt.Println("clip []int:", clip(slice<nint>([1, 2, 3])));
+    fmt.Println("grow []int:", grow(slice<nint>([0])));
+    fmt.Println("words []string:", words(slice<@string>(["a"])));
 
     fmt.Println("fill trio:", fill<trio, ᴀnone>());
     fmt.Println("fill [3]int:", fill<array<nint>, ᴀ3>());
