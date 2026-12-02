@@ -290,3 +290,15 @@ GolibTests' StdlibTwinSurfaceTests (`SyncsWaitTwinTakesTheWaitGroupBox`, and the
 `NoOtherPublicTwinShipsInSyncOrTime`). A Wait with a non-zero count parks instead of holding its carrier. Unlike
 `Lockꞏtwin` it is NOT weak: a call to `wg.Wait()` makes its caller a twin. Design and readings:
 docs/phase4/DESIGN-mn-waitgroup-twin.md. The L-min cost stated above no longer applies to `WaitGroup.Wait` either.
+
+### Amendment (dated block, 2026-11-29, G): row 17 ships sync's and time's generated twins too
+
+Row 17 flips the standard library's build default to twins (src/core/Directory.Build.props, `GoStdlibTwins`), so
+from .5 go.sync and go.time ship go2cs-gen's own twins beside the three hand-written ones: 67 public twin members in
+the two assemblies at the row 17 tip, read off the built assemblies by the GolibTests row named below. The hand-written
+list is unchanged and still pinned; the row that pins it is now `NoOtherHandWrittenTwinShipsInSyncOrTime` (it was
+`NoOtherPublicTwinShipsInSyncOrTime`, cited above), and it leaves out each twin that carries `[GoTwinOf]`,
+`[GoParkForwarder]` or `[GeneratedCode]`. A generated twin is named by generated IL in a twinned user assembly, so it
+is frozen in the sense this sheet defines. It is held by the binary-compatibility guard against the last published
+package (docs/phase4/DESIGN-binary-compat-guard.md), not by a list here; the 1.26.11.1 packages carry none, so .5 is its
+first baseline.

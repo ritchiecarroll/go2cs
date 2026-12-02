@@ -10,7 +10,9 @@ A program that does not opt in runs exactly as it does without them.
 <!-- 2026-11-24 (P4, row 18; COORD 2026-11-21 15:45Z, the owner's request; G's fact sheet 16:07Z and its correction
      23:39Z, re-read at master cb6def82a2). Written against master cb6def82a2. Passages marked (b)-dependent describe
      the standard library as it ships twinned or not; COORD names the shipping form when .5's scope freezes, and each
-     is one edit. -->
+     is one edit.
+     2026-11-29 (G, row 17): the shipping form is TWINNED; the (b)-dependent passages are rewritten for it. -->
+
 
 ## What an async twin is
 
@@ -36,16 +38,24 @@ the converted program's entry point starts `main`'s twin when the program is bui
 - **Your projects, when you build them with twins.** Every public member of the converted code gets a twin:
   functions, methods, promoted methods of embedded structs and interface members. Members that are not public get one
   where the analysis needs it.
-- **Two operations in the standard library, always.** <!-- (b)-dependent --> `sync.Mutex.Lock` and `time.Sleep` have
-  twins written by hand. A `time.Sleep` parks in any twinned function. A `sync.Mutex.Lock` that has to wait parks only
-  inside a function that can also wait on something else: a channel operation, a `select`, a `time.Sleep`, or a call
-  that parks. A function whose only wait is `Lock` keeps its plain form, and a contended `Lock` there blocks its thread.
-  Channel operations and `select` park in the runtime library itself.
+- **The standard library.** Every converted package of the standard library is built with twins, so a
+  standard-library call from a twinned program that waits on a channel, a `select`, a timer or another goroutine
+  parks as your own code does. A call that waits in the operating system, such as a file read, still keeps its thread
+  (see [What stays on a thread](#what-you-get-and-what-it-costs)). This is on the master branch; the `go.*` packages
+  published as 1.26.11.1 carry no twins ([Limits](#limits)).
+  <!-- Row 17 (G, 2026-11-29; the owner's ruling of 2026-11-27, COORD's of 2026-11-29): GoStdlibTwins defaults to
+       true in src/core/Directory.Build.props, so the build, and push-nuget.ps1's pack of it, twin every converted
+       package but golib and the hand-owned ones (repoguard TestStdlibTwinsDefaultOn). The size this costs a Native
+       AOT executable is P4's KnownIssues entry, native-aot-async-twins-size. -->
+- **Three operations, written by hand.** `sync.Mutex.Lock`, `sync.WaitGroup.Wait` and `time.Sleep` have twins written
+  by hand. A `time.Sleep` parks in any twinned function, and so does a `sync.WaitGroup.Wait` that has to wait. A
+  `sync.Mutex.Lock` that has to wait parks only inside a function that can also wait on something else: a channel
+  operation, a `select`, a `time.Sleep`, or a call that parks. A function whose only wait is `Lock` keeps its plain
+  form, and a contended `Lock` there blocks its thread. Channel operations and `select` park in the runtime library
+  itself.
   <!-- src/core/sync/mutex.cs, Lockꞏtwin: [GoParkWeak], "a call to Lock never makes its caller a twin"
-       (P3's read, 2026-11-24). src/core/time/time_impl.cs, Sleepꞏtwin: no weak mark. -->
-- **The rest of the standard library.** <!-- (b)-dependent --> The published `go.*` packages are built without twins.
-  A standard-library call from a twinned program, such as a file read or a `sync.WaitGroup.Wait`, is a plain call,
-  and the goroutine keeps its thread until the call returns.
+       (P3's read, 2026-11-24). src/core/time/time_impl.cs, Sleepꞏtwin: no weak mark. src/core/sync/waitgroup.cs,
+       Waitꞏtwin: "NOT WEAK: a Wait with a non-zero count always parks" (merge 6b75691b6a). -->
 - **Hand-written bodies.** A function whose body is written by hand rather than converted gets a forwarder twin,
   unless its author wrote the twin too, as for `sync.Mutex.Lock`. A forwarder runs the plain body, so a wait inside it
   keeps the thread.
@@ -63,8 +73,8 @@ Opting in takes two switches: one when you build, one when you run.
 
 **The build.** Build the projects with twins. The properties that do this are read by go.lib's build files, so they
 work for any converted program: one built against a go2cs repository clone, against a `deploy-core` root, or against
-the `go.*` NuGet packages. The published 1.26.11.1 packages carry no twins at all; twins arrive with the packages
-of the next release (.5).
+the `go.*` NuGet packages. On the master branch the standard library under them is built with twins; the published
+1.26.11.1 packages carry no twins at all, and their go.gen has no twin generator.
 <!-- core/golib/buildTransitive/go.lib.twins.targets, imported by go.lib.targets (NuGet), by the Directory.Build.targets
      that `go2cs -recurse` writes (local references) and by the repository's src/Directory.Build.targets. Until
      2026-11-25 it lived only in the last, and a program converted outside the clone built without twins and said
@@ -117,12 +127,15 @@ each of them. Goroutines that wait in twinned code park and give their thread ba
 threads near `GOMAXPROCS` in size instead of one per waiting goroutine.
 
 **What stays on a thread.** A goroutine still holds its thread while it is inside a plain call that waits: a call into
-code built without twins <!-- (b)-dependent -->, a function whose only wait is a `sync.Mutex.Lock`, a hand-written body, a native call, or a call the generator could not make awaitable (the
+code built without twins, a function whose only wait is a `sync.Mutex.Lock`, a hand-written body, a native or system
+call, or a call the generator could not make awaitable (the
 diagnostics below name each such site). The scheduler adds a thread when all of its threads are held this way, so
 the program keeps running, but those goroutines cost a thread each, as they do by default.
 
 **Build cost.** A project built with twins compiles a twin for each public member, so its build takes a little longer
-and its assembly grows by a little. A project built without twins is unchanged.
+and its assembly grows by a little. A project built without twins is unchanged. The standard library's own twins are
+in its assemblies whether or not a program opts in, and a Native AOT publish compiles them
+([Known issues](KnownIssues.md)).
 <!-- G's fact sheet (2026-11-21), Windows x64, MnHttpClosure (186 projects, 184 twinned): go.*.dll +0.51%, build wall
      1.016x; Native AOT +185,856 bytes on the widest program (+0.09%). Measured on Windows x64 only. -->
 
@@ -134,11 +147,12 @@ nothing from twins.
 
 ## Limits
 
-- **Experimental.** The scheduler and the twins are new, and are off unless you opt in. Report anything that behaves
-  differently with them than without them.
+- **Experimental.** The scheduler and the twins are new. The scheduler is off, and no twin runs, unless you opt in.
+  Report anything that behaves differently with them than without them.
 - **The published packages.** The `go.*` packages published as 1.26.11.1 carry no twins: their go.gen has no twin
-  generator, so a project that references them builds without twins whatever it sets. Twins arrive with the next
-  release's packages. A program built against a repository clone or a `deploy-core` root has them now.
+  generator, so a project that references them builds without twins whatever it sets. On the master branch the
+  standard library is built and packed with its twins, and a program built against a repository clone or a
+  `deploy-core` root has them now.
 - **Stack depth.** With the scheduler on, a goroutine started on a twin runs on one of the pool's threads, and so
   does `main`, unless an `init` function locked it to its thread. Every pool thread reserves 1 GiB, `main`'s usual
   reserve, or the goroutine reserve when that is larger, so `main` and every goroutine the scheduler runs keep at

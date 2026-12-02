@@ -22,14 +22,16 @@
 
     What a consumer may set, and only that:
     - GoTwinsFor: the projects to build with twins, their project file names without .csproj, separated by ';'.
-      GoTwinsForIface / GoTwinsForIfaceAll carry the interface shape to those projects only.
     - GoTwins=true in a project's own file (go2cs rewrites the project file on each conversion, so GoTwinsFor is the
       durable form).
     - GoTwinsSiblings, GoTwinsTiming, GoTwinsWeak and GoTwinsCut: they do not change which members get twins
       (src/Directory.Build.targets documents each).
     The prototype arms (GoTwinsArm and every switch it gates, GoTwinsGuardDrop, GoTwinsRefuse) stay in the
     repository's src/Directory.Build.targets: they are for go2cs's own measurements, and a switch the generator
-    refuses without GoTwinsArm (GO2CS0018) has no consumer meaning.
+    refuses without GoTwinsArm (GO2CS0018) has no consumer meaning. GoTwinsForIface and GoTwinsForIfaceAll, passed
+    through below to the projects GoTwinsFor names, are the command-line form of two such switches (GoTwinsIface,
+    GoTwinsIfaceAll): an arm sets them beside GoTwinsArm=true (src/tools/mnspike2/run-q1-kit.sh, the ifhall arm), and
+    without it the generator refuses them by name.
   -->
   <PropertyGroup Condition="'$(GoLibTwinsTargetsImported)' != 'true'">
     <GoLibTwinsTargetsImported>true</GoLibTwinsTargetsImported>

@@ -63,14 +63,16 @@
   </Target>
 
   <!-- M:N row 7 piece 5 (DATA-mn-row7-r5.md, decision (a)): GoStdlibTwins builds every converted package of the
-       standard library WITH twins (GoTwins=true). It is OFF by default and stays off until row 10's T1-T5 ruling flips
-       it: by O3 (DESIGN-mn-twin-set.md) the first package shipped with twins ships them for good, so nothing twinned is
-       packed before that window passes. Piece 6's gates and row 10 set it on the command line (-p:GoStdlibTwins=true).
-       golib and the *.tests projects are excluded here; a hand-owned package ([assembly: GoHandOwnedPackage]) is
-       excluded by the twin generator itself, by that attribute. The repoguard TestStdlibTwinsDefaultOff fails if the
-       default reads anything but false, or if any tracked file turns it on. -->
+       standard library WITH twins (GoTwins=true). Row 17 (2026-11-29, the owner's ruling of 2026-11-27 and COORD's
+       of 2026-11-29) turned it ON by default for the BUILD, not only the pack: push-nuget.ps1 packs what this build
+       produced, so the roster, behavioral and -tests runs validate the same twinned assemblies the go.* packages ship.
+       By O3 (DESIGN-mn-twin-set.md) a package shipped with twins keeps them. A plain standard library is a local arm
+       only, set on the command line (BuildingGo2cs.md). golib and the *.tests projects are excluded here; a hand-owned
+       package ([assembly: GoHandOwnedPackage]) is excluded by the twin generator itself, by that attribute. The
+       repoguard TestStdlibTwinsDefaultOn fails if the default reads anything but true, or if a tracked file turns it
+       off. -->
   <PropertyGroup>
-    <GoStdlibTwins Condition="'$(GoStdlibTwins)' == ''">false</GoStdlibTwins>
+    <GoStdlibTwins Condition="'$(GoStdlibTwins)' == ''">true</GoStdlibTwins>
   </PropertyGroup>
   <PropertyGroup Condition="'$(GoStdlibTwins)' == 'true' And '$(MSBuildProjectName)' != 'golib' And !$(MSBuildProjectName.EndsWith('.tests'))">
     <GoTwins>true</GoTwins>

@@ -153,6 +153,11 @@ class library (`go.arrays` today), and keeps your choice per user in `.vs/`. In 
 program, such as `BehavioralRunner` or any behavioral test, and choose **Set as Startup Project**. The standard
 library solution holds only libraries, so it has nothing to start.
 
+The standard library builds with its [async twins](AsyncTwins.md) by default, as the `go.*` packages ship it. For a
+faster local loop on code that does not touch the twins, build it plain with `-p:GoStdlibTwins=false` on the
+command line, for example `dotnet build src/go2cs-stdlib.slnx -p:GoStdlibTwins=false`. A plain build is for your own
+loop only: what the tests validate and the packages carry is the twinned build.
+
 In VS Code, open the repository root: the committed `.vscode/settings.json` selects `src/go2cs.slnx` as
 the C# Dev Kit's solution (opening `src/` selects it too), and **Terminal > Run Build Task** builds it. The Go
 extension's language server leaves out the behavioral tests, the converted standard library, the archived examples
