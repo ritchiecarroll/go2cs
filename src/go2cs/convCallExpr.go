@@ -1152,17 +1152,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// [GoType] wrapper (CS0030), so the value takes the union's own conversion first - golib's
 		// ToSlice, which shares a slice argument's backing and copies a string's bytes as Go's `[]byte(b)`
 		// does, or ToGoString - and the wrapper's conversion from its underlying then keeps that window:
-		// `(Value)b.ToSlice()`, `(Ptr)b.ToGoString()`. The `[]byte(b)` and `string(b)` cases are below.
-		if tp, ok := types.Unalias(v.getType(arg, false)).(*types.TypeParam); ok && typeParamIsStringByteUnion(tp) {
+		// `((Value)b.ToSlice())`, `((Ptr)b.ToGoString())`, parenthesized as every conversion is, so a selector after
+		// it (`Mode(t).String()`) applies to the converted value. The `[]byte(b)` and `string(b)` cases are below.
+		// A `~string` type parameter takes the same route (`Mode(t)` reads `(Mode)t.ToGoString()`): its constraint is the
+		// union's IByteSeq<T, byte>.
+		if tp, ok := types.Unalias(v.getType(arg, false)).(*types.TypeParam); ok && (typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp)) {
 			if named, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
 				switch under := named.Underlying().(type) {
 				case *types.Slice:
 					if elem, ok := types.Unalias(under.Elem()).(*types.Basic); ok && elem.Kind() == types.Byte {
-						return fmt.Sprintf("(%s)%s.ToSlice()", targetTypeName, expr)
+						return fmt.Sprintf("((%s)%s.ToSlice())", targetTypeName, expr)
 					}
 				case *types.Basic:
 					if under.Kind() == types.String {
-						return fmt.Sprintf("(%s)%s.ToGoString()", targetTypeName, expr)
+						return fmt.Sprintf("((%s)%s.ToGoString())", targetTypeName, expr)
 					}
 				}
 			}
@@ -1179,7 +1182,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// boxes the caller's struct on every conversion; the extension takes the
 				// concrete type as its own type parameter, so the argument passes unboxed.
 				// See the matching `[]byte(s)` case below, and golib ByteSeqExtensions.
-				if typeParamIsStringByteUnion(tp) {
+				// A `~string` parameter takes it too: its constraint is the same IByteSeq<T, byte>, and for a
+				// string source ToGoString returns the @string itself, with no copy (the constructor copies).
+				if typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp) {
 					return fmt.Sprintf("%s.ToGoString()", expr)
 				}
 
@@ -1229,6 +1234,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+		}
+
+		// A conversion whose TARGET is a string-only TYPE PARAMETER, `T(s)` with T ~string, cannot be a C# cast
+		// (CS0030): it goes through golib's StringToType<T>. The argument converts to @string as it does for any
+		// string conversion (a []byte copies, a rune encodes); one that is ITSELF a string type parameter reads
+		// as its @string first (ToGoString, no copy).
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsString(targetTP) {
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsByteSeqString(argTP) {
+				return fmt.Sprintf("builtin.StringToType<%s>(%s.ToGoString())", targetTypeName, expr)
+			}
+
+			return fmt.Sprintf("builtin.StringToType<%s>(%s)", targetTypeName, expr)
 		}
 
 		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with
@@ -3491,6 +3508,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// span the interface must mint. Strings keep the span route: their spread is a byte
 		// projection, not a slice. types.CoreType answers uniformly for unnamed slices, named
 		// slice types and `~[]E`-constrained type parameters.
+		// `copy(b, t)` from a `~string` type parameter: golib's copy takes an @string or an ISlice<T> source, and T is
+		// neither, so the source reads as the @string it is (ToGoString, no copy for a string), as `copy(b, s)` does.
+		if ident.Name == "copy" && len(callExpr.Args) == 2 {
+			if tp, ok := types.Unalias(v.info.TypeOf(callExpr.Args[1])).(*types.TypeParam); ok && typeParamIsByteSeqString(tp) {
+				callExprContext.replacementArgs = []string{"", v.convExpr(callExpr.Args[1], nil) + ".ToGoString()"}
+			}
+		}
+
 		if ident.Name == "append" && callExpr.Ellipsis.IsValid() && len(callExpr.Args) == 2 {
 			if operandType := v.info.TypeOf(callExpr.Args[1]); operandType != nil {
 				_, operandIsSlice := operandType.Underlying().(*types.Slice)
@@ -3862,9 +3887,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// source copies). A constructor cannot do this — C# has no generic constructor, so
 	// `new slice<byte>(seq)` can only accept the interface, which boxes; and a static factory
 	// cannot be named, because `using static go.builtin` shadows `slice` with a method (CS0119).
-	if stringDecodeTarget == "[]byte" && len(callExpr.Args) == 1 {
-		if tp, ok := types.Unalias(v.getType(callExpr.Args[0], false)).(*types.TypeParam); ok && typeParamIsStringByteUnion(tp) {
-			return fmt.Sprintf("%s.ToSlice()", v.convExpr(callExpr.Args[0], nil))
+	//
+	// A `~string` type parameter shares that constraint, so its `[]byte(t)` takes ToSlice too, and its `[]rune(t)`
+	// decodes the @string ToGoString reads it as (no copy for a string), as `[]rune(s)` does for a string.
+	if stringDecodeTarget != "" && len(callExpr.Args) == 1 {
+		if tp, ok := types.Unalias(v.getType(callExpr.Args[0], false)).(*types.TypeParam); ok {
+			switch {
+			case stringDecodeTarget == "[]byte" && (typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp)):
+				return fmt.Sprintf("%s.ToSlice()", v.convExpr(callExpr.Args[0], nil))
+			case stringDecodeTarget == "[]rune" && typeParamIsByteSeqString(tp):
+				return fmt.Sprintf("slice<%s>(%s.ToGoString())", stringDecodeElem, v.convExpr(callExpr.Args[0], nil))
+			}
 		}
 	}
 
@@ -4095,6 +4128,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if callType := v.info.TypeOf(callExpr); callType != nil {
 					// An all-constant call in an untyped context takes the default type, as Go does.
 					callType = types.Default(callType)
+
+					// Three or more arguments of a TYPE PARAMETER: golib's params overload asks IComparable<T>,
+					// which the parameter's emitted constraint does not carry (CS0314), while the two-argument
+					// overload asks the comparison operators it does carry. Go's min over n values is its pair
+					// rule folded left to right (a NaN anywhere propagates, a tie of zeros takes the negative one
+					// for min and the other for max), so the call nests: `min(min(a, b), c)`. A constant argument
+					// meets T as convExpr renders it (StringToType<T>, ConvertToType<T>).
+					if _, isTypeParam := types.Unalias(callType).(*types.TypeParam); isTypeParam && len(callExpr.Args) > 2 {
+						folded := v.convExpr(callExpr.Args[0], nil)
+
+						for _, arg := range callExpr.Args[1:] {
+							folded = fmt.Sprintf("%s(%s, %s)", funcName, folded, v.convExpr(arg, nil))
+						}
+
+						return folded
+					}
 
 					argIsNamedUntypedConst := func(arg ast.Expr) bool {
 						return argRendersAsUntypedConst(v.info, arg)

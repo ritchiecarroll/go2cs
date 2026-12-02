@@ -273,5 +273,27 @@ public static partial class builtin
         internal static readonly IGoNumericWrapper<T>? Instance = default(T) as IGoNumericWrapper<T>;
     }
 
+    /// <summary>
+    /// Go's <c>T(s)</c> of a string into a <c>~string</c> type parameter, and an untyped string constant used as <c>T</c>
+    /// (<c>t == "on"</c>, <c>return "k"</c>, <c>a + "!"</c>). <c>@string</c> itself converts as itself; a defined string
+    /// type converts through the wrapper go2cs-gen generates for it (<see cref="IGoStringWrapper{TSelf}"/>), with no
+    /// reflection. Any other type argument is refused by name: Go's checker admits only a string-underlying type here.
+    /// </summary>
+    public static T StringToType<T>(@string value) where T : new()
+    {
+        if (typeof(T) == typeof(@string)) return (T)(object)value;
+
+        return StringWrapper<T>("StringToType").FromString(value);
+    }
+
+    // The named-string counterpart of NumericWrapper, the same one boxed default(T) per type.
+    private static IGoStringWrapper<T> StringWrapper<T>(string caller) =>
+        StringWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no string wrapper surface on {typeof(T)}");
+
+    private static class StringWrapperOf<T>
+    {
+        internal static readonly IGoStringWrapper<T>? Instance = default(T) as IGoStringWrapper<T>;
+    }
+
     #endregion
 }

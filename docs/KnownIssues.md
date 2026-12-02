@@ -1073,6 +1073,22 @@ Each shape fails at build time; none builds and then runs differently.
      TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
      retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
 
+## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
+**Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
+or type is constrained by an interface that lists both a method and a non-pointer type term, such as
+`interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
+type that has the method (`type Mode string` with `func (m Mode) String() string`).
+**Cause.** go2cs turns such a constraint into a generic C# interface that takes the type argument as a parameter. The
+record that says `Mode` implements it, and the implementation go2cs-gen generates from that record, are written
+without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
+method, converts and runs as in Go.
+**Workaround.** Keep the type term in the constraint and pass the method as a function value:
+`func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
+(`fmt.Stringer`) where the body does not need the type term.
+<!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
+     ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
+     read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
+     none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.

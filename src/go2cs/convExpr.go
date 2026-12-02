@@ -589,6 +589,13 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		inner := v.convExprCore(expr, contexts)
 		v.renderingTypeParamConst = false
 
+		// A string constant typed as a `~string` parameter (`return "k"`, `t == "on"`) takes golib's
+		// StringToType<T>, the string counterpart: an overload of ConvertToType would compete with the numeric
+		// ones, since @string converts implicitly from rune.
+		if typeParamIsString(tp) {
+			return fmt.Sprintf("builtin.StringToType<%s>(%s)", v.getCSharpTypeName(tp), stripOuterParens(inner))
+		}
+
 		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(expr, stripOuterParens(inner)))
 	}
 
@@ -604,7 +611,7 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 		return nil
 	}
 
-	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && typeParamIsRealNumeric(tp) {
+	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && (typeParamIsRealNumeric(tp) || typeParamIsString(tp)) {
 		return tp
 	}
 

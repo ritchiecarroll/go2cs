@@ -329,6 +329,7 @@ select
 slice
 StackAllocThreshold
 str
+StringToType
 subslice
 subslice3
 tmpstring
@@ -734,6 +735,7 @@ go.builtin :: method static System.Void println(params System.Object[])
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
+go.builtin :: method static T StringToType<T>(go.string)
 go.builtin :: method static T GoZero<T>()
 go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)

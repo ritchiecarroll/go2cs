@@ -834,6 +834,70 @@ func typeParamIsRealNumeric(tp *types.TypeParam) bool {
 	return typeParamIsInteger(tp) || typeParamIsNumericWithFloat(tp)
 }
 
+// typeParamIsString reports whether every term of the type parameter's constraint type-set has a string
+// underlying (`~string`, `string`, a named `interface{ ~string }`, or one that also lists methods). Go types an
+// untyped string constant that meets such a parameter AS the parameter, and `T(s)` is a conversion to it; C# has
+// no conversion from @string to a type parameter (CS0029, CS0030), so both go through golib's StringToType<T>,
+// which a defined string type reaches through go2cs-gen's IGoStringWrapper. Mirrors typeParamIsInteger's walk.
+func typeParamIsString(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	allString, found := interfaceTermsAreString(iface)
+	return allString && found
+}
+
+// interfaceTermsAreString walks an interface's type terms the way go/types forms its type set: an embedded
+// INTERFACE contributes its own terms (`type Str2 interface{ Str }`), and one with none, a method set or
+// `comparable`, contributes nothing (`interface{ ~string; comparable }` is a string set). It reports whether
+// every term found has a string underlying, and whether any term was found at all.
+func interfaceTermsAreString(iface *types.Interface) (allString bool, found bool) {
+	isString := func(t types.Type) bool {
+		basic, ok := t.Underlying().(*types.Basic)
+		return ok && basic.Kind() == types.String
+	}
+
+	term := func(t types.Type) bool {
+		if inner, ok := t.Underlying().(*types.Interface); ok {
+			innerString, innerFound := interfaceTermsAreString(inner)
+			found = found || innerFound
+			return innerString
+		}
+
+		found = true
+		return isString(t)
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		switch et := iface.EmbeddedType(i).(type) {
+		case *types.Union:
+			for j := range et.Len() {
+				if !term(et.Term(j).Type()) {
+					return false, found
+				}
+			}
+		default:
+			if !term(et) {
+				return false, found
+			}
+		}
+	}
+
+	return true, found
+}
+
+// typeParamIsByteSeqString reports whether the type parameter is a string-only set with NO methods, the
+// shape whose emitted constraint is IByteSeq<T, byte> (getGenericDefinition): its index, sub-slice,
+// `string(t)` and range read through that interface. A string set that also lists methods is lifted to its
+// own interface instead, and only the constant and `T(s)` conversions (StringToType, typeParamIsString) apply.
+func typeParamIsByteSeqString(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+	return ok && iface.NumMethods() == 0 && typeParamIsString(tp)
+}
+
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes
 // union: exactly two terms, one the unnamed `string` and one the unnamed `[]byte`, each with or
 // without `~`, in either order, written inline or through a named constraint (`type Stringish
