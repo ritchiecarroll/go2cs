@@ -1590,6 +1590,22 @@ The hoisted `var (…) = …;` lands in the statement's existing hoist buffer, e
 escaping pointer
 result, and a statement-level spread).
 
+Each spread result converts to its parameter as a written argument would. The parameter types are read from the
+call's own instantiated signature (a variadic tail gives its element type), so a `func(error)` result handed to a
+parameter of the named func type `Stop` takes the same delegate conversion, in its temporary, after the inner
+call has run. A func literal called at once takes the same path:
+
+<!-- source: src/tests/Behavioral/FuncResultSpreadConversion/main.cs.target:68-71 -->
+```csharp
+    var (ᴛ12, ᴛ13) = two();
+    func([GoFunc("main.func1")] (nint n, Stop s) => {
+        fmt.Println("literal", n, s == nil);
+    })(ᴛ12, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ13));
+```
+
+Guarded by `FuncResultSpreadConversion` (a library func type, a named func type, a variadic tail, a nil result kept nil,
+and the called literal).
+
 A **PACKAGE-LEVEL var initializer** has no statement sink at all — `var debug = template.Must(
 template.New("RPC debug").Parse(debugText))` (net/rpc debug.go; also internal/trace/traceviewer) passed the
 whole `(ж<Template>, error)` tuple as `Must`'s one argument (CS7036). There the spill becomes a hidden

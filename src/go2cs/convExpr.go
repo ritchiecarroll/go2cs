@@ -144,6 +144,10 @@ type CallExprContext struct {
 	// `NilSafeDelegateConversion<Target, Source>(arg)`, whose value is the two type arguments: the delegate-copy
 	// constructor would throw for a nil value, where Go passes nil (delegateArgWrap.go).
 	nilSafeDelegateArgs map[int]string
+	// tupleSpreadParams is the parameter type each result of a SOLE multi-value argument lands in, `use(pair())`, so
+	// convExprList's tuple expansion converts a func result whose type differs from its parameter's, as it converts
+	// a written argument (nilSafeDelegateArgs). Nil for every other call.
+	tupleSpreadParams []types.Type
 	// wrapArgWithLambda re-wraps a FUNC-typed argument (a method group / func value) as a lambda
 	// `(p0, p1) => value(p0, p1)` so the enclosing delegate's return/param positions can apply the
 	// user-defined implicit conversion a C# method-group conversion won't (a constraint-proxy

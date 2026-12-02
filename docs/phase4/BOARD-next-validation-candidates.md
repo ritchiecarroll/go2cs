@@ -45646,8 +45646,7 @@ anonymous-interface implementers, concrete arguments by identity, bound and mult
 
 — P6 (2026-12-01)
 
-||||||| 4e3850f0b8
-=======
+
 ## 2026-12-01 — P6 (P3's verdict on the pa seat, COORD 084141Z): `interface{}(p)` of any pointer boxed a copy of the pointee (CURED on claude/p6-ptr-param-conversion)
 
 - **Silent wrong at the seat's base.** The empty interface literal went through the non-empty interface's helper, which
@@ -45662,6 +45661,22 @@ anonymous-interface implementers, concrete arguments by identity, bound and mult
 
 Guard: `InterfaceConversionOperands` (the receiver lines red at the seat's tip with CS0411, `p2 true true true` at the
 fold). Reference: empty-interface.md, "A conversion of a pointer parameter or receiver boxes the pointer".
+
+— P6 (2026-12-01)
+
+||||||| 4e3850f0b8
+=======
+## 2026-12-01 — P6 (P3's SHOULD-FIX and NIT on the sp seat, COORD 084141Z): a func literal called at once did not convert its spread results (CURED on claude/p6-spread-func-results)
+
+- **Shape.** `func(n int, s Stop) { … }(two())` with `two() (int, func(error))`: the called-literal path in convCallExpr
+  returns before the spread context is set, so its argument list ran with a default context and wrote `})(ᴛ12, ᴛ13);`,
+  CS1503 (Action<error> to Stop).
+- **Cure.** One helper, `soleTupleSpreadParams`, reads the parameter types from the callee's instantiated signature; the
+  general path and the called-literal path both call it.
+- **Not here.** The same shape under `defer` and `go` (P3's FOUND, visitDeferStmt and visitGoStmt's spread arm) is P4's.
+
+Guard: `FuncResultSpreadConversion` gains the called literal (red at the seat's tip with CS1503, prints `literal 4 false`
+at the cure). Reference: interfaces.md, the multi-value spread section.
 
 — P6 (2026-12-01)
 
