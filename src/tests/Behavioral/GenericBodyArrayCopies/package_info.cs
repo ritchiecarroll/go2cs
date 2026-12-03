@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpKggKSQlJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkooKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUxoKCpoKCpqKklIKqsqSClIKmoqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpSCgoKCgpaCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKC", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;642-642:6;645-645:7")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMugpKggKSQlJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkpIKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUxoKCpoKCpqKklIKqsqSClIKmoqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpyCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKC", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;638-638:6;641-641:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -92,7 +92,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸiter() => builtin.initPackage(typeof(iter_package));
     [GoInit] internal static void initᴛᴛimportꓸmaps() => builtin.initPackage(typeof(maps_package));
     [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));

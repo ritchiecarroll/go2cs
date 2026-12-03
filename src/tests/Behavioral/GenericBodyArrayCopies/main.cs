@@ -1,11 +1,11 @@
 namespace go;
 
 using fmt = fmt_package;
-using iter = iter_package;
 using maps = maps_package;
 using slices = slices_package;
 using sort = sort_package;
 using Δsync = sync_package;
+using iter = iter_package;
 
 partial class main_package {
 
@@ -205,7 +205,7 @@ internal static T laterArg<T>(T x, Func<nint> m) {
 internal static T laterMethod<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
 
-    setter<T> r = builtin.GoZero<setter<T>, T>();
+    var r = new setter<T>(v: x.ΔCopy());
     r.set(x, m());
     return r.v.ΔCopy();
 }
@@ -723,13 +723,6 @@ internal static void main() {
     });
     var (l3, _) = Ꮡsr.Load("a");
     fmt.Println("sync.Map.Range:", l3);
-
-    var pv = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
-    var (next, stop) = iter.Pull(slices.Values<slice<array<nint>>, array<nint>>(pv));
-    var (pn, _) = next();
-    stop();
-    pn[0] = 9;
-    fmt.Println("iter.Pull:", pv[0], pn);
 
     var mi = new map<@string, nint>{["k"] = 1};
     nint ri = lookup<@string, nint, ᴀnone>(mi, (@string)"k");
